@@ -1,94 +1,135 @@
-# 💰 Financy - Sistema de Gestão Financeira
+# Rumo
 
-Sistema de gestão financeira pessoal desenvolvido com Next.js e shadcn/ui.
+Planejador de gastos pessoais para quem **ganha por hora**. Você lança quanto ganhou em cada dia, cadastra os
+gastos fixos e as compras parceladas e vê quanto custa o mês, o que os próximos já têm comprometido e se a renda
+cobre tudo.
 
-## 🚀 Tecnologias
+Uma página só, sem login, sem servidor e sem banco de dados: tudo fica no `localStorage` do seu navegador.
 
-- **Framework**: Next.js 16 (App Router)
-- **Linguagem**: TypeScript 5
-- **Estilização**: TailwindCSS 4
-- **Componentes UI**: shadcn/ui (Radix UI + Tailwind)
-- **Ícones**: Lucide React
-- **Fonte**: Inter (Google Fonts)
+![Painel do Rumo no computador, no tema claro](docs/screenshots/desktop-claro.png)
 
-## 📦 Instalação
+<sub>Todas as imagens usam dados fictícios.</sub>
+
+## O que dá para fazer
+
+### Ganhos
+
+- Calendário para lançar o **ganho de cada dia**, com atalho para "Não trabalhei".
+- O salário de um mês é o ciclo **do dia 26 do mês anterior ao dia 25**.
+- O **salário previsto é calculado**, não digitado: dia lançado vale o que foi lançado, e cada dia útil sem
+  lançamento vale `valor da hora × horas por dia` (o padrão é R$ 24 e 8 h). Fim de semana só conta quando é
+  lançado. Feriados não são considerados.
+- Gráfico do acumulado dia a dia, mostrando quando os ganhos cobrem os fixos, depois as parcelas e quando começa a
+  sobrar.
+
+### Gastos
+
+- **Fixos:** repetem todo mês. Um reajuste pode valer deste mês em diante ou só neste mês.
+- **Parcelados:** um cadastro por compra. Dá para registrar uma compra já em andamento informando qual parcela cai
+  no mês.
+- Marque o que já foi pago e acompanhe a barra de contas do mês.
+- "Remover" encerra o gasto a partir do mês selecionado. "Excluir de todos os meses" fica no formulário de edição.
+- Rosca com os maiores pesos do mês.
+
+### Futuro
+
+- Previsão de 6, 12 ou 24 meses, em gráfico ou tabela, comparando gastos com a renda.
+- Quando cada parcelamento acaba, quanto falta pagar e a partir de quando não há mais parcelas.
+- Quanto dá para juntar com a sobra acumulada, considerando só o que está cadastrado.
+
+### O mês das contas
+
+As contas de um mês vencem no **dia 10 do mês seguinte**, a data da fatura do cartão. Por isso, até o dia 10 o
+"mês atual" do app ainda é o anterior.
+
+## No celular e no tema escuro
+
+A interface foi pensada primeiro para o celular: uma barra de atalhos fica ao alcance do polegar, e os gráficos
+são lidos arrastando o dedo, com os valores fixos acima para não ficarem cobertos.
+
+<p>
+  <img src="docs/screenshots/celular-mes.png" alt="Resumo do mês no celular" width="24%">
+  <img src="docs/screenshots/celular-ganhos.png" alt="Calendário de ganhos no celular" width="24%">
+  <img src="docs/screenshots/celular-gastos.png" alt="Lista de gastos no celular" width="24%">
+  <img src="docs/screenshots/celular-futuro.png" alt="Previsão dos próximos meses no celular" width="24%">
+</p>
+
+O tema segue o sistema operacional, e o botão no topo alterna entre automático, claro e escuro.
+
+![Painel do Rumo no computador, no tema escuro](docs/screenshots/desktop-escuro.png)
+
+## Como rodar
+
+Requer **Node.js 20.19 ou mais recente** (na linha 22, a partir da 22.13). Não há variáveis de ambiente.
 
 ```bash
-# Instalar dependências
+git clone https://github.com/JulioAmaral007/amaral-financy.git
+cd amaral-financy
 npm install
-
-# Executar em modo de desenvolvimento
 npm run dev
-
-# Build para produção
-npm run build
 ```
 
-## 📁 Estrutura do Projeto
+Abra [http://localhost:3000](http://localhost:3000).
+
+| Comando         | O que faz                                    |
+| --------------- | -------------------------------------------- |
+| `npm run dev`   | Servidor de desenvolvimento                  |
+| `npm run build` | Build de produção                            |
+| `npm run start` | Roda o build de produção                     |
+| `npm run lint`  | ESLint                                       |
+| `npm test`      | Testes das regras de dinheiro e de mês (Vitest) |
+
+## Seus dados
+
+Os dados não saem do navegador. Isso também significa que **limpar os dados do site apaga tudo** e que eles não
+sincronizam entre aparelhos.
+
+Use **Baixar backup**, no rodapé, para gerar um arquivo `.json`, e **Importar** para restaurar ou levar os dados
+para outro aparelho. A importação **substitui** os ganhos e todos os gastos salvos.
+
+| Chave           | Conteúdo                                                   |
+| --------------- | ---------------------------------------------------------- |
+| `rumo:expenses` | Gastos fixos e parcelados                                  |
+| `rumo:income`   | Valor da hora, horas por dia e ganho de cada dia           |
+| `rumo:theme`    | Preferência de tema (não entra no backup)                  |
+
+Se um dado salvo estiver ilegível, o app mostra um aviso e não o troca por uma lista vazia, para que a gravação
+seguinte não apague o que estava lá.
+
+> Versões anteriores do app usavam outro formato. Os backups de versão 1 e 2 não são aceitos.
+
+## Tecnologias
+
+- [Next.js 16](https://nextjs.org) (App Router) e React 19
+- TypeScript
+- Tailwind CSS 4
+- Zod e React Hook Form
+- Sonner (avisos) e Lucide (ícones)
+- Vitest
+- Gráficos feitos à mão com HTML, CSS e SVG, sem biblioteca de gráficos
+
+## Arquitetura
 
 ```
-financy/
-├── app/
-│   ├── (auth)/              # Rotas de autenticação
-│   │   ├── login/           # Página de login
-│   │   ├── register/        # Página de cadastro
-│   │   └── layout.tsx       # Layout de auth
-│   ├── (home)/              # Rotas pós-login
-│   │   ├── dashboard/       # Dashboard principal
-│   │   ├── transactions/    # Lista de transações
-│   │   ├── categories/      # Gerenciamento de categorias
-│   │   ├── profile/         # Perfil do usuário
-│   │   └── layout.tsx       # Layout com header
-│   ├── layout.tsx           # Layout principal
-│   ├── page.tsx             # Redirect para dashboard
-│   └── globals.css          # Estilos globais
-├── components/
-│   ├── ui/                  # Componentes shadcn/ui
-│   ├── Header.tsx           # Header com navegação
-│   ├── Logo.tsx             # Logo do Financy
-│   ├── CategoryBadge.tsx    # Badge de categoria
-│   ├── CategoryModal.tsx    # Modal de nova categoria
-│   ├── TransactionModal.tsx # Modal de nova transação
-│   └── index.ts             # Exports centralizados
-├── lib/
-│   ├── data.ts              # Dados mock e tipos
-│   └── utils.ts             # Utilitários (cn function)
-└── public/
-    └── assets/
-        └── Logo.svg         # Logo oficial
+Componente ("use client")
+  → actions/        valida com Zod, chama o serviço e devolve { error }
+  → services/       regras de negócio e dados derivados para a tela
+  → repositories/   lê e grava uma chave do localStorage, com validação
+  → lib/local-storage/storage.ts   acesso ao armazenamento e aviso de mudança
 ```
 
-## 📄 Páginas
+| Pasta                       | Conteúdo                                                |
+| --------------------------- | ------------------------------------------------------- |
+| `app/`                      | Layout, estilos globais e a única página                |
+| `app/_dashboard/`           | Cards, formulários, gráficos e hooks do painel          |
+| `components/`               | Componentes de interface reutilizáveis                  |
+| `lib/`                      | Utilitários de mês, tema e armazenamento                |
+| `schemas/` e `types/`       | Validação e tipos                                       |
+| `docs/screenshots/`         | Imagens deste README                                    |
 
-### Autenticação
-- **Login** (`/login`) - Página de autenticação
-- **Cadastro** (`/register`) - Página de registro
+A leitura usa `useSyncExternalStore`: qualquer gravação, nesta aba ou em outra, atualiza o painel. As convenções do
+projeto, o modelo de dados e as decisões de design estão em [`CLAUDE.md`](CLAUDE.md).
 
-### Principal
-- **Dashboard** (`/dashboard`) - Visão geral financeira
-- **Transações** (`/transactions`) - Lista e filtros de transações
-- **Categorias** (`/categories`) - Gerenciamento de categorias
-- **Perfil** (`/profile`) - Configurações do usuário
+## Licença
 
-## 🎨 Style Guide
-
-### Cores da Marca
-- **Brand Base**: `#1F6F43`
-- **Brand Dark**: `#124B2B`
-
-### Cores de Categoria
-- Green, Blue, Purple, Pink, Red, Orange, Yellow
-
-### Feedback
-- **Danger**: `#EF4444`
-- **Success**: `#19AD70`
-
-## 📋 Scripts
-
-- `npm run dev` - Servidor de desenvolvimento
-- `npm run build` - Build de produção
-- `npm run lint` - Executa ESLint
-
----
-
-**Desenvolvido com ❤️ usando Next.js + shadcn/ui**
+[MIT](LICENSE)
