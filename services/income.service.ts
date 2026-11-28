@@ -44,6 +44,13 @@ export function getDailyPlan({ hourlyRate, hoursPerDay }: Income): number {
   return round2(hourlyRate * hoursPerDay);
 }
 
+/** A jornada combinada em horas lançáveis, meio a meio entre manhã e tarde. */
+export function getNormalDayHours(hoursPerDay: number): WorkedHours {
+  const total = Math.round(hoursPerDay * 60);
+  const morning = Math.ceil(total / 2);
+  return { morning, afternoon: total - morning };
+}
+
 /** Quanto rendem as horas de um dia ao valor da hora. */
 export function getHoursValue({ morning, afternoon }: WorkedHours, hourlyRate: number): number {
   return round2(((morning + afternoon) * hourlyRate) / 60);

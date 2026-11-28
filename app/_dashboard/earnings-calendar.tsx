@@ -23,6 +23,8 @@ interface EarningsCalendarProps {
   earnings: CycleEarnings;
   /** É com ele que as horas lançadas viram o valor do dia. */
   hourlyRate: number;
+  /** A jornada combinada, lançada de um toque pelo "Dia normal". */
+  hoursPerDay: number;
   /** "YYYY-MM-DD" de hoje. */
   today: string;
   selectedDate: string;
@@ -85,6 +87,7 @@ interface EarningFormProps {
   today: string;
   earnings: CycleEarnings;
   hourlyRate: number;
+  hoursPerDay: number;
 }
 
 /** Um período sem horas fica em branco no campo. */
@@ -93,7 +96,7 @@ function fieldValue(minutes: number | undefined): string {
 }
 
 /** Lançamento do dia escolhido: as horas da manhã e da tarde; o valor é calculado. */
-function EarningForm({ day, today, earnings, hourlyRate }: EarningFormProps) {
+function EarningForm({ day, today, earnings, hourlyRate, hoursPerDay }: EarningFormProps) {
   const [morning, setMorning] = useState(fieldValue(day.hours?.morning));
   const [afternoon, setAfternoon] = useState(fieldValue(day.hours?.afternoon));
   const [error, setError] = useState<string | undefined>();
@@ -106,6 +109,9 @@ function EarningForm({ day, today, earnings, hourlyRate }: EarningFormProps) {
       ? { morning: morningMinutes, afternoon: afternoonMinutes }
       : null;
   const typedTotal = typed ? typed.morning + typed.afternoon : 0;
+  const normalDay = incomeService.getNormalDayHours(hoursPerDay);
+  // Só em dia sem horas: num já lançado, um toque apagaria o que foi digitado.
+  const canFillNormal = day.amount === null || day.amount === 0;
 
   /** Grava o dia e conta o que aconteceu com o previsto do mês. */
   function save(hours: WorkedHours) {
@@ -190,12 +196,20 @@ function EarningForm({ day, today, earnings, hourlyRate }: EarningFormProps) {
       noValidate
       className="scroll-mb-24 rounded-[20px] bg-sunken p-4 sm:scroll-mb-4 sm:p-[18px]"
     >
-      <p className="mb-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-muted">
-        <span>
-          Horas trabalhadas · <span className="font-semibold text-ink">{dayLabel(date)}</span>
-        </span>
-        {date === today && <Badge className="h-5 px-2 text-[11px]">hoje</Badge>}
-      </p>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2.5">
+        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-muted">
+          <span>
+            Horas trabalhadas · <span className="font-semibold text-ink">{dayLabel(date)}</span>
+          </span>
+          {date === today && <Badge className="h-5 px-2 text-[11px]">hoje</Badge>}
+        </p>
+        {/* Acima dos campos: continua à vista com o teclado do celular aberto. */}
+        {canFillNormal && (
+          <Button type="button" variant="outline" onClick={() => save(normalDay)} className="bg-surface">
+            Dia normal ({formatHours(normalDay.morning + normalDay.afternoon)})
+          </Button>
+        )}
+      </div>
       <div className="flex flex-wrap items-end gap-2.5">
         <HoursField id={MORNING_ID} label="Manhã" value={morning} onChange={setMorning} />
         <HoursField id={AFTERNOON_ID} label="Tarde" value={afternoon} onChange={setAfternoon} />
@@ -264,7 +278,7 @@ function PendingDaysNotice({ earnings, onLogDay }: { earnings: CycleEarnings; on
 
 /** Calendário do ciclo (26 a 25) do mês escolhido no topo: o ganho de cada dia, e por onde se lança. */
 export function EarningsCalendar(props: EarningsCalendarProps) {
-  const { earnings, hourlyRate, today, selectedDate, onSelectDate, className } = props;
+  const { earnings, hourlyRate, hoursPerDay, today, selectedDate, onSelectDate, className } = props;
   const { month, days, start, end, isUnknown, openDays, pendingDays } = earnings;
   // Do dia 26 em diante, hoje já é do ciclo seguinte ao que está na tela.
   const todayPayMonth = incomeService.getPayMonth(today);
@@ -417,6 +431,7 @@ export function EarningsCalendar(props: EarningsCalendarProps) {
             today={today}
             earnings={earnings}
             hourlyRate={hourlyRate}
+            hoursPerDay={hoursPerDay}
           />
         ) : (
           <p className="rounded-[20px] bg-sunken p-[18px] text-[13px] text-muted">
