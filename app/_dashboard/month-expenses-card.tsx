@@ -34,7 +34,7 @@ function Group({ title, dotClassName, total, occurrences }: GroupProps) {
           {title}
         </h3>
         {/* O recuo alinha o subtotal com os valores, que têm os botões à direita. */}
-        <span className="money text-[13px] text-muted [@media(hover:hover)]:mr-16.5">{formatCurrencyBRL(total)}</span>
+        <span className="money text-[13px] text-muted [@media(hover:hover)]:@md:mr-16.5">{formatCurrencyBRL(total)}</span>
       </div>
       <ul className="flex flex-col">
         {occurrences.map((occurrence) => (

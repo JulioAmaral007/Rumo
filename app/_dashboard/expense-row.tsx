@@ -39,10 +39,10 @@ function InstallmentDetail({ occurrence }: { occurrence: Occurrence }) {
       </span>
       {/* Em card estreito, a forma curta: "8/10 · até jan/27". Segue a largura do card, não a da tela. */}
       <span className="truncate text-[12px] text-muted">
-        <span className="hidden @sm:inline">Parcela </span>
+        <span className="hidden @lg:inline">Parcela </span>
         {installmentNumber}
-        <span className="hidden @sm:inline"> de </span>
-        <span className="@sm:hidden">/</span>
+        <span className="hidden @lg:inline"> de </span>
+        <span className="@lg:hidden">/</span>
         {expense.installments}
         {ending && ` · ${ending}`}
       </span>

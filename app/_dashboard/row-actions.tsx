@@ -12,12 +12,12 @@ interface RowActionsProps {
 }
 
 /**
- * Botões de editar/remover de uma linha, para quem usa mouse (aparecem ao passar ou focar). No toque eles
- * somem, para o nome caber: tocar na linha abre a edição, onde também se remove.
+ * Botões de editar/remover de uma linha, para quem usa mouse (aparecem ao passar ou focar). No toque e em card
+ * estreito eles saem, para o texto caber: tocar na linha abre a edição, onde também se remove.
  */
 export function RowActions({ actions, disabled }: RowActionsProps) {
   return (
-    <div className="flex flex-none items-center transition-opacity [@media(hover:none)]:hidden [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:group-focus-within:opacity-100">
+    <div className="hidden flex-none items-center transition-opacity @md:flex [@media(hover:none)]:hidden [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:group-focus-within:opacity-100">
       {actions.map(({ icon: Icon, label, onClick }) => (
         <button
           key={label}
