@@ -12,10 +12,22 @@ Uma página só, sem login, sem servidor e sem banco de dados: tudo fica no `loc
 
 ## O que dá para fazer
 
+### O mês
+
+- O seletor no topo escolhe o mês, e todos os cards acompanham.
+- Em uma frase, quanto você paga e quanto deve receber, com a sobra (ou a falta) em destaque e a diferença para o mês
+  anterior.
+- A **régua do mês** mostra quanto do salário vai para fixos, parcelas e avulsos e o que sobra. Logo abaixo, na mesma
+  escala, o que já foi ganho, o que ainda está previsto e o plano do ciclo.
+- Uma faixa de números resume o ciclo: já ganho, dias trabalhados, média por dia, plano e dias úteis sem lançamento.
+- O valor da hora e as horas por dia podem ser mudados ali mesmo.
+
 ### Ganhos
 
 - Calendário para lançar as **horas de cada dia**, em dois campos (manhã e tarde); o valor do dia é calculado pelo
   valor da hora. Os campos aceitam `4`, `4:30`, `430` (4h30) ou `4,5`. Há um atalho para "Não trabalhei".
+- Cada dia se preenche conforme o que rendeu. Num ciclo já fechado, um aviso conta os dias úteis sem lançamento e
+  leva ao primeiro deles.
 - O salário de um mês é o ciclo **do dia 26 do mês anterior ao dia 25**.
 - O **salário previsto é calculado**, não digitado: dia lançado vale o que foi lançado, e cada dia útil sem
   lançamento vale `valor da hora × horas por dia` (o padrão é R$ 24 e 8 h). Fim de semana só conta quando é
@@ -29,9 +41,10 @@ Uma página só, sem login, sem servidor e sem banco de dados: tudo fica no `loc
 - **Parcelados:** um cadastro por compra. Dá para registrar uma compra já em andamento informando qual parcela cai
   no mês.
 - **Avulsos:** valem só no mês em que foram lançados; não se repetem nem têm parcelas.
-- Marque o que já foi pago e acompanhe a barra de contas do mês.
+- Cadastro e edição abrem num painel lateral, que no celular ocupa a tela toda.
+- Marque o que já foi pago e acompanhe a barra de contas do mês. Ao quitar todas, tem confete.
 - "Remover" encerra o gasto a partir do mês selecionado. "Excluir de todos os meses" fica no formulário de edição.
-- Barra com os maiores pesos do mês.
+- **Onde pesa:** uma barra com os quatro maiores gastos do mês e o restante agrupado em "Outros".
 
 ### Futuro
 
@@ -46,8 +59,8 @@ As contas de um mês vencem no **dia 10 do mês seguinte**, a data da fatura do 
 
 ## No celular e no tema escuro
 
-A interface foi pensada primeiro para o celular: uma barra de atalhos fica ao alcance do polegar, e os gráficos
-são lidos arrastando o dedo, com os valores fixos acima para não ficarem cobertos.
+A interface foi pensada primeiro para o celular: uma barra de atalhos translúcida fica ao alcance do polegar, e os
+gráficos são lidos arrastando o dedo, com os valores fixos acima para não ficarem cobertos.
 
 <p>
   <img src="docs/screenshots/celular-mes.png" alt="Resumo do mês no celular" width="24%">
