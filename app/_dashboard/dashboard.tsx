@@ -13,6 +13,7 @@ import { dataStore } from "@/repositories/data-store";
 import * as chartService from "@/services/chart.service";
 import * as expenseService from "@/services/expense.service";
 import * as incomeService from "@/services/income.service";
+import * as investmentService from "@/services/investment.service";
 
 import { AccumulatedCard } from "./accumulated-card";
 import { BackupSection } from "./backup-section";
@@ -20,6 +21,7 @@ import { EarningsCalendar } from "./earnings-calendar";
 import { ExpenseForm } from "./expense-form";
 import { ForecastSection } from "./forecast-section";
 import { InstallmentsCard } from "./installments-card";
+import { InvestmentsCard } from "./investments-card";
 import { MobileDock } from "./mobile-dock";
 import { MonthExpensesCard } from "./month-expenses-card";
 import { MonthHero } from "./month-hero";
@@ -29,6 +31,9 @@ import { TopExpensesCard } from "./top-expenses-card";
 import { useAfterFirstPaint } from "./use-after-first-paint";
 import { useSelectedMonth } from "./use-selected-month";
 import { useStoredData } from "./use-stored-data";
+import { YieldCard } from "./yield-card";
+
+const YIELD_MONTHS = 12;
 
 /** A linha das parcelas vai até a última delas, dentro destes limites. */
 const MIN_TIMELINE_MONTHS = 6;
@@ -49,7 +54,7 @@ export function Dashboard() {
 
   const data = useMemo(() => {
     if (!stored) return null;
-    const { expenses, income } = stored;
+    const { expenses, income, portfolio } = stored;
     const summary = expenseService.summarizeMonth(expenses, month);
     // Todos os cards partem do mês escolhido no topo.
     const forecast = expenseService.getForecast(expenses, month, range);
@@ -71,6 +76,9 @@ export function Dashboard() {
       timelineCount,
       timeline: chartService.getTimeline(expenses, month, timelineCount),
       insights,
+      rates: { cdiRate: portfolio.cdiRate, cdiPercent: portfolio.cdiPercent },
+      invested: investmentService.summarizePortfolio(portfolio, month),
+      projection: investmentService.getProjection(portfolio, month, YIELD_MONTHS),
     };
   }, [stored, month, todayDate, range]);
 
@@ -118,6 +126,7 @@ export function Dashboard() {
   const { hasExpenses } = data;
   const hasRanking = data.summary.total > 0;
   const hasInstallments = hasExpenses && data.insights.nextRelief !== null;
+  const hasInvestments = data.invested.firstMonth !== null;
 
   return (
     <>
@@ -130,7 +139,8 @@ export function Dashboard() {
 
       {/*
         Grade de 12 colunas: o mês e a faixa de números ocupam a largura toda, ganhos e salário dividem a linha
-        seguinte e, embaixo, há duas colunas independentes, com o último card de cada uma esticando até o fim.
+        seguinte; depois há duas colunas independentes, com o último card de cada uma esticando até o fim, e por
+        último a linha do dinheiro guardado.
         No celular as colunas se desfazem (`contents`) e a ordem vem de `order-*`.
       */}
       <div className="grid grid-cols-1 gap-3 sm:gap-5 lg:grid-cols-12">
@@ -219,6 +229,20 @@ export function Dashboard() {
                   />
                 </div>
               </div>
+            )}
+
+            <InvestmentsCard
+              summary={data.invested}
+              rates={data.rates}
+              className={cn("order-9 min-w-0 lg:order-6", hasInvestments ? "lg:col-span-5" : "lg:col-span-12")}
+            />
+            {hasInvestments && (
+              <YieldCard
+                summary={data.invested}
+                projection={data.projection}
+                cdiRate={data.rates.cdiRate}
+                className="order-10 min-w-0 lg:order-7 lg:col-span-7"
+              />
             )}
           </>
         )}
