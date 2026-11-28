@@ -1,7 +1,7 @@
 # Rumo
 
-Planejador de gastos pessoais para quem **ganha por hora**. Você lança quanto ganhou em cada dia, cadastra os
-gastos fixos e as compras parceladas e vê quanto custa o mês, o que os próximos já têm comprometido e se a renda
+Planejador de gastos pessoais para quem **ganha por hora**. Você lança as horas de cada dia, cadastra os
+gastos fixos, as compras parceladas e os avulsos e vê quanto custa o mês, o que os próximos já têm comprometido e se a renda
 cobre tudo.
 
 Uma página só, sem login, sem servidor e sem banco de dados: tudo fica no `localStorage` do seu navegador.
@@ -14,19 +14,21 @@ Uma página só, sem login, sem servidor e sem banco de dados: tudo fica no `loc
 
 ### Ganhos
 
-- Calendário para lançar o **ganho de cada dia**, com atalho para "Não trabalhei".
+- Calendário para lançar as **horas de cada dia**, em dois campos (manhã e tarde); o valor do dia é calculado pelo
+  valor da hora. Os campos aceitam `4`, `4:30`, `430` (4h30) ou `4,5`. Há um atalho para "Não trabalhei".
 - O salário de um mês é o ciclo **do dia 26 do mês anterior ao dia 25**.
 - O **salário previsto é calculado**, não digitado: dia lançado vale o que foi lançado, e cada dia útil sem
   lançamento vale `valor da hora × horas por dia` (o padrão é R$ 24 e 8 h). Fim de semana só conta quando é
   lançado. Feriados não são considerados.
-- Gráfico do acumulado dia a dia, mostrando quando os ganhos cobrem os fixos, depois as parcelas e quando começa a
-  sobrar.
+- Gráfico do acumulado dia a dia, mostrando quando os ganhos cobrem os fixos, depois as parcelas e os avulsos, e quando
+  começa a sobrar.
 
 ### Gastos
 
 - **Fixos:** repetem todo mês. Um reajuste pode valer deste mês em diante ou só neste mês.
 - **Parcelados:** um cadastro por compra. Dá para registrar uma compra já em andamento informando qual parcela cai
   no mês.
+- **Avulsos:** valem só no mês em que foram lançados; não se repetem nem têm parcelas.
 - Marque o que já foi pago e acompanhe a barra de contas do mês.
 - "Remover" encerra o gasto a partir do mês selecionado. "Excluir de todos os meses" fica no formulário de edição.
 - Rosca com os maiores pesos do mês.
@@ -89,8 +91,8 @@ para outro aparelho. A importação **substitui** os ganhos e todos os gastos sa
 
 | Chave           | Conteúdo                                                   |
 | --------------- | ---------------------------------------------------------- |
-| `rumo:expenses` | Gastos fixos e parcelados                                  |
-| `rumo:income`   | Valor da hora, horas por dia e ganho de cada dia           |
+| `rumo:expenses` | Gastos fixos, parcelados e avulsos                         |
+| `rumo:income`   | Valor da hora, horas por dia, horas e ganho de cada dia    |
 | `rumo:theme`    | Preferência de tema (não entra no backup)                  |
 
 Se um dado salvo estiver ilegível, o app mostra um aviso e não o troca por uma lista vazia, para que a gravação
