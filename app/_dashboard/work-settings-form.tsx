@@ -59,44 +59,45 @@ export function WorkSettingsForm({ hourlyRate, hoursPerDay, onDone }: WorkSettin
   }
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col gap-2">
-      <div className="grid grid-cols-2 gap-2">
-        <FormField label="Valor da hora" htmlFor="hourly-rate" error={formState.errors.rate?.message}>
-          <Controller
-            control={control}
-            name="rate"
-            render={({ field }) => (
-              <CurrencyInput
-                ref={field.ref}
-                id="hourly-rate"
-                autoFocus
-                value={field.value}
-                onValueChange={field.onChange}
-                onBlur={field.onBlur}
-                className="money font-bold"
-              />
-            )}
-          />
-        </FormField>
-        <FormField label="Horas por dia" htmlFor="hours-per-day" error={formState.errors.hours?.message}>
-          <Input id="hours-per-day" inputMode="decimal" autoComplete="off" {...register("hours")} />
-        </FormField>
-      </div>
-      <p className="text-[12px] text-muted">
+    <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-1 flex-col gap-5">
+      <p className="text-[14px] text-muted">
+        É a base do previsto: cada dia útil sem lançamento entra como valor da hora × horas por dia.
+      </p>
+      <FormField label="Valor da hora" htmlFor="hourly-rate" error={formState.errors.rate?.message}>
+        <Controller
+          control={control}
+          name="rate"
+          render={({ field }) => (
+            <CurrencyInput
+              ref={field.ref}
+              id="hourly-rate"
+              autoFocus
+              value={field.value}
+              onValueChange={field.onChange}
+              onBlur={field.onBlur}
+              className="money font-semibold"
+            />
+          )}
+        />
+      </FormField>
+      <FormField label="Horas por dia" htmlFor="hours-per-day" error={formState.errors.hours?.message}>
+        <Input id="hours-per-day" inputMode="decimal" autoComplete="off" {...register("hours")} />
+      </FormField>
+      <p className="text-[13px] text-muted">
         {dayValue > 0 && `${formatCurrencyBRL(dayValue)} por dia útil. `}
         Vale para os dias sem lançamento; os valores que você já lançou não mudam.
       </p>
       {error && (
-        <p role="alert" className="text-[12px] text-bad">
+        <p role="alert" className="text-[13px] text-bad">
           {error}
         </p>
       )}
-      <div className="flex justify-end gap-2">
-        <Button type="button" variant="ghost" size="sm" onClick={onDone}>
-          Cancelar
-        </Button>
-        <Button type="submit" size="sm">
+      <div className="mt-auto flex flex-wrap gap-2.5">
+        <Button type="submit" size="lg">
           Salvar
+        </Button>
+        <Button type="button" variant="outline" size="lg" onClick={onDone}>
+          Cancelar
         </Button>
       </div>
     </form>

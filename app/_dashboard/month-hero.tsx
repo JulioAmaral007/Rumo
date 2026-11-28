@@ -1,20 +1,19 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowDownRight, ArrowUpRight, ChevronLeft, ChevronRight, Pencil, Plus, TriangleAlert } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, ChevronLeft, ChevronRight, Pencil } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
+import { BigMoney } from "@/components/ui/big-money";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { dayMonthLabel, getDueDate, monthLabel, monthName, shiftMonth } from "@/lib/month";
+import { Sheet } from "@/components/ui/sheet";
+import { dayMonthLabel, getDueDate, monthName, parseMonthKey, shiftMonth } from "@/lib/month";
 import { cn, formatCurrencyBRL, round2 } from "@/lib/utils";
 import type { MonthSummary } from "@/types/expense";
 import type { CycleEarnings, Income, MonthBalance } from "@/types/income";
 import type { MonthKey } from "@/types/month";
 
-import { wholeCurrency } from "./chart-parts";
-import { MonthRing } from "./month-ring";
-import { PaymentTrail } from "./payment-trail";
+import { IncomeTrack, MonthRuler } from "./month-ruler";
 import { WorkSettingsForm } from "./work-settings-form";
 
 interface MonthHeroProps {
@@ -25,253 +24,227 @@ interface MonthHeroProps {
   /** O ciclo que forma o salário do mês na tela. */
   earnings: CycleEarnings;
   work: Pick<Income, "hourlyRate" | "hoursPerDay">;
+  /** Quanto vale um dia normal de trabalho. */
+  dailyPlan: number;
   /** O mês das contas que estão para pagar. */
   openMonth: MonthKey;
   /** "YYYY-MM-DD" de hoje. */
   today: string;
   onMonthChange: (month: MonthKey) => void;
-  onAddExpense: () => void;
-  /** Leva ao lançamento de um dia do ciclo na tela. */
-  onLogDay: (date: string) => void;
   className?: string;
 }
 
-const arrowClass =
-  "flex h-8 w-8 flex-none cursor-pointer items-center justify-center rounded-md text-ink transition-colors hover:bg-ink/5";
-
 const percent = new Intl.NumberFormat("pt-BR", { style: "percent", maximumFractionDigits: 0 });
 
-/** O rótulo do salário usado na comparação: só o que foi lançado, ou ainda contando dias previstos. */
-function incomeLabel({ income, earned }: MonthBalance): string {
-  return earned !== null && income === earned ? "Salário lançado" : "Salário previsto";
+/** Um brilho verde-limão e anéis discretos saindo do canto de cima. */
+const GLOW = {
+  backgroundImage: [
+    "radial-gradient(circle at 100% 0%, color-mix(in srgb, var(--lime) 42%, transparent), transparent 46%)",
+    "repeating-radial-gradient(circle at 100% 0%, transparent 0 58px, color-mix(in srgb, var(--surplus) 20%, transparent) 58px 59px)",
+  ].join(", "),
+};
+
+function capitalize(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
 /** Quando vencem as contas do mês. */
 function describeDue(month: MonthKey, today: string): string {
   const due = getDueDate(month);
-  if (due === today) return "vence hoje";
-  return `${due < today ? "venceu" : "vence"} em ${dayMonthLabel(due)}`;
+  if (due === today) return "Contas vencem hoje";
+  return `Contas ${due < today ? "venceram" : "vencem"} em ${dayMonthLabel(due)}`;
 }
 
-/** O que vai no centro do anel e na legenda, para cada situação da renda. */
-function describeCoverage(summary: MonthSummary, balance: MonthBalance) {
-  const { total } = summary;
-  const salary = balance.income;
+function Money({ value }: { value: number }) {
+  return <span className="money whitespace-nowrap text-ink">{formatCurrencyBRL(value)}</span>;
+}
 
-  if (salary === null) {
-    return {
-      salary,
-      label: null,
-      result: null,
-      ring: { caption: "no mês", value: wholeCurrency.format(total), detail: "sem salário lançado", tone: "text-ink" },
-    };
+/** A frase que resume o mês: quanto se paga e quanto se recebe. */
+function Headline({ total, balance, isPast }: { total: number; balance: MonthBalance; isPast: boolean }) {
+  const { income, earned } = balance;
+  // Sem nada por lançar, o salário deixa de ser uma previsão.
+  const isLaunched = income !== null && income === earned;
+
+  if (income === null) {
+    return total > 0 ? (
+      <>
+        Foram <Money value={total} /> em contas, sem salário lançado.
+      </>
+    ) : (
+      <>Sem contas e sem salário lançado neste mês.</>
+    );
   }
 
-  const result = round2(salary - total);
+  if (total === 0) {
+    return (
+      <>
+        Nada para pagar neste mês. O salário {isLaunched ? "lançado" : "previsto"} é de <Money value={income} />.
+      </>
+    );
+  }
+
+  if (isPast) {
+    return (
+      <>
+        Foram <Money value={total} /> em contas, com <Money value={income} /> de salário{" "}
+        {isLaunched ? "lançado" : "previsto"}.
+      </>
+    );
+  }
+
+  return (
+    <>
+      Você paga <Money value={total} /> {isLaunched ? "e o salário lançado é" : "e deve receber"}{" "}
+      <Money value={income} />.
+    </>
+  );
+}
+
+/** O número grande do mês: o que sobra, o que falta ou, sem salário, o total dos gastos. */
+function describeResult(total: number, balance: MonthBalance) {
+  const { income, earned } = balance;
+
+  if (income === null) {
+    return { label: "Gastos do mês", value: total, tone: "text-ink", detail: "Sem salário lançado neste mês." };
+  }
+
+  const result = round2(income - total);
   const covers = result >= 0;
-  const tone = covers ? "text-good" : "text-bad";
-  const detail = total === 0 || salary === 0 ? "sem gastos" : `${percent.format(total / salary)} da renda`;
+  const isLaunched = income === earned;
+  const detail =
+    total === 0
+      ? "Sem gastos neste mês."
+      : covers
+        ? `${percent.format(total / income)} da renda vai para as contas.`
+        : `O salário ${isLaunched ? "lançado" : "previsto"} não cobre as contas do mês.`;
 
   return {
-    salary,
-    label: incomeLabel(balance),
-    result: { text: covers ? "Sobra" : "Falta", value: Math.abs(result), tone },
-    ring: { caption: covers ? "sobra" : "falta", value: wholeCurrency.format(Math.abs(result)), detail, tone },
+    label: covers ? (isLaunched ? "Sobra" : "Sobra prevista") : "Faltam",
+    value: Math.abs(result),
+    tone: covers ? "text-ink" : "text-bad",
+    detail,
   };
 }
 
-/**
- * Num ciclo já fechado, os dias úteis sem lançamento continuam contando como previsto: a sobra
- * depende deles. Diz quantos são, quanto valem e leva ao primeiro.
- */
-function PendingDaysNotice({ earnings, onLogDay }: { earnings: CycleEarnings; onLogDay: (date: string) => void }) {
-  const { days, pendingDays, forecast, total } = earnings;
-  const first = days.find((day) => day.amount === null && day.planned > 0);
-  if (!first) return null;
-  const one = pendingDays === 1;
-
-  return (
-    <div className="flex items-center gap-2 rounded-md border border-dashed border-ink/25 px-3 py-2">
-      <TriangleAlert className="h-3.5 w-3.5 flex-none text-ink" aria-hidden />
-      <p className="min-w-0 flex-1 text-[11.5px] text-muted">
-        <span className="font-semibold text-ink">
-          Ciclo fechado, {pendingDays} {one ? "dia" : "dias"} sem lançamento.
-        </span>{" "}
-        {one ? "Ele entra" : "Eles entram"} no previsto: {formatCurrencyBRL(round2(forecast - total))}.
-      </p>
-      <Button size="sm" variant="outline" className="flex-none" onClick={() => onLogDay(first.date)}>
-        Lançar
-      </Button>
-    </div>
-  );
-}
-
-function LegendRow({ label, value, dot, note }: { label: string; value: string; dot: string; note?: string }) {
-  return (
-    <div className="flex items-center gap-1.5">
-      <span className={cn("h-2 w-2 flex-none rounded-[2px]", dot)} />
-      <dt className="min-w-0 flex-1 text-[12px] leading-tight text-muted">
-        {label}
-        {note && <span className="ml-1 text-[11px]">{note}</span>}
-      </dt>
-      <dd className="money flex-none text-[13px] font-bold text-ink">{value}</dd>
-    </div>
-  );
-}
-
-/** O mês escolhido: quanto custa, quanto a renda cobre e quanto falta pagar. */
+/** O mês escolhido: quanto custa, quanto se recebe e pra onde vai. */
 export function MonthHero(props: MonthHeroProps) {
-  const { summary, previousTotal, balance, earnings, work, openMonth, today, className } = props;
-  const { onMonthChange, onAddExpense, onLogDay } = props;
-  const { month, total, fixedTotal, installmentTotal, singleTotal, paidTotal, remainingTotal } = summary;
-  const [editingMonth, setEditingMonth] = useState<MonthKey | null>(null);
-  // Trocar de mês fecha a edição: o formulário era do mês anterior.
-  const isEditing = editingMonth === month;
-  const occurrences = [...summary.fixed, ...summary.installments, ...summary.singles];
-  const difference = previousTotal > 0 && total > 0 ? total - previousTotal : 0;
-  const coverage = describeCoverage(summary, balance);
-  const { earned, income } = balance;
-  const hasPendingDays = income !== null && earnings.end < today && earnings.pendingDays > 0;
-  const share = (value: number) => (total > 0 ? percent.format(value / total) : undefined);
+  const { summary, previousTotal, balance, earnings, work, dailyPlan, openMonth, today, className } = props;
+  const { onMonthChange } = props;
+  const { month, total, fixedTotal, installmentTotal, singleTotal } = summary;
+  const [isEditingWork, setIsEditingWork] = useState(false);
+  const { year } = parseMonthKey(month);
+  const difference = previousTotal > 0 && total > 0 ? round2(total - previousTotal) : 0;
+  const result = describeResult(total, balance);
+  const { income } = balance;
+  const weekdays = earnings.days.filter((day) => day.planned > 0);
+  // A régua e a barra da renda dividem a escala: o maior entre gastos, salário e plano.
+  const scale = Math.max(total, income ?? 0, income === null ? 0 : earnings.plan);
+  const DifferenceIcon = difference < 0 ? ArrowDownRight : ArrowUpRight;
 
   return (
-    <Card id="mes" className={cn("flex flex-col gap-3", className)}>
-      <div className="flex items-center">
-        <button
-          type="button"
-          className={cn(arrowClass, "-ml-2")}
-          onClick={() => onMonthChange(shiftMonth(month, -1))}
-          aria-label="Mês anterior"
-        >
-          <ChevronLeft className="h-4 w-4" />
-        </button>
-        <h1 aria-live="polite" className="min-w-34 text-center font-display text-[14px] font-semibold text-ink">
-          {monthLabel(month)}
-        </h1>
-        <button
-          type="button"
-          className={arrowClass}
-          onClick={() => onMonthChange(shiftMonth(month, 1))}
-          aria-label="Próximo mês"
-        >
-          <ChevronRight className="h-4 w-4" />
-        </button>
-        {month !== openMonth && (
-          <button
-            type="button"
-            onClick={() => onMonthChange(openMonth)}
-            className="cursor-pointer rounded-md px-2 py-1 text-[12px] font-semibold text-accent transition-colors hover:bg-accent/10"
-          >
-            Mês atual
-          </button>
-        )}
-        {/* No celular quem adiciona é a barra inferior. */}
-        <Button size="sm" className="ml-auto hidden sm:inline-flex" onClick={onAddExpense}>
-          <Plus className="h-4 w-4" /> Novo gasto
-        </Button>
-      </div>
-
-      <div>
-        <p className="text-[12px] text-muted">Gastos do mês · {describeDue(month, today)}</p>
-        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-          <p className="money text-[30px] font-bold leading-none tracking-[-0.03em] text-ink [font-variant-numeric:proportional-nums]">
-            {formatCurrencyBRL(total)}
+    <Card id="mes" className={cn("relative overflow-hidden sm:p-8 xl:p-[52px]", className)} style={GLOW}>
+      <div className="flex flex-wrap items-end justify-between gap-x-14 gap-y-7">
+        <div className="min-w-0 flex-[1_1_480px]">
+          <p className="eyebrow flex flex-wrap gap-x-2.5">
+            <span>
+              Ciclo {dayMonthLabel(earnings.start)} → {dayMonthLabel(earnings.end)}
+            </span>
+            <span>· {describeDue(month, today)}</span>
           </p>
-          {Math.abs(difference) >= 0.01 && (
-            <Badge tone={difference < 0 ? "good" : "bad"}>
-              {difference < 0 ? <ArrowDownRight className="h-3 w-3" /> : <ArrowUpRight className="h-3 w-3" />}
-              {formatCurrencyBRL(Math.abs(difference))} que {monthName(shiftMonth(month, -1)).slice(0, 3)}
-            </Badge>
-          )}
-        </div>
-      </div>
 
-      {isEditing ? (
-        <WorkSettingsForm
-          hourlyRate={work.hourlyRate}
-          hoursPerDay={work.hoursPerDay}
-          onDone={() => setEditingMonth(null)}
-        />
-      ) : (
-        <div className="flex flex-1 items-center gap-3 sm:gap-4">
-          <MonthRing
-            fixed={fixedTotal}
-            installments={installmentTotal}
-            singles={singleTotal}
-            income={coverage.salary}
-            caption={coverage.ring.caption}
-            value={coverage.ring.value}
-            detail={coverage.ring.detail}
-            valueClassName={coverage.ring.tone}
-          />
-          <div className="min-w-0 flex-1">
-            <dl className="flex flex-col gap-1.5">
-              {coverage.salary !== null && coverage.label && (
-                <LegendRow label={coverage.label} value={formatCurrencyBRL(coverage.salary)} dot="bg-ink" />
-              )}
-              <LegendRow
-                label="Fixos"
-                note={coverage.salary === null ? share(fixedTotal) : undefined}
-                value={formatCurrencyBRL(fixedTotal)}
-                dot="bg-accent"
-              />
-              <LegendRow
-                label="Parcelas"
-                note={coverage.salary === null ? share(installmentTotal) : undefined}
-                value={formatCurrencyBRL(installmentTotal)}
-                dot="bg-parcel"
-              />
-              {singleTotal > 0 && (
-                <LegendRow
-                  label="Avulsos"
-                  note={coverage.salary === null ? share(singleTotal) : undefined}
-                  value={formatCurrencyBRL(singleTotal)}
-                  dot="bg-single"
-                />
-              )}
-              {coverage.result && (
-                <div className="flex items-center gap-1.5 border-t border-line pt-1.5">
-                  <dt className="min-w-0 flex-1 text-[12px] font-semibold text-ink">{coverage.result.text}</dt>
-                  <dd className={cn("money flex-none text-[14px] font-bold", coverage.result.tone)}>
-                    {formatCurrencyBRL(coverage.result.value)}
-                  </dd>
-                </div>
-              )}
-            </dl>
-            <button
-              type="button"
-              onClick={() => setEditingMonth(month)}
-              aria-label="Mudar valor da hora e horas por dia"
-              className="-ml-2 mt-1.5 flex h-8 cursor-pointer items-center gap-1.5 rounded-md px-2 text-[12px] font-semibold text-muted transition-colors hover:bg-ink/5 hover:text-ink"
+          <div className="mt-4 flex items-center gap-2 sm:gap-3">
+            <Button variant="outline" size="icon" onClick={() => onMonthChange(shiftMonth(month, -1))} aria-label="Mês anterior">
+              <ChevronLeft className="h-5 w-5" />
+            </Button>
+            {/* A largura mínima segura as setas no lugar enquanto o nome do mês muda. */}
+            <h1
+              aria-live="polite"
+              className="display flex min-w-0 flex-1 flex-col items-center text-[clamp(34px,10vw,48px)] leading-none tracking-[-0.045em] text-ink sm:min-w-[7.1em] sm:flex-none sm:flex-row sm:justify-center sm:gap-x-[0.25em] sm:text-[clamp(40px,5.8vw,76px)]"
             >
-              <Pencil className="h-3 w-3" /> {formatCurrencyBRL(work.hourlyRate)}/h ·{" "}
+              <span>{capitalize(monthName(month))}</span>
+              <span className="text-[0.55em] font-medium text-faint sm:text-[1em]">{year}</span>
+            </h1>
+            <Button variant="outline" size="icon" onClick={() => onMonthChange(shiftMonth(month, 1))} aria-label="Próximo mês">
+              <ChevronRight className="h-5 w-5" />
+            </Button>
+          </div>
+
+          <p className="mt-5 max-w-[28em] text-[clamp(18px,2.4vw,27px)] font-medium leading-snug tracking-[-0.02em] text-muted">
+            <Headline total={total} balance={balance} isPast={month < openMonth} />
+          </p>
+
+          <div className="mt-5 flex flex-wrap items-center gap-2.5">
+            {month !== openMonth && (
+              <Button onClick={() => onMonthChange(openMonth)}>Mês atual</Button>
+            )}
+            {Math.abs(difference) >= 0.01 && (
+              <span
+                className={cn(
+                  "inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line px-4 py-2 text-[13px] font-medium sm:text-[14px]",
+                  difference < 0 ? "text-good" : "text-bad"
+                )}
+              >
+                <DifferenceIcon className="h-4 w-4 flex-none" aria-hidden />
+                {difference > 0 ? "+" : "−"}
+                {formatCurrencyBRL(Math.abs(difference))} que {monthName(shiftMonth(month, -1)).slice(0, 3)} (
+                {formatCurrencyBRL(previousTotal)})
+              </span>
+            )}
+            <Button
+              variant="outline"
+              onClick={() => setIsEditingWork(true)}
+              aria-label="Mudar valor da hora e horas por dia"
+              className="text-[13px] sm:text-[14px]"
+            >
+              <Pencil className="h-4 w-4" /> {formatCurrencyBRL(work.hourlyRate)}/h ·{" "}
               {work.hoursPerDay.toLocaleString("pt-BR")}h por dia
-            </button>
+            </Button>
           </div>
         </div>
-      )}
 
-      {!isEditing && income !== null && (
-        <p className="text-[11.5px] text-muted">
-          Salário de {dayMonthLabel(earnings.start)} a {dayMonthLabel(earnings.end)}.
-          {earned !== null && earned !== income && ` Já lançado: ${formatCurrencyBRL(earned)}.`}
-        </p>
-      )}
-
-      {!isEditing && hasPendingDays && <PendingDaysNotice earnings={earnings} onLogDay={onLogDay} />}
-
-      <div className="border-t border-line pt-3">
-        {occurrences.length > 0 ? (
-          <PaymentTrail
-            key={month}
-            occurrences={occurrences}
-            paidTotal={paidTotal}
-            remainingTotal={remainingTotal}
-          />
-        ) : (
-          <p className="text-[12.5px] text-muted">Nada para pagar neste mês.</p>
-        )}
+        <div className="min-w-0 flex-[0_1_auto]">
+          <p className="eyebrow">{result.label}</p>
+          <p className={cn("display mt-1 text-[clamp(40px,5.6vw,68px)] leading-none tracking-[-0.045em]", result.tone)}>
+            <BigMoney value={result.value} />
+          </p>
+          <p className="mt-2 text-[14px] text-muted">{result.detail}</p>
+        </div>
       </div>
+
+      <div className="mt-9 sm:mt-12">
+        <MonthRuler
+          fixed={fixedTotal}
+          installments={installmentTotal}
+          singles={singleTotal}
+          income={income}
+          scale={scale}
+        />
+      </div>
+
+      {income !== null && (
+        <div className="mt-7">
+          <IncomeTrack
+            income={income}
+            earned={earnings.total}
+            plan={earnings.plan}
+            workedDays={earnings.workedDays}
+            openDays={weekdays.filter((day) => day.amount === null).length}
+            workDays={weekdays.length}
+            dailyPlan={dailyPlan}
+            scale={scale}
+          />
+        </div>
+      )}
+
+      {isEditingWork && (
+        <Sheet title="Valor da hora" onClose={() => setIsEditingWork(false)}>
+          <WorkSettingsForm
+            hourlyRate={work.hourlyRate}
+            hoursPerDay={work.hoursPerDay}
+            onDone={() => setIsEditingWork(false)}
+          />
+        </Sheet>
+      )}
     </Card>
   );
 }
