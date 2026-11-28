@@ -43,10 +43,19 @@ export function ExpenseBreakdown({ items }: { items: BreakdownItem[] }) {
   if (!active) return null;
   const activeTag = active.kind ? KIND_TAG[active.kind] : null;
 
+  // Só no mouse: no toque, o pedaço escolhido continua em destaque depois que o dedo sai.
+  function clearOnMouseLeave(event: React.PointerEvent) {
+    if (event.pointerType === "mouse") setActiveId(null);
+  }
+
   return (
     <div>
       {/* Os pedaços repetem a legenda de baixo, que é o caminho pelo teclado. */}
-      <div className="flex h-14 gap-[3px] overflow-hidden rounded-[14px]" aria-hidden>
+      <div
+        className="flex h-14 gap-[3px] overflow-hidden rounded-[14px]"
+        onPointerLeave={clearOnMouseLeave}
+        aria-hidden
+      >
         {slices.map((slice) => (
           <span
             key={slice.id}
@@ -72,7 +81,7 @@ export function ExpenseBreakdown({ items }: { items: BreakdownItem[] }) {
       </p>
 
       {/* A legenda traz todos os valores: nada depende de tocar nem só da cor. */}
-      <ul className="mt-2">
+      <ul className="mt-2" onPointerLeave={clearOnMouseLeave}>
         {slices.map((slice) => {
           const expands = slice.id === OTHERS_ID && rest.length > 1;
           const tag = slice.kind ? KIND_TAG[slice.kind] : null;
