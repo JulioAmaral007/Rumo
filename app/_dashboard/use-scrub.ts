@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useState } from "react";
 
 function columnAt(event: React.PointerEvent<Element>, count: number): number {
   const { left, width } = event.currentTarget.getBoundingClientRect();
@@ -14,12 +14,10 @@ function columnAt(event: React.PointerEvent<Element>, count: number): number {
  */
 export function useScrub(count: number) {
   const [rawIndex, setIndex] = useState<number | null>(null);
-  const pointerType = useRef("mouse");
   // O período pode encolher enquanto um índice está guardado.
   const index = rawIndex !== null && rawIndex < count ? rawIndex : null;
 
   function follow(event: React.PointerEvent<Element>) {
-    pointerType.current = event.pointerType;
     setIndex(columnAt(event, count));
   }
 
@@ -34,7 +32,5 @@ export function useScrub(count: number) {
         if (event.pointerType === "mouse") setIndex(null);
       },
     },
-    /** Clique de mouse ou teclado abre o item; um toque só mostra os valores. */
-    opensOnClick: (event: React.MouseEvent) => event.detail === 0 || pointerType.current === "mouse",
   };
 }

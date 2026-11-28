@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowDownRight, ArrowUpRight, ChevronLeft, ChevronRight, Pencil, Plus } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, ChevronLeft, ChevronRight, Pencil, Plus, TriangleAlert } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -9,7 +9,7 @@ import { Card } from "@/components/ui/card";
 import { dayMonthLabel, getDueDate, monthLabel, monthName, shiftMonth } from "@/lib/month";
 import { cn, formatCurrencyBRL, round2 } from "@/lib/utils";
 import type { MonthSummary } from "@/types/expense";
-import type { Income, MonthBalance, PayCycle } from "@/types/income";
+import type { CycleEarnings, Income, MonthBalance } from "@/types/income";
 import type { MonthKey } from "@/types/month";
 
 import { wholeCurrency } from "./chart-parts";
@@ -22,8 +22,8 @@ interface MonthHeroProps {
   /** Total do mês anterior, para a variação. */
   previousTotal: number;
   balance: MonthBalance;
-  /** O período que forma o salário do mês na tela. */
-  cycle: PayCycle;
+  /** O ciclo que forma o salário do mês na tela. */
+  earnings: CycleEarnings;
   work: Pick<Income, "hourlyRate" | "hoursPerDay">;
   /** O mês das contas que estão para pagar. */
   openMonth: MonthKey;
@@ -31,6 +31,8 @@ interface MonthHeroProps {
   today: string;
   onMonthChange: (month: MonthKey) => void;
   onAddExpense: () => void;
+  /** Leva ao lançamento de um dia do ciclo na tela. */
+  onLogDay: (date: string) => void;
   className?: string;
 }
 
@@ -78,6 +80,32 @@ function describeCoverage(summary: MonthSummary, balance: MonthBalance) {
   };
 }
 
+/**
+ * Num ciclo já fechado, os dias úteis sem lançamento continuam contando como previsto: a sobra
+ * depende deles. Diz quantos são, quanto valem e leva ao primeiro.
+ */
+function PendingDaysNotice({ earnings, onLogDay }: { earnings: CycleEarnings; onLogDay: (date: string) => void }) {
+  const { days, pendingDays, forecast, total } = earnings;
+  const first = days.find((day) => day.amount === null && day.planned > 0);
+  if (!first) return null;
+  const one = pendingDays === 1;
+
+  return (
+    <div className="flex items-center gap-2 rounded-md border border-dashed border-ink/25 px-3 py-2">
+      <TriangleAlert className="h-3.5 w-3.5 flex-none text-ink" aria-hidden />
+      <p className="min-w-0 flex-1 text-[11.5px] text-muted">
+        <span className="font-semibold text-ink">
+          Ciclo fechado, {pendingDays} {one ? "dia" : "dias"} sem lançamento.
+        </span>{" "}
+        {one ? "Ele entra" : "Eles entram"} no previsto: {formatCurrencyBRL(round2(forecast - total))}.
+      </p>
+      <Button size="sm" variant="outline" className="flex-none" onClick={() => onLogDay(first.date)}>
+        Lançar
+      </Button>
+    </div>
+  );
+}
+
 function LegendRow({ label, value, dot, note }: { label: string; value: string; dot: string; note?: string }) {
   return (
     <div className="flex items-center gap-1.5">
@@ -93,8 +121,8 @@ function LegendRow({ label, value, dot, note }: { label: string; value: string; 
 
 /** O mês escolhido: quanto custa, quanto a renda cobre e quanto falta pagar. */
 export function MonthHero(props: MonthHeroProps) {
-  const { summary, previousTotal, balance, cycle, work, openMonth, today, className } = props;
-  const { onMonthChange, onAddExpense } = props;
+  const { summary, previousTotal, balance, earnings, work, openMonth, today, className } = props;
+  const { onMonthChange, onAddExpense, onLogDay } = props;
   const { month, total, fixedTotal, installmentTotal, singleTotal, paidTotal, remainingTotal } = summary;
   const [editingMonth, setEditingMonth] = useState<MonthKey | null>(null);
   // Trocar de mês fecha a edição: o formulário era do mês anterior.
@@ -103,6 +131,7 @@ export function MonthHero(props: MonthHeroProps) {
   const difference = previousTotal > 0 && total > 0 ? total - previousTotal : 0;
   const coverage = describeCoverage(summary, balance);
   const { earned, income } = balance;
+  const hasPendingDays = income !== null && earnings.end < today && earnings.pendingDays > 0;
   const share = (value: number) => (total > 0 ? percent.format(value / total) : undefined);
 
   return (
@@ -224,10 +253,12 @@ export function MonthHero(props: MonthHeroProps) {
 
       {!isEditing && income !== null && (
         <p className="text-[11.5px] text-muted">
-          Salário de {dayMonthLabel(cycle.start)} a {dayMonthLabel(cycle.end)}.
+          Salário de {dayMonthLabel(earnings.start)} a {dayMonthLabel(earnings.end)}.
           {earned !== null && earned !== income && ` Já lançado: ${formatCurrencyBRL(earned)}.`}
         </p>
       )}
+
+      {!isEditing && hasPendingDays && <PendingDaysNotice earnings={earnings} onLogDay={onLogDay} />}
 
       <div className="border-t border-line pt-3">
         {occurrences.length > 0 ? (

@@ -362,9 +362,12 @@ describe("salário previsto", () => {
   });
 
   it("mês passado sem nenhum lançamento fica sem salário", () => {
+    const october = () => getCycleEarnings(readIncome(), "2026-10", TODAY);
     expect(balanceOf("2026-10")).toMatchObject({ income: null, balance: null });
+    expect(october().isUnknown).toBe(true);
     earn("2026-10-20", 192);
     expect(balanceOf("2026-10").income).not.toBeNull();
+    expect(october().isUnknown).toBe(false);
   });
 
   it("mudar o valor da hora recalcula só os dias sem lançamento", () => {

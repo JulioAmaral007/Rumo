@@ -5,17 +5,14 @@ import { cn, formatCurrencyBRL } from "@/lib/utils";
 import * as chartService from "@/services/chart.service";
 import type { ForecastMonth } from "@/types/expense";
 import type { MonthBalance } from "@/types/income";
-import type { MonthKey } from "@/types/month";
 
-import { AxisTicks, GridLines, MonthAxis, OpenMonthButton, monthColumns } from "./chart-parts";
+import { AxisTicks, GridLines, MonthAxis, monthColumns } from "./chart-parts";
 import { useScrub } from "./use-scrub";
 
 interface ForecastChartProps {
   forecast: ForecastMonth[];
   /** Na mesma ordem de `forecast`. */
   balances: MonthBalance[];
-  selectedMonth: MonthKey;
-  onSelectMonth: (month: MonthKey) => void;
 }
 
 function ReadoutValue({ label, value, keyClassName }: { label: string; value: string; keyClassName: string }) {
@@ -32,23 +29,18 @@ interface ReadoutProps {
   item: ForecastMonth;
   balance: MonthBalance | undefined;
   hasIncome: boolean;
-  isOpen: boolean;
-  onOpen: () => void;
   /** Algum mês da janela tem avulsos: a legenda fica fixa enquanto o dedo passa. */
   hasSingles: boolean;
 }
 
 /** O painel acima do gráfico: os números do mês apontado. Também é a legenda das cores. */
-function Readout({ item, balance, hasIncome, hasSingles, isOpen, onOpen }: ReadoutProps) {
+function Readout({ item, balance, hasIncome, hasSingles }: ReadoutProps) {
   const income = balance?.income ?? null;
   const result = balance?.balance ?? null;
 
   return (
     <div className="rounded-md bg-sunken px-3 py-2">
-      <div className="flex items-center justify-between gap-2">
-        <p className="text-[12px] text-muted">{monthLabel(item.month)}</p>
-        <OpenMonthButton hidden={isOpen} onClick={onOpen} />
-      </div>
+      <p className="text-[12px] text-muted">{monthLabel(item.month)}</p>
       <div className="flex flex-wrap items-baseline gap-x-2.5">
         <p className="money text-[21px] font-bold leading-tight text-ink">{formatCurrencyBRL(item.total)}</p>
         {result !== null && (
@@ -110,14 +102,13 @@ function IncomeLine({ balances, toPercent }: { balances: MonthBalance[]; toPerce
 }
 
 /**
- * Colunas empilhadas: quanto cada mês já tem comprometido. Arrastar o dedo (ou passar o mouse) mostra os
- * números no painel; clicar com o mouse, ou "Abrir mês", troca o mês da página.
+ * Colunas empilhadas: quanto cada mês já tem comprometido, a partir do mês escolhido no topo (a primeira
+ * coluna). Arrastar o dedo (ou passar o mouse) mostra os números no painel; o gráfico não troca o mês.
  */
-export function ForecastChart({ forecast, balances, selectedMonth, onSelectMonth }: ForecastChartProps) {
+export function ForecastChart({ forecast, balances }: ForecastChartProps) {
   const count = forecast.length;
   const scrub = useScrub(count);
-  const selectedIndex = forecast.findIndex((item) => item.month === selectedMonth);
-  const shownIndex = scrub.index ?? Math.max(selectedIndex, 0);
+  const shownIndex = scrub.index ?? 0;
   const shown = forecast[shownIndex];
   const scale = chartService.getAxisScale(
     Math.max(...forecast.map((item) => item.total), ...balances.map((item) => item.income ?? 0)),
@@ -125,11 +116,6 @@ export function ForecastChart({ forecast, balances, selectedMonth, onSelectMonth
   );
   const toPercent = (value: number) => (value / scale.max) * 100;
   const warnings = new Set(balances.filter((item) => (item.balance ?? 0) < 0).map((item) => item.month));
-
-  function open(month: MonthKey) {
-    scrub.setIndex(null);
-    onSelectMonth(month);
-  }
 
   return (
     <div className="flex flex-1 flex-col [--chart-gutter:2.25rem]">
@@ -139,8 +125,6 @@ export function ForecastChart({ forecast, balances, selectedMonth, onSelectMonth
           balance={balances[shownIndex]}
           hasIncome={balances.some((item) => item.income !== null)}
           hasSingles={forecast.some((item) => item.singleTotal > 0)}
-          isOpen={shown.month === selectedMonth}
-          onOpen={() => open(shown.month)}
         />
       )}
 
@@ -156,13 +140,12 @@ export function ForecastChart({ forecast, balances, selectedMonth, onSelectMonth
                 <button
                   key={item.month}
                   type="button"
-                  onClick={(event) => scrub.opensOnClick(event) && open(item.month)}
                   onFocus={(event) => event.target.matches(":focus-visible") && scrub.setIndex(index)}
-                  aria-current={item.month === selectedMonth ? "date" : undefined}
+                  aria-current={index === 0 ? "date" : undefined}
                   aria-label={`${monthLabel(item.month)}: ${formatCurrencyBRL(item.total)}, sendo ${formatCurrencyBRL(item.fixedTotal)} fixos e ${formatCurrencyBRL(item.installmentTotal)} em parcelas${item.singleTotal > 0 ? `, mais ${formatCurrencyBRL(item.singleTotal)} avulsos` : ""}${income === null || balance === null ? "" : balance >= 0 ? `. Sobram ${formatCurrencyBRL(balance)}` : `. Faltam ${formatCurrencyBRL(-balance)}`}`}
                   className={cn(
-                    "relative flex h-full min-w-0 cursor-pointer items-end justify-center",
-                    index === shownIndex ? "bg-ink/[0.07]" : item.month === selectedMonth && "bg-ink/[0.035]"
+                    "relative flex h-full min-w-0 items-end justify-center",
+                    index === shownIndex ? "bg-ink/[0.07]" : index === 0 && "bg-ink/[0.035]"
                   )}
                 >
                   {/* Altura proporcional ao total; dentro dela, as partes separadas por 2px. */}
@@ -191,7 +174,7 @@ export function ForecastChart({ forecast, balances, selectedMonth, onSelectMonth
         </div>
       </div>
 
-      <MonthAxis months={forecast.map((item) => item.month)} selectedMonth={selectedMonth} warnings={warnings} />
+      <MonthAxis months={forecast.map((item) => item.month)} selectedMonth={forecast[0]?.month} warnings={warnings} />
     </div>
   );
 }

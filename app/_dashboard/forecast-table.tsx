@@ -2,21 +2,18 @@ import { monthShortLabel } from "@/lib/month";
 import { cn, formatCurrencyBRL } from "@/lib/utils";
 import type { ForecastMonth } from "@/types/expense";
 import type { MonthBalance } from "@/types/income";
-import type { MonthKey } from "@/types/month";
 
 interface ForecastTableProps {
   forecast: ForecastMonth[];
   /** Na mesma ordem de `forecast`. */
   balances: MonthBalance[];
-  selectedMonth: MonthKey;
-  onSelectMonth: (month: MonthKey) => void;
 }
 
 // Em card estreito ficam só mês, total e sobra; as outras colunas entram quando há espaço.
 const wideCell = "hidden pl-3 text-right tabular-nums text-muted @lg:table-cell";
 
 /** Os mesmos números dos gráficos, para ler e comparar com exatidão. */
-export function ForecastTable({ forecast, balances, selectedMonth, onSelectMonth }: ForecastTableProps) {
+export function ForecastTable({ forecast, balances }: ForecastTableProps) {
   // A coluna só existe quando há avulsos na janela, e pede um card um pouco mais largo.
   const hasSingles = forecast.some((item) => item.singleTotal > 0);
 
@@ -41,16 +38,11 @@ export function ForecastTable({ forecast, balances, selectedMonth, onSelectMonth
             return (
               <tr
                 key={item.month}
-                className={cn("border-b border-line/70 last:border-b-0", item.month === selectedMonth && "bg-sunken")}
+                // A primeira linha é o mês escolhido no topo.
+                className={cn("border-b border-line/70 last:border-b-0", index === 0 && "bg-sunken")}
               >
-                <th scope="row" className="text-left font-semibold">
-                  <button
-                    type="button"
-                    onClick={() => onSelectMonth(item.month)}
-                    className="cursor-pointer py-2 pr-2 text-ink hover:text-accent"
-                  >
-                    {monthShortLabel(item.month)}
-                  </button>
+                <th scope="row" className="py-2 pr-2 text-left font-semibold text-ink">
+                  {monthShortLabel(item.month)}
                 </th>
                 <td className={wideCell}>{formatCurrencyBRL(item.fixedTotal)}</td>
                 <td className={wideCell}>{formatCurrencyBRL(item.installmentTotal)}</td>

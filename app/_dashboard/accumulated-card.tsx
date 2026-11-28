@@ -10,6 +10,7 @@ import * as chartService from "@/services/chart.service";
 import * as incomeService from "@/services/income.service";
 import type { MonthSummary } from "@/types/expense";
 import type { CycleEarnings, EarningsGoal } from "@/types/income";
+import type { MonthKey } from "@/types/month";
 
 import { AxisTicks, GridLines, monthColumns, wholeCurrency } from "./chart-parts";
 import { useScrub } from "./use-scrub";
@@ -150,7 +151,7 @@ function AccumulatedChart(props: AccumulatedCardProps) {
               style={{ bottom: `${toPercent(summary.total)}%` }}
             >
               <span className="absolute bottom-1 left-1 flex items-center gap-1 whitespace-nowrap rounded-[4px] bg-surface/90 px-1.5 py-0.5 text-[10.5px] font-semibold text-ink">
-                <Flag className="h-3 w-3" /> gastos do mês · {wholeCurrency.format(summary.total)}
+                <Flag className="h-3 w-3" /> gastos de {monthName(summary.month)} · {wholeCurrency.format(summary.total)}
               </span>
             </div>
           )}
@@ -178,12 +179,12 @@ function AccumulatedChart(props: AccumulatedCardProps) {
 }
 
 /** A frase que responde "já paguei o mês?". */
-function GoalMessage({ goal, isCurrent }: { goal: EarningsGoal; isCurrent: boolean }) {
+function GoalMessage({ month, goal, isCurrent }: { month: MonthKey; goal: EarningsGoal; isCurrent: boolean }) {
   if (goal.coveredOn) {
     return (
       <p className="flex items-start gap-1.5 text-[12.5px] font-semibold text-ink">
         <CircleCheck className="mt-0.5 h-3.5 w-3.5 flex-none text-good" />
-        Gastos do mês cobertos em {dayMonthLabel(goal.coveredOn)}. O que entra agora é sobra.
+        Gastos de {monthName(month)} cobertos em {dayMonthLabel(goal.coveredOn)}. O que entra depois é sobra.
       </p>
     );
   }
@@ -193,8 +194,8 @@ function GoalMessage({ goal, isCurrent }: { goal: EarningsGoal; isCurrent: boole
   return (
     <p className="text-[12.5px] text-muted">
       {isCurrent ? "Faltam" : "Faltaram"}{" "}
-      <span className="money font-bold text-ink">{formatCurrencyBRL(goal.remaining)}</span> para cobrir os gastos do
-      mês
+      <span className="money font-bold text-ink">{formatCurrencyBRL(goal.remaining)}</span> para cobrir os gastos de{" "}
+      {monthName(month)}
       {isCurrent && goal.daysNeeded !== null && (
         <>
           {" "}
@@ -220,11 +221,12 @@ function Stat({ label, value }: { label: string; value: string }) {
 }
 
 /** O que o previsto diz sobre os gastos do mês, enquanto o ganho lançado ainda não os alcançou. */
-function ForecastVerdict({ forecast, expenses }: { forecast: number; expenses: number }) {
+function ForecastVerdict({ month, forecast, expenses }: { month: MonthKey; forecast: number; expenses: number }) {
   const result = round2(forecast - expenses);
+  const name = monthName(month);
   return (
     <p className="text-[12.5px] text-muted">
-      Pelo previsto, {result >= 0 ? "cobre os gastos e sobra " : "não cobre os gastos: falta "}
+      Pelo previsto, {result >= 0 ? `cobre os gastos de ${name} e sobra ` : `não cobre os gastos de ${name}: falta `}
       <span className={cn("money font-bold", result >= 0 ? "text-good" : "text-bad")}>
         {formatCurrencyBRL(Math.abs(result))}
       </span>
@@ -236,11 +238,25 @@ function ForecastVerdict({ forecast, expenses }: { forecast: number; expenses: n
 /** O salário previsto do ciclo e o ganho aumentando dia a dia, contra os gastos do mês. */
 export function AccumulatedCard(props: AccumulatedCardProps) {
   const { earnings, summary, dailyPlan, today, className } = props;
-  const { month, start, end, total, workedDays, average, forecast, plan, pendingDays } = earnings;
+  const { month, start, end, total, workedDays, average, forecast, plan, pendingDays, isUnknown } = earnings;
   const isInProgress = start <= today && today <= end;
   const goal = incomeService.getEarningsGoal(earnings, summary.total);
   // Quanto o que foi lançado puxou o previsto para cima ou para baixo.
   const change = round2(forecast - plan);
+
+  if (isUnknown) {
+    return (
+      <Card className={cn("flex flex-col", className)}>
+        <CardHeader title={`salário de ${monthName(month)}`} />
+        <div className="flex flex-1 items-center justify-center rounded-md border border-dashed border-ink/15 px-4 py-8 text-center">
+          <p className="max-w-sm text-[12.5px] text-muted">
+            <span className="block text-[14px] font-semibold text-ink">Sem salário lançado</span>
+            Lance um dia de {monthName(month)} no calendário para ver o acumulado.
+          </p>
+        </div>
+      </Card>
+    );
+  }
 
   return (
     <Card className={cn("flex flex-col", className)}>
@@ -274,8 +290,10 @@ export function AccumulatedCard(props: AccumulatedCardProps) {
       </p>
 
       <div className="mt-2 flex flex-col gap-1">
-        {summary.total > 0 && !goal.coveredOn && <ForecastVerdict forecast={forecast} expenses={summary.total} />}
-        {total > 0 && <GoalMessage goal={goal} isCurrent={isInProgress} />}
+        {summary.total > 0 && !goal.coveredOn && (
+          <ForecastVerdict month={month} forecast={forecast} expenses={summary.total} />
+        )}
+        {total > 0 && <GoalMessage month={month} goal={goal} isCurrent={isInProgress} />}
       </div>
 
       <ul className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[11.5px] text-muted">

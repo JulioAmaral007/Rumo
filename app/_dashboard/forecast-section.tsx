@@ -8,7 +8,6 @@ import { SegmentedControl } from "@/components/ui/segmented-control";
 import { cn } from "@/lib/utils";
 import type { ForecastMonth } from "@/types/expense";
 import type { MonthBalance } from "@/types/income";
-import type { MonthKey } from "@/types/month";
 
 import { ForecastChart } from "./forecast-chart";
 import { ForecastTable } from "./forecast-table";
@@ -18,8 +17,6 @@ interface ForecastSectionProps {
   balances: MonthBalance[];
   range: number;
   onRangeChange: (range: number) => void;
-  selectedMonth: MonthKey;
-  onSelectMonth: (month: MonthKey) => void;
   className?: string;
 }
 
@@ -30,9 +27,9 @@ const VIEW_OPTIONS = [
   { value: "table" as const, label: <Table2 className="h-3.5 w-3.5" />, title: "Ver tabela" },
 ];
 
-/** O futuro: quanto cada mês já tem comprometido. */
+/** Do mês escolhido no topo em diante: quanto cada mês já tem comprometido. */
 export function ForecastSection(props: ForecastSectionProps) {
-  const { forecast, balances, range, onRangeChange, selectedMonth, onSelectMonth, className } = props;
+  const { forecast, balances, range, onRangeChange, className } = props;
   const [view, setView] = useState<"chart" | "table">("chart");
 
   return (
@@ -43,19 +40,10 @@ export function ForecastSection(props: ForecastSectionProps) {
       </CardHeader>
 
       {view === "table" ? (
-        <ForecastTable
-          forecast={forecast}
-          balances={balances}
-          selectedMonth={selectedMonth}
-          onSelectMonth={onSelectMonth}
-        />
+        <ForecastTable forecast={forecast} balances={balances} />
       ) : (
-        <ForecastChart
-          forecast={forecast}
-          balances={balances}
-          selectedMonth={selectedMonth}
-          onSelectMonth={onSelectMonth}
-        />
+        // A `key` zera a leitura do dedo quando o mês do topo muda.
+        <ForecastChart key={forecast[0]?.month} forecast={forecast} balances={balances} />
       )}
     </Card>
   );

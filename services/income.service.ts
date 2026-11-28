@@ -83,6 +83,7 @@ export function getCycleEarnings(income: Income, month: MonthKey, today: string)
     forecast: projected,
     plan,
     pendingDays: days.filter((day) => day.date < today && day.amount === null && day.planned > 0).length,
+    isUnknown: month < openMonthKey(today) && days.every((day) => day.amount === null),
   };
 }
 
@@ -105,7 +106,7 @@ export function getBalance(income: Income, summary: MonthSummary, today: string)
   const { month } = summary;
   const earnings = getCycleEarnings(income, month, today);
   const hasEntries = earnings.days.some((day) => day.amount !== null);
-  const value = month < openMonthKey(today) && !hasEntries ? null : earnings.forecast;
+  const value = earnings.isUnknown ? null : earnings.forecast;
 
   return {
     month,

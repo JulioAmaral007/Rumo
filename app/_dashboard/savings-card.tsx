@@ -9,15 +9,14 @@ import { cn, formatCurrencyBRL } from "@/lib/utils";
 import * as chartService from "@/services/chart.service";
 import * as incomeService from "@/services/income.service";
 import type { CumulativeMonth, MonthBalance } from "@/types/income";
-import type { MonthKey } from "@/types/month";
 
-import { AxisTicks, GridLines, MonthAxis, OpenMonthButton, monthColumns, wholeCurrency } from "./chart-parts";
+
+import { AxisTicks, GridLines, MonthAxis, monthColumns, wholeCurrency } from "./chart-parts";
 import { useScrub } from "./use-scrub";
 
 interface SavingsCardProps {
+  /** Do mês escolhido no topo em diante. */
   balances: MonthBalance[];
-  selectedMonth: MonthKey;
-  onSelectMonth: (month: MonthKey) => void;
   className?: string;
 }
 
@@ -118,7 +117,7 @@ function MonthlyBars({ months, shownIndex }: { months: CumulativeMonth[]; shownI
   );
 }
 
-function SavingsChart({ balances, selectedMonth, onSelectMonth }: SavingsCardProps) {
+function SavingsChart({ balances }: SavingsCardProps) {
   const months = chartService.getCumulative(balances);
   const count = months.length;
   const scrub = useScrub(count);
@@ -126,23 +125,12 @@ function SavingsChart({ balances, selectedMonth, onSelectMonth }: SavingsCardPro
   const shownIndex = scrub.index ?? count - 1;
   const shown = months[shownIndex];
 
-  function open(month: MonthKey) {
-    scrub.setIndex(null);
-    onSelectMonth(month);
-  }
-
   return (
     <div className="flex flex-1 flex-col [--chart-gutter:2.5rem]">
       <div className="rounded-md bg-sunken px-3 py-2">
-        <div className="flex items-center justify-between gap-2">
-          <p className="text-[12px] text-muted">
-            Até {monthShortLabel(shown.month)}, {shown.accumulated >= 0 ? "dá para juntar" : "vai faltar"}
-          </p>
-          <OpenMonthButton
-            hidden={scrub.index === null || shown.month === selectedMonth}
-            onClick={() => open(shown.month)}
-          />
-        </div>
+        <p className="text-[12px] text-muted">
+          Até {monthShortLabel(shown.month)}, {shown.accumulated >= 0 ? "dá para juntar" : "vai faltar"}
+        </p>
         <p
           className={cn(
             "money text-[21px] font-bold leading-tight",
@@ -171,17 +159,16 @@ function SavingsChart({ balances, selectedMonth, onSelectMonth }: SavingsCardPro
             <button
               key={item.month}
               type="button"
-              onClick={(event) => scrub.opensOnClick(event) && open(item.month)}
               onFocus={(event) => event.target.matches(":focus-visible") && scrub.setIndex(index)}
-              aria-current={item.month === selectedMonth ? "date" : undefined}
+              aria-current={index === 0 ? "date" : undefined}
               aria-label={`${monthLabel(item.month)}: acumulado ${formatCurrencyBRL(item.accumulated)}${item.balance === null ? "" : `; no mês ${formatCurrencyBRL(item.balance)}`}`}
-              className={cn("h-full min-w-0 cursor-pointer", scrub.index === index && "bg-ink/[0.06]")}
+              className={cn("h-full min-w-0", scrub.index === index && "bg-ink/[0.06]")}
             />
           ))}
         </div>
       </div>
 
-      <MonthAxis months={months.map((item) => item.month)} selectedMonth={selectedMonth} />
+      <MonthAxis months={months.map((item) => item.month)} selectedMonth={months[0]?.month} />
     </div>
   );
 }
@@ -200,7 +187,7 @@ export function SavingsCard(props: SavingsCardProps) {
       {!tightest ? (
         <div className="flex flex-1 items-center justify-center rounded-md border border-dashed border-ink/15 px-4 py-8 text-center">
           <p className="max-w-sm text-[12.5px] text-muted">
-            No card do mês, informe quanto espera ganhar para ver quanto sobra nos próximos meses.
+            Nenhum salário lançado nos meses deste período.
           </p>
         </div>
       ) : (
@@ -218,7 +205,7 @@ export function SavingsCard(props: SavingsCardProps) {
               {wholeCurrency.format(Math.abs(tightest.balance ?? 0))}. Conta só o que está cadastrado.
             </span>
           </p>
-          <SavingsChart {...props} />
+          <SavingsChart key={balances[0]?.month} {...props} />
         </>
       )}
     </Card>

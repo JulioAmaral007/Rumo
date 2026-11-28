@@ -14,10 +14,10 @@ import { MonthAxis, monthColumns, wholeCurrency } from "./chart-parts";
 interface InstallmentsCardProps {
   insights: Insights;
   rows: TimelineRow[];
-  /** Quantidade de meses desenhados, a partir de `today`. */
+  /** Quantidade de meses desenhados, a partir de `month`. */
   count: number;
-  today: MonthKey;
-  selectedMonth: MonthKey;
+  /** O mês escolhido no topo: a linha do tempo começa nele. */
+  month: MonthKey;
   className?: string;
 }
 
@@ -33,8 +33,8 @@ function Stat({ label, value, detail, tone }: { label: string; value: string; de
   );
 }
 
-/** Uma barra por compra, do mês atual até a última parcela (bandeira). */
-function Row({ row, count, selectedIndex }: { row: TimelineRow; count: number; selectedIndex: number }) {
+/** Uma barra por compra, do mês escolhido (a primeira coluna) até a última parcela (bandeira). */
+function Row({ row, count }: { row: TimelineRow; count: number }) {
   return (
     <li>
       <p className="flex items-baseline justify-between gap-2 text-[12.5px]">
@@ -54,7 +54,7 @@ function Row({ row, count, selectedIndex }: { row: TimelineRow; count: number; s
           return (
             <span
               key={index}
-              className={cn("flex min-w-0 items-center px-px", index === selectedIndex && "bg-ink/[0.07]")}
+              className={cn("flex min-w-0 items-center px-px", index === 0 && "bg-ink/[0.07]")}
             >
               <span
                 className={cn(
@@ -78,14 +78,13 @@ function Row({ row, count, selectedIndex }: { row: TimelineRow; count: number; s
 
 /** Tudo sobre as parcelas: quanto falta, quando o mês alivia e quando cada compra acaba. */
 export function InstallmentsCard(props: InstallmentsCardProps) {
-  const { insights, rows, count, today, selectedMonth, className } = props;
+  const { insights, rows, count, month, className } = props;
   const [showAll, setShowAll] = useState(false);
   const { openTotal, openCount, nextRelief, freeFrom } = insights;
   if (!nextRelief || !freeFrom) return null;
 
   const shown = showAll ? rows : rows.slice(0, ROW_LIMIT);
-  const months = Array.from({ length: count }, (_, index) => shiftMonth(today, index));
-  const selectedIndex = months.indexOf(selectedMonth);
+  const months = Array.from({ length: count }, (_, index) => shiftMonth(month, index));
 
   return (
     <Card id="parcelas" className={cn("flex flex-col", className)}>
@@ -113,10 +112,10 @@ export function InstallmentsCard(props: InstallmentsCardProps) {
         <div className="mt-3 border-t border-line pt-3 [--chart-gutter:0px]">
           <ul className="flex flex-col gap-2.5">
             {shown.map((row) => (
-              <Row key={row.id} row={row} count={count} selectedIndex={selectedIndex} />
+              <Row key={row.id} row={row} count={count} />
             ))}
           </ul>
-          <MonthAxis months={months} selectedMonth={selectedMonth} />
+          <MonthAxis months={months} selectedMonth={month} />
         </div>
       )}
 

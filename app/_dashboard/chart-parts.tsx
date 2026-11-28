@@ -1,5 +1,5 @@
 /** Peças que os gráficos dividem, para ficarem alinhados e com o mesmo comportamento. */
-import { ArrowRight, TriangleAlert } from "lucide-react";
+import { TriangleAlert } from "lucide-react";
 
 import { monthName, parseMonthKey } from "@/lib/month";
 import { cn } from "@/lib/utils";
@@ -48,22 +48,6 @@ export function GridLines({ ticks, toPercent }: { ticks: number[]; toPercent: (v
       style={{ bottom: `${toPercent(tick)}%` }}
     />
   ));
-}
-
-/** "Abrir mês" do painel de leitura. Fica invisível (sem sumir, para nada pular) no mês já aberto. */
-export function OpenMonthButton({ hidden, onClick }: { hidden: boolean; onClick: () => void }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={cn(
-        "relative flex h-6 flex-none cursor-pointer items-center gap-1 rounded-md px-2 text-[12px] font-semibold text-accent after:absolute after:-inset-2 hover:bg-accent/10",
-        hidden && "invisible"
-      )}
-    >
-      Abrir mês <ArrowRight className="h-3.5 w-3.5" />
-    </button>
-  );
 }
 
 interface MonthAxisProps {

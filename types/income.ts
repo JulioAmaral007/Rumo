@@ -84,6 +84,8 @@ export interface CycleEarnings extends PayCycle {
   plan: number;
   /** Dias úteis que já passaram sem lançamento (ainda contam no previsto). */
   pendingDays: number;
+  /** Mês passado sem nenhum lançamento: não se sabe o salário, e o previsto seria inventado. */
+  isUnknown: boolean;
 }
 
 /** O quanto os ganhos já cobrem os gastos do mês. */

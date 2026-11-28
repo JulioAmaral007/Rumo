@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
 import { toast } from "sonner";
 
 import {
@@ -18,7 +17,6 @@ import { WEEKDAY_NAMES, dayLabel, dayMonthLabel, monthName, shiftMonth, weekdayO
 import { cn, formatCurrencyBRL, round2 } from "@/lib/utils";
 import * as incomeService from "@/services/income.service";
 import type { CycleEarnings, EarningDay, WorkedHours } from "@/types/income";
-import type { MonthKey } from "@/types/month";
 
 interface EarningsCalendarProps {
   earnings: CycleEarnings;
@@ -28,8 +26,6 @@ interface EarningsCalendarProps {
   today: string;
   selectedDate: string;
   onSelectDate: (date: string) => void;
-  /** Troca o salário (ciclo) mostrado no calendário e no acumulado. */
-  onPayMonthChange: (month: MonthKey) => void;
   className?: string;
 }
 
@@ -127,8 +123,9 @@ function EarningForm({ day, today, earnings, hourlyRate }: EarningFormProps) {
     const amount = incomeService.getHoursValue(hours, hourlyRate);
     const forecast = round2(earnings.forecast - (day.amount ?? planned) + amount);
     const change = round2(forecast - earnings.forecast);
+    // Num mês sem salário não havia previsto na tela para comparar.
     const effect =
-      change === 0 ? "" : ` (${change > 0 ? "+" : "−"}${formatCurrencyBRL(Math.abs(change))})`;
+      earnings.isUnknown || change === 0 ? "" : ` (${change > 0 ? "+" : "−"}${formatCurrencyBRL(Math.abs(change))})`;
     const entry = total === 0 ? "Sem trabalho" : `${formatHours(total)} (${formatCurrencyBRL(amount)})`;
     toast.success(
       `${entry} em ${dayMonthLabel(date)} · previsto de ${monthName(earnings.month)}: ${formatCurrencyBRL(forecast)}${effect}.`
@@ -182,6 +179,7 @@ function EarningForm({ day, today, earnings, hourlyRate }: EarningFormProps) {
     if (day.amount !== null && !day.hours) {
       return `Lançado em valor: ${formatCurrencyBRL(day.amount)}. Informe as horas para substituir.`;
     }
+    if (earnings.isUnknown) return "Sem lançamento neste dia.";
     return planned > 0
       ? `Previsto para o dia: ${formatCurrencyBRL(planned)}`
       : "Fim de semana: o que lançar entra como extra.";
@@ -233,9 +231,6 @@ function EarningForm({ day, today, earnings, hourlyRate }: EarningFormProps) {
   );
 }
 
-const arrowClass =
-  "flex h-8 w-8 flex-none cursor-pointer items-center justify-center rounded-md text-ink transition-colors hover:bg-ink/5";
-
 /** O texto de baixo da casa: o lançado, "folga" ou, apagado, o que está previsto. */
 function cellValue({ amount, planned }: EarningDay): string {
   if (amount === 0) return "folga";
@@ -243,10 +238,13 @@ function cellValue({ amount, planned }: EarningDay): string {
   return planned > 0 ? cellNumber.format(planned) : "";
 }
 
-/** Calendário do ciclo (26 a 25): mostra o ganho de cada dia e é por onde se lança. */
+/** Calendário do ciclo (26 a 25) do mês escolhido no topo: o ganho de cada dia, e por onde se lança. */
 export function EarningsCalendar(props: EarningsCalendarProps) {
-  const { earnings, hourlyRate, today, selectedDate, onSelectDate, onPayMonthChange, className } = props;
-  const { month, days, start, end } = earnings;
+  const { earnings, hourlyRate, today, selectedDate, onSelectDate, className } = props;
+  const { month, days, start, end, isUnknown } = earnings;
+  // Do dia 26 em diante, hoje já é do ciclo seguinte ao que está na tela.
+  const todayPayMonth = incomeService.getPayMonth(today);
+  const isTodayNext = end < today && todayPayMonth === shiftMonth(month, 1);
   const max = Math.max(0, ...days.map((day) => day.amount ?? 0));
   const leadingBlanks = weekdayOfDate(start);
   const selected = days.find((day) => day.date === selectedDate);
@@ -261,27 +259,9 @@ export function EarningsCalendar(props: EarningsCalendarProps) {
     <Card id="ganhos" className={cn("flex flex-col", className)}>
       <CardHeader title={`ganhos · salário de ${monthName(month)}`} />
 
-      <div className="-mt-1.5 mb-2 flex items-center justify-between">
-        <button
-          type="button"
-          className={cn(arrowClass, "-ml-2")}
-          onClick={() => onPayMonthChange(shiftMonth(month, -1))}
-          aria-label="Salário anterior"
-        >
-          <ChevronLeft className="h-4 w-4" />
-        </button>
-        <p aria-live="polite" className="text-[12.5px] font-semibold text-ink">
-          {dayMonthLabel(start)} a {dayMonthLabel(end)}
-        </p>
-        <button
-          type="button"
-          className={cn(arrowClass, "-mr-2")}
-          onClick={() => onPayMonthChange(shiftMonth(month, 1))}
-          aria-label="Próximo salário"
-        >
-          <ChevronRight className="h-4 w-4" />
-        </button>
-      </div>
+      <p className="-mt-1.5 mb-2 text-center text-[12.5px] font-semibold text-ink">
+        {dayMonthLabel(start)} a {dayMonthLabel(end)}
+      </p>
 
       <div className="grid grid-cols-7 gap-1">
         {WEEKDAY_NAMES.map((name) => (
@@ -293,11 +273,13 @@ export function EarningsCalendar(props: EarningsCalendarProps) {
           <span key={`blank-${index}`} />
         ))}
         {days.map((day, index) => {
+          // Sem salário no mês, não há previsto para mostrar nos dias.
+          const planned = isUnknown ? 0 : day.planned;
           const disabled = day.date > today;
           const isSelected = !disabled && day.date === selectedDate;
           const worked = day.amount !== null && day.amount > 0;
           // Dia útil que passou sem lançamento: ainda conta no previsto, mas pede atenção.
-          const pending = day.date < today && day.amount === null && day.planned > 0;
+          const pending = day.date < today && day.amount === null && planned > 0;
           return (
             <button
               key={day.date}
@@ -307,8 +289,8 @@ export function EarningsCalendar(props: EarningsCalendarProps) {
               aria-pressed={isSelected}
               aria-label={`${dayLabel(day.date)}: ${
                 day.amount === null
-                  ? day.planned > 0
-                    ? `sem lançamento, previsto ${formatCurrencyBRL(day.planned)}`
+                  ? planned > 0
+                    ? `sem lançamento, previsto ${formatCurrencyBRL(planned)}`
                     : "sem lançamento"
                   : day.amount === 0
                     ? "não trabalhou"
@@ -334,15 +316,23 @@ export function EarningsCalendar(props: EarningsCalendarProps) {
                   worked ? "font-bold text-ink" : "font-normal text-muted"
                 )}
               >
-                {cellValue(day)}
+                {cellValue({ ...day, planned })}
               </span>
             </button>
           );
         })}
       </div>
       <p className="mt-2 text-[11px] text-muted">
-        Em cinza, o previsto. Borda tracejada: dia útil sem lançamento.
+        {isUnknown
+          ? "Sem salário lançado neste mês. Toque num dia para lançar."
+          : "Em cinza, o previsto. Borda tracejada: dia útil sem lançamento."}
       </p>
+      {isTodayNext && (
+        <p className="mt-2 rounded-md bg-sunken px-3 py-1.5 text-[11.5px] text-ink">
+          Hoje, {dayMonthLabel(today)}, já entra no salário de {monthName(todayPayMonth)}. Para lançar, avance o mês no
+          topo.
+        </p>
+      )}
 
       <div className="mt-auto pt-3">
         {selected && selected.date <= today ? (

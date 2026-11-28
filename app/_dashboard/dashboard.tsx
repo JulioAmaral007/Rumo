@@ -11,7 +11,7 @@ import * as incomeService from "@/services/income.service";
 
 import { AccumulatedCard } from "./accumulated-card";
 import { BackupSection } from "./backup-section";
-import { EarningsCalendar } from "./earnings-calendar";
+import { EarningsCalendar, focusDayForm } from "./earnings-calendar";
 import { ForecastSection } from "./forecast-section";
 import { InstallmentsCard } from "./installments-card";
 import { MobileDock } from "./mobile-dock";
@@ -32,19 +32,10 @@ export function Dashboard() {
   const [isAdding, setIsAdding] = useState(false);
   const [range, setRange] = useState(12);
   const [pickedDate, setPickedDate] = useState<string | null>(null);
-  // Salário escolhido nas setas do calendário; vale enquanto o mês da página for o mesmo.
-  const [pickedPay, setPickedPay] = useState<{ pageMonth: string; payMonth: string } | null>(null);
   const state = useStoredData();
   const todayDate = todayDateValue();
   // O mês das contas a pagar: até o dia 10 ainda é o anterior.
   const openMonth = openMonthKey(todayDate);
-  // No mês atual, o calendário abre no ciclo de hoje: do dia 26 em diante já é o salário seguinte.
-  const payMonth =
-    pickedPay?.pageMonth === month
-      ? pickedPay.payMonth
-      : month === openMonth
-        ? incomeService.getPayMonth(todayDate)
-        : month;
   const stored = state.status === "ready" ? state : null;
   // As colunas de baixo e o rodapé entram depois que o topo já está na tela.
   const showRest = useAfterFirstPaint(stored !== null);
@@ -53,11 +44,12 @@ export function Dashboard() {
     if (!stored) return null;
     const { expenses, income } = stored;
     const summary = expenseService.summarizeMonth(expenses, month);
-    const forecast = expenseService.getForecast(expenses, openMonth, range);
-    const insights = chartService.getInsights(expenses, openMonth);
+    // Todos os cards partem do mês escolhido no topo.
+    const forecast = expenseService.getForecast(expenses, month, range);
+    const insights = chartService.getInsights(expenses, month);
     const timelineCount = Math.min(
       MAX_TIMELINE_MONTHS,
-      Math.max(MIN_TIMELINE_MONTHS, insights.freeFrom ? monthsBetween(openMonth, insights.freeFrom) : 0)
+      Math.max(MIN_TIMELINE_MONTHS, insights.freeFrom ? monthsBetween(month, insights.freeFrom) : 0)
     );
     return {
       hasExpenses: expenses.some((expense) => !expense.deletedAt),
@@ -65,17 +57,15 @@ export function Dashboard() {
       dailyPlan: incomeService.getDailyPlan(income),
       summary,
       balance: incomeService.getBalance(income, summary, todayDate),
-      cycle: incomeService.getPayCycle(month),
-      earnings: incomeService.getCycleEarnings(income, payMonth, todayDate),
-      earningsSummary: expenseService.summarizeMonth(expenses, payMonth),
+      earnings: incomeService.getCycleEarnings(income, month, todayDate),
       previousTotal: expenseService.summarizeMonth(expenses, shiftMonth(month, -1)).total,
       forecast,
       balances: incomeService.getBalances(income, forecast, todayDate),
       timelineCount,
-      timeline: chartService.getTimeline(expenses, openMonth, timelineCount),
+      timeline: chartService.getTimeline(expenses, month, timelineCount),
       insights,
     };
-  }, [stored, month, payMonth, openMonth, todayDate, range]);
+  }, [stored, month, todayDate, range]);
 
   if (state.status === "loading") return null;
 
@@ -110,6 +100,12 @@ export function Dashboard() {
     requestAnimationFrame(() => document.getElementById("gastos")?.scrollIntoView({ behavior: "smooth" }));
   }
 
+  function openDay(date: string) {
+    setPickedDate(date);
+    // Espera o formulário do dia entrar na tela antes de focar e rolar até ele.
+    requestAnimationFrame(focusDayForm);
+  }
+
   const { hasExpenses } = data;
   const hasRanking = data.summary.total > 0;
   const hasInstallments = hasExpenses && data.insights.nextRelief !== null;
@@ -126,28 +122,28 @@ export function Dashboard() {
           summary={data.summary}
           previousTotal={data.previousTotal}
           balance={data.balance}
-          cycle={data.cycle}
+          earnings={data.earnings}
           work={data.work}
           openMonth={openMonth}
           today={todayDate}
           onMonthChange={setMonth}
           onAddExpense={openForm}
+          onLogDay={openDay}
           className="order-1 min-w-0 lg:col-span-6 xl:col-span-4"
         />
         {/* O lançamento diário é a ação mais frequente: no celular vem logo após o total do mês. */}
         <EarningsCalendar
-          key={payMonth}
+          key={month}
           earnings={data.earnings}
           hourlyRate={data.work.hourlyRate}
           today={todayDate}
           selectedDate={selectedDate}
           onSelectDate={setPickedDate}
-          onPayMonthChange={(next) => setPickedPay({ pageMonth: month, payMonth: next })}
           className="order-2 min-w-0 lg:col-span-6 xl:col-span-3"
         />
         <AccumulatedCard
           earnings={data.earnings}
-          summary={data.earningsSummary}
+          summary={data.summary}
           dailyPlan={data.dailyPlan}
           today={todayDate}
           selectedDate={selectedDate}
@@ -185,8 +181,6 @@ export function Dashboard() {
                   balances={data.balances}
                   range={range}
                   onRangeChange={setRange}
-                  selectedMonth={month}
-                  onSelectMonth={setMonth}
                   className="order-6 min-w-0"
                 />
                 {/* A partir de 1280px, parcelas e o que dá pra juntar dividem a linha. */}
@@ -196,15 +190,12 @@ export function Dashboard() {
                       insights={data.insights}
                       rows={data.timeline}
                       count={data.timelineCount}
-                      today={openMonth}
-                      selectedMonth={month}
+                      month={month}
                       className="order-7 min-w-0 xl:flex-1"
                     />
                   )}
                   <SavingsCard
                     balances={data.balances}
-                    selectedMonth={month}
-                    onSelectMonth={setMonth}
                     className="order-8 min-w-0 lg:flex-1"
                   />
                 </div>
