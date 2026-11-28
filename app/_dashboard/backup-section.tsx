@@ -57,15 +57,15 @@ export function BackupSection() {
   }
 
   return (
-    <footer className="flex flex-col items-center gap-2 pt-1 text-center sm:flex-row sm:justify-between sm:text-left">
-      <p className="text-[12px] text-muted">
+    <footer className="mt-6 flex flex-col items-center gap-4 pt-4 text-center sm:mt-10 sm:flex-row sm:justify-between sm:pt-6 sm:text-left">
+      <p className="max-w-[46ch] text-[13px] text-muted">
         Seus dados ficam salvos só neste navegador. Baixe um backup de vez em quando.
       </p>
-      <div className="flex gap-1">
-        <Button variant="ghost" size="sm" onClick={handleExport}>
+      <div className="flex flex-wrap justify-center gap-2.5">
+        <Button variant="outline" onClick={handleExport}>
           <Download className="h-4 w-4" /> Baixar backup
         </Button>
-        <Button variant="ghost" size="sm" onClick={() => fileInputRef.current?.click()} disabled={isImporting}>
+        <Button variant="outline" onClick={() => fileInputRef.current?.click()} disabled={isImporting}>
           <Upload className="h-4 w-4" /> Importar
         </Button>
         <input

@@ -15,3 +15,4 @@ export { Card } from "./ui/card";
 export { Badge } from "./ui/badge";
 export { ToggleCheck } from "./ui/toggle-check";
 export { SegmentedControl } from "./ui/segmented-control";
+export { Sheet } from "./ui/sheet";

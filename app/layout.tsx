@@ -1,27 +1,13 @@
 import type { Metadata, Viewport } from "next";
-import { Bricolage_Grotesque, JetBrains_Mono, Onest } from "next/font/google";
+import { Geist } from "next/font/google";
 
 import { Toaster } from "@/components/feedback/toaster";
-import { Header } from "@/components/layout/header";
 import { THEME_INIT_SCRIPT } from "@/lib/theme";
 import "./globals.css";
 
-const bricolage = Bricolage_Grotesque({
+const geist = Geist({
   subsets: ["latin"],
-  variable: "--font-bricolage",
-});
-
-const onest = Onest({
-  subsets: ["latin"],
-  variable: "--font-onest",
-});
-
-// Só nos rótulos dos cards, que aparecem depois do JavaScript: sem preload, ela não disputa
-// banda com o que é preciso para mostrar a página.
-const jetbrains = JetBrains_Mono({
-  subsets: ["latin"],
-  variable: "--font-jetbrains",
-  preload: false,
+  variable: "--font-geist",
 });
 
 export const viewport: Viewport = {
@@ -29,8 +15,8 @@ export const viewport: Viewport = {
   initialScale: 1,
   maximumScale: 5,
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f1f2f6" },
-    { media: "(prefers-color-scheme: dark)", color: "#0a0a0a" },
+    { media: "(prefers-color-scheme: light)", color: "#eef1ea" },
+    { media: "(prefers-color-scheme: dark)", color: "#070f0c" },
   ],
 };
 
@@ -54,15 +40,17 @@ export default function RootLayout({
 }>) {
   return (
     // `suppressHydrationWarning`: o script abaixo pode pôr `data-theme` no <html> antes de o React hidratar.
-    <html lang="pt-BR" className={`${bricolage.variable} ${onest.variable} ${jetbrains.variable}`} suppressHydrationWarning>
+    <html lang="pt-BR" className={geist.variable} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
       <body className="antialiased">
-        <Header />
-        <main className="mx-auto min-h-screen max-w-[1840px] overflow-x-clip px-3 py-3 pb-24 sm:px-6 sm:pb-10 lg:px-10">
-          {children}
-        </main>
+        {/* A moldura em volta da página; no celular ela some, para os cards aproveitarem a largura. */}
+        <div className="sm:px-[clamp(8px,1vw,16px)] sm:py-[clamp(8px,2vw,24px)]">
+          <main className="mx-auto min-h-screen max-w-[1600px] overflow-x-clip px-3 pb-24 sm:min-h-[calc(100vh-48px)] sm:rounded-[36px] sm:border sm:border-line sm:bg-shell lg:max-w-[min(1600px,94vw)] sm:px-[clamp(16px,1.6vw,24px)] sm:pb-[clamp(16px,3vw,36px)]">
+            {children}
+          </main>
+        </div>
         <Toaster />
       </body>
     </html>
