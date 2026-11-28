@@ -14,6 +14,8 @@ function Toaster(props: ToasterProps) {
   return (
     <Sonner
       position="bottom-center"
+      // No celular, o aviso fica acima da barra de atalhos.
+      mobileOffset={{ bottom: 84 }}
       className="toaster group font-sans"
       icons={{
         success: <CircleCheckIcon className="size-4" />,
@@ -27,7 +29,7 @@ function Toaster(props: ToasterProps) {
           "--normal-bg": "var(--ink)",
           "--normal-text": "var(--on-ink)",
           "--normal-border": "var(--ink)",
-          "--border-radius": "18px",
+          "--border-radius": "8px",
         } as CSSProperties
       }
       {...props}

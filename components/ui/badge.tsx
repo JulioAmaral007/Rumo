@@ -20,7 +20,7 @@ function Badge({ className, tone = "neutral", ...props }: BadgeProps) {
     <span
       data-slot="badge"
       className={cn(
-        "inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-1 text-[12.5px] font-semibold",
+        "inline-flex items-center gap-1 whitespace-nowrap rounded-[5px] px-2 py-0.5 text-[11.5px] font-semibold",
         toneClasses[tone],
         className
       )}

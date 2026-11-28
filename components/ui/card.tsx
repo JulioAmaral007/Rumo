@@ -2,39 +2,40 @@ import * as React from "react";
 
 import { cn } from "@/lib/utils";
 
-/** Superfície branca padrão das seções do dashboard. */
+/** Superfície das seções: plana, borda fina e cantos quase retos. */
 function Card({ className, ...props }: React.ComponentProps<"section">) {
   return (
     <section
       data-slot="card"
-      className={cn(
-        "scroll-mt-3 rounded-[28px] bg-surface p-5 shadow-card sm:p-6",
-        className
-      )}
+      className={cn("scroll-mt-3 rounded-lg border border-line bg-surface p-3.5 sm:p-4", className)}
       {...props}
     />
   );
 }
 
-/** Título de seção + linha de apoio opcional, à esquerda; ações à direita. */
+/** Rótulo "// título" seguido de uma linha até as ações; texto de apoio embaixo. */
 function CardHeader({
   title,
   subtitle,
   children,
   className,
 }: {
-  title: React.ReactNode;
+  title: string;
   subtitle?: React.ReactNode;
   children?: React.ReactNode;
   className?: string;
 }) {
   return (
-    <div className={cn("mb-4 flex flex-wrap items-start justify-between gap-3", className)}>
-      <div className="min-w-0">
-        <h2 className="font-display text-[20px] font-bold tracking-[-0.02em] text-ink">{title}</h2>
-        {subtitle && <p className="mt-0.5 text-[13px] text-muted">{subtitle}</p>}
+    <div className={cn("mb-3", className)}>
+      <div className="flex min-h-7 flex-wrap items-center gap-x-2.5 gap-y-2">
+        <h2 className="font-mono text-[11.5px] lowercase text-muted">
+          <span aria-hidden>{"// "}</span>
+          {title}
+        </h2>
+        <span className="h-px min-w-6 flex-1 bg-line" aria-hidden />
+        {children && <div className="flex flex-none flex-wrap items-center gap-2">{children}</div>}
       </div>
-      {children && <div className="flex flex-none items-center gap-2">{children}</div>}
+      {subtitle && <p className="mt-1 text-[12.5px] text-muted">{subtitle}</p>}
     </div>
   );
 }

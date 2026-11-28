@@ -27,7 +27,7 @@ export function ThemeToggle() {
       onClick={() => setThemePreference(next)}
       aria-label={`Tema ${label}. Mudar para ${OPTIONS[next].label}`}
       title={`Tema: ${label}`}
-      className="flex h-8 w-8 flex-none cursor-pointer items-center justify-center rounded-full text-muted transition-colors hover:bg-ink/5 hover:text-ink"
+      className="flex h-8 w-8 flex-none cursor-pointer items-center justify-center rounded-md border border-line text-muted transition-colors hover:bg-ink/5 hover:text-ink"
     >
       <Icon className="h-4 w-4" />
     </button>

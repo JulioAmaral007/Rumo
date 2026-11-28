@@ -13,8 +13,8 @@ const variantClasses: Record<ButtonVariant, string> = {
 };
 
 const sizeClasses: Record<ButtonSize, string> = {
-  md: "h-11 px-5 text-[14.5px]",
-  sm: "h-9 px-3.5 text-[13.5px]",
+  md: "h-10 px-4 text-[13.5px]",
+  sm: "h-8 px-3 text-[12.5px]",
 };
 
 interface ButtonProps extends React.ComponentProps<"button"> {
@@ -28,7 +28,7 @@ function Button({ className, variant = "primary", size = "md", type = "button", 
       type={type}
       data-variant={variant}
       className={cn(
-        "inline-flex cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-full font-semibold transition-all disabled:pointer-events-none disabled:opacity-50",
+        "inline-flex cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-semibold transition-all disabled:pointer-events-none disabled:opacity-50",
         variantClasses[variant],
         sizeClasses[size],
         className

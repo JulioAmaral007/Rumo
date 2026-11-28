@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Bricolage_Grotesque, Onest } from "next/font/google";
+import { Bricolage_Grotesque, JetBrains_Mono, Onest } from "next/font/google";
 
 import { Toaster } from "@/components/feedback/toaster";
 import { Header } from "@/components/layout/header";
@@ -16,19 +16,27 @@ const onest = Onest({
   variable: "--font-onest",
 });
 
+// Só nos rótulos dos cards, que aparecem depois do JavaScript: sem preload, ela não disputa
+// banda com o que é preciso para mostrar a página.
+const jetbrains = JetBrains_Mono({
+  subsets: ["latin"],
+  variable: "--font-jetbrains",
+  preload: false,
+});
+
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   maximumScale: 5,
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#f1f2f6" },
-    { media: "(prefers-color-scheme: dark)", color: "#0e1014" },
+    { media: "(prefers-color-scheme: dark)", color: "#0a0a0a" },
   ],
 };
 
 export const metadata: Metadata = {
   title: "Rumo",
-  description: "Quem paga quanto em casa, mês a mês.",
+  description: "Seus gastos fixos e parcelados, neste mês e nos próximos.",
   icons: {
     icon: [
       { url: "/assets/favicon-32.png", sizes: "32x32", type: "image/png" },
@@ -46,15 +54,15 @@ export default function RootLayout({
 }>) {
   return (
     // `suppressHydrationWarning`: o script abaixo pode pôr `data-theme` no <html> antes de o React hidratar.
-    <html lang="pt-BR" className={`${bricolage.variable} ${onest.variable}`} suppressHydrationWarning>
+    <html lang="pt-BR" className={`${bricolage.variable} ${onest.variable} ${jetbrains.variable}`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
       <body className="antialiased">
-        <div className="mx-auto min-h-screen max-w-[1120px] overflow-x-clip px-4 pb-24 sm:px-8 lg:pb-10">
-          <Header />
+        <Header />
+        <main className="mx-auto min-h-screen max-w-[1840px] overflow-x-clip px-3 py-3 pb-24 sm:px-6 sm:pb-10 lg:px-10">
           {children}
-        </div>
+        </main>
         <Toaster />
       </body>
     </html>
