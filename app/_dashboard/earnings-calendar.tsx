@@ -265,7 +265,7 @@ function PendingDaysNotice({ earnings, onLogDay }: { earnings: CycleEarnings; on
 /** Calendário do ciclo (26 a 25) do mês escolhido no topo: o ganho de cada dia, e por onde se lança. */
 export function EarningsCalendar(props: EarningsCalendarProps) {
   const { earnings, hourlyRate, today, selectedDate, onSelectDate, className } = props;
-  const { month, days, start, end, isUnknown, pendingDays } = earnings;
+  const { month, days, start, end, isUnknown, openDays, pendingDays } = earnings;
   // Do dia 26 em diante, hoje já é do ciclo seguinte ao que está na tela.
   const todayPayMonth = incomeService.getPayMonth(today);
   const isTodayNext = end < today && todayPayMonth === shiftMonth(month, 1);
@@ -307,6 +307,8 @@ export function EarningsCalendar(props: EarningsCalendarProps) {
           const isOff = day.amount === 0;
           // Dia útil sem lançamento: entra no previsto.
           const expected = day.amount === null && planned > 0;
+          // Já passou e segue sem lançamento: pede atenção, ao contrário do que ainda vai chegar.
+          const late = expected && day.date < today;
           return (
             <button
               key={day.date}
@@ -317,7 +319,7 @@ export function EarningsCalendar(props: EarningsCalendarProps) {
               aria-label={`${dayLabel(day.date)}: ${
                 day.amount === null
                   ? planned > 0
-                    ? `sem lançamento, previsto ${formatCurrencyBRL(planned)}`
+                    ? `${late ? "já passou, " : ""}sem lançamento, previsto ${formatCurrencyBRL(planned)}`
                     : "sem lançamento"
                   : day.amount === 0
                     ? "não trabalhou"
@@ -329,6 +331,7 @@ export function EarningsCalendar(props: EarningsCalendarProps) {
                 worked && "border-lime-line bg-sunken",
                 isOff && "border-line bg-sunken",
                 expected && cn("border-dashed", disabled ? "border-ink/18" : "border-ink/35"),
+                late && "border-bad/70 bg-bad/10",
                 isUnknown && day.amount === null && !disabled && "border-line",
                 isSelected && "border-solid border-ink ring-1 ring-ink"
               )}
@@ -340,10 +343,12 @@ export function EarningsCalendar(props: EarningsCalendarProps) {
                   style={{ height: `${Math.min(100, ((day.amount ?? 0) / full) * 100)}%` }}
                 />
               )}
+              {/* O ponto repete o âmbar com uma forma. */}
+              {late && <span aria-hidden className="absolute top-1 right-1 h-1.5 w-1.5 rounded-full bg-bad" />}
               <span
                 className={cn(
                   "relative whitespace-nowrap text-[10px] leading-none sm:text-[11px]",
-                  worked || isOff ? "text-muted" : "text-faint",
+                  worked ? "text-ink" : isOff ? "text-muted" : "text-faint",
                   isToday && "font-bold text-ink underline underline-offset-2"
                 )}
               >
@@ -368,13 +373,29 @@ export function EarningsCalendar(props: EarningsCalendarProps) {
       ) : (
         <ul className="mt-3.5 flex flex-wrap gap-x-4 gap-y-2 text-[12.5px] text-muted">
           <li className="flex items-center gap-2">
-            <span className="h-3.5 w-3.5 flex-none rounded-[5px] border border-lime-line bg-lime" aria-hidden />
+            <span
+              className="h-3.5 w-3.5 flex-none rounded-[5px] border border-lime-line bg-cell-fill"
+              aria-hidden
+            />
             Lançado (altura = valor do dia)
           </li>
-          <li className="flex items-center gap-2">
-            <span className="h-3.5 w-3.5 flex-none rounded-[5px] border border-dashed border-ink/40" aria-hidden />
-            Previsto, dia útil sem lançamento
-          </li>
+          {pendingDays > 0 && (
+            <li className="flex items-center gap-2">
+              <span
+                className="relative h-3.5 w-3.5 flex-none rounded-[5px] border border-dashed border-bad/70 bg-bad/10"
+                aria-hidden
+              >
+                <span className="absolute top-0.5 right-0.5 h-1 w-1 rounded-full bg-bad" />
+              </span>
+              Já passou, sem lançamento
+            </li>
+          )}
+          {openDays > pendingDays && (
+            <li className="flex items-center gap-2">
+              <span className="h-3.5 w-3.5 flex-none rounded-[5px] border border-dashed border-ink/40" aria-hidden />
+              Previsto, dia útil a lançar
+            </li>
+          )}
         </ul>
       )}
 
