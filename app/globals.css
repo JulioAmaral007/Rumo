@@ -245,6 +245,14 @@
     background-image: repeating-linear-gradient(135deg, var(--bad) 0 4px, transparent 4px 8px);
   }
 
+  /* Pontilhado discreto que sobe do rodapé na tela de login. */
+  .dot-field {
+    background-image: radial-gradient(var(--planned) 1px, transparent 1.5px);
+    background-size: 12px 12px;
+    -webkit-mask-image: linear-gradient(to bottom, transparent, black);
+    mask-image: linear-gradient(to bottom, transparent, black);
+  }
+
   /* Valor em dinheiro: números com largura fixa para colunas alinhadas. */
   .money {
     font-variant-numeric: tabular-nums;
