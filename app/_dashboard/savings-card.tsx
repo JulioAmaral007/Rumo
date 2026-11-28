@@ -1,8 +1,9 @@
 "use client";
 
 import { useId } from "react";
-import { CircleCheck, TriangleAlert } from "lucide-react";
+import { Check, PiggyBank, TriangleAlert } from "lucide-react";
 
+import { BigMoney } from "@/components/ui/big-money";
 import { Card, CardHeader } from "@/components/ui/card";
 import { monthLabel, monthShortLabel } from "@/lib/month";
 import { cn, formatCurrencyBRL } from "@/lib/utils";
@@ -25,19 +26,19 @@ function Area({ months, shownIndex }: { months: CumulativeMonth[]; shownIndex: n
   const clipId = useId();
   const count = months.length;
   const values = months.map((item) => item.accumulated);
-  const scale = chartService.getDivergingScale(Math.min(...values), Math.max(...values), 3);
+  const scale = chartService.getDivergingScale(Math.min(...values), Math.max(...values), 5);
   const toPercent = (value: number) => ((value - scale.min) / (scale.max - scale.min)) * 100;
   const zeroY = 100 - toPercent(0);
   const points = values.map((value, index) => [index + 0.5, 100 - toPercent(value)] as const);
   const line = points.map(([x, y], index) => `${index === 0 ? "M" : "L"}${x} ${y}`).join("");
   const area = `${line}L${count - 0.5} ${zeroY}L0.5 ${zeroY}Z`;
   const sides = [
-    { key: "above", y: 0, height: zeroY, color: "var(--good)" },
-    { key: "below", y: zeroY, height: 100 - zeroY, color: "var(--bad)" },
+    { key: "above", y: 0, height: zeroY, fill: "var(--lime)", opacity: "0.55", stroke: "var(--surplus)" },
+    { key: "below", y: zeroY, height: 100 - zeroY, fill: "var(--bad)", opacity: "0.22", stroke: "var(--bad)" },
   ];
 
   return (
-    <div className="flex min-h-32 flex-1">
+    <div className="flex min-h-40 flex-1">
       <AxisTicks ticks={scale.ticks} toPercent={toPercent} />
       <div className="relative min-w-0 flex-1">
         <GridLines ticks={scale.ticks} toPercent={toPercent} />
@@ -54,12 +55,12 @@ function Area({ months, shownIndex }: { months: CumulativeMonth[]; shownIndex: n
                 <rect x="0" y={side.y - 2} width={count} height={side.height + (side.height > 0 ? 4 : 0)} />
               </clipPath>
               <g clipPath={`url(#${clipId}-${side.key})`}>
-                <path d={area} fill={side.color} fillOpacity="0.16" />
+                <path d={area} fill={side.fill} fillOpacity={side.opacity} />
                 <path
                   d={line}
                   fill="none"
-                  stroke={side.color}
-                  strokeWidth="2"
+                  stroke={side.stroke}
+                  strokeWidth="2.5"
                   strokeLinejoin="round"
                   strokeLinecap="round"
                   vectorEffect="non-scaling-stroke"
@@ -71,8 +72,8 @@ function Area({ months, shownIndex }: { months: CumulativeMonth[]; shownIndex: n
         <span
           aria-hidden
           className={cn(
-            "absolute h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-surface",
-            values[shownIndex] >= 0 ? "bg-good" : "bg-bad"
+            "absolute h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-surface",
+            values[shownIndex] >= 0 ? "bg-surplus" : "bg-bad"
           )}
           style={{ left: `${((shownIndex + 0.5) / count) * 100}%`, top: `${points[shownIndex]?.[1] ?? 0}%` }}
         />
@@ -90,11 +91,11 @@ function MonthlyBars({ months, shownIndex }: { months: CumulativeMonth[]; shownI
   const zero = (-low / span) * 100;
 
   return (
-    <div className="mt-2.5 flex">
+    <div className="mt-4 flex">
       <div className="w-(--chart-gutter) flex-none" />
       <div className="min-w-0 flex-1">
-        <p className="mb-1 text-[10.5px] text-muted">Em cada mês</p>
-        <div className="relative grid h-11" style={monthColumns(months.length)} aria-hidden>
+        <p className="mb-2 text-[12px] text-faint">Em cada mês</p>
+        <div className="relative grid h-[52px]" style={monthColumns(months.length)} aria-hidden>
           <span className="absolute inset-x-0 h-px bg-ink/30" style={{ bottom: `${zero}%` }} />
           {values.map((value, index) => {
             const size = (Math.abs(value) / span) * 100;
@@ -102,9 +103,14 @@ function MonthlyBars({ months, shownIndex }: { months: CumulativeMonth[]; shownI
               <span key={months[index].month} className="relative">
                 <span
                   className={cn(
-                    "absolute left-1/2 w-[64%] max-w-6 -translate-x-1/2",
-                    value >= 0 ? "rounded-t-[3px] bg-good" : "rounded-b-[3px] bg-bad",
-                    index !== shownIndex && "opacity-55"
+                    "absolute left-1/2 w-[76%] max-w-6 -translate-x-1/2",
+                    value >= 0 ? "rounded-t-[5px] rounded-b-[2px]" : "rounded-t-[2px] rounded-b-[5px]",
+                    // O mês apontado fica no verde mais forte; os outros, em verde-limão.
+                    value >= 0
+                      ? index === shownIndex
+                        ? "bg-surplus"
+                        : "bg-lime"
+                      : cn("bg-bad", index !== shownIndex && "opacity-55")
                   )}
                   style={{ bottom: `${value >= 0 ? zero : zero - size}%`, height: `${size}%` }}
                 />
@@ -126,27 +132,27 @@ function SavingsChart({ balances }: SavingsCardProps) {
   const shown = months[shownIndex];
 
   return (
-    <div className="flex flex-1 flex-col [--chart-gutter:2.5rem]">
-      <div className="rounded-md bg-sunken px-3 py-2">
-        <p className="text-[12px] text-muted">
+    <div className="flex flex-1 flex-col [--chart-gutter:2.75rem]">
+      <div className="rounded-[20px] bg-sunken px-[18px] py-4">
+        <p className="text-[13px] text-muted">
           Até {monthShortLabel(shown.month)}, {shown.accumulated >= 0 ? "dá para juntar" : "vai faltar"}
         </p>
         <p
           className={cn(
-            "money text-[21px] font-bold leading-tight",
-            shown.accumulated >= 0 ? "text-good" : "text-bad"
+            "display mt-0.5 text-[clamp(32px,3.4vw,40px)] leading-tight",
+            shown.accumulated >= 0 ? "text-ink" : "text-bad"
           )}
         >
-          {formatCurrencyBRL(Math.abs(shown.accumulated))}
+          <BigMoney value={Math.abs(shown.accumulated)} />
         </p>
-        <p className="text-[11.5px] text-muted">
+        <p className="mt-0.5 text-[13px] text-muted">
           {shown.balance === null
             ? "Sem renda informada neste mês"
             : `Só em ${monthShortLabel(shown.month)}: ${shown.balance >= 0 ? "sobram" : "faltam"} ${formatCurrencyBRL(Math.abs(shown.balance))}`}
         </p>
       </div>
 
-      <div className="relative mt-3 flex flex-1 flex-col">
+      <div className="relative mt-6 flex flex-1 flex-col">
         <Area months={months} shownIndex={shownIndex} />
         <MonthlyBars months={months} shownIndex={shownIndex} />
         {/* Uma camada só cobre os dois desenhos, para o dedo ler o mesmo mês em ambos. */}
@@ -178,24 +184,32 @@ export function SavingsCard(props: SavingsCardProps) {
   const { balances, className } = props;
   const { shortMonths, months, tightest } = incomeService.summarizeCoverage(balances);
   const covers = shortMonths.length === 0;
-  const Icon = covers ? CircleCheck : TriangleAlert;
+  const Icon = covers ? Check : TriangleAlert;
 
   return (
     <Card className={cn("flex flex-col", className)}>
-      <CardHeader title="quanto dá pra juntar" />
+      <CardHeader icon={PiggyBank} title="Quanto dá pra juntar" />
 
       {!tightest ? (
-        <div className="flex flex-1 items-center justify-center rounded-md border border-dashed border-ink/15 px-4 py-8 text-center">
-          <p className="max-w-sm text-[12.5px] text-muted">
+        <div className="flex flex-1 items-center justify-center rounded-[20px] border border-dashed border-ink/20 px-4 py-10 text-center">
+          <p className="max-w-sm text-[13px] text-muted">
             Nenhum salário lançado nos meses deste período.
           </p>
         </div>
       ) : (
         <>
-          <p className="mb-2.5 flex items-start gap-2">
-            <Icon className={cn("mt-0.5 h-4 w-4 flex-none", covers ? "text-good" : "text-bad")} />
-            <span className="text-[12px] text-muted">
-              <span className="block text-[14px] font-semibold text-ink">
+          <p className="mb-4 flex items-start gap-3">
+            <span
+              className={cn(
+                "flex h-[26px] w-[26px] flex-none items-center justify-center rounded-full",
+                covers ? "bg-lime text-on-lime" : "bg-bad text-on-ink"
+              )}
+              aria-hidden
+            >
+              <Icon className="h-3.5 w-3.5" strokeWidth={2.6} />
+            </span>
+            <span className="text-[13px] text-muted">
+              <span className="mb-0.5 block text-[15px] font-semibold text-ink">
                 {covers
                   ? `Cobre ${months === 1 ? "o mês" : `os ${months} meses`}`
                   : `Falta em ${shortMonths.length} de ${months} meses`}

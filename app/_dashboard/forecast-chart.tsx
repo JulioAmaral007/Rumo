@@ -1,12 +1,13 @@
 "use client";
 
-import { monthLabel } from "@/lib/month";
+import { BigMoney } from "@/components/ui/big-money";
+import { monthName, parseMonthKey } from "@/lib/month";
 import { cn, formatCurrencyBRL } from "@/lib/utils";
-import * as chartService from "@/services/chart.service";
 import type { ForecastMonth } from "@/types/expense";
 import type { MonthBalance } from "@/types/income";
+import type { MonthKey } from "@/types/month";
 
-import { AxisTicks, GridLines, MonthAxis, monthColumns } from "./chart-parts";
+import { MonthAxis, formatShort, monthColumns } from "./chart-parts";
 import { useScrub } from "./use-scrub";
 
 interface ForecastChartProps {
@@ -15,12 +16,17 @@ interface ForecastChartProps {
   balances: MonthBalance[];
 }
 
+function longLabel(month: MonthKey): string {
+  const name = monthName(month);
+  return `${name.charAt(0).toUpperCase()}${name.slice(1)} de ${parseMonthKey(month).year}`;
+}
+
 function ReadoutValue({ label, value, keyClassName }: { label: string; value: string; keyClassName: string }) {
   return (
-    <div className="flex items-center gap-1.5">
-      <span className={cn("flex-none rounded-[2px]", keyClassName)} />
+    <div className="flex items-center gap-2">
+      <span className={cn("flex-none", keyClassName)} />
       <dt className="text-muted">{label}</dt>
-      <dd className="money font-bold text-ink">{value}</dd>
+      <dd className="money font-semibold text-ink">{value}</dd>
     </div>
   );
 }
@@ -37,37 +43,46 @@ interface ReadoutProps {
 function Readout({ item, balance, hasIncome, hasSingles }: ReadoutProps) {
   const income = balance?.income ?? null;
   const result = balance?.balance ?? null;
+  const square = "h-2.5 w-2.5 rounded-[3px]";
 
   return (
-    <div className="rounded-md bg-sunken px-3 py-2">
-      <p className="text-[12px] text-muted">{monthLabel(item.month)}</p>
-      <div className="flex flex-wrap items-baseline gap-x-2.5">
-        <p className="money text-[21px] font-bold leading-tight text-ink">{formatCurrencyBRL(item.total)}</p>
-        {result !== null && (
-          <p className={cn("text-[12px] font-semibold", result >= 0 ? "text-good" : "text-bad")}>
-            {result >= 0 ? "sobram" : "faltam"} {formatCurrencyBRL(Math.abs(result))}
+    <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
+      <div className="min-w-0">
+        <p className="text-[13px] text-muted">{longLabel(item.month)}</p>
+        <div className="flex flex-wrap items-baseline gap-x-3">
+          <p className="display text-[36px] leading-tight text-ink">
+            <BigMoney value={item.total} />
           </p>
-        )}
+          {result !== null && (
+            <p className={cn("text-[14px] font-semibold", result >= 0 ? "text-good" : "text-bad")}>
+              {result >= 0 ? "sobram" : "faltam"} {formatCurrencyBRL(Math.abs(result))}
+            </p>
+          )}
+        </div>
       </div>
-      <dl className="mt-1 flex flex-wrap gap-x-3.5 gap-y-0.5 text-[11.5px]">
-        <ReadoutValue label="Fixos" value={formatCurrencyBRL(item.fixedTotal)} keyClassName="h-2 w-2 bg-accent" />
+      <dl className="flex flex-wrap gap-x-5 gap-y-1.5 pb-1 text-[13px]">
+        <ReadoutValue label="Fixos" value={formatCurrencyBRL(item.fixedTotal)} keyClassName={cn(square, "bg-accent")} />
         <ReadoutValue
           label="Parcelas"
           value={formatCurrencyBRL(item.installmentTotal)}
-          keyClassName="h-2 w-2 bg-parcel"
+          keyClassName={cn(square, "bg-parcel")}
         />
         {hasSingles && (
-          <ReadoutValue label="Avulsos" value={formatCurrencyBRL(item.singleTotal)} keyClassName="h-2 w-2 bg-single" />
+          <ReadoutValue
+            label="Avulsos"
+            value={formatCurrencyBRL(item.singleTotal)}
+            keyClassName={cn(square, "bg-single")}
+          />
         )}
         {hasIncome && (
           <ReadoutValue
             label="Renda"
             value={income === null ? "—" : formatCurrencyBRL(income)}
-            keyClassName="h-0.5 w-3 bg-ink"
+            keyClassName="h-0.5 w-3.5 bg-ink"
           />
         )}
       </dl>
-      <p className="mt-1 h-4 truncate text-[11.5px] text-muted">
+      <p className="-mt-2 h-5 w-full truncate text-[13px] text-muted">
         {item.ending.length > 0
           ? `Última parcela de ${item.ending.map((occurrence) => occurrence.expense.name).join(", ")}`
           : "Nenhuma parcela termina neste mês"}
@@ -76,33 +91,75 @@ function Readout({ item, balance, hasIncome, hasSingles }: ReadoutProps) {
   );
 }
 
-/** A renda como degraus sobre as colunas, no mesmo eixo: coluna acima da linha é mês que não fecha. */
-function IncomeLine({ balances, toPercent }: { balances: MonthBalance[]; toPercent: (value: number) => number }) {
-  let path = "";
-  balances.forEach(({ income }, index) => {
-    if (income === null) return;
-    const y = 100 - toPercent(income);
-    const continues = index > 0 && balances[index - 1].income !== null;
-    path += `${continues ? "L" : "M"}${index} ${y}H${index + 1}`;
-  });
-  if (!path) return null;
+/** O valor sobre a coluna só aparece quando as colunas têm largura para ele; senão, fica no painel. */
+function labelVisibility(count: number): string {
+  if (count <= 6) return "block";
+  return count <= 12 ? "hidden @[33rem]:block" : "hidden";
+}
+
+interface ColumnProps {
+  item: ForecastMonth;
+  income: number | null;
+  balance: number | null;
+  /** O maior valor da janela: a coluna cheia. */
+  max: number;
+  labelClassName: string;
+  dimmed: boolean;
+  highlighted: boolean;
+}
+
+/**
+ * A renda do mês numa coluna: fixos, parcelas e avulsos embaixo e a sobra por cima; o topo é a renda. Quando
+ * os gastos passam dela, a coluna sobe além, e um traço marca onde a renda acaba.
+ */
+function Column({ item, income, balance, max, labelClassName, dimmed, highlighted }: ColumnProps) {
+  const surplus = Math.max(balance ?? 0, 0);
+  const toPercent = (value: number) => (value / max) * 100;
+  const top = toPercent(Math.max(item.total, income ?? 0));
+  const parts = [
+    { key: "fixed", amount: item.fixedTotal, className: "bg-accent" },
+    { key: "installments", amount: item.installmentTotal, className: "bg-parcel" },
+    { key: "singles", amount: item.singleTotal, className: "bg-single" },
+    { key: "surplus", amount: surplus, className: "bg-lime" },
+  ].filter((part) => part.amount > 0);
 
   return (
-    <svg
-      viewBox={`0 0 ${balances.length} 100`}
-      preserveAspectRatio="none"
-      className="pointer-events-none absolute inset-0 h-full w-full overflow-visible"
-      aria-hidden
-    >
-      {/* O contorno da cor do card separa a linha das colunas que ela cruza. */}
-      <path d={path} fill="none" stroke="var(--surface)" strokeWidth="4.5" vectorEffect="non-scaling-stroke" />
-      <path d={path} fill="none" stroke="var(--ink)" strokeWidth="1.75" vectorEffect="non-scaling-stroke" />
-    </svg>
+    // A folga em cima guarda o lugar do valor da coluna mais alta.
+    <span className="relative mt-6 block w-full flex-1">
+      {balance !== null && (
+        <span
+          className={cn(
+            "absolute inset-x-0 mb-1.5 whitespace-nowrap text-center text-[11.5px]",
+            labelClassName,
+            balance >= 0 ? "text-good" : "text-bad",
+            highlighted ? "font-bold" : "font-medium"
+          )}
+          style={{ bottom: `${top}%` }}
+        >
+          {balance < 0 ? "−" : ""}
+          {formatShort(Math.abs(balance))}
+        </span>
+      )}
+      <span className={cn("absolute inset-x-0 bottom-0 mx-auto w-[64%] max-w-7 transition-opacity", dimmed && "opacity-55")} style={{ height: `${top}%` }}>
+        <span className="flex h-full flex-col-reverse gap-0.5 overflow-hidden rounded-t-lg rounded-b-[3px]">
+          {parts.map((part) => (
+            <span key={part.key} className={cn("min-h-0 basis-0", part.className)} style={{ flexGrow: part.amount }} />
+          ))}
+        </span>
+      </span>
+      {income !== null && income < item.total && (
+        <span
+          // O contorno da cor do card separa o traço da coluna que ele cruza.
+          className="absolute inset-x-0 mx-auto h-0.5 w-[64%] max-w-7 translate-y-1/2 rounded-full bg-ink ring-1 ring-surface"
+          style={{ bottom: `${toPercent(income)}%` }}
+        />
+      )}
+    </span>
   );
 }
 
 /**
- * Colunas empilhadas: quanto cada mês já tem comprometido, a partir do mês escolhido no topo (a primeira
+ * Quanto cada mês já tem comprometido contra a renda, a partir do mês escolhido no topo (a primeira
  * coluna). Arrastar o dedo (ou passar o mouse) mostra os números no painel; o gráfico não troca o mês.
  */
 export function ForecastChart({ forecast, balances }: ForecastChartProps) {
@@ -110,71 +167,65 @@ export function ForecastChart({ forecast, balances }: ForecastChartProps) {
   const scrub = useScrub(count);
   const shownIndex = scrub.index ?? 0;
   const shown = forecast[shownIndex];
-  const scale = chartService.getAxisScale(
-    Math.max(...forecast.map((item) => item.total), ...balances.map((item) => item.income ?? 0)),
-    4
-  );
-  const toPercent = (value: number) => (value / scale.max) * 100;
+  const max = Math.max(1, ...forecast.map((item) => item.total), ...balances.map((item) => item.income ?? 0));
   const warnings = new Set(balances.filter((item) => (item.balance ?? 0) < 0).map((item) => item.month));
+  const hasIncome = balances.some((item) => item.income !== null);
+  const hasShortfall = warnings.size > 0;
 
   return (
-    <div className="flex flex-1 flex-col [--chart-gutter:2.25rem]">
+    <div className="@container flex flex-1 flex-col [--chart-gutter:0px]">
       {shown && (
         <Readout
           item={shown}
           balance={balances[shownIndex]}
-          hasIncome={balances.some((item) => item.income !== null)}
+          hasIncome={hasIncome}
           hasSingles={forecast.some((item) => item.singleTotal > 0)}
         />
       )}
 
-      <div className="mt-3 flex min-h-40 flex-1 pt-1">
-        <AxisTicks ticks={scale.ticks} toPercent={toPercent} />
-        <div className="relative min-w-0 flex-1">
-          <GridLines ticks={scale.ticks} toPercent={toPercent} />
-          <div className="absolute inset-0 grid touch-pan-y select-none" style={monthColumns(count)} {...scrub.handlers}>
-            {forecast.map((item, index) => {
-              const { income, balance } = balances[index] ?? { income: null, balance: null };
-              const dimmed = scrub.index !== null && scrub.index !== index;
-              return (
-                <button
-                  key={item.month}
-                  type="button"
-                  onFocus={(event) => event.target.matches(":focus-visible") && scrub.setIndex(index)}
-                  aria-current={index === 0 ? "date" : undefined}
-                  aria-label={`${monthLabel(item.month)}: ${formatCurrencyBRL(item.total)}, sendo ${formatCurrencyBRL(item.fixedTotal)} fixos e ${formatCurrencyBRL(item.installmentTotal)} em parcelas${item.singleTotal > 0 ? `, mais ${formatCurrencyBRL(item.singleTotal)} avulsos` : ""}${income === null || balance === null ? "" : balance >= 0 ? `. Sobram ${formatCurrencyBRL(balance)}` : `. Faltam ${formatCurrencyBRL(-balance)}`}`}
-                  className={cn(
-                    "relative flex h-full min-w-0 items-end justify-center",
-                    index === shownIndex ? "bg-ink/[0.07]" : index === 0 && "bg-ink/[0.035]"
-                  )}
-                >
-                  {/* Altura proporcional ao total; dentro dela, as partes separadas por 2px. */}
-                  <span
-                    className={cn(
-                      "flex w-[64%] max-w-6 flex-col-reverse gap-0.5 overflow-hidden rounded-t-[4px] transition-[height,opacity] duration-500",
-                      dimmed && "opacity-55"
-                    )}
-                    style={{ height: `${toPercent(item.total)}%` }}
-                  >
-                    {item.fixedTotal > 0 && (
-                      <span className="min-h-0 basis-0 bg-accent" style={{ flexGrow: item.fixedTotal }} />
-                    )}
-                    {item.installmentTotal > 0 && (
-                      <span className="min-h-0 basis-0 bg-parcel" style={{ flexGrow: item.installmentTotal }} />
-                    )}
-                    {item.singleTotal > 0 && (
-                      <span className="min-h-0 basis-0 bg-single" style={{ flexGrow: item.singleTotal }} />
-                    )}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-          <IncomeLine balances={balances} toPercent={toPercent} />
-        </div>
+      <div
+        className="mt-4 grid min-h-60 flex-1 touch-pan-y select-none grid-rows-[minmax(0,1fr)]"
+        style={monthColumns(count)}
+        {...scrub.handlers}
+      >
+        {forecast.map((item, index) => {
+          const { income, balance } = balances[index] ?? { income: null, balance: null };
+          return (
+            <button
+              key={item.month}
+              type="button"
+              onFocus={(event) => event.target.matches(":focus-visible") && scrub.setIndex(index)}
+              aria-current={index === 0 ? "date" : undefined}
+              aria-label={`${longLabel(item.month)}: ${formatCurrencyBRL(item.total)}, sendo ${formatCurrencyBRL(item.fixedTotal)} fixos e ${formatCurrencyBRL(item.installmentTotal)} em parcelas${item.singleTotal > 0 ? `, mais ${formatCurrencyBRL(item.singleTotal)} avulsos` : ""}${income === null || balance === null ? "" : balance >= 0 ? `. Sobram ${formatCurrencyBRL(balance)}` : `. Faltam ${formatCurrencyBRL(-balance)}`}`}
+              className={cn(
+                "flex h-full min-w-0 flex-col rounded-xl py-1.5",
+                index === shownIndex ? "bg-lime-soft" : index === 0 && "bg-sunken"
+              )}
+            >
+              <Column
+                item={item}
+                income={income}
+                balance={balance}
+                max={max}
+                labelClassName={labelVisibility(count)}
+                dimmed={scrub.index !== null && scrub.index !== index}
+                highlighted={index === shownIndex}
+              />
+            </button>
+          );
+        })}
       </div>
 
       <MonthAxis months={forecast.map((item) => item.month)} selectedMonth={forecast[0]?.month} warnings={warnings} />
+
+      {hasIncome && (
+        <p className="mt-3 flex items-center gap-2 text-[12.5px] text-muted">
+          <span className="h-3 w-3 flex-none rounded-[3px] border border-lime-line bg-lime" aria-hidden />
+          {hasShortfall
+            ? "Sobra do mês. Onde os gastos passam, o traço marca a renda"
+            : "Sobra do mês (o topo da coluna é a renda)"}
+        </p>
+      )}
     </div>
   );
 }

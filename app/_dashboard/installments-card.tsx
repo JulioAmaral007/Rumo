@@ -1,15 +1,18 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronRight, Flag } from "lucide-react";
 
+import { Clock } from "lucide-react";
+
+import { BigMoney } from "@/components/ui/big-money";
+import { Button } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
 import { monthLabel, monthShortLabel, shiftMonth } from "@/lib/month";
 import { cn, formatCurrencyBRL } from "@/lib/utils";
 import type { Insights, TimelineRow } from "@/types/expense";
 import type { MonthKey } from "@/types/month";
 
-import { MonthAxis, monthColumns, wholeCurrency } from "./chart-parts";
+import { MonthAxis, monthColumns } from "./chart-parts";
 
 interface InstallmentsCardProps {
   insights: Insights;
@@ -23,52 +26,45 @@ interface InstallmentsCardProps {
 
 const ROW_LIMIT = 5;
 
-function Stat({ label, value, detail, tone }: { label: string; value: string; detail: string; tone?: string }) {
+function Stat({ label, value, detail }: { label: string; value: React.ReactNode; detail: string }) {
   return (
-    <div className="min-w-0 px-1.5 first:pl-0 last:pr-0 min-[380px]:px-2.5">
-      <dt className="text-[11px] leading-snug text-muted">{label}</dt>
-      <dd className={cn("money truncate text-[16px] font-bold leading-snug", tone ?? "text-ink")}>{value}</dd>
-      <dd className="text-[11px] leading-snug break-words text-muted">{detail}</dd>
+    <div className="min-w-0">
+      <dt className="text-[13px] text-muted">{label}</dt>
+      <dd className="display mt-0.5 text-[25px] leading-tight text-ink">{value}</dd>
+      <dd className="text-[12px] break-words text-muted">{detail}</dd>
     </div>
   );
 }
 
-/** Uma barra por compra, do mês escolhido (a primeira coluna) até a última parcela (bandeira). */
+/** Uma barra por compra, do mês escolhido (a primeira coluna) até a última parcela (a ponta arredondada). */
 function Row({ row, count }: { row: TimelineRow; count: number }) {
   return (
     <li>
-      <p className="flex items-baseline justify-between gap-2 text-[12.5px]">
-        <span className="min-w-0 truncate font-medium text-ink">{row.name}</span>
-        <span className="flex-none text-[11.5px] text-muted">
-          <span className="money text-[12.5px] font-bold text-ink">{formatCurrencyBRL(row.amount)}</span>
+      <p className="flex flex-wrap items-baseline justify-between gap-x-3">
+        <span className="min-w-0 truncate text-[14px] font-semibold text-ink">{row.name}</span>
+        <span className="text-[13px] text-muted">
+          <span className="money">{formatCurrencyBRL(row.amount)}</span>
           {" · "}
           {row.remaining === 1 ? "falta 1" : `faltam ${row.remaining}`} ·{" "}
           {row.continues ? "até " : ""}
           {monthShortLabel(row.lastMonth)}
         </span>
       </p>
-      <div className="mt-0.5 grid h-3" style={monthColumns(count)} aria-hidden>
+      <div className="mt-2.5 grid h-3.5 overflow-hidden rounded-[7px] bg-sunken" style={monthColumns(count)} aria-hidden>
         {Array.from({ length: count }, (_, index) => {
           const filled = index >= row.startIndex && index <= row.endIndex;
-          const isEnd = index === row.endIndex;
           return (
             <span
               key={index}
-              className={cn("flex min-w-0 items-center px-px", index === 0 && "bg-ink/[0.07]")}
-            >
-              <span
-                className={cn(
-                  "w-full",
-                  filled ? "h-1.5 bg-parcel" : "h-px bg-line",
-                  filled && index === row.startIndex && "rounded-l-full",
-                  filled && isEnd && !row.continues && "rounded-r-full"
-                )}
-              />
-              {isEnd && !row.continues && <Flag className="-ml-0.5 h-3 w-3 flex-none text-ink" strokeWidth={2.5} />}
-              {isEnd && row.continues && (
-                <ChevronRight className="-ml-1 h-3 w-3 flex-none text-ink" strokeWidth={2.5} />
+              // A fresta da cor do card separa um mês do outro. Quem continua depois da janela não arredonda.
+              className={cn(
+                "min-w-0 border-surface",
+                index < count - 1 && "border-r-2",
+                filled && "bg-parcel",
+                filled && index === row.startIndex && "rounded-l-[7px]",
+                filled && index === row.endIndex && !row.continues && "rounded-r-[7px]"
               )}
-            </span>
+            />
           );
         })}
       </div>
@@ -88,18 +84,17 @@ export function InstallmentsCard(props: InstallmentsCardProps) {
 
   return (
     <Card id="parcelas" className={cn("flex flex-col", className)}>
-      <CardHeader title="quando as parcelas acabam" />
+      <CardHeader icon={Clock} title="Quando as parcelas acabam" />
 
-      <dl className="grid grid-cols-3 divide-x divide-line">
+      <dl className="grid grid-cols-[repeat(auto-fit,minmax(min(118px,100%),1fr))] gap-x-4 gap-y-3.5">
         <Stat
           label="Falta pagar"
-          value={wholeCurrency.format(openTotal)}
+          value={<BigMoney value={openTotal} />}
           detail={`em ${openCount} ${openCount === 1 ? "compra" : "compras"}`}
         />
         <Stat
           label={`Alívio em ${monthShortLabel(nextRelief.month)}`}
-          value={wholeCurrency.format(nextRelief.amount)}
-          tone="text-good"
+          value={<BigMoney value={nextRelief.amount} />}
           detail={`por mês · ${nextRelief.names.join(", ")}`}
         />
         <Stat label="Livre a partir de" value={monthShortLabel(freeFrom)} detail="sem compra nova" />
@@ -109,8 +104,8 @@ export function InstallmentsCard(props: InstallmentsCardProps) {
       </p>
 
       {rows.length > 0 && (
-        <div className="mt-3 border-t border-line pt-3 [--chart-gutter:0px]">
-          <ul className="flex flex-col gap-2.5">
+        <div className="mt-6 [--chart-gutter:0px]">
+          <ul className="flex flex-col gap-[18px]">
             {shown.map((row) => (
               <Row key={row.id} row={row} count={count} />
             ))}
@@ -120,13 +115,9 @@ export function InstallmentsCard(props: InstallmentsCardProps) {
       )}
 
       {rows.length > ROW_LIMIT && (
-        <button
-          type="button"
-          onClick={() => setShowAll((value) => !value)}
-          className="mt-1 h-8 w-fit cursor-pointer self-center rounded-md px-3 text-[12px] font-semibold text-accent transition-colors hover:bg-accent/10"
-        >
+        <Button variant="ghost" size="sm" onClick={() => setShowAll((value) => !value)} className="mt-3 self-center">
           {showAll ? "Mostrar menos" : `Ver todas (${rows.length})`}
-        </button>
+        </Button>
       )}
     </Card>
   );
