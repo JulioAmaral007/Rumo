@@ -34,10 +34,12 @@ interface ReadoutProps {
   hasIncome: boolean;
   isOpen: boolean;
   onOpen: () => void;
+  /** Algum mês da janela tem avulsos: a legenda fica fixa enquanto o dedo passa. */
+  hasSingles: boolean;
 }
 
 /** O painel acima do gráfico: os números do mês apontado. Também é a legenda das cores. */
-function Readout({ item, balance, hasIncome, isOpen, onOpen }: ReadoutProps) {
+function Readout({ item, balance, hasIncome, hasSingles, isOpen, onOpen }: ReadoutProps) {
   const income = balance?.income ?? null;
   const result = balance?.balance ?? null;
 
@@ -62,6 +64,9 @@ function Readout({ item, balance, hasIncome, isOpen, onOpen }: ReadoutProps) {
           value={formatCurrencyBRL(item.installmentTotal)}
           keyClassName="h-2 w-2 bg-parcel"
         />
+        {hasSingles && (
+          <ReadoutValue label="Avulsos" value={formatCurrencyBRL(item.singleTotal)} keyClassName="h-2 w-2 bg-single" />
+        )}
         {hasIncome && (
           <ReadoutValue
             label="Renda"
@@ -133,6 +138,7 @@ export function ForecastChart({ forecast, balances, selectedMonth, onSelectMonth
           item={shown}
           balance={balances[shownIndex]}
           hasIncome={balances.some((item) => item.income !== null)}
+          hasSingles={forecast.some((item) => item.singleTotal > 0)}
           isOpen={shown.month === selectedMonth}
           onOpen={() => open(shown.month)}
         />
@@ -153,13 +159,13 @@ export function ForecastChart({ forecast, balances, selectedMonth, onSelectMonth
                   onClick={(event) => scrub.opensOnClick(event) && open(item.month)}
                   onFocus={(event) => event.target.matches(":focus-visible") && scrub.setIndex(index)}
                   aria-current={item.month === selectedMonth ? "date" : undefined}
-                  aria-label={`${monthLabel(item.month)}: ${formatCurrencyBRL(item.total)}, sendo ${formatCurrencyBRL(item.fixedTotal)} fixos e ${formatCurrencyBRL(item.installmentTotal)} em parcelas${income === null || balance === null ? "" : balance >= 0 ? `. Sobram ${formatCurrencyBRL(balance)}` : `. Faltam ${formatCurrencyBRL(-balance)}`}`}
+                  aria-label={`${monthLabel(item.month)}: ${formatCurrencyBRL(item.total)}, sendo ${formatCurrencyBRL(item.fixedTotal)} fixos e ${formatCurrencyBRL(item.installmentTotal)} em parcelas${item.singleTotal > 0 ? `, mais ${formatCurrencyBRL(item.singleTotal)} avulsos` : ""}${income === null || balance === null ? "" : balance >= 0 ? `. Sobram ${formatCurrencyBRL(balance)}` : `. Faltam ${formatCurrencyBRL(-balance)}`}`}
                   className={cn(
                     "relative flex h-full min-w-0 cursor-pointer items-end justify-center",
                     index === shownIndex ? "bg-ink/[0.07]" : item.month === selectedMonth && "bg-ink/[0.035]"
                   )}
                 >
-                  {/* Altura proporcional ao total; dentro dela, as duas partes separadas por 2px. */}
+                  {/* Altura proporcional ao total; dentro dela, as partes separadas por 2px. */}
                   <span
                     className={cn(
                       "flex w-[64%] max-w-6 flex-col-reverse gap-0.5 overflow-hidden rounded-t-[4px] transition-[height,opacity] duration-500",
@@ -172,6 +178,9 @@ export function ForecastChart({ forecast, balances, selectedMonth, onSelectMonth
                     )}
                     {item.installmentTotal > 0 && (
                       <span className="min-h-0 basis-0 bg-parcel" style={{ flexGrow: item.installmentTotal }} />
+                    )}
+                    {item.singleTotal > 0 && (
+                      <span className="min-h-0 basis-0 bg-single" style={{ flexGrow: item.singleTotal }} />
                     )}
                   </span>
                 </button>

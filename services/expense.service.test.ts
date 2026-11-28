@@ -204,6 +204,43 @@ describe("ciclo do salário (26 a 25)", () => {
   });
 });
 
+describe("gastos avulsos", () => {
+  const create = () => createExpense({ kind: "single", month: "2026-11", name: "Remédio", amount: 89.9 });
+
+  it("conta só no mês em que foi lançado", () => {
+    create();
+    expect(["2026-10", "2026-11", "2026-12"].map(totalIn)).toEqual([0, 89.9, 0]);
+  });
+
+  it("entra separado no resumo do mês e soma no total", () => {
+    createExpense({ kind: "fixed", month: "2026-11", name: "Aluguel", amount: 1500 });
+    create();
+    const summary = summarizeMonth(readAllExpenses(), "2026-11");
+    expect(summary).toMatchObject({ fixedTotal: 1500, installmentTotal: 0, singleTotal: 89.9, total: 1589.9 });
+    expect(summary.singles.map((item) => item.expense.name)).toEqual(["Remédio"]);
+    expect(getBreakdown(summary).map((item) => item.kind)).toEqual(["fixed", "single"]);
+  });
+
+  it("pode ser editado, pago, removido e restaurado", () => {
+    create();
+    editExpense(only().id, { kind: "single", month: "2026-11", name: "Farmácia", amount: 50 });
+    setPaid(only().id, "2026-11", true);
+    expect(summarizeMonth(readAllExpenses(), "2026-11")).toMatchObject({ total: 50, paidTotal: 50 });
+    const snapshot = stopExpense(only().id, "2026-11");
+    expect(totalIn("2026-11")).toBe(0);
+    undoRemoval(snapshot);
+    expect(totalIn("2026-11")).toBe(50);
+  });
+
+  it("vai junto no backup", () => {
+    create();
+    const text = JSON.stringify(createBackup());
+    storage.clear();
+    expect(restoreBackup(text)).toEqual({});
+    expect(only()).toMatchObject({ kind: "single", amount: 89.9 });
+  });
+});
+
 describe("contas pagas no dia 10 do mês seguinte", () => {
   it("o mês atual só vira no dia 11, inclusive na virada do ano", () => {
     expect(["2026-11-28", "2026-12-01", "2026-12-10", "2026-12-11"].map(openMonthKey)).toEqual([

@@ -35,6 +35,7 @@ interface ExpenseFormProps {
 const KIND_OPTIONS: { value: ExpenseKind; label: string }[] = [
   { value: "fixed", label: "Fixo" },
   { value: "installment", label: "Parcelado" },
+  { value: "single", label: "Avulso" },
 ];
 
 const SCOPE_OPTIONS = ["forward", "month"] as const;
@@ -46,9 +47,17 @@ function pillClass(selected: boolean): string {
   );
 }
 
+/** O que muda no formulário conforme o tipo. */
+const KIND_COPY: Record<ExpenseKind, { example: string; amountLabel: string }> = {
+  fixed: { example: "Ex.: Internet", amountLabel: "Valor por mês" },
+  installment: { example: "Ex.: Geladeira", amountLabel: "Valor de cada parcela" },
+  single: { example: "Ex.: Remédio", amountLabel: "Valor" },
+};
+
 /** Frase que confirma o que será salvo: em quais meses o gasto conta. */
 function preview(values: ExpenseFormValues, month: MonthKey): string | null {
   if (values.kind === "fixed") return `Repete todo mês a partir de ${monthLabel(month)}.`;
+  if (values.kind === "single") return `Conta só em ${monthLabel(month)}; não se repete.`;
 
   const amount = parseCurrencyInput(values.amount);
   const total = Number(values.installments);
@@ -95,7 +104,9 @@ export function ExpenseForm({ month, occurrence, onClose }: ExpenseFormProps) {
     const input =
       data.kind === "installment"
         ? { ...common, ...installment, kind: "installment" as const }
-        : { ...common, kind: "fixed" as const };
+        : data.kind === "fixed"
+          ? { ...common, kind: "fixed" as const }
+          : { ...common, kind: "single" as const };
 
     const result = expense
       ? editExpenseAction(expense.id, input.kind === "fixed" ? { ...input, scope: data.scope } : input)
@@ -125,7 +136,8 @@ export function ExpenseForm({ month, occurrence, onClose }: ExpenseFormProps) {
       setError(result.error);
       return;
     }
-    showRemovalToast(`“${expense.name}” excluído de todos os meses.`, result.snapshot, undoRemovalAction);
+    const where = expense.kind === "single" ? "" : " de todos os meses";
+    showRemovalToast(`“${expense.name}” excluído${where}.`, result.snapshot, undoRemovalAction);
   }
 
   function handleStop() {
@@ -182,13 +194,13 @@ export function ExpenseForm({ month, occurrence, onClose }: ExpenseFormProps) {
             id={`name-${idSuffix}`}
             autoFocus
             autoComplete="off"
-            placeholder={isInstallment ? "Ex.: Geladeira" : "Ex.: Internet"}
+            placeholder={KIND_COPY[values.kind].example}
             wrapperClassName="bg-surface"
             {...register("name")}
           />
         </FormField>
         <FormField
-          label={isInstallment ? "Valor de cada parcela" : "Valor por mês"}
+          label={KIND_COPY[values.kind].amountLabel}
           htmlFor={`amount-${idSuffix}`}
           error={formState.errors.amount?.message}
         >
@@ -284,7 +296,7 @@ export function ExpenseForm({ month, occurrence, onClose }: ExpenseFormProps) {
               </Button>
             )}
             <Button type="button" variant="danger" size="sm" onClick={handleDeleteEverywhere}>
-              Excluir de todos os meses
+              {expense.kind === "single" ? "Excluir gasto" : "Excluir de todos os meses"}
             </Button>
           </div>
         )}

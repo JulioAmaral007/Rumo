@@ -36,7 +36,7 @@ export const viewport: Viewport = {
 
 export const metadata: Metadata = {
   title: "Rumo",
-  description: "Seus gastos fixos e parcelados, neste mês e nos próximos.",
+  description: "Seus gastos fixos, parcelados e avulsos, neste mês e nos próximos.",
   icons: {
     icon: [
       { url: "/assets/favicon-32.png", sizes: "32x32", type: "image/png" },

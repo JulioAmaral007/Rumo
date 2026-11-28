@@ -27,16 +27,19 @@ interface AccumulatedCardProps {
   className?: string;
 }
 
-/** Parte do acumulado até o dia que cobre fixos, depois parcelas, e o que sobra. */
+/** Parte do acumulado até o dia que cobre fixos, depois parcelas, depois avulsos, e o que sobra. */
 function splitCoverage(accumulated: number, summary: MonthSummary) {
   const fixed = Math.min(accumulated, summary.fixedTotal);
   const installments = Math.min(Math.max(accumulated - summary.fixedTotal, 0), summary.installmentTotal);
-  return { fixed, installments, surplus: Math.max(accumulated - summary.total, 0) };
+  const beforeSingles = summary.fixedTotal + summary.installmentTotal;
+  const singles = Math.min(Math.max(accumulated - beforeSingles, 0), summary.singleTotal);
+  return { fixed, installments, singles, surplus: Math.max(accumulated - summary.total, 0) };
 }
 
 const SEGMENTS = [
   { key: "fixed", label: "Cobrindo fixos", className: "bg-accent" },
   { key: "installments", label: "Cobrindo parcelas", className: "bg-parcel" },
+  { key: "singles", label: "Cobrindo avulsos", className: "bg-single" },
   { key: "surplus", label: "Sobra", className: "bg-good" },
 ] as const;
 
@@ -276,7 +279,7 @@ export function AccumulatedCard(props: AccumulatedCardProps) {
       </div>
 
       <ul className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[11.5px] text-muted">
-        {SEGMENTS.map((segment) => (
+        {SEGMENTS.filter((segment) => segment.key !== "singles" || props.summary.singleTotal > 0).map((segment) => (
           <li key={segment.key} className="flex items-center gap-1.5">
             <span className={cn("h-2 w-2 rounded-[2px]", segment.className)} /> {segment.label}
           </li>

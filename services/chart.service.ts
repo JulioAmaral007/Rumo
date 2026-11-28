@@ -64,7 +64,7 @@ export function getTimeline(expenses: Expense[], from: MonthKey, count: number):
 /** Os maiores gastos do mês; o que passar de `limit` linhas vira um item só. */
 export function getBreakdown(summary: MonthSummary, limit = 7): BreakdownItem[] {
   const share = (amount: number) => (summary.total > 0 ? amount / summary.total : 0);
-  const ranked = [...summary.fixed, ...summary.installments]
+  const ranked = [...summary.fixed, ...summary.installments, ...summary.singles]
     .sort((a, b) => b.amount - a.amount)
     .map(
       (occurrence): BreakdownItem => ({

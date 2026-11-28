@@ -5,6 +5,7 @@ const GAP = 2.5;
 interface RingProps {
   fixed: number;
   installments: number;
+  singles: number;
   /** Renda usada na comparação; `null` quando não há. */
   income: number | null;
   /** Texto do centro, de cima para baixo. */
@@ -15,15 +16,17 @@ interface RingProps {
 }
 
 /**
- * O mês num anel: fixos e parcelas ocupam sua fatia da renda e o trilho vazio é a sobra. Se os gastos
+ * O mês num anel: fixos, parcelas e avulsos ocupam sua fatia da renda e o trilho vazio é a sobra. Se os gastos
  * passam da renda, o anel vira os gastos e um traço marca onde a renda acaba.
  */
-export function MonthRing({ fixed, installments, income, caption, value, detail, valueClassName }: RingProps) {
-  const total = fixed + installments;
+export function MonthRing(props: RingProps) {
+  const { fixed, installments, singles, income, caption, value, detail, valueClassName } = props;
+  const total = fixed + installments + singles;
   const domain = Math.max(income ?? 0, total);
   const slices = [
     { key: "fixed", amount: fixed, color: "var(--accent)" },
     { key: "installments", amount: installments, color: "var(--parcel)" },
+    { key: "singles", amount: singles, color: "var(--single)" },
   ].filter((slice) => slice.amount > 0);
   const isWholeRing = slices.length === 1 && slices[0].amount === domain;
   const incomeAt = income !== null && domain > 0 && income < total ? income / domain : null;

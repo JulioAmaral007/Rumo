@@ -32,7 +32,13 @@ export interface InstallmentExpense extends BaseExpense {
   installments: number;
 }
 
-export type Expense = FixedExpense | InstallmentExpense;
+/** Gasto de um mês só (`startMonth`): não se repete nem tem parcelas. */
+export interface SingleExpense extends BaseExpense {
+  kind: "single";
+  amount: number;
+}
+
+export type Expense = FixedExpense | InstallmentExpense | SingleExpense;
 
 export type ExpenseKind = Expense["kind"];
 
@@ -42,7 +48,7 @@ export interface Occurrence {
   month: MonthKey;
   amount: number;
   paid: boolean;
-  /** Número da parcela neste mês (ex.: 3 de 10); `null` nos fixos. */
+  /** Número da parcela neste mês (ex.: 3 de 10); `null` fora dos parcelados. */
   installmentNumber: number | null;
 }
 
@@ -50,8 +56,10 @@ export interface MonthSummary {
   month: MonthKey;
   fixed: Occurrence[];
   installments: Occurrence[];
+  singles: Occurrence[];
   fixedTotal: number;
   installmentTotal: number;
+  singleTotal: number;
   total: number;
   paidTotal: number;
   remainingTotal: number;

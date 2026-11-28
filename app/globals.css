@@ -2,7 +2,7 @@
 
 /*
  * Rumo — interface neutra com uma cor para cada tipo de gasto:
- * `accent` (azul) = fixos, `parcel` (tomate) = parcelados.
+ * `accent` (azul) = fixos, `parcel` (tomate) = parcelados, `single` (ameixa) = avulsos.
  */
 :root {
   color-scheme: light;
@@ -19,6 +19,7 @@
   --highlight: #f2b705;
   --accent: #2d5bff;
   --parcel: #ff5b3a;
+  --single: #a03fb8;
 
   --slice-1: #6a4ce2;
   --slice-2: #00b894;
@@ -57,6 +58,7 @@
     --highlight: #e3b341;
     --accent: #5b7cfa;
     --parcel: #e8664a;
+    --single: #c45bb8;
 
     --slice-1: #9887ef;
     --slice-2: #00a888;
@@ -88,6 +90,7 @@
   --highlight: #e3b341;
   --accent: #5b7cfa;
   --parcel: #e8664a;
+  --single: #c45bb8;
 
   --slice-1: #9887ef;
   --slice-2: #00a888;
@@ -115,6 +118,7 @@
   --color-highlight: var(--highlight);
   --color-accent: var(--accent);
   --color-parcel: var(--parcel);
+  --color-single: var(--single);
   --color-slice-1: var(--slice-1);
   --color-slice-2: var(--slice-2);
   --color-slice-3: var(--slice-3);

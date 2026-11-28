@@ -32,6 +32,7 @@ export const storedExpenseSchema = z.discriminatedUnion("kind", [
     amount: z.number().positive(),
     installments: z.number().int().min(1).max(MAX_INSTALLMENTS),
   }),
+  z.object({ ...storedBaseShape, kind: z.literal("single"), amount: z.number().positive() }),
 ]);
 
 export const storedExpensesSchema = z.array(storedExpenseSchema);
@@ -55,6 +56,7 @@ export const newExpenseSchema = z.discriminatedUnion("kind", [
     amount: amountSchema,
     ...installmentFields,
   }),
+  z.object({ kind: z.literal("single"), month: monthKeySchema, name: nameSchema, amount: amountSchema }),
 ]);
 
 /** "forward" = deste mês em diante; "month" = só no mês que está na tela. */
@@ -75,6 +77,7 @@ export const expenseEditSchema = z.discriminatedUnion("kind", [
     amount: amountSchema,
     ...installmentFields,
   }),
+  z.object({ kind: z.literal("single"), month: monthKeySchema, name: nameSchema, amount: amountSchema }),
 ]);
 
 export type NewExpenseInput = z.infer<typeof newExpenseSchema>;
@@ -83,7 +86,7 @@ export type ExpenseEditInput = z.infer<typeof expenseEditSchema>;
 /** Formulário: o valor vem mascarado (centavos em texto) e os números vêm como texto. */
 export const expenseFormSchema = z
   .object({
-    kind: z.enum(["fixed", "installment"]),
+    kind: z.enum(["fixed", "installment", "single"]),
     name: nameSchema,
     amount: z.string().refine((value) => parseCurrencyInput(value) > 0, "Informe um valor maior que zero"),
     installments: z.string(),

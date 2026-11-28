@@ -17,6 +17,9 @@ const wideCell = "hidden pl-3 text-right tabular-nums text-muted @lg:table-cell"
 
 /** Os mesmos números dos gráficos, para ler e comparar com exatidão. */
 export function ForecastTable({ forecast, balances, selectedMonth, onSelectMonth }: ForecastTableProps) {
+  // A coluna só existe quando há avulsos na janela, e pede um card um pouco mais largo.
+  const hasSingles = forecast.some((item) => item.singleTotal > 0);
+
   return (
     <div className="@container">
       <table className="w-full text-[12.5px]">
@@ -25,6 +28,7 @@ export function ForecastTable({ forecast, balances, selectedMonth, onSelectMonth
             <th className="py-1.5 font-medium">Mês</th>
             <th className="hidden py-1.5 pl-3 text-right font-medium @lg:table-cell">Fixos</th>
             <th className="hidden py-1.5 pl-3 text-right font-medium @lg:table-cell">Parcelas</th>
+            {hasSingles && <th className="hidden py-1.5 pl-3 text-right font-medium @2xl:table-cell">Avulsos</th>}
             <th className="py-1.5 pl-3 text-right font-medium">Total</th>
             <th className="hidden py-1.5 pl-3 text-right font-medium @lg:table-cell">Renda</th>
             <th className="py-1.5 pl-3 text-right font-medium">Sobra</th>
@@ -50,6 +54,11 @@ export function ForecastTable({ forecast, balances, selectedMonth, onSelectMonth
                 </th>
                 <td className={wideCell}>{formatCurrencyBRL(item.fixedTotal)}</td>
                 <td className={wideCell}>{formatCurrencyBRL(item.installmentTotal)}</td>
+                {hasSingles && (
+                  <td className="hidden pl-3 text-right tabular-nums text-muted @2xl:table-cell">
+                    {formatCurrencyBRL(item.singleTotal)}
+                  </td>
+                )}
                 <td className="money pl-3 text-right font-bold text-ink">{formatCurrencyBRL(item.total)}</td>
                 <td className={wideCell}>{income === null ? "—" : formatCurrencyBRL(income)}</td>
                 <td

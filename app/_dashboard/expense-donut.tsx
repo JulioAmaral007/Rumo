@@ -105,6 +105,7 @@ export function ExpenseDonut({ items }: { items: BreakdownItem[] }) {
                   <span className="flex min-w-0 flex-1 items-center gap-1">
                     <span className="truncate font-medium text-ink">{slice.name}</span>
                     {slice.kind === "installment" && <span className="flex-none text-[11px] text-muted">parcela</span>}
+                    {slice.kind === "single" && <span className="flex-none text-[11px] text-muted">avulso</span>}
                     {expands && (
                       <ChevronDown
                         className={cn("h-3.5 w-3.5 flex-none text-muted transition-transform", showOthers && "rotate-180")}

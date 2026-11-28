@@ -47,7 +47,7 @@ function Group({ title, dotClassName, total, occurrences }: GroupProps) {
 }
 
 export function MonthExpensesCard({ summary, isAdding, onAddingChange, isFirstUse }: MonthExpensesCardProps) {
-  const isEmpty = summary.fixed.length === 0 && summary.installments.length === 0;
+  const isEmpty = summary.fixed.length + summary.installments.length + summary.singles.length === 0;
 
   return (
     <Card id="gastos" className="@container flex-1">
@@ -55,9 +55,9 @@ export function MonthExpensesCard({ summary, isAdding, onAddingChange, isFirstUs
         title={isFirstUse ? "comece por aqui" : `gastos de ${monthName(summary.month)}`}
         subtitle={
           isFirstUse
-            ? "Cadastre as contas fixas e as compras parceladas. Os gráficos aparecem em seguida."
+            ? "Cadastre contas fixas, compras parceladas e gastos avulsos. Os gráficos aparecem em seguida."
             : isEmpty
-              ? "Contas fixas e compras parceladas"
+              ? "Contas fixas, parceladas e avulsas"
               : "Marque o que foi pago. Toque no gasto para editar."
         }
       >
@@ -77,6 +77,12 @@ export function MonthExpensesCard({ summary, isAdding, onAddingChange, isFirstUs
         dotClassName="bg-parcel"
         total={summary.installmentTotal}
         occurrences={summary.installments}
+      />
+      <Group
+        title="Avulsos · só neste mês"
+        dotClassName="bg-single"
+        total={summary.singleTotal}
+        occurrences={summary.singles}
       />
 
       {isEmpty && !isAdding && (

@@ -95,11 +95,11 @@ function LegendRow({ label, value, dot, note }: { label: string; value: string; 
 export function MonthHero(props: MonthHeroProps) {
   const { summary, previousTotal, balance, cycle, work, openMonth, today, className } = props;
   const { onMonthChange, onAddExpense } = props;
-  const { month, total, fixedTotal, installmentTotal, paidTotal, remainingTotal } = summary;
+  const { month, total, fixedTotal, installmentTotal, singleTotal, paidTotal, remainingTotal } = summary;
   const [editingMonth, setEditingMonth] = useState<MonthKey | null>(null);
   // Trocar de mês fecha a edição: o formulário era do mês anterior.
   const isEditing = editingMonth === month;
-  const occurrences = [...summary.fixed, ...summary.installments];
+  const occurrences = [...summary.fixed, ...summary.installments, ...summary.singles];
   const difference = previousTotal > 0 && total > 0 ? total - previousTotal : 0;
   const coverage = describeCoverage(summary, balance);
   const { earned, income } = balance;
@@ -168,6 +168,7 @@ export function MonthHero(props: MonthHeroProps) {
           <MonthRing
             fixed={fixedTotal}
             installments={installmentTotal}
+            singles={singleTotal}
             income={coverage.salary}
             caption={coverage.ring.caption}
             value={coverage.ring.value}
@@ -191,6 +192,14 @@ export function MonthHero(props: MonthHeroProps) {
                 value={formatCurrencyBRL(installmentTotal)}
                 dot="bg-parcel"
               />
+              {singleTotal > 0 && (
+                <LegendRow
+                  label="Avulsos"
+                  note={coverage.salary === null ? share(singleTotal) : undefined}
+                  value={formatCurrencyBRL(singleTotal)}
+                  dot="bg-single"
+                />
+              )}
               {coverage.result && (
                 <div className="flex items-center gap-1.5 border-t border-line pt-1.5">
                   <dt className="min-w-0 flex-1 text-[12px] font-semibold text-ink">{coverage.result.text}</dt>

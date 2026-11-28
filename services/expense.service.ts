@@ -25,6 +25,7 @@ function finalInstallmentMonth(expense: InstallmentExpense): MonthKey {
 /** Último mês em que o gasto conta; `null` = se repete sem data para acabar. */
 export function getLastMonth(expense: Expense): MonthKey | null {
   if (expense.kind === "fixed") return expense.endMonth;
+  if (expense.kind === "single") return expense.startMonth;
 
   const final = finalInstallmentMonth(expense);
   return expense.endMonth !== null && expense.endMonth < final ? expense.endMonth : final;
@@ -66,17 +67,22 @@ export function summarizeMonth(expenses: Expense[], month: MonthKey): MonthSumma
     .filter((occurrence) => occurrence.expense.kind === "installment")
     .sort((a, b) => remainingAfter(a) - remainingAfter(b));
 
+  const singles = occurrences.filter((occurrence) => occurrence.expense.kind === "single");
+
   const fixedTotal = sumAmounts(fixed);
   const installmentTotal = sumAmounts(installments);
-  const total = round2(fixedTotal + installmentTotal);
+  const singleTotal = sumAmounts(singles);
+  const total = round2(fixedTotal + installmentTotal + singleTotal);
   const paidTotal = sumAmounts(occurrences.filter((occurrence) => occurrence.paid));
 
   return {
     month,
     fixed,
     installments,
+    singles,
     fixedTotal,
     installmentTotal,
+    singleTotal,
     total,
     paidTotal,
     remainingTotal: round2(total - paidTotal),
@@ -162,6 +168,11 @@ export function createExpense(input: NewExpenseInput): void {
     return;
   }
 
+  if (input.kind === "single") {
+    expenseRepository.insertExpense({ ...base, kind: "single", startMonth: input.month, amount: input.amount });
+    return;
+  }
+
   if (input.currentNumber > input.installments) throw new Error("Parcela atual maior que o total");
   expenseRepository.insertExpense({
     ...base,
@@ -176,6 +187,9 @@ export function editExpense(id: string, input: ExpenseEditInput): void {
   expenseRepository.updateExpense(id, (expense) => {
     if (expense.kind === "fixed" && input.kind === "fixed") return applyFixedEdit(expense, input);
     if (expense.kind === "installment" && input.kind === "installment") return applyInstallmentEdit(expense, input);
+    if (expense.kind === "single" && input.kind === "single") {
+      return { ...expense, name: input.name, amount: input.amount };
+    }
     throw new Error("O tipo do gasto não pode ser alterado");
   });
 }
