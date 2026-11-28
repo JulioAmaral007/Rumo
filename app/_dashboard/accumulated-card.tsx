@@ -265,7 +265,7 @@ function GoalMessage({ month, goal, isCurrent }: { month: MonthKey; goal: Earnin
 
   return (
     <p className="text-[14px] text-ink">
-      {isCurrent ? "Faltam" : "Faltaram"}{" "}
+      Só com o que foi lançado, {isCurrent ? "faltam" : "faltaram"}{" "}
       <span className="money font-semibold">{formatCurrencyBRL(goal.remaining)}</span> para cobrir os gastos de{" "}
       {monthName(month)}
       {isCurrent && goal.daysNeeded !== null && (
@@ -298,6 +298,13 @@ function ForecastVerdict({ month, forecast, expenses }: { month: MonthKey; forec
   );
 }
 
+/** Quantos dias o previsto ainda está supondo e, no ciclo em andamento, quantos deles já passaram. */
+function describeOpenDays(open: number, past: number): string {
+  const counted = open === 1 ? "1 dia útil sem lançamento conta" : `${open} dias úteis sem lançamento contam`;
+  const passed = past > 0 && past < open ? ` (${past} já ${past === 1 ? "passou" : "passaram"})` : "";
+  return `${counted} no previsto${passed}.`;
+}
+
 function LegendKey({ keyClassName, label }: { keyClassName: string; label: string }) {
   return (
     <li className="flex items-center gap-2">
@@ -309,7 +316,7 @@ function LegendKey({ keyClassName, label }: { keyClassName: string; label: strin
 /** O salário previsto do ciclo e o ganho aumentando dia a dia, contra os gastos do mês. */
 export function AccumulatedCard(props: AccumulatedCardProps) {
   const { earnings, summary, dailyPlan, today, className } = props;
-  const { month, start, end, total, forecast, plan, pendingDays, isUnknown } = earnings;
+  const { month, start, end, total, forecast, plan, openDays, pendingDays, isUnknown } = earnings;
   const isInProgress = start <= today && today <= end;
   const goal = incomeService.getEarningsGoal(earnings, summary.total);
   // Quanto o que foi lançado puxou o previsto para cima ou para baixo.
@@ -348,8 +355,7 @@ export function AccumulatedCard(props: AccumulatedCardProps) {
       </div>
       <p className="mt-3 max-w-[62ch] text-[13px] text-muted">
         Plano: {formatCurrencyBRL(plan)}, com {formatCurrencyBRL(dailyPlan)} por dia útil.
-        {pendingDays > 0 &&
-          ` ${pendingDays} ${pendingDays === 1 ? "dia útil sem lançamento ainda conta" : "dias úteis sem lançamento ainda contam"} no previsto.`}
+        {openDays > 0 && ` ${describeOpenDays(openDays, pendingDays)}`}
       </p>
 
       <div className="mt-3 flex flex-col gap-1">

@@ -19,8 +19,7 @@ function Stat({ icon: Icon, label, children }: { icon: LucideIcon; label: string
 
 /** Os números do ciclo do mês na tela, numa faixa só. */
 export function StatsStrip({ earnings, className }: { earnings: CycleEarnings; className?: string }) {
-  const { days, total, workedDays, average, plan } = earnings;
-  const openDays = days.filter((day) => day.amount === null && day.planned > 0).length;
+  const { total, workedDays, average, plan, openDays } = earnings;
 
   return (
     <Card aria-label="Números do ciclo" className={cn("py-5 sm:px-8", className)}>

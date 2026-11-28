@@ -228,7 +228,7 @@ export function MonthHero(props: MonthHeroProps) {
             earned={earnings.total}
             plan={earnings.plan}
             workedDays={earnings.workedDays}
-            openDays={weekdays.filter((day) => day.amount === null).length}
+            openDays={earnings.openDays}
             workDays={weekdays.length}
             dailyPlan={dailyPlan}
             scale={scale}

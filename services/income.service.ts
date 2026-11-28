@@ -73,6 +73,7 @@ export function getCycleEarnings(income: Income, month: MonthKey, today: string)
   }
 
   const workedDays = days.filter((day) => (day.amount ?? 0) > 0).length;
+  const open = days.filter((day) => day.amount === null && day.planned > 0);
 
   return {
     ...cycle,
@@ -82,7 +83,8 @@ export function getCycleEarnings(income: Income, month: MonthKey, today: string)
     average: workedDays > 0 ? round2(accumulated / workedDays) : 0,
     forecast: projected,
     plan,
-    pendingDays: days.filter((day) => day.date < today && day.amount === null && day.planned > 0).length,
+    openDays: open.length,
+    pendingDays: open.filter((day) => day.date < today).length,
     isUnknown: month < openMonthKey(today) && days.every((day) => day.amount === null),
   };
 }

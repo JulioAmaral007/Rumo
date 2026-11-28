@@ -82,7 +82,9 @@ export interface CycleEarnings extends PayCycle {
   forecast: number;
   /** O previsto se todos os dias úteis tivessem exatamente a jornada combinada. */
   plan: number;
-  /** Dias úteis que já passaram sem lançamento (ainda contam no previsto). */
+  /** Dias úteis do ciclo sem lançamento, passados ou não: todos contam no previsto. */
+  openDays: number;
+  /** Quantos dos `openDays` já passaram. */
   pendingDays: number;
   /** Mês passado sem nenhum lançamento: não se sabe o salário, e o previsto seria inventado. */
   isUnknown: boolean;
