@@ -1,4 +1,4 @@
-import { Plus } from "lucide-react";
+import { Plus, ReceiptText } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
@@ -6,13 +6,12 @@ import { monthName } from "@/lib/month";
 import { cn, formatCurrencyBRL } from "@/lib/utils";
 import type { MonthSummary, Occurrence } from "@/types/expense";
 
-import { ExpenseForm } from "./expense-form";
 import { ExpenseRow } from "./expense-row";
+import { PaymentTrail } from "./payment-trail";
 
 interface MonthExpensesCardProps {
   summary: MonthSummary;
-  isAdding: boolean;
-  onAddingChange: (isAdding: boolean) => void;
+  onAddExpense: () => void;
   /** Ainda não há nenhum gasto cadastrado, em mês nenhum. */
   isFirstUse: boolean;
 }
@@ -28,14 +27,14 @@ function Group({ title, dotClassName, total, occurrences }: GroupProps) {
   if (occurrences.length === 0) return null;
 
   return (
-    <div className="mt-3 first:mt-0">
-      <div className="flex items-baseline justify-between gap-3">
-        <h3 className="flex items-center gap-1.5 text-[12px] font-semibold text-muted">
+    <div className="mt-4 first:mt-0">
+      <div className="flex items-center justify-between gap-3 px-1 pb-1.5">
+        <h3 className="flex items-center gap-2.5 text-[13px] font-medium text-ink">
           <span className={cn("h-2 w-2 rounded-[2px]", dotClassName)} />
           {title}
         </h3>
         {/* O recuo alinha o subtotal com os valores, que têm os botões à direita. */}
-        <span className="money text-[12px] font-semibold text-muted [@media(hover:hover)]:mr-16.5">{formatCurrencyBRL(total)}</span>
+        <span className="money text-[13px] text-muted [@media(hover:hover)]:mr-16.5">{formatCurrencyBRL(total)}</span>
       </div>
       <ul className="flex flex-col">
         {occurrences.map((occurrence) => (
@@ -46,13 +45,16 @@ function Group({ title, dotClassName, total, occurrences }: GroupProps) {
   );
 }
 
-export function MonthExpensesCard({ summary, isAdding, onAddingChange, isFirstUse }: MonthExpensesCardProps) {
-  const isEmpty = summary.fixed.length + summary.installments.length + summary.singles.length === 0;
+export function MonthExpensesCard({ summary, onAddExpense, isFirstUse }: MonthExpensesCardProps) {
+  const occurrences = [...summary.fixed, ...summary.installments, ...summary.singles];
+  const isEmpty = occurrences.length === 0;
 
   return (
-    <Card id="gastos" className="@container flex-1">
+    <Card id="gastos" className="@container flex flex-1 flex-col">
       <CardHeader
-        title={isFirstUse ? "comece por aqui" : `gastos de ${monthName(summary.month)}`}
+        icon={ReceiptText}
+        title={isFirstUse ? "Comece por aqui" : "Gastos"}
+        aside={isFirstUse ? undefined : `de ${monthName(summary.month)}`}
         subtitle={
           isFirstUse
             ? "Cadastre contas fixas, compras parceladas e gastos avulsos. Os gráficos aparecem em seguida."
@@ -60,16 +62,7 @@ export function MonthExpensesCard({ summary, isAdding, onAddingChange, isFirstUs
               ? "Contas fixas, parceladas e avulsas"
               : "Marque o que foi pago. Toque no gasto para editar."
         }
-      >
-        {/* No celular há a barra inferior; no desktop, o botão do card do mês. */}
-        {!isAdding && !isFirstUse && (
-          <Button size="sm" variant="outline" className="hidden sm:inline-flex lg:hidden" onClick={() => onAddingChange(true)}>
-            <Plus className="h-4 w-4" /> Novo gasto
-          </Button>
-        )}
-      </CardHeader>
-
-      {isAdding && <ExpenseForm month={summary.month} onClose={() => onAddingChange(false)} />}
+      />
 
       <Group title="Fixos" dotClassName="bg-accent" total={summary.fixedTotal} occurrences={summary.fixed} />
       <Group
@@ -85,18 +78,29 @@ export function MonthExpensesCard({ summary, isAdding, onAddingChange, isFirstUs
         occurrences={summary.singles}
       />
 
-      {isEmpty && !isAdding && (
-        <div className="flex flex-col items-center gap-3 rounded-md border border-dashed border-ink/15 px-4 py-5 text-center">
-          <p className="text-[12.5px] text-muted">
+      {isEmpty ? (
+        <div className="flex flex-col items-center gap-3.5 rounded-[20px] border border-dashed border-ink/20 px-4 py-6 text-center">
+          <p className="text-[13px] text-muted">
             {isFirstUse
               ? "Ex.: internet todo mês, ou a geladeira na parcela 3 de 10."
-              : "Nenhum gasto neste mês."}
+              : "Nada para pagar neste mês."}
           </p>
           {isFirstUse && (
-            <Button onClick={() => onAddingChange(true)}>
-              <Plus className="h-4 w-4" /> Adicionar o primeiro gasto
+            <Button onClick={onAddExpense}>
+              <Plus className="h-[18px] w-[18px]" /> Adicionar o primeiro gasto
             </Button>
           )}
+        </div>
+      ) : (
+        // `mt-auto`: quando o card estica, a trilha fica no rodapé.
+        <div className="mt-auto pt-5">
+          <div className="border-t border-line pt-4">
+            <PaymentTrail
+              occurrences={occurrences}
+              paidTotal={summary.paidTotal}
+              remainingTotal={summary.remainingTotal}
+            />
+          </div>
         </div>
       )}
     </Card>

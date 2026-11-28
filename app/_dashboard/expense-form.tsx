@@ -40,10 +40,12 @@ const KIND_OPTIONS: { value: ExpenseKind; label: string }[] = [
 
 const SCOPE_OPTIONS = ["forward", "month"] as const;
 
+const pillGroupClass = "flex gap-1 rounded-full border border-line p-[3px]";
+
 function pillClass(selected: boolean): string {
   return cn(
-    "h-8 flex-1 cursor-pointer rounded-md px-3 text-[12.5px] font-semibold transition-all",
-    selected ? "bg-ink text-on-ink" : "bg-surface text-muted ring-1 ring-inset ring-line hover:text-ink"
+    "min-h-9 flex-1 cursor-pointer rounded-full px-3 py-1 text-[13px] font-medium transition-colors",
+    selected ? "bg-lime-soft text-ink ring-1 ring-inset ring-lime-line" : "text-muted hover:text-ink"
   );
 }
 
@@ -159,18 +161,15 @@ export function ExpenseForm({ month, occurrence, onClose }: ExpenseFormProps) {
   return (
     <form
       onSubmit={handleSubmit(onSubmit)}
-      onKeyDown={(event) => {
-        if (event.key === "Escape") onClose();
-      }}
       noValidate
-      className="my-2 flex flex-col gap-2.5 rounded-md border border-line bg-sunken p-3"
+      className="flex flex-1 flex-col gap-4"
     >
       {!expense && (
         <Controller
           control={control}
           name="kind"
           render={({ field }) => (
-            <div className="flex gap-1" role="radiogroup" aria-label="Tipo de gasto">
+            <div className={pillGroupClass} role="radiogroup" aria-label="Tipo de gasto">
               {KIND_OPTIONS.map((option) => (
                 <button
                   key={option.value}
@@ -188,38 +187,40 @@ export function ExpenseForm({ month, occurrence, onClose }: ExpenseFormProps) {
         />
       )}
 
-      <div className="grid grid-cols-1 gap-2.5 @sm:grid-cols-2">
-        <FormField label="Nome" htmlFor={`name-${idSuffix}`} error={formState.errors.name?.message}>
-          <Input
-            id={`name-${idSuffix}`}
-            autoFocus
-            autoComplete="off"
-            placeholder={KIND_COPY[values.kind].example}
-            wrapperClassName="bg-surface"
-            {...register("name")}
-          />
-        </FormField>
-        <FormField
-          label={KIND_COPY[values.kind].amountLabel}
-          htmlFor={`amount-${idSuffix}`}
-          error={formState.errors.amount?.message}
-        >
-          <Controller
-            control={control}
-            name="amount"
-            render={({ field }) => (
-              <CurrencyInput
-                ref={field.ref}
-                id={`amount-${idSuffix}`}
-                value={field.value}
-                onValueChange={field.onChange}
-                onBlur={field.onBlur}
-                wrapperClassName="bg-surface"
-                className="money font-bold"
-              />
-            )}
-          />
-        </FormField>
+      <div className="grid grid-cols-1 gap-4 @sm:grid-cols-2">
+        <div className="@sm:col-span-2">
+          <FormField label="Nome" htmlFor={`name-${idSuffix}`} error={formState.errors.name?.message}>
+            <Input
+              id={`name-${idSuffix}`}
+              autoFocus
+              autoComplete="off"
+              placeholder={KIND_COPY[values.kind].example}
+              {...register("name")}
+            />
+          </FormField>
+        </div>
+        <div className="@sm:col-span-2">
+          <FormField
+            label={KIND_COPY[values.kind].amountLabel}
+            htmlFor={`amount-${idSuffix}`}
+            error={formState.errors.amount?.message}
+          >
+            <Controller
+              control={control}
+              name="amount"
+              render={({ field }) => (
+                <CurrencyInput
+                  ref={field.ref}
+                  id={`amount-${idSuffix}`}
+                  value={field.value}
+                  onValueChange={field.onChange}
+                  onBlur={field.onBlur}
+                  className="money font-semibold"
+                />
+              )}
+            />
+          </FormField>
+        </div>
 
         {isInstallment && (
           <>
@@ -233,7 +234,6 @@ export function ExpenseForm({ month, occurrence, onClose }: ExpenseFormProps) {
                 inputMode="numeric"
                 autoComplete="off"
                 placeholder="Ex.: 10"
-                wrapperClassName="bg-surface"
                 {...register("installments")}
               />
             </FormField>
@@ -246,7 +246,6 @@ export function ExpenseForm({ month, occurrence, onClose }: ExpenseFormProps) {
                 id={`current-${idSuffix}`}
                 inputMode="numeric"
                 autoComplete="off"
-                wrapperClassName="bg-surface"
                 {...register("currentNumber")}
               />
             </FormField>
@@ -259,7 +258,7 @@ export function ExpenseForm({ month, occurrence, onClose }: ExpenseFormProps) {
           control={control}
           name="scope"
           render={({ field }) => (
-            <div className="flex gap-1" role="radiogroup" aria-label="Onde vale o novo valor">
+            <div className={pillGroupClass} role="radiogroup" aria-label="Onde vale o novo valor">
               {SCOPE_OPTIONS.map((scope) => (
                 <button
                   key={scope}
@@ -277,19 +276,19 @@ export function ExpenseForm({ month, occurrence, onClose }: ExpenseFormProps) {
         />
       )}
 
-      {!expense && hint && <p className="text-[12px] text-muted">{hint}</p>}
+      {!expense && hint && <p className="text-[13px] text-muted">{hint}</p>}
       {expense?.kind === "installment" && (
-        <p className="text-[12px] text-muted">As mudanças valem para todas as parcelas. {hint}</p>
+        <p className="text-[13px] text-muted">As mudanças valem para todas as parcelas. {hint}</p>
       )}
       {error && (
-        <p role="alert" className="text-[12px] text-bad">
+        <p role="alert" className="text-[13px] text-bad">
           {error}
         </p>
       )}
 
-      <div className="flex flex-wrap items-center justify-end gap-2">
+      <div className="mt-auto flex flex-col gap-4">
         {expense && (
-          <div className="mr-auto flex w-full flex-wrap gap-2 @md:w-auto">
+          <div className="flex flex-wrap gap-2 border-t border-line pt-4">
             {month > expense.startMonth && (
               <Button type="button" variant="danger" size="sm" onClick={handleStop}>
                 Remover a partir de {monthName(month)}
@@ -300,12 +299,14 @@ export function ExpenseForm({ month, occurrence, onClose }: ExpenseFormProps) {
             </Button>
           </div>
         )}
-        <Button type="button" variant="ghost" size="sm" onClick={onClose}>
-          {expense ? "Cancelar" : "Fechar"}
-        </Button>
-        <Button type="submit" size="sm">
-          {expense ? "Salvar" : "Adicionar"}
-        </Button>
+        <div className="flex flex-wrap gap-2.5">
+          <Button type="submit" size="lg">
+            {expense ? "Salvar" : "Adicionar"}
+          </Button>
+          <Button type="button" variant="outline" size="lg" onClick={onClose}>
+            {expense ? "Cancelar" : "Fechar"}
+          </Button>
+        </div>
       </div>
     </form>
   );

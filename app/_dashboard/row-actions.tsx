@@ -26,7 +26,7 @@ export function RowActions({ actions, disabled }: RowActionsProps) {
           disabled={disabled}
           aria-label={label}
           title={label}
-          className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-md text-faint transition-colors hover:bg-ink/5 hover:text-ink disabled:opacity-50"
+          className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-faint transition-colors hover:bg-raised hover:text-ink disabled:opacity-50"
         >
           <Icon className="h-3.5 w-3.5" />
         </button>

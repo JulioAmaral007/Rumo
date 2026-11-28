@@ -6,7 +6,7 @@ import { CircleCheck } from "lucide-react";
 import { cn, formatCurrencyBRL } from "@/lib/utils";
 import type { Occurrence } from "@/types/expense";
 
-const CONFETTI_COLORS = ["var(--highlight)", "var(--accent)", "var(--parcel)", "var(--ink)"];
+const CONFETTI_COLORS = ["var(--lime)", "var(--accent)", "var(--parcel)", "var(--ink)"];
 const PARTICLES = Array.from({ length: 28 }, (_, index) => {
   // Pseudoaleatório determinístico: o mesmo desenho a cada render.
   const angle = (index / 28) * Math.PI * 2 + Math.sin(index * 12.9898) * 0.4;
@@ -27,7 +27,7 @@ interface PaymentTrailProps {
 }
 
 /**
- * Um bloco por conta do mês, com largura proporcional ao valor; fica verde quando é paga (as pagas vêm
+ * Um bloco por conta do mês, com largura proporcional ao valor; fica verde-limão quando é paga (as pagas vêm
  * primeiro, então a trilha enche da esquerda para a direita). Ao quitar tudo durante o uso, solta confete.
  */
 export function PaymentTrail({ occurrences, paidTotal, remainingTotal }: PaymentTrailProps) {
@@ -45,24 +45,27 @@ export function PaymentTrail({ occurrences, paidTotal, remainingTotal }: Payment
 
   return (
     <div className="relative">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-3 text-[12px] text-muted">
-        <p className="flex items-center gap-1">
-          {complete && <CircleCheck className="h-3.5 w-3.5 animate-pop self-center text-good" />}
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 text-[13px] text-muted">
+        <p className="flex items-center gap-1.5">
+          {complete && <CircleCheck className="h-4 w-4 animate-pop self-center text-good" />}
           {complete ? "Mês quitado" : `${paidCount} de ${occurrences.length} contas pagas`}
         </p>
         <p>
           {complete ? "Pago" : "A pagar"}{" "}
-          <span className="money text-[14px] font-bold text-ink">
+          <span className="money text-[15px] font-semibold text-ink">
             {formatCurrencyBRL(complete ? paidTotal : remainingTotal)}
           </span>
         </p>
       </div>
-      <div className="mt-1.5 flex h-2.5 gap-0.5 overflow-hidden rounded-[3px]" aria-hidden>
+      <div className="mt-3 flex h-2.5 gap-[3px]" aria-hidden>
         {blocks.map((occurrence) => (
           <span
             key={occurrence.expense.id}
             title={`${occurrence.expense.name}: ${occurrence.paid ? "pago" : "a pagar"}`}
-            className={cn("min-w-0.5 basis-0 transition-colors duration-500", occurrence.paid ? "bg-good" : "bg-ink/12")}
+            className={cn(
+              "min-w-1 basis-0 rounded-[5px] transition-colors duration-500",
+              occurrence.paid ? "bg-lime ring-1 ring-inset ring-lime-line" : "bg-raised"
+            )}
             style={{ flexGrow: occurrence.amount }}
           />
         ))}

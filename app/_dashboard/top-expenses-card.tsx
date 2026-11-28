@@ -1,10 +1,12 @@
+import { ChartPie } from "lucide-react";
+
 import { Card, CardHeader } from "@/components/ui/card";
 import { monthName } from "@/lib/month";
 import { cn } from "@/lib/utils";
 import * as chartService from "@/services/chart.service";
 import type { MonthSummary } from "@/types/expense";
 
-import { ExpenseDonut } from "./expense-donut";
+import { ExpenseBreakdown } from "./expense-breakdown";
 
 /** Quantos entram na frase de destaque. */
 const HIGHLIGHT = 3;
@@ -20,17 +22,18 @@ export function TopExpensesCard({ summary, className }: { summary: MonthSummary;
 
   return (
     <Card className={cn("flex flex-col", className)}>
-      <CardHeader title={`onde pesa em ${monthName(summary.month)}`} />
-
-      {items.length > HIGHLIGHT && (
-        <p className="mb-2.5 text-center text-[12px] text-muted">
-          Os {HIGHLIGHT} maiores somam <strong className="font-semibold text-ink">{percent.format(topShare)}</strong> do
-          mês.
-        </p>
-      )}
+      <CardHeader
+        icon={ChartPie}
+        title="Onde pesa"
+        aside={
+          items.length > HIGHLIGHT
+            ? `os ${HIGHLIGHT} maiores somam ${percent.format(topShare)} do mês`
+            : `em ${monthName(summary.month)}`
+        }
+      />
 
       {/* A `key` recomeça a seleção ao trocar de mês. */}
-      <ExpenseDonut key={summary.month} items={items} />
+      <ExpenseBreakdown key={summary.month} items={items} />
     </Card>
   );
 }
