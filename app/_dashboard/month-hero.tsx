@@ -185,9 +185,8 @@ export function MonthHero(props: MonthHeroProps) {
                 )}
               >
                 <DifferenceIcon className="h-4 w-4 flex-none" aria-hidden />
-                {difference > 0 ? "+" : "−"}
-                {formatCurrencyBRL(Math.abs(difference))} que {monthName(shiftMonth(month, -1)).slice(0, 3)} (
-                {formatCurrencyBRL(previousTotal)})
+                {formatCurrencyBRL(Math.abs(difference))} {difference > 0 ? "a mais" : "a menos"} que em{" "}
+                {monthName(shiftMonth(month, -1))}
               </span>
             )}
             <Button
