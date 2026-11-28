@@ -9,7 +9,7 @@ interface ToggleCheckProps {
   "aria-label"?: string;
 }
 
-/** Marcador: preenchido quando ligado, com um pequeno "pop" ao marcar. */
+/** Marcador: fica verde-limão quando ligado, com um pequeno "pop" ao marcar. */
 function ToggleCheck({ checked, onClick, disabled, ...props }: ToggleCheckProps) {
   return (
     <button
@@ -18,12 +18,12 @@ function ToggleCheck({ checked, onClick, disabled, ...props }: ToggleCheckProps)
       disabled={disabled}
       aria-pressed={checked}
       className={cn(
-        "relative flex h-6 w-6 shrink-0 after:absolute after:-inset-2 cursor-pointer items-center justify-center rounded-md transition-colors disabled:opacity-50",
-        checked ? "bg-ink text-on-ink" : "bg-surface ring-2 ring-inset ring-line hover:ring-ink/40"
+        "relative flex h-[26px] w-[26px] shrink-0 after:absolute after:-inset-[9px] cursor-pointer items-center justify-center rounded-[9px] border-[1.5px] transition-colors disabled:opacity-50",
+        checked ? "border-surplus bg-lime text-on-lime" : "border-faint hover:border-ink"
       )}
       {...props}
     >
-      {checked && <Check className="h-3.5 w-3.5 animate-pop" strokeWidth={3} />}
+      {checked && <Check className="h-4 w-4 animate-pop" strokeWidth={3} />}
     </button>
   );
 }

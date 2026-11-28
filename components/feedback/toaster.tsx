@@ -29,7 +29,7 @@ function Toaster(props: ToasterProps) {
           "--normal-bg": "var(--ink)",
           "--normal-text": "var(--on-ink)",
           "--normal-border": "var(--ink)",
-          "--border-radius": "8px",
+          "--border-radius": "16px",
         } as CSSProperties
       }
       {...props}

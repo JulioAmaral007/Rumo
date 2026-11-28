@@ -15,7 +15,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
     return (
       <div
         className={cn(
-          "flex h-10 items-center gap-2 rounded-md bg-sunken px-3 ring-1 ring-inset ring-line transition-shadow focus-within:bg-surface focus-within:ring-2 focus-within:ring-ink",
+          "flex h-12 items-center gap-2 rounded-[14px] bg-sunken px-3.5 ring-1 ring-inset ring-line transition-shadow focus-within:ring-ink",
           wrapperClassName
         )}
       >
@@ -26,7 +26,8 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
           type={type}
           data-slot="input"
           className={cn(
-            "w-full min-w-0 bg-transparent text-[16px] text-ink sm:text-[13.5px] outline-none disabled:pointer-events-none disabled:opacity-50",
+            // 16px: menor que isso faz o iOS dar zoom.
+            "w-full min-w-0 bg-transparent text-[16px] text-ink outline-none disabled:pointer-events-none disabled:opacity-50",
             className
           )}
           {...props}

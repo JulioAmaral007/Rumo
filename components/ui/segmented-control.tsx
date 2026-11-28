@@ -15,7 +15,7 @@ export function SegmentedControl<T extends string | number>({
   ...props
 }: SegmentedControlProps<T>) {
   return (
-    <div role="radiogroup" aria-label={props["aria-label"]} className="flex rounded-md border border-line bg-sunken p-0.5">
+    <div role="radiogroup" aria-label={props["aria-label"]} className="flex gap-1 rounded-full border border-line p-[3px]">
       {options.map((option) => {
         const selected = option.value === value;
         return (
@@ -28,8 +28,8 @@ export function SegmentedControl<T extends string | number>({
             title={option.title}
             onClick={() => onChange(option.value)}
             className={cn(
-              "flex h-7 cursor-pointer items-center justify-center rounded-[4px] px-2.5 text-[12px] font-semibold transition-colors",
-              selected ? "bg-surface text-ink shadow-pill" : "text-muted hover:text-ink"
+              "flex h-9 min-w-11 cursor-pointer items-center justify-center rounded-full px-3.5 text-[13px] font-medium transition-colors",
+              selected ? "bg-lime-soft text-ink ring-1 ring-inset ring-lime-line" : "text-muted hover:text-ink"
             )}
           >
             {option.label}

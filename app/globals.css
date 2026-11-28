@@ -1,76 +1,95 @@
 @import "tailwindcss";
 
 /*
- * Rumo — interface neutra com uma cor para cada tipo de gasto:
- * `accent` (azul) = fixos, `parcel` (tomate) = parcelados, `single` (ameixa) = avulsos.
+ * Rumo — verdes sobre branco (ou quase preto). Cada tipo de gasto tem sua cor:
+ * `accent` (verde-escuro) = fixos, `parcel` (verde médio) = parcelados, `single` (azul-lavanda) = avulsos.
+ * Sobra e ganho: `good` no texto, `surplus` nos traços, `lime` nos preenchimentos. `bad` (âmbar) = falta.
  */
 :root {
   color-scheme: light;
 
-  --bg: #f1f2f6;
+  --bg: #eef1ea;
   --surface: #ffffff;
-  --sunken: #f6f7fa;
-  --ink: #14161b;
+  --sunken: #f5f8f1;
+  --raised: #e8eee2;
+  --ink: #0e4a43;
   --on-ink: #ffffff;
-  --muted: #6a6f7e;
-  --faint: #7a8090;
-  --line: #e3e5eb;
+  --muted: #4f5f59;
+  /* Texto secundário: ainda legível (acima de 4,5:1), pode levar informação. */
+  --faint: #5f6e68;
+  --line: #e2e8dd;
+  --planned: #d3dbce;
 
-  --highlight: #f2b705;
-  --accent: #2d5bff;
-  --parcel: #ff5b3a;
-  --single: #a03fb8;
+  --accent: #0f5f55;
+  --parcel: #3fa987;
+  --single: #5b6fc4;
 
-  --slice-1: #6a4ce2;
-  --slice-2: #00b894;
-  --slice-3: #f2a600;
-  --slice-4: #ee7fac;
+  --slice-1: #14806f;
+  --slice-2: #4dba8c;
+  --slice-3: #a3f26b;
+  --slice-4: #cfe9b5;
+  --slice-rest: #b3bfb7;
 
-  --good: #0b7a58;
-  --bad: #c92a2a;
+  --good: #18793a;
+  --bad: #a8610a;
+  --shell: #ffffff;
+  --surplus: #3db54a;
+  --lime: #a3f26b;
+  --lime-soft: #e9fad8;
+  --lime-line: #b5e88b;
+  --on-lime: #0b3a33;
+  --cell-fill: rgb(163 242 107 / 0.8);
 
-  --elev-card: 0 1px 2px rgb(20 22 27 / 0.04), 0 8px 24px -12px rgb(20 22 27 / 0.08);
-  --elev-pill: 0 1px 4px rgb(20 22 27 / 0.12);
-  --elev-raised: 0 4px 14px -6px rgb(20 22 27 / 0.18);
-  --elev-pop: 0 24px 60px -20px rgb(20 22 27 / 0.35);
+  /* Vidro da barra do celular: fundo, contorno, brilho das bordas e sombra. */
+  --glass-bg: rgb(255 255 255 / 0.42);
+  --glass-line: rgb(14 74 67 / 0.1);
+  --glass-shine: rgb(255 255 255 / 0.9);
+  --glass-shade: rgb(14 74 67 / 0.18);
+
+  --elev-pop: 0 24px 60px -20px rgb(14 74 67 / 0.3);
 }
 
 /*
  * Modo noturno. Segue o sistema, a menos que a pessoa escolha um tema
  * (`data-theme` no <html>, aplicado antes da pintura por um script no layout).
- * Princípios: preto neutro (não puro), texto off-white,
- * cores de destaque mais claras e menos saturadas para não "vibrarem", e
- * elevação por superfícies mais claras + contorno sutil em vez de sombra.
+ * Princípios: preto esverdeado (não puro), texto off-white, cores de destaque mais claras
+ * e elevação por superfícies mais claras + contorno.
  */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
 
-    --bg: #0a0a0a;
-    --surface: #101010;
-    --sunken: #181818;
-    --ink: #ededed;
-    --on-ink: #0a0a0a;
-    --muted: #a1a1a1;
-    --faint: #868686;
-    --line: #222222;
+    --bg: #070f0c;
+    --surface: #101d18;
+    --sunken: #15251f;
+    --raised: #1d3029;
+    --ink: #e9f5ec;
+    --on-ink: #06120e;
+    --muted: #a5bdb0;
+    --faint: #8fa89b;
+    --line: #223830;
+    --planned: #2a3d35;
 
-    --highlight: #e3b341;
-    --accent: #5b7cfa;
-    --parcel: #e8664a;
-    --single: #c45bb8;
+    --accent: #2b9a86;
+    --parcel: #6fcf9b;
+    --single: #8c9bf0;
 
-    --slice-1: #9887ef;
-    --slice-2: #00a888;
-    --slice-3: #d28e05;
-    --slice-4: #e24d8b;
+    --good: #a3f26b;
+    --bad: #ffb454;
+    --shell: #0c1713;
+    --surplus: #a3f26b;
+    --lime: #a3f26b;
+    --lime-soft: #1e3b1a;
+    --lime-line: #3f6f2f;
+    --on-lime: #0b3a33;
+    /* O texto é claro no escuro: o preenchimento fica translúcido. */
+    --cell-fill: rgb(163 242 107 / 0.26);
 
-    --good: #1f9e6e;
-    --bad: #f07070;
+    --glass-bg: rgb(29 48 41 / 0.42);
+    --glass-line: rgb(255 255 255 / 0.12);
+    --glass-shine: rgb(255 255 255 / 0.22);
+    --glass-shade: rgb(0 0 0 / 0.55);
 
-    --elev-card: 0 0 0 1px rgb(255 255 255 / 0.05), 0 12px 32px -16px rgb(0 0 0 / 0.7);
-    --elev-pill: 0 0 0 1px rgb(255 255 255 / 0.06), 0 1px 4px rgb(0 0 0 / 0.5);
-    --elev-raised: 0 0 0 1px rgb(255 255 255 / 0.06), 0 6px 18px -8px rgb(0 0 0 / 0.8);
     --elev-pop: 0 0 0 1px rgb(255 255 255 / 0.08), 0 28px 70px -20px rgb(0 0 0 / 0.9);
   }
 }
@@ -78,44 +97,52 @@
 :root[data-theme="dark"] {
   color-scheme: dark;
 
-  --bg: #0a0a0a;
-  --surface: #101010;
-  --sunken: #181818;
-  --ink: #ededed;
-  --on-ink: #0a0a0a;
-  --muted: #a1a1a1;
-  --faint: #868686;
-  --line: #222222;
+  --bg: #070f0c;
+  --surface: #101d18;
+  --sunken: #15251f;
+  --raised: #1d3029;
+  --ink: #e9f5ec;
+  --on-ink: #06120e;
+  --muted: #a5bdb0;
+  --faint: #8fa89b;
+  --line: #223830;
+  --planned: #2a3d35;
 
-  --highlight: #e3b341;
-  --accent: #5b7cfa;
-  --parcel: #e8664a;
-  --single: #c45bb8;
+  --accent: #2b9a86;
+  --parcel: #6fcf9b;
+  --single: #8c9bf0;
 
-  --slice-1: #9887ef;
-  --slice-2: #00a888;
-  --slice-3: #d28e05;
-  --slice-4: #e24d8b;
+  --good: #a3f26b;
+  --bad: #ffb454;
+  --shell: #0c1713;
+  --surplus: #a3f26b;
+  --lime: #a3f26b;
+  --lime-soft: #1e3b1a;
+  --lime-line: #3f6f2f;
+  --on-lime: #0b3a33;
+  /* O texto é claro no escuro: o preenchimento fica translúcido. */
+  --cell-fill: rgb(163 242 107 / 0.26);
 
-  --good: #1f9e6e;
-  --bad: #f07070;
+  --glass-bg: rgb(29 48 41 / 0.42);
+  --glass-line: rgb(255 255 255 / 0.12);
+  --glass-shine: rgb(255 255 255 / 0.22);
+  --glass-shade: rgb(0 0 0 / 0.55);
 
-  --elev-card: 0 0 0 1px rgb(255 255 255 / 0.05), 0 12px 32px -16px rgb(0 0 0 / 0.7);
-  --elev-pill: 0 0 0 1px rgb(255 255 255 / 0.06), 0 1px 4px rgb(0 0 0 / 0.5);
-  --elev-raised: 0 0 0 1px rgb(255 255 255 / 0.06), 0 6px 18px -8px rgb(0 0 0 / 0.8);
   --elev-pop: 0 0 0 1px rgb(255 255 255 / 0.08), 0 28px 70px -20px rgb(0 0 0 / 0.9);
 }
 
 @theme inline {
   --color-bg: var(--bg);
+  --color-shell: var(--shell);
   --color-surface: var(--surface);
   --color-sunken: var(--sunken);
+  --color-raised: var(--raised);
   --color-ink: var(--ink);
   --color-on-ink: var(--on-ink);
   --color-muted: var(--muted);
   --color-faint: var(--faint);
   --color-line: var(--line);
-  --color-highlight: var(--highlight);
+  --color-planned: var(--planned);
   --color-accent: var(--accent);
   --color-parcel: var(--parcel);
   --color-single: var(--single);
@@ -123,20 +150,22 @@
   --color-slice-2: var(--slice-2);
   --color-slice-3: var(--slice-3);
   --color-slice-4: var(--slice-4);
+  --color-slice-rest: var(--slice-rest);
   --color-good: var(--good);
   --color-bad: var(--bad);
+  --color-surplus: var(--surplus);
+  --color-lime: var(--lime);
+  --color-lime-soft: var(--lime-soft);
+  --color-lime-line: var(--lime-line);
+  --color-on-lime: var(--on-lime);
+  --color-cell-fill: var(--cell-fill);
 
-  --font-display: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
-  --font-sans: var(--font-onest), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-jetbrains), ui-monospace, monospace;
+  --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
 
-  --shadow-card: var(--elev-card);
-  --shadow-pill: var(--elev-pill);
-  --shadow-raised: var(--elev-raised);
   --shadow-pop: var(--elev-pop);
 
   --animate-pop: pop 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.4);
-  --animate-popover: popover-in 0.16s cubic-bezier(0.2, 0.9, 0.3, 1);
+  --animate-sheet: sheet-in 0.22s cubic-bezier(0.2, 0.9, 0.3, 1);
 }
 
 @layer base {
@@ -152,17 +181,20 @@
     background: var(--bg);
     color: var(--ink);
     font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 1.45;
+    font-variant-numeric: tabular-nums;
     transition: background-color 0.2s ease, color 0.2s ease;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
 
   ::selection {
-    background: color-mix(in oklab, var(--accent) 22%, transparent);
+    background: color-mix(in oklab, var(--accent) 28%, transparent);
   }
 
   :focus-visible {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--ink);
     outline-offset: 2px;
   }
 
@@ -172,11 +204,57 @@
 }
 
 @layer components {
+  /*
+   * Vidro translúcido, como as barras do iOS: o que passa por trás aparece desfocado e mais vivo,
+   * com um fio de luz na borda de cima.
+   */
+  .glass {
+    background-color: var(--glass-bg);
+    background-image: linear-gradient(to bottom, color-mix(in srgb, var(--glass-shine) 25%, transparent), transparent 55%);
+    border: 1px solid var(--glass-line);
+    box-shadow:
+      inset 0 1px 0 var(--glass-shine),
+      inset 0 -1px 0 color-mix(in srgb, var(--glass-shine) 30%, transparent),
+      0 10px 32px -8px var(--glass-shade);
+    -webkit-backdrop-filter: blur(10px) saturate(190%);
+    backdrop-filter: blur(10px) saturate(190%);
+  }
+
+  /* Sem desfoque, ou com "reduzir transparência" ligado, a barra fica sólida. */
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .glass {
+      background-color: var(--surface);
+    }
+  }
+
+  @media (prefers-reduced-transparency: reduce) {
+    .glass {
+      background-color: var(--surface);
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+  }
+
   /* Valor em dinheiro: números com largura fixa para colunas alinhadas. */
   .money {
-    font-family: var(--font-display);
     font-variant-numeric: tabular-nums;
     letter-spacing: -0.01em;
+  }
+
+  /* Números e títulos grandes: apertados, com algarismos proporcionais. */
+  .display {
+    font-weight: 600;
+    font-variant-numeric: proportional-nums;
+    letter-spacing: -0.04em;
+  }
+
+  /* Rótulo pequeno em caixa alta. */
+  .eyebrow {
+    font-size: 11.5px;
+    font-weight: 500;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--faint);
   }
 }
 
@@ -191,15 +269,15 @@
   }
 }
 
-/* Abertura dos menus suspensos (select, calendário): cresce a partir do campo. */
-@keyframes popover-in {
+/* O painel lateral entra pela direita. */
+@keyframes sheet-in {
   from {
+    transform: translateX(32px);
     opacity: 0;
-    transform: translateY(var(--popover-shift, -4px)) scale(0.97);
   }
   to {
-    opacity: 1;
     transform: none;
+    opacity: 1;
   }
 }
 
