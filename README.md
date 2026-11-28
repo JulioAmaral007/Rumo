@@ -63,8 +63,8 @@ O tema segue o sistema operacional, e o botão no topo alterna entre automático
 Requer **Node.js 20.19 ou mais recente** (na linha 22, a partir da 22.13). Não há variáveis de ambiente.
 
 ```bash
-git clone https://github.com/JulioAmaral007/amaral-financy.git
-cd amaral-financy
+git clone https://github.com/JulioAmaral007/Rumo.git
+cd Rumo
 npm install
 npm run dev
 ```
