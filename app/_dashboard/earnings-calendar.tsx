@@ -318,6 +318,7 @@ export function EarningsCalendar(props: EarningsCalendarProps) {
           const isSelected = !disabled && day.date === selectedDate;
           const isToday = day.date === today;
           const worked = day.amount !== null && day.amount > 0;
+          const complete = worked && (day.amount ?? 0) >= full;
           const isOff = day.amount === 0;
           // Dia útil sem lançamento: entra no previsto.
           const expected = day.amount === null && planned > 0;
@@ -353,7 +354,7 @@ export function EarningsCalendar(props: EarningsCalendarProps) {
               {worked && (
                 <span
                   aria-hidden
-                  className="absolute inset-x-0 bottom-0 bg-cell-fill"
+                  className={cn("absolute inset-x-0 bottom-0", complete ? "bg-cell-full" : "bg-cell-fill")}
                   style={{ height: `${Math.min(100, ((day.amount ?? 0) / full) * 100)}%` }}
                 />
               )}
@@ -363,7 +364,8 @@ export function EarningsCalendar(props: EarningsCalendarProps) {
                 className={cn(
                   "relative whitespace-nowrap text-[10px] leading-none sm:text-[11px]",
                   worked ? "text-ink" : isOff ? "text-muted" : "text-faint",
-                  isToday && "font-bold text-ink underline underline-offset-2"
+                  isToday && "font-bold text-ink underline underline-offset-2",
+                  complete && "text-on-lime"
                 )}
               >
                 {index === 0 || day.day === 1 ? dayMonthLabel(day.date) : day.day}
@@ -372,7 +374,8 @@ export function EarningsCalendar(props: EarningsCalendarProps) {
                 className={cn(
                   "money relative max-w-full truncate font-semibold leading-none",
                   isOff ? "text-[11px] sm:text-[12px]" : "text-[12px] sm:text-[13px]",
-                  worked ? "text-ink" : isOff ? "text-muted" : "text-faint"
+                  worked ? "text-ink" : isOff ? "text-muted" : "text-faint",
+                  complete && "text-on-lime"
                 )}
               >
                 {cellValue({ ...day, planned })}
@@ -391,7 +394,11 @@ export function EarningsCalendar(props: EarningsCalendarProps) {
               className="h-3.5 w-3.5 flex-none rounded-[5px] border border-lime-line bg-cell-fill"
               aria-hidden
             />
-            Lançado (cheio = dia normal ou mais)
+            Lançado (altura = valor do dia)
+          </li>
+          <li className="flex items-center gap-2">
+            <span className="h-3.5 w-3.5 flex-none rounded-[5px] border border-lime-line bg-cell-full" aria-hidden />
+            Dia completo
           </li>
           {pendingDays > 0 && (
             <li className="flex items-center gap-2">

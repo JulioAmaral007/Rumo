@@ -39,6 +39,8 @@
   --lime-line: #b5e88b;
   --on-lime: #0b3a33;
   --cell-fill: rgb(163 242 107 / 0.8);
+  /* Calendário: o dia que chegou a um dia normal. */
+  --cell-full: #6bd650;
 
   /* Vidro da barra do celular: fundo, contorno, brilho das bordas e sombra. */
   --glass-bg: rgb(255 255 255 / 0.42);
@@ -84,6 +86,7 @@
     --on-lime: #0b3a33;
     /* O texto é claro no escuro: o preenchimento fica translúcido. */
     --cell-fill: rgb(163 242 107 / 0.36);
+    --cell-full: #a3f26b;
 
     --glass-bg: rgb(29 48 41 / 0.42);
     --glass-line: rgb(255 255 255 / 0.12);
@@ -122,6 +125,7 @@
   --on-lime: #0b3a33;
   /* O texto é claro no escuro: o preenchimento fica translúcido. */
   --cell-fill: rgb(163 242 107 / 0.36);
+  --cell-full: #a3f26b;
 
   --glass-bg: rgb(29 48 41 / 0.42);
   --glass-line: rgb(255 255 255 / 0.12);
@@ -159,6 +163,7 @@
   --color-lime-line: var(--lime-line);
   --color-on-lime: var(--on-lime);
   --color-cell-fill: var(--cell-fill);
+  --color-cell-full: var(--cell-full);
 
   --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
 
