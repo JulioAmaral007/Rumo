@@ -36,22 +36,22 @@ function coverageBands(summary: MonthSummary) {
       key: "fixed",
       label: "Cobrindo fixos",
       amount: summary.fixedTotal,
-      className: "bg-accent/15",
-      swatch: "bg-accent/45",
+      className: "bg-accent/25",
+      edge: "bg-accent",
     },
     {
       key: "installments",
       label: "Cobrindo parcelas",
       amount: summary.installmentTotal,
-      className: "bg-parcel/20",
-      swatch: "bg-parcel/55",
+      className: "bg-parcel/12",
+      edge: "bg-parcel",
     },
     {
       key: "singles",
       label: "Cobrindo avulsos",
       amount: summary.singleTotal,
-      className: "bg-single/20",
-      swatch: "bg-single/50",
+      className: "bg-single/22",
+      edge: "bg-single",
     },
   ].filter((band) => band.amount > 0);
 
@@ -103,7 +103,7 @@ function AccumulatedChart(props: AccumulatedCardProps) {
   const shownValue = shownDay ? (isAhead ? shownDay.projected : shownDay.accumulated) : 0;
 
   return (
-    <div className="flex min-h-72 flex-1 flex-col [--chart-gutter:2.75rem]">
+    <div className="flex flex-1 flex-col [--chart-gutter:2.75rem]">
       {shownDay && (
         <p className="mt-3.5 flex flex-wrap items-baseline gap-x-3 gap-y-0.5 rounded-2xl bg-sunken px-4 py-3 text-[13px] text-muted">
           <span>{dayLabel(shownDay.date)}</span>
@@ -120,7 +120,8 @@ function AccumulatedChart(props: AccumulatedCardProps) {
         </p>
       )}
 
-      <div className="flex flex-1 pt-6">
+      {/* A altura mínima vale no celular e no tablet; ao lado do calendário o desenho estica. */}
+      <div className="flex min-h-[19rem] flex-1 pt-6">
         <AxisTicks ticks={scale.ticks} toPercent={toPercent} />
 
         <div className="relative min-w-0 flex-1">
@@ -144,12 +145,13 @@ function AccumulatedChart(props: AccumulatedCardProps) {
           >
             {projected && (
               <>
-                <path d={projected.area} className="fill-faint/15" />
+                <path d={projected.area} className="fill-faint/6" />
                 <path
                   d={projected.line}
                   fill="none"
                   stroke="var(--faint)"
-                  strokeWidth="2.5"
+                  strokeWidth="2"
+                  strokeDasharray="6 5"
                   strokeLinejoin="round"
                   vectorEffect="non-scaling-stroke"
                 />
@@ -169,6 +171,16 @@ function AccumulatedChart(props: AccumulatedCardProps) {
               </>
             )}
           </svg>
+
+          {/* A borda de cada faixa, na cor cheia e por cima das áreas: diz qual é qual junto ao eixo. */}
+          {coverageBands(summary).map((band) => (
+            <span
+              key={band.key}
+              aria-hidden
+              className={cn("pointer-events-none absolute left-0 w-1 border-t-2 border-surface", band.edge)}
+              style={{ bottom: `${toPercent(band.start)}%`, height: `${toPercent(band.amount)}%` }}
+            />
+          ))}
 
           {/* A meta: quando o salário alcança esta linha, o mês está pago. */}
           {summary.total > 0 && (
@@ -367,9 +379,9 @@ export function AccumulatedCard(props: AccumulatedCardProps) {
 
       <ul className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-[12.5px] text-muted">
         <LegendKey keyClassName="h-[3px] w-3 rounded-sm bg-surplus" label="Já ganho" />
-        <LegendKey keyClassName="h-[3px] w-3 rounded-sm bg-faint" label="Previsto" />
+        <LegendKey keyClassName="w-4 border-t-2 border-dashed border-faint" label="Previsto" />
         {coverageBands(summary).map((band) => (
-          <LegendKey key={band.key} keyClassName={cn("h-3 w-3 rounded-[3px]", band.swatch)} label={band.label} />
+          <LegendKey key={band.key} keyClassName={cn("h-3 w-3 rounded-[3px]", band.edge)} label={band.label} />
         ))}
       </ul>
       <AccumulatedChart {...props} />
