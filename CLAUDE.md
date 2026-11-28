@@ -79,8 +79,8 @@ Component ("use client")
     it rises when a day pays more and falls when it pays less. Holidays aren't modelled — mark "Não trabalhei".
   - A past month with no entries has no known salary (`CycleEarnings.isUnknown`): `getBalance` returns `null`, the
     calendar shows no planned values and the accumulated card shows an empty state. Days can still be logged.
-  - Once a cycle has closed, unlogged workdays still count as expected; the hero says how many and how much they add,
-    and links to the first one.
+  - Once a cycle has closed, unlogged workdays still count as expected; the calendar card says how many and how much they
+    add, and links to the first one.
 - **Backup** (`schemas/backup.schema.ts`): `{ app: "rumo", version: 3, expenses, income }`; import replaces
   everything. Versions 1/2 (old app) are rejected. Any new stored key must be added to the backup.
 - Months are `"YYYY-MM"` strings (`lib/month.ts`); do month math there, not with `Date`/timezones.
@@ -95,50 +95,68 @@ Hand-built with HTML/CSS/SVG (no chart library). Designed **for the phone first*
   updates a fixed readout above it, so the finger never covers the numbers. The overlay needs `touch-pan-y` so the page
   still scrolls. The monthly charts are read-only: neither tap nor click changes the page's month. In the daily chart a
   tap selects the day. Never put horizontal scrolling on a chart: all columns fit.
-- `month-ring.tsx` (hero): fixed + installments + singles as slices of the income, empty track = surplus; a tick marks where the
-  income ends when expenses pass it.
-- `payment-trail.tsx`: one block per bill of the month, width = amount, green when paid (confetti when all are).
-- `top-expenses-card.tsx`: **only the donut** (`expense-donut.tsx`: 4 slices + expandable "Outros", colours
-  `--slice-1..4`, validated in that order and kept apart from the fixed/parcel/good/bad meanings). The user tried a
-  treemap, ranked bars and a radar here and chose the donut alone — don't bring the others back.
-- `forecast-chart.tsx` (card "próximos meses"): stacked columns + income as a step line, plus a table view. A radar
-  was tried here and **rejected by the user** — don't bring it back.
+- `month-ruler.tsx` (hero): "a régua do mês", one bar split into fixed + installments + singles + surplus; a tick marks
+  where the income ends when expenses pass it. Under it, on the **same scale**, `IncomeTrack` shows earned, still
+  expected and the plan.
+- `payment-trail.tsx` (bottom of the expenses card): one block per bill of the month, width = amount, lime when paid
+  (confetti when all are).
+- `top-expenses-card.tsx`: a single segmented bar plus its legend list (`expense-breakdown.tsx`: 4 slices + expandable
+  "Outros", colours `--slice-1..4`, validated in that order and kept apart from the fixed/parcel/good/bad meanings). It
+  replaced the donut in the owner's redesign; a treemap, ranked bars and a radar were rejected before.
+- `forecast-chart.tsx` (card "Próximos meses"): one column per month (fixed, installments, singles, surplus); its
+  top is the income. Only when expenses exceed it the column passes a tick that marks the income. No y-axis: the surplus is written over each column
+  when the card is wide enough (the readout always has it). Plus a table view. A radar was **rejected by the user** —
+  don't bring it back. The design prototype let a column change the month; that was **not** adopted.
 - `installments-card.tsx`: three numbers and one bar per open purchase up to its last month (window 6–24 months,
   independent of the forecast range).
-- `savings-card.tsx`: accumulated surplus as an area (green above zero, red below) with each month's surplus in a
+- `savings-card.tsx`: accumulated surplus as an area (lime above zero, amber below) with each month's surplus in a
   **separate strip with its own scale** below; one scrub layer covers both. A radar was tried here and the user asked
   for this chart back.
-- `earnings-calendar.tsx` is both the daily entry and a one-hue intensity view (faint numbers = planned value, dashed
-  border = past workday without entry); `accumulated-card.tsx` is one column per
-  day of accumulated pay, with grey columns for the days ahead rising to the expected salary, filled by what it already covers (fixed → installments → singles → surplus) with the month's
-  expenses as a goal line. That four-colour stack needs its 2px gaps, legend and labelled line (colour-blind separation of
-  tomato/green is only in the floor band).
+- `earnings-calendar.tsx` is both the daily entry and a view of the cycle (fill height = the day's amount, faint
+  numbers = planned value, dashed border = workday without entry). `accumulated-card.tsx` ("Salário") draws two areas,
+  earned and expected, over horizontal bands for what the salary covers (fixed → installments → singles) with the
+  month's expenses as a goal line.
 
-Rules: one y-axis per chart (income shares the money axis). Colour meaning is fixed: `accent` (blue) = fixed, `parcel`
-(tomato) = installments, `single` (plum) = one-off expenses, `ink` = income, `good`/`bad` = surplus/shortfall (always with sign, direction or icon too). The
-three categorical colours (and the stack with `good`) were validated for colour blindness and contrast in both themes —
-revalidate if you change them. Legend
-(or a readout that works as one) whenever there are two or more series. Axis/month labels come from `chart-parts.tsx`.
+Rules: one y-axis per chart (income shares the money axis). Colour meaning is fixed: `accent` (dark green) = fixed,
+`parcel` (mid green) = installments, `single` (periwinkle) = one-off expenses, `ink` = income. Surplus/shortfall (always
+with sign, direction or icon too) uses `good` for **text**, `surplus` for strokes, `lime` for fills (text on lime is
+`text-on-lime`) and `bad` (amber) for shortfall. The greens are the owner's design and are **close on purpose**: the
+`dataviz` validator flags dark-theme parcel/surplus and the two palest slices as hard to tell apart, and lime and mid
+green as low contrast on white. So colour never carries meaning alone here: keep the 2px gaps between stacked fills,
+written values and a legend (or a readout that works as one) whenever there are two or more series. `single` is not in
+the design (it has no one-off expenses); it was chosen to stand apart from the greens. Revalidate if you change them.
+Axis/month labels come from `chart-parts.tsx`.
 
 ## Layout and visual design
 
-- **Bento grid** modelled on the owner's portfolio (amaral.vercel.app): cards of different sizes that interlock. In
-  `dashboard.tsx`, a 12-column grid with a top row (month, calendar, accumulated) and two **independent column
-  stacks**; the last card of each stack stretches so the bottoms align. From `xl`, installments and savings share a
-  row. On phones the stacks dissolve (`contents`) and `order-*` sets the sequence. Every direct child of a stack needs
-  an `order-*` (wrappers too, or they jump to the top). When adding a card, check 1920, 1440, 1100, 390 and 360 px.
+- The look follows the owner's design file (`Rumo.html`, green version): white or near-black green surfaces inside a
+  rounded page frame (`shell`, hidden on phones), a lime accent for primary actions, large rounded cards, pill
+  controls, big tight numbers. The design defaults to light; the app keeps following the system plus the theme button.
+- **Grid**: in `dashboard.tsx`, 12 columns: the hero and `stats-strip.tsx` (earned, days, average, plan, open days — hidden
+  when the cycle is unknown) across, calendar (5) + salary (7), then two **independent column
+  stacks** (5 + 7); the last card of each stack stretches so the bottoms align. From `xl`, installments and savings
+  share a row. On phones the stacks dissolve (`contents`) and `order-*` sets the sequence. Every direct child of a
+  stack needs an `order-*` (wrappers too, or they jump to the top). When adding a card, check 1920, 1440, 1100, 390 and
+  360 px.
+- The header is rendered by the dashboard (it holds "Novo gasto"), and by the Suspense fallback in `app/page.tsx`.
+- New expense, edit expense and hourly rate open in a side panel (`components/ui/sheet.tsx`, full width on phones). It
+  is not a modal `<dialog>` on purpose: that would cover the toasts.
 - On phones `mobile-dock.tsx` is a fixed bottom bar (Mês · Ganhos · + · Gastos · Futuro) that scrolls to the card ids
-  `mes`, `ganhos`, `gastos`, `futuro`; `main` and the toaster leave room for it.
-- **First paint on the phone**: only the top row renders at first; the two stacks, the footer and the dock follow right
+  `mes`, `ganhos`, `gastos`, `futuro`; `main` and the toaster leave room for it. It uses `.glass` (iOS-style
+  translucent blur, `--glass-*` tokens; solid with reduced transparency or without `backdrop-filter`) — the owner asked
+  for it.
+- **First paint on the phone**: only the hero, stats, calendar and salary render at first; the two stacks, the footer and the dock follow right
   after it (`use-after-first-paint.ts`, ~25% lower LCP on a throttled phone). New cards below the top row go inside that
-  `showRest` block. JetBrains Mono has `preload: false` on purpose.
-- Wide page: `max-w-[1840px]` (`app/layout.tsx`, `header.tsx`).
-- **Compact**: card padding 14–16px, body 12–13.5px, hero total 30px, other headline numbers ~21–26px, nothing under
-  9.5px. Visual controls may be small, but extend their touch area (see `ToggleCheck`). Inputs stay at 16px on phones
-  (smaller makes iOS zoom).
-- **Cards are flat**: 1px `border-line`, `rounded-lg`, no shadow. `CardHeader` renders `// título ———` in mono,
-  lowercase. Controls use small radii (`rounded-md`), not pills.
-- Fonts: Bricolage Grotesque (`font-display`, money via `.money`), Onest (body), JetBrains Mono (card labels).
+  `showRest` block.
+- Wide page: `max-w-[1600px]`, and at most 94% of the window from `lg` (`app/layout.tsx`). The design file is narrower;
+  the owner asked to use more of the sides by widening the cards only, and then found 1840px too wide.
+- **Sizes**: card padding 20px on phones to 28px (hero up to 52px), radius 24px, card title 15px, body 13–15px,
+  headline numbers 23–68px, nothing under 10px. Buttons are 44px pills; visual controls may be smaller, but extend
+  their touch area (see `ToggleCheck`). Inputs stay at 16px (smaller makes iOS zoom).
+- **Cards are flat**: 1px `border-line`, no shadow. `CardHeader` is an icon + muted title with an optional `aside`
+  ("de novembro") and actions.
+- Font: **Geist** only. `.display` for big numbers and titles, `.money` for amounts in rows, `.eyebrow` for small
+  uppercase labels. Headline amounts use `components/ui/big-money.tsx` (small "R$" and cents).
 - Row content follows the **card's** width (container queries in the expense list), not the viewport's. Tapping an
   expense row edits it; the hover edit/remove buttons exist only for mouse (`row-actions.tsx`), so the edit form also
   offers "Remover a partir de <mês>".
@@ -147,7 +165,8 @@ revalidate if you change them. Legend
   `@media (prefers-color-scheme: dark) :root:not([data-theme="light"])` and again under `:root[data-theme="dark"]` —
   keep both blocks in sync. Use tokens, never `text-white`/`bg-white`/hex in components; text on `bg-ink` is
   `text-on-ink`. Preference lives in `lib/theme.ts` (`rumo:theme`, not in the backup).
-- `text-faint` is only for placeholders/decorative/disabled; informative small text uses `text-muted`.
+- `text-faint` still passes 4.5:1, so it may carry secondary information (notes, axis labels); body text uses
+  `text-muted`.
 
 ## Conventions
 

@@ -20,8 +20,8 @@ Uma página só, sem login, sem servidor e sem banco de dados: tudo fica no `loc
 - O **salário previsto é calculado**, não digitado: dia lançado vale o que foi lançado, e cada dia útil sem
   lançamento vale `valor da hora × horas por dia` (o padrão é R$ 24 e 8 h). Fim de semana só conta quando é
   lançado. Feriados não são considerados.
-- Gráfico do acumulado dia a dia, mostrando quando os ganhos cobrem os fixos, depois as parcelas e os avulsos, e quando
-  começa a sobrar.
+- Gráfico do salário dia a dia, o ganho e o previsto, sobre as faixas dos fixos, das parcelas e dos avulsos: dá para
+  ver quando os ganhos cobrem cada um e quando começa a sobrar.
 
 ### Gastos
 
@@ -31,7 +31,7 @@ Uma página só, sem login, sem servidor e sem banco de dados: tudo fica no `loc
 - **Avulsos:** valem só no mês em que foram lançados; não se repetem nem têm parcelas.
 - Marque o que já foi pago e acompanhe a barra de contas do mês.
 - "Remover" encerra o gasto a partir do mês selecionado. "Excluir de todos os meses" fica no formulário de edição.
-- Rosca com os maiores pesos do mês.
+- Barra com os maiores pesos do mês.
 
 ### Futuro
 
