@@ -1,22 +1,34 @@
-import { readStorage, writeStorage } from "@/lib/local-storage/storage";
-import { EMPTY_INCOME, incomeSchema } from "@/schemas/income.schema";
-import type { Income } from "@/types/income";
+import type { WorkSettingsInput } from "@/schemas/income.schema";
+import type { DayEntry, Income } from "@/types/income";
 
-const STORAGE_KEY = "rumo:income";
-
-/** Assim como nos gastos, dado inválido lança erro em vez de virar vazio. */
-export function parseIncome(raw: string): Income {
-  return incomeSchema.parse(JSON.parse(raw));
-}
-
-export function readRawIncome(): string {
-  return readStorage(STORAGE_KEY) ?? JSON.stringify(EMPTY_INCOME);
-}
+import * as database from "./database";
+import { dataStore } from "./data-store";
 
 export function readIncome(): Income {
-  return parseIncome(readRawIncome());
+  return dataStore.getData().income;
 }
 
-export function saveIncome(income: Income): void {
-  writeStorage(STORAGE_KEY, income);
+export async function saveWorkSettings(settings: WorkSettingsInput): Promise<void> {
+  await dataStore.write(
+    (data) => ({ ...data, income: { ...data.income, ...settings } }),
+    () => database.saveWorkSettings(settings)
+  );
+}
+
+/** O dia com as horas dele (sem horas, não sobra registro antigo delas); `null` apaga o dia. */
+function withDay(income: Income, date: string, entry: DayEntry | null): Income {
+  const daily = { ...income.daily };
+  const hours = { ...income.hours };
+  delete daily[date];
+  delete hours[date];
+  if (entry) daily[date] = entry.amount;
+  if (entry?.hours) hours[date] = entry.hours;
+  return { ...income, daily, hours };
+}
+
+export async function saveDay(date: string, entry: DayEntry | null): Promise<void> {
+  await dataStore.write(
+    (data) => ({ ...data, income: withDay(data.income, date, entry) }),
+    () => (entry ? database.upsertWorkDay(date, entry) : database.deleteWorkDay(date))
+  );
 }

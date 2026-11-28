@@ -55,13 +55,13 @@ export function ExpenseRow({ occurrence }: ExpenseRowProps) {
   const [isEditing, setIsEditing] = useState(false);
   const isFirstMonth = month === expense.startMonth;
 
-  function handleTogglePaid() {
-    const result = setPaidAction(expense.id, month, !paid);
+  async function handleTogglePaid() {
+    const result = await setPaidAction(expense.id, month, !paid);
     if (result.error) toast.error(result.error);
   }
 
-  function handleRemove() {
-    const result = stopExpenseAction(expense.id, month);
+  async function handleRemove() {
+    const result = await stopExpenseAction(expense.id, month);
     if (!result.snapshot) {
       toast.error(result.error);
       return;

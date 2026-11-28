@@ -8,10 +8,7 @@ import { exportBackupAction, importBackupAction } from "@/actions/backup.actions
 import { Button } from "@/components/ui/button";
 import { toDateInputValue } from "@/lib/month";
 
-/**
- * Os dados ficam só neste navegador: o backup em arquivo é a cópia de segurança
- * e o jeito de levar os gastos para outro aparelho.
- */
+/** Os dados ficam na conta; o backup em arquivo é uma cópia que é sua. */
 export function BackupSection() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isImporting, setIsImporting] = useState(false);
@@ -37,13 +34,13 @@ export function BackupSection() {
     if (!file) return;
 
     const confirmed = window.confirm(
-      "Importar este backup substitui os ganhos e TODOS os gastos salvos neste navegador. Continuar?"
+      "Importar este backup substitui os ganhos, TODOS os gastos e os valores guardados (se o arquivo tiver) salvos na sua conta. Continuar?"
     );
     if (!confirmed) return;
 
     setIsImporting(true);
     try {
-      const result = importBackupAction(await file.text());
+      const result = await importBackupAction(await file.text());
       if (result.error) {
         toast.error(result.error);
         return;
@@ -59,7 +56,7 @@ export function BackupSection() {
   return (
     <footer className="mt-6 flex flex-col items-center gap-4 pt-4 text-center sm:mt-10 sm:flex-row sm:justify-between sm:pt-6 sm:text-left">
       <p className="max-w-[46ch] text-[13px] text-muted">
-        Seus dados ficam salvos só neste navegador. Baixe um backup de vez em quando.
+        Seus dados ficam salvos na sua conta. Baixe um backup de vez em quando.
       </p>
       <div className="flex flex-wrap justify-center gap-2.5">
         <Button variant="outline" onClick={handleExport}>

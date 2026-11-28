@@ -1,5 +1,7 @@
+import * as backupRepository from "@/repositories/backup.repository";
 import * as expenseRepository from "@/repositories/expense.repository";
 import * as incomeRepository from "@/repositories/income.repository";
+import * as investmentRepository from "@/repositories/investment.repository";
 import { backupFileSchema, type BackupFile } from "@/schemas/backup.schema";
 
 export function createBackup(): BackupFile {
@@ -9,11 +11,12 @@ export function createBackup(): BackupFile {
     exportedAt: new Date().toISOString(),
     expenses: expenseRepository.readAllExpenses(),
     income: incomeRepository.readIncome(),
+    investments: investmentRepository.readPortfolio(),
   };
 }
 
 /** Valida o texto do arquivo e, se for um backup do Rumo, substitui os dados atuais por ele. */
-export function restoreBackup(text: string): { error?: string } {
+export async function restoreBackup(text: string): Promise<{ error?: string }> {
   let json: unknown;
   try {
     json = JSON.parse(text);
@@ -26,7 +29,7 @@ export function restoreBackup(text: string): { error?: string } {
     return { error: "O arquivo não é um backup desta versão do Rumo ou está com dados inválidos." };
   }
 
-  expenseRepository.replaceAllExpenses(parsed.data.expenses);
-  incomeRepository.saveIncome(parsed.data.income);
+  // Sem `investments` no arquivo, o banco mantém os valores guardados atuais.
+  await backupRepository.replaceAll(parsed.data);
   return {};
 }

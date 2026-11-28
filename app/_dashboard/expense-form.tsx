@@ -74,7 +74,6 @@ function preview(values: ExpenseFormValues, month: MonthKey): string | null {
 }
 
 export function ExpenseForm({ month, occurrence, onClose }: ExpenseFormProps) {
-  const [error, setError] = useState<string | undefined>();
   const [addedCount, setAddedCount] = useState(0);
   const expense = occurrence?.expense;
   const idSuffix = expense?.id ?? "new";
@@ -102,8 +101,7 @@ export function ExpenseForm({ month, occurrence, onClose }: ExpenseFormProps) {
   const amountChanged =
     expense?.kind === "fixed" && parseCurrencyInput(values.amount) !== (occurrence?.amount ?? 0);
 
-  function onSubmit(data: ExpenseFormValues) {
-    setError(undefined);
+  async function onSubmit(data: ExpenseFormValues) {
     const common = { month, name: data.name, amount: parseCurrencyInput(data.amount) };
     const installment = {
       installments: Number(data.installments),
@@ -116,12 +114,13 @@ export function ExpenseForm({ month, occurrence, onClose }: ExpenseFormProps) {
           ? { ...common, kind: "fixed" as const }
           : { ...common, kind: "single" as const };
 
-    const result = expense
+    const result = await (expense
       ? editExpenseAction(expense.id, input.kind === "fixed" ? { ...input, scope: data.scope } : input)
-      : createExpenseAction(input);
+      : createExpenseAction(input));
 
+    // Os erros vão por aviso: a mudança pode tirar este formulário da tela antes de o banco responder.
     if (result.error) {
-      setError(result.error);
+      toast.error(result.error);
       return;
     }
 
@@ -136,24 +135,24 @@ export function ExpenseForm({ month, occurrence, onClose }: ExpenseFormProps) {
     setAddedCount((count) => count + 1);
   }
 
-  function handleDeleteEverywhere() {
+  async function handleDeleteEverywhere() {
     if (!expense) return;
 
-    const result = deleteExpenseAction(expense.id);
+    const result = await deleteExpenseAction(expense.id);
     if (!result.snapshot) {
-      setError(result.error);
+      toast.error(result.error);
       return;
     }
     const where = expense.kind === "single" ? "" : " de todos os meses";
     showRemovalToast(`“${expense.name}” excluído${where}.`, result.snapshot, undoRemovalAction);
   }
 
-  function handleStop() {
+  async function handleStop() {
     if (!expense) return;
 
-    const result = stopExpenseAction(expense.id, month);
+    const result = await stopExpenseAction(expense.id, month);
     if (!result.snapshot) {
-      setError(result.error);
+      toast.error(result.error);
       return;
     }
     showRemovalToast(
@@ -286,11 +285,6 @@ export function ExpenseForm({ month, occurrence, onClose }: ExpenseFormProps) {
       {expense?.kind === "installment" && (
         <p className="text-[13px] text-muted">As mudanças valem para todas as parcelas. {hint}</p>
       )}
-      {error && (
-        <p role="alert" className="text-[13px] text-bad">
-          {error}
-        </p>
-      )}
 
       <div className="mt-auto flex flex-col gap-4">
         {expense && (
@@ -306,7 +300,7 @@ export function ExpenseForm({ month, occurrence, onClose }: ExpenseFormProps) {
           </div>
         )}
         <div className="flex flex-wrap gap-2.5">
-          <Button type="submit" size="lg">
+          <Button type="submit" size="lg" disabled={formState.isSubmitting}>
             {expense ? "Salvar" : "Adicionar"}
           </Button>
           <Button type="button" variant="outline" size="lg" onClick={onClose}>

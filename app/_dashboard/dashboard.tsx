@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Plus } from "lucide-react";
+import { Loader2, Plus } from "lucide-react";
 
 import { Header } from "@/components/layout/header";
 import { Button } from "@/components/ui/button";
@@ -9,6 +9,7 @@ import { Card } from "@/components/ui/card";
 import { Sheet } from "@/components/ui/sheet";
 import { monthsBetween, openMonthKey, shiftMonth, todayDateValue } from "@/lib/month";
 import { cn } from "@/lib/utils";
+import { dataStore } from "@/repositories/data-store";
 import * as chartService from "@/services/chart.service";
 import * as expenseService from "@/services/expense.service";
 import * as incomeService from "@/services/income.service";
@@ -73,22 +74,31 @@ export function Dashboard() {
     };
   }, [stored, month, todayDate, range]);
 
-  if (state.status === "loading") return <Header />;
+  if (state.status === "loading") {
+    return (
+      <>
+        <Header />
+        <p role="status" className="flex items-center justify-center gap-2.5 py-16 text-[13px] text-muted">
+          <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> Carregando seus dados…
+        </p>
+      </>
+    );
+  }
 
   if (!data) {
     return (
       <>
         <Header />
-        <div className="flex flex-col gap-3 sm:gap-5">
-          <Card role="alert">
-            <h1 className="text-[17px] font-semibold text-ink">Não foi possível ler seus dados</h1>
-            <p className="mt-1.5 text-[13px] text-muted">
-              O que está salvo neste navegador está ilegível ou o armazenamento está bloqueado. Nada foi apagado. Se
-              você tiver um backup, importe-o abaixo.
-            </p>
-          </Card>
-          <BackupSection />
-        </div>
+        <Card role="alert">
+          <h1 className="text-[17px] font-semibold text-ink">Não foi possível carregar seus dados</h1>
+          <p className="mt-1.5 text-[13px] text-muted">
+            O banco não respondeu ou devolveu algo que o app não entende. Nada foi apagado. Confira a internet e tente
+            de novo.
+          </p>
+          <Button variant="outline" onClick={() => void dataStore.retry()} className="mt-4">
+            Tentar de novo
+          </Button>
+        </Card>
       </>
     );
   }

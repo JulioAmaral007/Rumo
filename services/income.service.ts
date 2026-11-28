@@ -147,44 +147,32 @@ export function summarizeCoverage(balances: MonthBalance[]): CoverageSummary {
 // Gravações
 
 /** Muda o valor da hora e a jornada: recalcula os dias sem lançamento; os lançados não mudam. */
-export function setWorkSettings(settings: WorkSettingsInput): void {
-  incomeRepository.saveIncome({ ...incomeRepository.readIncome(), ...settings });
-}
-
-/** Grava o dia com as horas dele; sem horas, não sobra registro antigo delas. */
-function saveDay(date: string, entry: DayEntry | null): void {
-  const income = incomeRepository.readIncome();
-  const daily = { ...income.daily };
-  const hours = { ...income.hours };
-  delete daily[date];
-  delete hours[date];
-  if (entry) daily[date] = entry.amount;
-  if (entry?.hours) hours[date] = entry.hours;
-  incomeRepository.saveIncome({ ...income, daily, hours });
+export async function setWorkSettings(settings: WorkSettingsInput): Promise<void> {
+  await incomeRepository.saveWorkSettings(settings);
 }
 
 /**
  * Um lançamento por dia: lançar de novo no mesmo dia substitui. O valor é calculado com o valor da
  * hora de agora e fica gravado, então reajustes não mudam os dias já lançados.
  */
-export function setDailyHours({ date, morning, afternoon }: DailyHoursInput, today: string): void {
+export async function setDailyHours({ date, morning, afternoon }: DailyHoursInput, today: string): Promise<void> {
   if (date > today) throw new Error("Não dá para lançar um dia que ainda não chegou");
 
   const hours = { morning, afternoon };
   const { hourlyRate } = incomeRepository.readIncome();
-  saveDay(date, { amount: getHoursValue(hours, hourlyRate), hours });
+  await incomeRepository.saveDay(date, { amount: getHoursValue(hours, hourlyRate), hours });
 }
 
 /** Apaga o dia e devolve o que havia, para o "Desfazer". */
-export function removeDailyEarning(date: string): DayEntry | null {
+export async function removeDailyEarning(date: string): Promise<DayEntry | null> {
   const income = incomeRepository.readIncome();
   const amount = income.daily[date];
   const previous = amount === undefined ? null : { amount, hours: income.hours[date] };
-  saveDay(date, null);
+  await incomeRepository.saveDay(date, null);
   return previous;
 }
 
 /** Devolve um lançamento apagado exatamente como estava, sem recalcular o valor. */
-export function restoreDailyEarning(date: string, entry: DayEntry): void {
-  saveDay(date, entry);
+export async function restoreDailyEarning(date: string, entry: DayEntry): Promise<void> {
+  await incomeRepository.saveDay(date, entry);
 }

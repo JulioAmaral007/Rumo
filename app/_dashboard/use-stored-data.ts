@@ -1,52 +1,39 @@
 "use client";
 
-import { useMemo, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useSyncExternalStore } from "react";
 
-import { subscribeStorage } from "@/lib/local-storage/storage";
-import { parseExpenses, readRawExpenses } from "@/repositories/expense.repository";
-import { parseIncome, readRawIncome } from "@/repositories/income.repository";
-import type { Expense } from "@/types/expense";
-import type { Income } from "@/types/income";
+import { dataStore } from "@/repositories/data-store";
+import type { AppData } from "@/types/app-data";
 
-type StoredDataState =
-  | { status: "loading" }
-  | { status: "error" }
-  | { status: "ready"; expenses: Expense[]; income: Income };
+type StoredDataState = { status: "loading" } | { status: "error" } | ({ status: "ready" } & AppData);
 
-/** O texto guardado serve de snapshot estável; `null` quando o navegador bloqueia o armazenamento. */
-function readSafely(read: () => string): () => string | null {
-  return () => {
-    try {
-      return read();
-    } catch {
-      return null;
-    }
-  };
-}
-
-const getExpensesSnapshot = readSafely(readRawExpenses);
-const getIncomeSnapshot = readSafely(readRawIncome);
-
-/** No servidor não há localStorage. */
-function getServerSnapshot(): undefined {
-  return undefined;
-}
-
-type Snapshot = string | null | undefined;
-
-/** Salário e gastos salvos, atualizados a cada gravação (desta aba ou de outra). */
+/**
+ * Salário, gastos e valores guardados da conta: carregados do banco ao abrir, atualizados a cada gravação e
+ * buscados de novo quando a aba volta a ficar à vista (o que foi lançado em outro aparelho aparece aí).
+ */
 export function useStoredData(): StoredDataState {
-  const rawExpenses = useSyncExternalStore<Snapshot>(subscribeStorage, getExpensesSnapshot, getServerSnapshot);
-  const rawIncome = useSyncExternalStore<Snapshot>(subscribeStorage, getIncomeSnapshot, getServerSnapshot);
+  const state = useSyncExternalStore(dataStore.subscribe, dataStore.getState, dataStore.getServerState);
 
-  return useMemo<StoredDataState>(() => {
-    if (rawExpenses === undefined || rawIncome === undefined) return { status: "loading" };
-    if (rawExpenses === null || rawIncome === null) return { status: "error" };
-    try {
-      return { status: "ready", expenses: parseExpenses(rawExpenses), income: parseIncome(rawIncome) };
-    } catch (error) {
-      console.error(error);
-      return { status: "error" };
-    }
-  }, [rawExpenses, rawIncome]);
+  useEffect(() => {
+    void dataStore.refresh();
+
+    const refreshWhenVisible = () => {
+      if (document.visibilityState === "visible") void dataStore.refresh();
+    };
+    // Fechar ou recarregar com gravação na fila perderia o lançamento: o navegador pergunta antes.
+    const warnWhileSaving = (event: BeforeUnloadEvent) => {
+      if (dataStore.hasPendingWrites()) event.preventDefault();
+    };
+    document.addEventListener("visibilitychange", refreshWhenVisible);
+    window.addEventListener("beforeunload", warnWhileSaving);
+    return () => {
+      document.removeEventListener("visibilitychange", refreshWhenVisible);
+      window.removeEventListener("beforeunload", warnWhileSaving);
+    };
+  }, []);
+
+  return useMemo<StoredDataState>(
+    () => (state.status === "ready" ? { status: "ready", ...state.data } : state),
+    [state]
+  );
 }

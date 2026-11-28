@@ -1,0 +1,128 @@
+/**
+ * As consultas ao Supabase, do navegador. A row level security limita todas às linhas de quem está logado,
+ * e `user_id` é preenchido pelo próprio banco.
+ */
+import { createClient } from "@/lib/supabase/client";
+import type { BackupFile } from "@/schemas/backup.schema";
+import type { WorkSettingsInput } from "@/schemas/income.schema";
+import type { YieldSettingsInput } from "@/schemas/investment.schema";
+import type { AppData } from "@/types/app-data";
+import type { Expense } from "@/types/expense";
+import type { DayEntry } from "@/types/income";
+import type { Investment } from "@/types/investment";
+
+import {
+  fromDayEntry,
+  fromExpense,
+  fromInvestment,
+  toExpenses,
+  toIncome,
+  toPortfolio,
+  type ExpenseRow,
+  type InvestmentRow,
+  type SettingsRow,
+  type WorkDayRow,
+} from "./rows";
+
+const PAGE_SIZE = 1000;
+
+interface Page {
+  data: unknown[] | null;
+  error: Error | null;
+  count: number | null;
+}
+
+/** A API devolve no máximo um tanto de linhas por vez, e os dias lançados passam disso com os anos. */
+async function fetchAllRows<Row>(fetchPage: (from: number, to: number) => PromiseLike<Page>): Promise<Row[]> {
+  const rows: Row[] = [];
+  for (;;) {
+    const { data, error, count } = await fetchPage(rows.length, rows.length + PAGE_SIZE - 1);
+    if (error) throw error;
+    const page = (data ?? []) as Row[];
+    rows.push(...page);
+    if (page.length === 0 || rows.length >= (count ?? 0)) return rows;
+  }
+}
+
+function assertSaved({ error }: { error: Error | null }): void {
+  if (error) throw error;
+}
+
+export async function fetchAppData(): Promise<AppData> {
+  const supabase = createClient();
+  const { data: auth, error: authError } = await supabase.auth.getSession();
+  if (!auth.session && !authError) window.location.replace("/login");
+
+  const exact = { count: "exact" } as const;
+  const [expenses, days, investments, settings] = await Promise.all([
+    fetchAllRows<ExpenseRow>((from, to) =>
+      supabase.from("expenses").select("*", exact).order("created_at").order("id").range(from, to)
+    ),
+    fetchAllRows<WorkDayRow>((from, to) =>
+      supabase.from("work_days").select("*", exact).order("day").range(from, to)
+    ),
+    fetchAllRows<InvestmentRow>((from, to) =>
+      supabase.from("investments").select("*", exact).order("created_at").order("id").range(from, to)
+    ),
+    supabase.from("user_settings").select("*").maybeSingle(),
+  ]);
+  if (settings.error) throw settings.error;
+  const settingsRow = settings.data as SettingsRow | null;
+
+  return {
+    expenses: toExpenses(expenses),
+    income: toIncome(settingsRow, days),
+    portfolio: toPortfolio(settingsRow, investments),
+  };
+}
+
+export async function insertExpense(expense: Expense): Promise<void> {
+  assertSaved(await createClient().from("expenses").insert(fromExpense(expense)));
+}
+
+export async function updateExpense(expense: Expense): Promise<void> {
+  const { data, error } = await createClient()
+    .from("expenses")
+    .update(fromExpense(expense))
+    .eq("id", expense.id)
+    .select("id");
+  if (error) throw error;
+  // Sem linha alterada não há erro na API: o gasto sumiu do banco.
+  if (data.length === 0) throw new Error("Gasto não encontrado no banco");
+}
+
+export async function upsertWorkDay(date: string, entry: DayEntry): Promise<void> {
+  assertSaved(
+    await createClient().from("work_days").upsert(fromDayEntry(date, entry), { onConflict: "user_id,day" })
+  );
+}
+
+export async function deleteWorkDay(date: string): Promise<void> {
+  assertSaved(await createClient().from("work_days").delete().eq("day", date));
+}
+
+/** Só as colunas enviadas mudam; numa conta nova, as outras ficam com o padrão do banco. */
+async function upsertSettings(settings: Partial<SettingsRow>): Promise<void> {
+  assertSaved(await createClient().from("user_settings").upsert(settings, { onConflict: "user_id" }));
+}
+
+export async function saveWorkSettings({ hourlyRate, hoursPerDay }: WorkSettingsInput): Promise<void> {
+  await upsertSettings({ hourly_rate: hourlyRate, hours_per_day: hoursPerDay });
+}
+
+export async function saveYieldSettings({ cdiRate, cdiPercent }: YieldSettingsInput): Promise<void> {
+  await upsertSettings({ cdi_rate: cdiRate, cdi_percent: cdiPercent });
+}
+
+export async function upsertInvestment(investment: Investment): Promise<void> {
+  assertSaved(await createClient().from("investments").upsert(fromInvestment(investment)));
+}
+
+export async function deleteInvestment(id: string): Promise<void> {
+  assertSaved(await createClient().from("investments").delete().eq("id", id));
+}
+
+/** Troca tudo pelo backup numa única transação (`supabase/replace-data.sql`). */
+export async function replaceData(backup: BackupFile): Promise<void> {
+  assertSaved(await createClient().rpc("replace_data", { backup }));
+}

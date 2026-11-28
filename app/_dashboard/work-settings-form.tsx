@@ -46,8 +46,8 @@ export function WorkSettingsForm({ hourlyRate, hoursPerDay, onDone }: WorkSettin
   const values = useWatch({ control });
   const dayValue = round2(parseCurrencyInput(values.rate ?? "") * parseHours(values.hours ?? ""));
 
-  function onSubmit(data: FormValues) {
-    const result = setWorkSettingsAction({
+  async function onSubmit(data: FormValues) {
+    const result = await setWorkSettingsAction({
       hourlyRate: parseCurrencyInput(data.rate),
       hoursPerDay: parseHours(data.hours),
     });
@@ -93,7 +93,7 @@ export function WorkSettingsForm({ hourlyRate, hoursPerDay, onDone }: WorkSettin
         </p>
       )}
       <div className="mt-auto flex flex-wrap gap-2.5">
-        <Button type="submit" size="lg">
+        <Button type="submit" size="lg" disabled={formState.isSubmitting}>
           Salvar
         </Button>
         <Button type="button" variant="outline" size="lg" onClick={onDone}>

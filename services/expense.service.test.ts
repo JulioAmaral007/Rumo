@@ -1,7 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { getDueDate, openMonthKey } from "@/lib/month";
+import { dataStore } from "@/repositories/data-store";
 import { readAllExpenses } from "@/repositories/expense.repository";
+import { toIncome } from "@/repositories/rows";
+import type { BackupFile } from "@/schemas/backup.schema";
+import { EMPTY_INCOME } from "@/schemas/income.schema";
+import { EMPTY_PORTFOLIO } from "@/schemas/investment.schema";
+import type { AppData } from "@/types/app-data";
 
 import { restoreBackup, createBackup } from "./backup.service";
 import {
@@ -39,24 +45,32 @@ import { readIncome } from "@/repositories/income.repository";
 import { setDailyHoursAction } from "@/actions/income.actions";
 import { formatHours, parseHoursInput } from "@/lib/hours";
 
-/** localStorage em memória: os testes rodam em Node, sem navegador. */
-function stubBrowser() {
-  const data = new Map<string, string>();
-  vi.stubGlobal("window", {
-    localStorage: {
-      getItem: (key: string) => data.get(key) ?? null,
-      setItem: (key: string, value: string) => data.set(key, value),
-    },
-    dispatchEvent: () => true,
-  });
-  return data;
+/** O banco em memória: os testes rodam em Node, sem Supabase. As gravações valem na cópia do app. */
+const remote = vi.hoisted(() => ({ data: undefined as AppData | undefined }));
+
+vi.mock("@/repositories/database", () => ({
+  fetchAppData: async () => structuredClone(remote.data),
+  replaceData: async ({ expenses, income, investments }: BackupFile) => {
+    const portfolio = investments ?? remote.data?.portfolio ?? EMPTY_PORTFOLIO;
+    remote.data = structuredClone({ expenses, income, portfolio });
+  },
+  insertExpense: async () => {},
+  updateExpense: async () => {},
+  upsertWorkDay: async () => {},
+  deleteWorkDay: async () => {},
+  saveWorkSettings: async () => {},
+  saveYieldSettings: async () => {},
+  upsertInvestment: async () => {},
+  deleteInvestment: async () => {},
+}));
+
+/** Banco vazio, já carregado. */
+async function resetData() {
+  remote.data = structuredClone({ expenses: [], income: EMPTY_INCOME, portfolio: EMPTY_PORTFOLIO });
+  await dataStore.refresh();
 }
 
-let storage: Map<string, string>;
-
-beforeEach(() => {
-  storage = stubBrowser();
-});
+beforeEach(resetData);
 
 const only = () => readAllExpenses()[0];
 const totalIn = (month: string) => summarizeMonth(readAllExpenses(), month).total;
@@ -70,31 +84,31 @@ describe("gasto fixo", () => {
     expect(totalIn("2028-03")).toBe(100);
   });
 
-  it("reajuste daqui pra frente preserva os meses anteriores", () => {
-    editExpense(only().id, { kind: "fixed", month: "2027-01", name: "Internet", amount: 120, scope: "forward" });
+  it("reajuste daqui pra frente preserva os meses anteriores", async () => {
+    await editExpense(only().id, { kind: "fixed", month: "2027-01", name: "Internet", amount: 120, scope: "forward" });
     expect([totalIn("2026-12"), totalIn("2027-01"), totalIn("2027-06")]).toEqual([100, 120, 120]);
   });
 
-  it("valor só de um mês não afeta os vizinhos", () => {
-    editExpense(only().id, { kind: "fixed", month: "2026-12", name: "Internet", amount: 150, scope: "month" });
+  it("valor só de um mês não afeta os vizinhos", async () => {
+    await editExpense(only().id, { kind: "fixed", month: "2026-12", name: "Internet", amount: 150, scope: "month" });
     expect([totalIn("2026-11"), totalIn("2026-12"), totalIn("2027-01")]).toEqual([100, 150, 100]);
   });
 
-  it("renomear não apaga um reajuste futuro", () => {
-    editExpense(only().id, { kind: "fixed", month: "2027-03", name: "Internet", amount: 130, scope: "forward" });
-    editExpense(only().id, { kind: "fixed", month: "2026-11", name: "Fibra", amount: 100, scope: "forward" });
+  it("renomear não apaga um reajuste futuro", async () => {
+    await editExpense(only().id, { kind: "fixed", month: "2027-03", name: "Internet", amount: 130, scope: "forward" });
+    await editExpense(only().id, { kind: "fixed", month: "2026-11", name: "Fibra", amount: 100, scope: "forward" });
     expect([only().name, totalIn("2027-03")]).toEqual(["Fibra", 130]);
   });
 
-  it("encerrar mantém o passado e pode ser desfeito", () => {
-    const snapshot = stopExpense(only().id, "2027-01");
+  it("encerrar mantém o passado e pode ser desfeito", async () => {
+    const snapshot = await stopExpense(only().id, "2027-01");
     expect([totalIn("2026-12"), totalIn("2027-01")]).toEqual([100, 0]);
-    undoRemoval(snapshot);
+    await undoRemoval(snapshot);
     expect(totalIn("2027-01")).toBe(100);
   });
 
-  it("encerrar no primeiro mês remove o gasto", () => {
-    stopExpense(only().id, "2026-11");
+  it("encerrar no primeiro mês remove o gasto", async () => {
+    await stopExpense(only().id, "2026-11");
     expect(only().deletedAt).not.toBeNull();
     expect(totalIn("2026-11")).toBe(0);
   });
@@ -119,9 +133,9 @@ describe("compra parcelada", () => {
     expect([totalIn("2026-08"), totalIn("2027-01"), totalIn("2027-02")]).toEqual([0, 33.33, 0]);
   });
 
-  it("soma o que falta de hoje em diante, sem as pagas", () => {
+  it("soma o que falta de hoje em diante, sem as pagas", async () => {
     expect(getOpenInstallmentsTotal(readAllExpenses(), "2026-11")).toBe(99.99);
-    setPaid(only().id, "2026-11", true);
+    await setPaid(only().id, "2026-11", true);
     expect(getOpenInstallmentsTotal(readAllExpenses(), "2026-11")).toBe(66.66);
   });
 
@@ -130,8 +144,8 @@ describe("compra parcelada", () => {
     expect(forecast.map((item) => item.ending.length)).toEqual([0, 0, 1, 0]);
   });
 
-  it("calcula o próximo alívio e quando as parcelas acabam", () => {
-    createExpense({
+  it("calcula o próximo alívio e quando as parcelas acabam", async () => {
+    await createExpense({
       kind: "installment",
       month: "2026-11",
       name: "Sofá",
@@ -156,32 +170,26 @@ describe("compra parcelada", () => {
     expect(getTimeline(readAllExpenses(), "2026-11", 2)[0]).toMatchObject({ endIndex: 1, continues: true });
   });
 
-  it("quitar antes encurta a compra", () => {
-    stopExpense(only().id, "2026-12");
+  it("quitar antes encurta a compra", async () => {
+    await stopExpense(only().id, "2026-12");
     expect([totalIn("2026-11"), totalIn("2026-12")]).toEqual([33.33, 0]);
     expect(getInsights(readAllExpenses(), "2026-11").freeFrom).toBe("2026-12");
   });
 });
 
 describe("dados e gráficos", () => {
-  it("não sobrescreve dados ilegíveis", () => {
-    storage.set("rumo:expenses", "{quebrado");
-    expect(() => createExpense({ kind: "fixed", month: "2026-11", name: "Luz", amount: 90 })).toThrow();
-    expect(storage.get("rumo:expenses")).toBe("{quebrado");
-  });
-
-  it("o backup exportado pode ser importado de volta", () => {
-    createExpense({ kind: "fixed", month: "2026-11", name: "Luz", amount: 90 });
+  it("o backup exportado pode ser importado de volta", async () => {
+    await createExpense({ kind: "fixed", month: "2026-11", name: "Luz", amount: 90 });
     const text = JSON.stringify(createBackup());
-    storage.clear();
-    expect(restoreBackup(text)).toEqual({});
+    await resetData();
+    expect(await restoreBackup(text)).toEqual({});
     expect(totalIn("2026-11")).toBe(90);
-    expect(restoreBackup('{"app":"rumo","version":2}').error).toBeDefined();
+    expect((await restoreBackup('{"app":"rumo","version":2}')).error).toBeDefined();
   });
 
-  it("agrupa o que passa do limite de barras", () => {
+  it("agrupa o que passa do limite de barras", async () => {
     for (let amount = 1; amount <= 9; amount++) {
-      createExpense({ kind: "fixed", month: "2026-11", name: `Gasto ${amount}`, amount });
+      await createExpense({ kind: "fixed", month: "2026-11", name: `Gasto ${amount}`, amount });
     }
     const items = getBreakdown(summarizeMonth(readAllExpenses(), "2026-11"), 4);
     expect(items.map((item) => item.amount)).toEqual([9, 8, 7, 21]);
@@ -209,36 +217,36 @@ describe("ciclo do salário (26 a 25)", () => {
 describe("gastos avulsos", () => {
   const create = () => createExpense({ kind: "single", month: "2026-11", name: "Remédio", amount: 89.9 });
 
-  it("conta só no mês em que foi lançado", () => {
-    create();
+  it("conta só no mês em que foi lançado", async () => {
+    await create();
     expect(["2026-10", "2026-11", "2026-12"].map(totalIn)).toEqual([0, 89.9, 0]);
   });
 
-  it("entra separado no resumo do mês e soma no total", () => {
-    createExpense({ kind: "fixed", month: "2026-11", name: "Aluguel", amount: 1500 });
-    create();
+  it("entra separado no resumo do mês e soma no total", async () => {
+    await createExpense({ kind: "fixed", month: "2026-11", name: "Aluguel", amount: 1500 });
+    await create();
     const summary = summarizeMonth(readAllExpenses(), "2026-11");
     expect(summary).toMatchObject({ fixedTotal: 1500, installmentTotal: 0, singleTotal: 89.9, total: 1589.9 });
     expect(summary.singles.map((item) => item.expense.name)).toEqual(["Remédio"]);
     expect(getBreakdown(summary).map((item) => item.kind)).toEqual(["fixed", "single"]);
   });
 
-  it("pode ser editado, pago, removido e restaurado", () => {
-    create();
-    editExpense(only().id, { kind: "single", month: "2026-11", name: "Farmácia", amount: 50 });
-    setPaid(only().id, "2026-11", true);
+  it("pode ser editado, pago, removido e restaurado", async () => {
+    await create();
+    await editExpense(only().id, { kind: "single", month: "2026-11", name: "Farmácia", amount: 50 });
+    await setPaid(only().id, "2026-11", true);
     expect(summarizeMonth(readAllExpenses(), "2026-11")).toMatchObject({ total: 50, paidTotal: 50 });
-    const snapshot = stopExpense(only().id, "2026-11");
+    const snapshot = await stopExpense(only().id, "2026-11");
     expect(totalIn("2026-11")).toBe(0);
-    undoRemoval(snapshot);
+    await undoRemoval(snapshot);
     expect(totalIn("2026-11")).toBe(50);
   });
 
-  it("vai junto no backup", () => {
-    create();
+  it("vai junto no backup", async () => {
+    await create();
     const text = JSON.stringify(createBackup());
-    storage.clear();
-    expect(restoreBackup(text)).toEqual({});
+    await resetData();
+    expect(await restoreBackup(text)).toEqual({});
     expect(only()).toMatchObject({ kind: "single", amount: 89.9 });
   });
 });
@@ -295,116 +303,116 @@ describe("salário previsto", () => {
     expect(december().days).toHaveLength(30);
   });
 
-  it("um dia que rende mais aumenta o previsto e um que rende menos diminui", () => {
-    earn("2026-11-26", 240);
+  it("um dia que rende mais aumenta o previsto e um que rende menos diminui", async () => {
+    await earn("2026-11-26", 240);
     expect(december().forecast).toBe(4224 + 48);
-    earn("2026-11-27", 150);
+    await earn("2026-11-27", 150);
     expect(december().forecast).toBe(4224 + 48 - 42);
     expect(december()).toMatchObject({ total: 390, workedDays: 2, average: 195, plan: 4224 });
   });
 
-  it("dia útil marcado como não trabalhado tira o valor do dia", () => {
-    earn("2026-11-27", 0);
+  it("dia útil marcado como não trabalhado tira o valor do dia", async () => {
+    await earn("2026-11-27", 0);
     expect(december()).toMatchObject({ forecast: 4224 - 192, workedDays: 0 });
   });
 
-  it("fim de semana lançado entra como extra", () => {
-    earn("2026-11-28", 100);
+  it("fim de semana lançado entra como extra", async () => {
+    await earn("2026-11-28", 100);
     expect(december().forecast).toBe(4224 + 100);
   });
 
-  it("apagar o lançamento volta o dia para o previsto", () => {
-    earn("2026-11-27", 300);
-    expect(removeDailyEarning("2026-11-27")).toEqual({ amount: 300, hours: { morning: 750, afternoon: 0 } });
+  it("apagar o lançamento volta o dia para o previsto", async () => {
+    await earn("2026-11-27", 300);
+    expect(await removeDailyEarning("2026-11-27")).toEqual({ amount: 300, hours: { morning: 750, afternoon: 0 } });
     expect(december().forecast).toBe(4224);
     expect(readIncome().hours).toEqual({});
   });
 
-  it("calcula o dia somando as horas da manhã e da tarde", () => {
-    setDailyHours({ date: "2026-11-27", morning: 4 * 60, afternoon: 3 * 60 + 20 }, TODAY);
+  it("calcula o dia somando as horas da manhã e da tarde", async () => {
+    await setDailyHours({ date: "2026-11-27", morning: 4 * 60, afternoon: 3 * 60 + 20 }, TODAY);
     expect(readIncome().daily["2026-11-27"]).toBe(176);
     expect(december().days[1].hours).toEqual({ morning: 240, afternoon: 200 });
   });
 
-  it("desfazer devolve o dia como estava, mesmo depois de mudar o valor da hora", () => {
-    earn("2026-11-27", 192);
-    const previous = removeDailyEarning("2026-11-27");
-    setWorkSettings({ hourlyRate: 30, hoursPerDay: 8 });
-    if (previous) restoreDailyEarning("2026-11-27", previous);
+  it("desfazer devolve o dia como estava, mesmo depois de mudar o valor da hora", async () => {
+    await earn("2026-11-27", 192);
+    const previous = await removeDailyEarning("2026-11-27");
+    await setWorkSettings({ hourlyRate: 30, hoursPerDay: 8 });
+    if (previous) await restoreDailyEarning("2026-11-27", previous);
     expect(readIncome().daily["2026-11-27"]).toBe(192);
     expect(readIncome().hours["2026-11-27"]).toEqual({ morning: 480, afternoon: 0 });
   });
 
-  it("conta os dias úteis passados sem lançamento", () => {
+  it("conta os dias úteis passados sem lançamento", async () => {
     expect(december().pendingDays).toBe(2);
-    earn("2026-11-26", 192);
+    await earn("2026-11-26", 192);
     expect(december().pendingDays).toBe(1);
   });
 
-  it("o acumulado soma o lançado e a projeção chega ao previsto", () => {
-    earn("2026-11-26", 200);
+  it("o acumulado soma o lançado e a projeção chega ao previsto", async () => {
+    await earn("2026-11-26", 200);
     const { days } = december();
     expect([days[0].accumulated, days[1].accumulated]).toEqual([200, 200]);
     expect([days[0].projected, days[1].projected, days[2].projected]).toEqual([200, 392, 392]);
     expect(days.at(-1)?.projected).toBe(december().forecast);
   });
 
-  it("dia depois do 25 não entra no salário daquele mês", () => {
-    earn("2026-11-26", 500);
+  it("dia depois do 25 não entra no salário daquele mês", async () => {
+    await earn("2026-11-26", 500);
     expect(balanceOf("2026-11").earned).toBeNull();
     expect(balanceOf("2026-12").earned).toBe(500);
   });
 
-  it("compara o previsto do ciclo com os gastos do mês", () => {
+  it("compara o previsto do ciclo com os gastos do mês", async () => {
     expect(balanceOf("2026-12")).toMatchObject({ income: 4224, balance: 4224 - 1500 });
-    earn("2026-11-26", 92);
+    await earn("2026-11-26", 92);
     expect(balanceOf("2026-12").balance).toBe(4124 - 1500);
   });
 
-  it("mês passado sem nenhum lançamento fica sem salário", () => {
+  it("mês passado sem nenhum lançamento fica sem salário", async () => {
     const october = () => getCycleEarnings(readIncome(), "2026-10", TODAY);
     expect(balanceOf("2026-10")).toMatchObject({ income: null, balance: null });
     expect(october().isUnknown).toBe(true);
-    earn("2026-10-20", 192);
+    await earn("2026-10-20", 192);
     expect(balanceOf("2026-10").income).not.toBeNull();
     expect(october().isUnknown).toBe(false);
   });
 
-  it("mudar o valor da hora recalcula só os dias sem lançamento", () => {
-    earn("2026-11-26", 200);
-    setWorkSettings({ hourlyRate: 30, hoursPerDay: 8 });
+  it("mudar o valor da hora recalcula só os dias sem lançamento", async () => {
+    await earn("2026-11-26", 200);
+    await setWorkSettings({ hourlyRate: 30, hoursPerDay: 8 });
     expect(december().forecast).toBe(200 + 21 * 240);
   });
 
-  it("não aceita dia futuro, data inexistente, horas negativas nem mais de 24h", () => {
-    expect(() => earn("2026-11-29", 100)).toThrow();
-    const send = (date: string, morning: number, today = TODAY) =>
-      setDailyHoursAction({ date, morning, afternoon: 13 * 60 }, today).error;
-    expect(send("2026-11-31", 60, "2026-12-05")).toBeDefined();
-    expect(send("2026-11-27", -1)).toBeDefined();
-    expect(send("2026-11-27", 12 * 60)).toBeDefined();
+  it("não aceita dia futuro, data inexistente, horas negativas nem mais de 24h", async () => {
+    await expect(earn("2026-11-29", 100)).rejects.toThrow();
+    const send = async (date: string, morning: number, today = TODAY) =>
+      (await setDailyHoursAction({ date, morning, afternoon: 13 * 60 }, today)).error;
+    expect(await send("2026-11-31", 60, "2026-12-05")).toBeDefined();
+    expect(await send("2026-11-27", -1)).toBeDefined();
+    expect(await send("2026-11-27", 12 * 60)).toBeDefined();
     expect(readIncome().daily).toEqual({});
   });
 
-  it("diz quantos dias faltam e em que dia os gastos foram cobertos", () => {
-    earn("2026-11-26", 300);
+  it("diz quantos dias faltam e em que dia os gastos foram cobertos", async () => {
+    await earn("2026-11-26", 300);
     expect(getEarningsGoal(december(), 500)).toEqual({ remaining: 200, daysNeeded: 1, coveredOn: null });
-    earn("2026-11-27", 250);
+    await earn("2026-11-27", 250);
     expect(getEarningsGoal(december(), 500)).toEqual({ remaining: 0, daysNeeded: null, coveredOn: "2026-11-27" });
   });
 
-  it("aponta os meses em que o previsto não cobre", () => {
-    createExpense({ kind: "installment", month: "2026-12", name: "TV", amount: 3000, installments: 2, currentNumber: 1 });
+  it("aponta os meses em que o previsto não cobre", async () => {
+    await createExpense({ kind: "installment", month: "2026-12", name: "TV", amount: 3000, installments: 2, currentNumber: 1 });
     const balances = getBalances(readIncome(), getForecast(readAllExpenses(), "2026-11", 4), TODAY);
     expect(summarizeCoverage(balances).shortMonths.map((item) => item.month)).toEqual(["2026-12", "2027-01"]);
   });
 
-  it("vai junto no backup", () => {
-    earn("2026-11-26", 240);
-    setWorkSettings({ hourlyRate: 25, hoursPerDay: 6 });
+  it("vai junto no backup", async () => {
+    await earn("2026-11-26", 240);
+    await setWorkSettings({ hourlyRate: 25, hoursPerDay: 6 });
     const text = JSON.stringify(createBackup());
-    storage.clear();
-    expect(restoreBackup(text)).toEqual({});
+    await resetData();
+    expect(await restoreBackup(text)).toEqual({});
     expect(readIncome()).toEqual({
       hourlyRate: 25,
       hoursPerDay: 6,
@@ -413,9 +421,9 @@ describe("salário previsto", () => {
     });
   });
 
-  it("lê o que foi salvo na versão com previsto digitado, sem perder os dias", () => {
-    storage.set("rumo:income", '{"amounts":{"2026-11":4300},"overrides":{},"daily":{"2026-11-26":210}}');
-    expect(readIncome()).toEqual({ hourlyRate: 24, hoursPerDay: 8, daily: { "2026-11-26": 210 }, hours: {} });
+  it("lê do banco os dias antigos, lançados em valor e sem horas", () => {
+    const days = [{ day: "2026-11-26", amount: 210, morning_minutes: null, afternoon_minutes: null }];
+    expect(toIncome(null, days)).toEqual({ hourlyRate: 24, hoursPerDay: 8, daily: { "2026-11-26": 210 }, hours: {} });
   });
 
   it("monta um eixo com o zero entre sobra e falta", () => {

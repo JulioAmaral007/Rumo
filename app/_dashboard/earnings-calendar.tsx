@@ -114,13 +114,14 @@ function EarningForm({ day, today, earnings, hourlyRate, hoursPerDay }: EarningF
   const canFillNormal = day.amount === null || day.amount === 0;
 
   /** Grava o dia e conta o que aconteceu com o previsto do mês. */
-  function save(hours: WorkedHours) {
-    const result = setDailyHoursAction({ date, ...hours }, today);
+  async function save(hours: WorkedHours) {
+    setError(undefined);
+    const result = await setDailyHoursAction({ date, ...hours }, today);
+    // Por aviso: o formulário é recriado assim que o dia muda na tela.
     if (result.error) {
-      setError(result.error);
+      toast.error(result.error);
       return;
     }
-    setError(undefined);
     const total = hours.morning + hours.afternoon;
     const amount = incomeService.getHoursValue(hours, hourlyRate);
     const forecast = round2(earnings.forecast - (day.amount ?? planned) + amount);
@@ -147,18 +148,17 @@ function EarningForm({ day, today, earnings, hourlyRate, hoursPerDay }: EarningF
     save(typed);
   }
 
-  function handleRemove() {
-    const result = removeDailyEarningAction(date);
-    const { previous } = result;
+  async function handleRemove() {
+    const { previous, error: removeError } = await removeDailyEarningAction(date);
     if (previous === undefined) {
-      setError(result.error);
+      if (removeError) toast.error(removeError);
       return;
     }
     toast(`Lançamento de ${dayMonthLabel(date)} apagado.`, {
       action: {
         label: "Desfazer",
-        onClick: () => {
-          const undone = restoreDailyEarningAction(date, previous);
+        onClick: async () => {
+          const undone = await restoreDailyEarningAction(date, previous);
           if (undone.error) toast.error(undone.error);
         },
       },

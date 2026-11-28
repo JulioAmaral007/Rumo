@@ -1,19 +1,16 @@
 import { toast } from "sonner";
 
-import type { ExpenseActionState } from "@/actions/expense.actions";
-import type { RemovalSnapshot } from "@/services/expense.service";
-
 /** Aviso de remoção/encerramento com "Desfazer". */
-export function showRemovalToast(
+export function showRemovalToast<T>(
   message: string,
-  snapshot: RemovalSnapshot,
-  undo: (snapshot: RemovalSnapshot) => ExpenseActionState
+  snapshot: T,
+  undo: (snapshot: T) => Promise<{ error?: string }>
 ): void {
   toast(message, {
     action: {
       label: "Desfazer",
-      onClick: () => {
-        const result = undo(snapshot);
+      onClick: async () => {
+        const result = await undo(snapshot);
         if (result.error) toast.error(result.error);
       },
     },

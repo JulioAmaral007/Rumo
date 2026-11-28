@@ -9,9 +9,9 @@ export function exportBackupAction(): string {
   return JSON.stringify(backupService.createBackup(), null, 2);
 }
 
-export function importBackupAction(text: string): BackupActionState {
+export async function importBackupAction(text: string): Promise<BackupActionState> {
   try {
-    return backupService.restoreBackup(text);
+    return await backupService.restoreBackup(text);
   } catch {
     return { error: "Não foi possível importar o backup. Nada foi alterado, tente de novo." };
   }

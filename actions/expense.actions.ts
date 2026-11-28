@@ -12,60 +12,60 @@ export interface RemovalActionState extends ExpenseActionState {
   snapshot?: RemovalSnapshot;
 }
 
-const SAVE_ERROR = "Não foi possível salvar neste navegador. Tente de novo.";
+const SAVE_ERROR = "Não foi possível salvar. Confira a internet e tente de novo.";
 
-export function createExpenseAction(input: NewExpenseInput): ExpenseActionState {
+export async function createExpenseAction(input: NewExpenseInput): Promise<ExpenseActionState> {
   const parsed = newExpenseSchema.safeParse(input);
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Dados inválidos" };
 
   try {
-    expenseService.createExpense(parsed.data);
+    await expenseService.createExpense(parsed.data);
     return {};
   } catch {
     return { error: SAVE_ERROR };
   }
 }
 
-export function editExpenseAction(id: string, input: ExpenseEditInput): ExpenseActionState {
+export async function editExpenseAction(id: string, input: ExpenseEditInput): Promise<ExpenseActionState> {
   const parsed = expenseEditSchema.safeParse(input);
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Dados inválidos" };
 
   try {
-    expenseService.editExpense(id, parsed.data);
+    await expenseService.editExpense(id, parsed.data);
     return {};
   } catch {
     return { error: SAVE_ERROR };
   }
 }
 
-export function setPaidAction(id: string, month: MonthKey, paid: boolean): ExpenseActionState {
+export async function setPaidAction(id: string, month: MonthKey, paid: boolean): Promise<ExpenseActionState> {
   try {
-    expenseService.setPaid(id, month, paid);
+    await expenseService.setPaid(id, month, paid);
     return {};
   } catch {
     return { error: SAVE_ERROR };
   }
 }
 
-export function stopExpenseAction(id: string, month: MonthKey): RemovalActionState {
+export async function stopExpenseAction(id: string, month: MonthKey): Promise<RemovalActionState> {
   try {
-    return { snapshot: expenseService.stopExpense(id, month) };
+    return { snapshot: await expenseService.stopExpense(id, month) };
   } catch {
     return { error: SAVE_ERROR };
   }
 }
 
-export function deleteExpenseAction(id: string): RemovalActionState {
+export async function deleteExpenseAction(id: string): Promise<RemovalActionState> {
   try {
-    return { snapshot: expenseService.deleteExpense(id) };
+    return { snapshot: await expenseService.deleteExpense(id) };
   } catch {
     return { error: SAVE_ERROR };
   }
 }
 
-export function undoRemovalAction(snapshot: RemovalSnapshot): ExpenseActionState {
+export async function undoRemovalAction(snapshot: RemovalSnapshot): Promise<ExpenseActionState> {
   try {
-    expenseService.undoRemoval(snapshot);
+    await expenseService.undoRemoval(snapshot);
     return {};
   } catch {
     return { error: SAVE_ERROR };

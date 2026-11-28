@@ -145,7 +145,7 @@ export function applyInstallmentEdit(
 // ---------------------------------------------------------------------------------------------------------------
 // Gravações
 
-export function createExpense(input: NewExpenseInput): void {
+export async function createExpense(input: NewExpenseInput): Promise<void> {
   const now = new Date().toISOString();
   const base = {
     id: crypto.randomUUID(),
@@ -158,7 +158,7 @@ export function createExpense(input: NewExpenseInput): void {
   };
 
   if (input.kind === "fixed") {
-    expenseRepository.insertExpense({
+    await expenseRepository.insertExpense({
       ...base,
       kind: "fixed",
       startMonth: input.month,
@@ -169,12 +169,12 @@ export function createExpense(input: NewExpenseInput): void {
   }
 
   if (input.kind === "single") {
-    expenseRepository.insertExpense({ ...base, kind: "single", startMonth: input.month, amount: input.amount });
+    await expenseRepository.insertExpense({ ...base, kind: "single", startMonth: input.month, amount: input.amount });
     return;
   }
 
   if (input.currentNumber > input.installments) throw new Error("Parcela atual maior que o total");
-  expenseRepository.insertExpense({
+  await expenseRepository.insertExpense({
     ...base,
     kind: "installment",
     startMonth: shiftMonth(input.month, 1 - input.currentNumber),
@@ -183,8 +183,8 @@ export function createExpense(input: NewExpenseInput): void {
   });
 }
 
-export function editExpense(id: string, input: ExpenseEditInput): void {
-  expenseRepository.updateExpense(id, (expense) => {
+export async function editExpense(id: string, input: ExpenseEditInput): Promise<void> {
+  await expenseRepository.updateExpense(id, (expense) => {
     if (expense.kind === "fixed" && input.kind === "fixed") return applyFixedEdit(expense, input);
     if (expense.kind === "installment" && input.kind === "installment") return applyInstallmentEdit(expense, input);
     if (expense.kind === "single" && input.kind === "single") {
@@ -194,24 +194,28 @@ export function editExpense(id: string, input: ExpenseEditInput): void {
   });
 }
 
-export function setPaid(id: string, month: MonthKey, paid: boolean): void {
-  expenseRepository.updateExpense(id, (expense) => {
+export async function setPaid(id: string, month: MonthKey, paid: boolean): Promise<void> {
+  await expenseRepository.updateExpense(id, (expense) => {
     const others = expense.paidMonths.filter((key) => key !== month);
     return { ...expense, paidMonths: paid ? [...others, month] : others };
   });
+}
+
+function findExpense(id: string): Expense {
+  const expense = expenseRepository.readAllExpenses().find((item) => item.id === id);
+  if (!expense) throw new Error("Gasto não encontrado");
+  return expense;
 }
 
 /** O que `stopExpense`/`deleteExpense` mudam — guardado para o "Desfazer". */
 export type RemovalSnapshot = Pick<Expense, "id" | "endMonth" | "deletedAt">;
 
 /** Soft delete: o gasto some de todos os meses, mas o registro continua guardado. */
-export function deleteExpense(id: string): RemovalSnapshot {
-  let previous: RemovalSnapshot | undefined;
-  expenseRepository.updateExpense(id, (expense) => {
-    previous = { id, endMonth: expense.endMonth, deletedAt: expense.deletedAt };
-    return { ...expense, deletedAt: new Date().toISOString() };
-  });
-  if (!previous) throw new Error("Gasto não encontrado");
+export async function deleteExpense(id: string): Promise<RemovalSnapshot> {
+  const expense = findExpense(id);
+  const previous = { id, endMonth: expense.endMonth, deletedAt: expense.deletedAt };
+  const deletedAt = new Date().toISOString();
+  await expenseRepository.updateExpense(id, (current) => ({ ...current, deletedAt }));
   return previous;
 }
 
@@ -219,15 +223,14 @@ export function deleteExpense(id: string): RemovalSnapshot {
  * Faz o gasto deixar de contar de `month` em diante, preservando os meses anteriores.
  * Se `month` é o primeiro mês dele, não sobra nada: vira remoção.
  */
-export function stopExpense(id: string, month: MonthKey): RemovalSnapshot {
-  const expense = expenseRepository.readAllExpenses().find((item) => item.id === id);
-  if (!expense) throw new Error("Gasto não encontrado");
+export async function stopExpense(id: string, month: MonthKey): Promise<RemovalSnapshot> {
+  const expense = findExpense(id);
   if (month <= expense.startMonth) return deleteExpense(id);
 
-  expenseRepository.updateExpense(id, (current) => ({ ...current, endMonth: shiftMonth(month, -1) }));
+  await expenseRepository.updateExpense(id, (current) => ({ ...current, endMonth: shiftMonth(month, -1) }));
   return { id, endMonth: expense.endMonth, deletedAt: expense.deletedAt };
 }
 
-export function undoRemoval({ id, endMonth, deletedAt }: RemovalSnapshot): void {
-  expenseRepository.updateExpense(id, (expense) => ({ ...expense, endMonth, deletedAt }));
+export async function undoRemoval({ id, endMonth, deletedAt }: RemovalSnapshot): Promise<void> {
+  await expenseRepository.updateExpense(id, (expense) => ({ ...expense, endMonth, deletedAt }));
 }
