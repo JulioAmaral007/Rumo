@@ -10,7 +10,9 @@ interface ForecastTableProps {
   balances: MonthBalance[];
 }
 
-const headCell = "eyebrow py-2.5 pl-3 text-right tracking-[0.06em]";
+// O cabeçalho fica no topo da rolagem. A linha de baixo vai nas células: a da `tr` não acompanharia.
+const stickyHead = "bg-surface shadow-[inset_0_-1px_0_var(--line)] lg:sticky lg:top-0";
+const headCell = cn("eyebrow py-2.5 pl-3 text-right tracking-[0.06em]", stickyHead);
 // Em card estreito ficam só mês, total e sobra; as outras colunas entram quando há espaço.
 const wideHead = "hidden @lg:table-cell";
 const wideCell = "hidden pl-3 text-right text-muted @lg:table-cell";
@@ -22,11 +24,12 @@ export function ForecastTable({ forecast, balances }: ForecastTableProps) {
   const cumulative = chartService.getCumulative(balances);
 
   return (
-    <div className="@container">
+    // Nas duas colunas, 24 linhas esticariam esta e abririam um vazio na outra; no celular a página rola inteira.
+    <div className="@container lg:max-h-[30rem] lg:overflow-y-auto" role="region" aria-label="Tabela dos meses" tabIndex={0}>
       <table className="w-full text-[13px]">
         <thead>
-          <tr className="border-b border-line">
-            <th className="eyebrow py-2.5 pl-2 text-left tracking-[0.06em]">Mês</th>
+          <tr>
+            <th className={cn("eyebrow py-2.5 pl-2 text-left tracking-[0.06em]", stickyHead)}>Mês</th>
             <th className={cn(headCell, wideHead)}>Fixos</th>
             <th className={cn(headCell, wideHead)}>Parcelas</th>
             {hasSingles && <th className={cn(headCell, "hidden @3xl:table-cell")}>Avulsos</th>}
