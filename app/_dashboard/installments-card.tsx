@@ -25,10 +25,10 @@ const ROW_LIMIT = 5;
 
 function Stat({ label, value, detail, tone }: { label: string; value: string; detail: string; tone?: string }) {
   return (
-    <div className="min-w-0 px-2.5 first:pl-0 last:pr-0">
-      <dt className="truncate text-[11px] text-muted">{label}</dt>
+    <div className="min-w-0 px-1.5 first:pl-0 last:pr-0 min-[380px]:px-2.5">
+      <dt className="text-[11px] leading-snug text-muted">{label}</dt>
       <dd className={cn("money truncate text-[16px] font-bold leading-snug", tone ?? "text-ink")}>{value}</dd>
-      <dd className="truncate text-[11px] text-muted">{detail}</dd>
+      <dd className="text-[11px] leading-snug break-words text-muted">{detail}</dd>
     </div>
   );
 }

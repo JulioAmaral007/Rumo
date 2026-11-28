@@ -32,7 +32,8 @@ export function MonthRing(props: RingProps) {
   const incomeAt = income !== null && domain > 0 && income < total ? income / domain : null;
 
   return (
-    <div className="relative h-32 w-32 flex-none min-[380px]:h-36 min-[380px]:w-36">
+    // Em telas de 360px o anel encolhe para os rótulos da legenda ao lado caberem.
+    <div className="relative h-28 w-28 flex-none min-[380px]:h-36 min-[380px]:w-36">
       <svg viewBox="0 0 120 120" className="h-full w-full -rotate-90" aria-hidden>
         <circle cx="60" cy="60" r={RADIUS} fill="none" stroke="var(--ink)" strokeOpacity="0.09" strokeWidth="13" />
         {slices.map((slice, index) => {
@@ -61,9 +62,9 @@ export function MonthRing(props: RingProps) {
           </g>
         )}
       </svg>
-      <div className="absolute inset-0 flex flex-col items-center justify-center px-4 text-center">
+      <div className="absolute inset-0 flex flex-col items-center justify-center px-3 text-center min-[380px]:px-4">
         <span className="text-[11px] leading-tight text-muted">{caption}</span>
-        <span className={`money text-[18px] font-bold leading-tight [font-variant-numeric:proportional-nums] min-[380px]:text-[20px] ${valueClassName}`}>
+        <span className={`money text-[16px] font-bold leading-tight [font-variant-numeric:proportional-nums] min-[380px]:text-[20px] ${valueClassName}`}>
           {value}
         </span>
         <span className="text-[10.5px] leading-tight text-muted">{detail}</span>

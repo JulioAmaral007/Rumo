@@ -51,7 +51,7 @@ export function PaymentTrail({ occurrences, paidTotal, remainingTotal }: Payment
           {complete ? "Mês quitado" : `${paidCount} de ${occurrences.length} contas pagas`}
         </p>
         <p>
-          {complete ? "Pago" : "Falta"}{" "}
+          {complete ? "Pago" : "A pagar"}{" "}
           <span className="money text-[14px] font-bold text-ink">
             {formatCurrencyBRL(complete ? paidTotal : remainingTotal)}
           </span>

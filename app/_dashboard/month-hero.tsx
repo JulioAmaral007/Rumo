@@ -110,7 +110,7 @@ function LegendRow({ label, value, dot, note }: { label: string; value: string; 
   return (
     <div className="flex items-center gap-1.5">
       <span className={cn("h-2 w-2 flex-none rounded-[2px]", dot)} />
-      <dt className="min-w-0 flex-1 truncate text-[12px] text-muted">
+      <dt className="min-w-0 flex-1 text-[12px] leading-tight text-muted">
         {label}
         {note && <span className="ml-1 text-[11px]">{note}</span>}
       </dt>
