@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
@@ -75,6 +75,7 @@ function preview(values: ExpenseFormValues, month: MonthKey): string | null {
 
 export function ExpenseForm({ month, occurrence, onClose }: ExpenseFormProps) {
   const [error, setError] = useState<string | undefined>();
+  const [addedCount, setAddedCount] = useState(0);
   const expense = occurrence?.expense;
   const idSuffix = expense?.id ?? "new";
 
@@ -90,6 +91,11 @@ export function ExpenseForm({ month, occurrence, onClose }: ExpenseFormProps) {
     },
   });
   const values = useWatch({ control }) as ExpenseFormValues;
+
+  // Num efeito porque o `reset` registra os campos de novo: logo depois dele ainda não há "Nome" para focar.
+  useEffect(() => {
+    if (addedCount > 0) setFocus("name");
+  }, [addedCount, setFocus]);
   const hint = preview(values, month);
   const isInstallment = values.kind === "installment";
   // Só faz sentido perguntar o alcance quando o valor de um fixo muda.
@@ -127,7 +133,7 @@ export function ExpenseForm({ month, occurrence, onClose }: ExpenseFormProps) {
     // Continua aberto e no mesmo tipo: facilita cadastrar vários em sequência.
     toast.success(`“${common.name}” adicionado.`);
     reset({ kind: data.kind, name: "", amount: "", installments: "", currentNumber: "1", scope: "forward" });
-    setFocus("name");
+    setAddedCount((count) => count + 1);
   }
 
   function handleDeleteEverywhere() {
