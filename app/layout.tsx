@@ -43,7 +43,7 @@ export const metadata: Metadata = {
       { url: "/assets/favicon-64.png", sizes: "64x64", type: "image/png" },
       { url: "/assets/favicon-256.png", sizes: "256x256", type: "image/png" },
     ],
-    apple: { url: "/assets/favicon-256.png", sizes: "256x256", type: "image/png" },
+    apple: { url: "/assets/apple-touch-icon.png", sizes: "180x180", type: "image/png" },
   },
 };
 
