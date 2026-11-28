@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { CalendarDays, TriangleAlert } from "lucide-react";
 import { toast } from "sonner";
 
 import {
@@ -39,15 +40,9 @@ const cellNumber = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 0 });
  * Põe o cursor nas horas e rola até o formulário inteiro aparecer. O foco sozinho não basta: o
  * navegador não sabe da barra inferior do celular (a margem de rolagem do formulário dá o espaço dela).
  */
-export function focusDayForm() {
+function focusDayForm() {
   document.getElementById(MORNING_ID)?.focus({ preventScroll: true });
   document.getElementById(FORM_ID)?.scrollIntoView({ block: "nearest", behavior: "smooth" });
-}
-
-/** Quanto mais ganho no dia, mais forte o verde (um tom só, três intensidades). */
-function intensity(amount: number, max: number): string {
-  if (amount <= max / 3) return "bg-good/15";
-  return amount <= (max * 2) / 3 ? "bg-good/25" : "bg-good/40";
 }
 
 interface HoursFieldProps {
@@ -65,8 +60,8 @@ function HoursField({ id, label, value, onChange }: HoursFieldProps) {
   }
 
   return (
-    <div className="min-w-0 flex-1">
-      <label htmlFor={id} className="mb-0.5 block text-[11px] text-muted">
+    <div className="min-w-0 flex-[1_1_96px]">
+      <label htmlFor={id} className="mb-1.5 block text-[13px] text-muted">
         {label}
       </label>
       <Input
@@ -78,7 +73,8 @@ function HoursField({ id, label, value, onChange }: HoursFieldProps) {
         onChange={(event) => onChange(event.target.value)}
         onFocus={(event) => event.target.select()}
         onBlur={handleBlur}
-        className="money font-bold"
+        wrapperClassName="bg-surface"
+        className="money font-semibold"
       />
     </div>
   );
@@ -169,7 +165,7 @@ function EarningForm({ day, today, earnings, hourlyRate }: EarningFormProps) {
       return (
         <>
           {formatHours(typedTotal)} ={" "}
-          <span className="money text-[13px] font-bold text-ink">
+          <span className="money text-[14px] font-semibold text-ink">
             {formatCurrencyBRL(incomeService.getHoursValue(typed, hourlyRate))}
           </span>
         </>
@@ -190,40 +186,40 @@ function EarningForm({ day, today, earnings, hourlyRate }: EarningFormProps) {
       id={FORM_ID}
       onSubmit={handleSubmit}
       noValidate
-      className="scroll-mb-24 border-t border-line pt-3 sm:scroll-mb-4"
+      className="scroll-mb-24 rounded-[20px] bg-sunken p-4 sm:scroll-mb-4 sm:p-[18px]"
     >
-      <p className="mb-1 flex items-center gap-2 text-[12px] font-medium text-muted">
-        Horas trabalhadas · {dayLabel(date)}
-        {date === today && <Badge className="py-0">hoje</Badge>}
+      <p className="mb-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-muted">
+        <span>
+          Horas trabalhadas · <span className="font-semibold text-ink">{dayLabel(date)}</span>
+        </span>
+        {date === today && <Badge className="h-5 px-2 text-[11px]">hoje</Badge>}
       </p>
-      <div className="flex items-end gap-2">
+      <div className="flex flex-wrap items-end gap-2.5">
         <HoursField id={MORNING_ID} label="Manhã" value={morning} onChange={setMorning} />
         <HoursField id={AFTERNOON_ID} label="Tarde" value={afternoon} onChange={setAfternoon} />
-        <Button type="submit">Salvar</Button>
+        <Button type="submit" size="lg" className="flex-[1_0_auto] sm:flex-none">
+          Salvar
+        </Button>
       </div>
-      <div className="mt-1.5 flex flex-wrap items-center gap-x-1 gap-y-1">
-        <p aria-live="polite" className="mr-auto text-[11.5px] text-muted">
-          {describeDay()}
-        </p>
-        {day.amount !== 0 && planned > 0 && (
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            className="px-2"
-            onClick={() => save({ morning: 0, afternoon: 0 })}
-          >
-            Não trabalhei
-          </Button>
-        )}
-        {day.amount !== null && (
-          <Button type="button" variant="ghost" size="sm" className="px-2" onClick={handleRemove}>
-            Apagar
-          </Button>
-        )}
-      </div>
+      <p aria-live="polite" className="mt-3 text-[13px] text-muted">
+        {describeDay()}
+      </p>
+      {((day.amount !== 0 && planned > 0) || day.amount !== null) && (
+        <div className="-ml-3 mt-1 flex flex-wrap gap-x-1">
+          {day.amount !== 0 && planned > 0 && (
+            <Button type="button" variant="ghost" size="sm" onClick={() => save({ morning: 0, afternoon: 0 })}>
+              Não trabalhei
+            </Button>
+          )}
+          {day.amount !== null && (
+            <Button type="button" variant="ghost" size="sm" onClick={handleRemove}>
+              Apagar
+            </Button>
+          )}
+        </div>
+      )}
       {error && (
-        <p role="alert" className="mt-1.5 text-[12px] text-bad">
+        <p role="alert" className="mt-2 text-[13px] text-bad">
           {error}
         </p>
       )}
@@ -238,14 +234,41 @@ function cellValue({ amount, planned }: EarningDay): string {
   return planned > 0 ? cellNumber.format(planned) : "";
 }
 
+/**
+ * Num ciclo já fechado, os dias úteis sem lançamento continuam contando como previsto: a sobra
+ * depende deles. Diz quantos são, quanto valem e leva ao primeiro.
+ */
+function PendingDaysNotice({ earnings, onLogDay }: { earnings: CycleEarnings; onLogDay: (date: string) => void }) {
+  const { days, pendingDays, forecast, total } = earnings;
+  const first = days.find((day) => day.amount === null && day.planned > 0);
+  if (!first) return null;
+  const one = pendingDays === 1;
+
+  return (
+    <div className="mt-4 flex flex-wrap items-center gap-3 rounded-[18px] border border-dashed border-bad/55 bg-bad/8 px-4 py-3.5">
+      <TriangleAlert className="h-5 w-5 flex-none text-bad" aria-hidden />
+      <p className="min-w-0 flex-[1_1_180px] text-[13px] text-muted">
+        <span className="font-semibold text-ink">
+          Ciclo fechado, {pendingDays} {one ? "dia" : "dias"} sem lançamento.
+        </span>{" "}
+        {one ? "Ele entra" : "Eles entram"} no previsto: {formatCurrencyBRL(round2(forecast - total))}.
+      </p>
+      <Button variant="outline" onClick={() => onLogDay(first.date)}>
+        Lançar
+      </Button>
+    </div>
+  );
+}
+
 /** Calendário do ciclo (26 a 25) do mês escolhido no topo: o ganho de cada dia, e por onde se lança. */
 export function EarningsCalendar(props: EarningsCalendarProps) {
   const { earnings, hourlyRate, today, selectedDate, onSelectDate, className } = props;
-  const { month, days, start, end, isUnknown } = earnings;
+  const { month, days, start, end, isUnknown, pendingDays } = earnings;
   // Do dia 26 em diante, hoje já é do ciclo seguinte ao que está na tela.
   const todayPayMonth = incomeService.getPayMonth(today);
   const isTodayNext = end < today && todayPayMonth === shiftMonth(month, 1);
-  const max = Math.max(0, ...days.map((day) => day.amount ?? 0));
+  // A casa cheia: o maior dia lançado ou, com folga acima, um dia normal.
+  const full = Math.max(1, ...days.map((day) => day.amount ?? 0), ...days.map((day) => day.planned * 1.4));
   const leadingBlanks = weekdayOfDate(start);
   const selected = days.find((day) => day.date === selectedDate);
 
@@ -257,15 +280,15 @@ export function EarningsCalendar(props: EarningsCalendarProps) {
 
   return (
     <Card id="ganhos" className={cn("flex flex-col", className)}>
-      <CardHeader title={`ganhos · salário de ${monthName(month)}`} />
+      <CardHeader
+        icon={CalendarDays}
+        title="Ganhos"
+        aside={`salário de ${monthName(month)} · ${dayMonthLabel(start)} a ${dayMonthLabel(end)}`}
+      />
 
-      <p className="-mt-1.5 mb-2 text-center text-[12.5px] font-semibold text-ink">
-        {dayMonthLabel(start)} a {dayMonthLabel(end)}
-      </p>
-
-      <div className="grid grid-cols-7 gap-1">
+      <div className="grid grid-cols-7 gap-1 sm:gap-1.5">
         {WEEKDAY_NAMES.map((name) => (
-          <span key={name} className="text-center text-[10px] text-muted" title={name}>
+          <span key={name} className="eyebrow mb-1 text-center tracking-[0.04em]" title={name}>
             {name.slice(0, 3).toLowerCase()}
           </span>
         ))}
@@ -277,9 +300,11 @@ export function EarningsCalendar(props: EarningsCalendarProps) {
           const planned = isUnknown ? 0 : day.planned;
           const disabled = day.date > today;
           const isSelected = !disabled && day.date === selectedDate;
+          const isToday = day.date === today;
           const worked = day.amount !== null && day.amount > 0;
-          // Dia útil que passou sem lançamento: ainda conta no previsto, mas pede atenção.
-          const pending = day.date < today && day.amount === null && planned > 0;
+          const isOff = day.amount === 0;
+          // Dia útil sem lançamento: entra no previsto.
+          const expected = day.amount === null && planned > 0;
           return (
             <button
               key={day.date}
@@ -297,23 +322,36 @@ export function EarningsCalendar(props: EarningsCalendarProps) {
                     : formatCurrencyBRL(day.amount)
               }`}
               className={cn(
-                "flex h-10 min-w-0 flex-col items-center justify-center rounded-md border transition-colors",
-                disabled ? "cursor-default border-transparent" : "cursor-pointer",
-                worked && cn("border-transparent", intensity(day.amount ?? 0, max)),
-                day.amount === 0 && "border-transparent bg-ink/8",
-                day.amount === null && !disabled && "border-line hover:border-ink/40",
-                pending && "border-dashed border-ink/30",
-                day.date === today && "border-solid border-ink/50",
+                "relative flex h-[52px] min-w-0 flex-col items-start justify-between overflow-hidden rounded-[12px] border border-transparent px-1 py-1.5 text-left transition-colors sm:h-[58px] sm:rounded-[14px] sm:px-2 sm:py-[7px]",
+                disabled ? "cursor-default" : "cursor-pointer hover:border-muted",
+                worked && "border-lime-line bg-sunken",
+                isOff && "border-line bg-sunken",
+                expected && cn("border-dashed", disabled ? "border-ink/18" : "border-ink/35"),
+                isUnknown && day.amount === null && !disabled && "border-line",
                 isSelected && "border-solid border-ink ring-1 ring-ink"
               )}
             >
-              <span className={cn("text-[10px] leading-none", disabled ? "text-faint" : "text-muted")}>
+              {worked && (
+                <span
+                  aria-hidden
+                  className="absolute inset-x-0 bottom-0 bg-cell-fill"
+                  style={{ height: `${Math.min(100, ((day.amount ?? 0) / full) * 100)}%` }}
+                />
+              )}
+              <span
+                className={cn(
+                  "relative whitespace-nowrap text-[10px] leading-none sm:text-[11px]",
+                  worked || isOff ? "text-muted" : "text-faint",
+                  isToday && "font-bold text-ink underline underline-offset-2"
+                )}
+              >
                 {index === 0 || day.day === 1 ? dayMonthLabel(day.date) : day.day}
               </span>
               <span
                 className={cn(
-                  "money mt-0.5 h-3 max-w-full truncate px-0.5 text-[11.5px] leading-none",
-                  worked ? "font-bold text-ink" : "font-normal text-muted"
+                  "money relative max-w-full truncate font-semibold leading-none",
+                  isOff ? "text-[11px] sm:text-[12px]" : "text-[12px] sm:text-[13px]",
+                  worked ? "text-ink" : isOff ? "text-muted" : "text-faint"
                 )}
               >
                 {cellValue({ ...day, planned })}
@@ -322,19 +360,32 @@ export function EarningsCalendar(props: EarningsCalendarProps) {
           );
         })}
       </div>
-      <p className="mt-2 text-[11px] text-muted">
-        {isUnknown
-          ? "Sem salário lançado neste mês. Toque num dia para lançar."
-          : "Em cinza, o previsto. Borda tracejada: dia útil sem lançamento."}
-      </p>
+
+      {isUnknown ? (
+        <p className="mt-3.5 text-[13px] text-muted">Sem salário lançado neste mês. Toque num dia para lançar.</p>
+      ) : (
+        <ul className="mt-3.5 flex flex-wrap gap-x-4 gap-y-2 text-[12.5px] text-muted">
+          <li className="flex items-center gap-2">
+            <span className="h-3.5 w-3.5 flex-none rounded-[5px] border border-lime-line bg-lime" aria-hidden />
+            Lançado (altura = valor do dia)
+          </li>
+          <li className="flex items-center gap-2">
+            <span className="h-3.5 w-3.5 flex-none rounded-[5px] border border-dashed border-ink/40" aria-hidden />
+            Previsto, dia útil sem lançamento
+          </li>
+        </ul>
+      )}
+
+      {!isUnknown && end < today && pendingDays > 0 && <PendingDaysNotice earnings={earnings} onLogDay={pick} />}
+
       {isTodayNext && (
-        <p className="mt-2 rounded-md bg-sunken px-3 py-1.5 text-[11.5px] text-ink">
+        <p className="mt-3 rounded-[18px] bg-sunken px-4 py-3.5 text-[13px] text-ink">
           Hoje, {dayMonthLabel(today)}, já entra no salário de {monthName(todayPayMonth)}. Para lançar, avance o mês no
           topo.
         </p>
       )}
 
-      <div className="mt-auto pt-3">
+      <div className="mt-auto pt-5">
         {selected && selected.date <= today ? (
           // A `key` recomeça o formulário ao trocar de dia ou quando o que está salvo muda.
           <EarningForm
@@ -345,7 +396,7 @@ export function EarningsCalendar(props: EarningsCalendarProps) {
             hourlyRate={hourlyRate}
           />
         ) : (
-          <p className="border-t border-line pt-3 text-[12px] text-muted">
+          <p className="rounded-[20px] bg-sunken p-[18px] text-[13px] text-muted">
             Os dias abrem para lançamento quando chegarem.
           </p>
         )}
