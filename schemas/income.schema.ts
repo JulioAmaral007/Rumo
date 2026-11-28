@@ -15,7 +15,13 @@ export const workSettingsSchema = z.object({
 
 export type WorkSettingsInput = z.infer<typeof workSettingsSchema>;
 
-const minutesSchema = z.number().int().min(0, "As horas não podem ser negativas").max(MAX_DAY_MINUTES);
+const DAY_LIMIT_MESSAGE = "Um dia tem no máximo 24 horas";
+
+const minutesSchema = z
+  .number()
+  .int()
+  .min(0, "As horas não podem ser negativas")
+  .max(MAX_DAY_MINUTES, DAY_LIMIT_MESSAGE);
 
 const workedHoursSchema = z.object({ morning: minutesSchema, afternoon: minutesSchema });
 
@@ -39,6 +45,6 @@ export const EMPTY_INCOME: z.infer<typeof incomeSchema> = {
 /** O lançamento de um dia são as horas; o valor é calculado. Zero e zero = não trabalhou. */
 export const dailyHoursSchema = workedHoursSchema
   .extend({ date: dateSchema })
-  .refine(({ morning, afternoon }) => morning + afternoon <= MAX_DAY_MINUTES, "Um dia tem no máximo 24 horas");
+  .refine(({ morning, afternoon }) => morning + afternoon <= MAX_DAY_MINUTES, DAY_LIMIT_MESSAGE);
 
 export type DailyHoursInput = z.infer<typeof dailyHoursSchema>;

@@ -13,7 +13,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { formatHours, parseHoursInput } from "@/lib/hours";
+import { MAX_DAY_MINUTES, formatHours, parseHoursInput } from "@/lib/hours";
 import { WEEKDAY_NAMES, dayLabel, dayMonthLabel, monthName, shiftMonth, weekdayOfDate } from "@/lib/month";
 import { cn, formatCurrencyBRL, round2 } from "@/lib/utils";
 import * as incomeService from "@/services/income.service";
@@ -161,6 +161,8 @@ function EarningForm({ day, today, earnings, hourlyRate }: EarningFormProps) {
 
   /** A linha sob os campos: quanto as horas digitadas rendem ou, sem elas, a situação do dia. */
   function describeDay() {
+    // Acima do limite não há valor a prometer: o dia não pode ser salvo.
+    if (typedTotal > MAX_DAY_MINUTES) return "Um dia tem no máximo 24 horas.";
     if (typed && typedTotal > 0) {
       return (
         <>
