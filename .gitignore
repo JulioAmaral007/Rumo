@@ -32,6 +32,11 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+!.env.example
+
+# backups e o SQL gerado deles têm dados reais
+rumo-backup*.json
+rumo-importar*.sql
 
 # vercel
 .vercel
