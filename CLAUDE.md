@@ -81,6 +81,10 @@ Component ("use client")
     calendar shows no planned values and the accumulated card shows an empty state. Days can still be logged.
   - Once a cycle has closed, unlogged workdays still count as expected; the calendar card says how many and how much they
     add, and links to the first one.
+  - `CycleEarnings.openDays` (every unlogged workday of the cycle) is the count shown as "sem lançamento";
+    `pendingDays` is the part already past. Don't present `pendingDays` as all that counts in the forecast.
+  - "Dia normal (8h)" in the day form logs `hoursPerDay`, split between morning and afternoon. Only on days without
+    hours.
 - **Backup** (`schemas/backup.schema.ts`): `{ app: "rumo", version: 3, expenses, income }`; import replaces
   everything. Versions 1/2 (old app) are rejected. Any new stored key must be added to the backup.
 - Months are `"YYYY-MM"` strings (`lib/month.ts`); do month math there, not with `Date`/timezones.
@@ -96,15 +100,17 @@ Hand-built with HTML/CSS/SVG (no chart library). Designed **for the phone first*
   still scrolls. The monthly charts are read-only: neither tap nor click changes the page's month. In the daily chart a
   tap selects the day. Never put horizontal scrolling on a chart: all columns fit.
 - `month-ruler.tsx` (hero): "a régua do mês", one bar split into fixed + installments + singles + surplus; a tick marks
-  where the income ends when expenses pass it. Under it, on the **same scale**, `IncomeTrack` shows earned, still
+  where the income ends when expenses pass it, and what passes it is hatched amber (`.hatch-over`, also in the forecast
+  columns and both legends). Segment names only use the part before the tick. Under it, on the **same scale**, `IncomeTrack` shows earned, still
   expected and the plan.
-- `payment-trail.tsx` (bottom of the expenses card): one block per bill of the month, width = amount, lime when paid
-  (confetti when all are).
+- `payment-trail.tsx` (bottom of the expenses card): one block per bill of the month, wider for bigger amounts on top of
+  a 16px base (so small bills don't become dots), lime when paid (confetti when all are).
 - `top-expenses-card.tsx`: a single segmented bar plus its legend list (`expense-breakdown.tsx`: 4 slices + expandable
   "Outros", colours `--slice-1..4`, validated in that order and kept apart from the fixed/parcel/good/bad meanings). It
   replaced the donut in the owner's redesign; a treemap, ranked bars and a radar were rejected before.
 - `forecast-chart.tsx` (card "Próximos meses"): one column per month (fixed, installments, singles, surplus); its
-  top is the income. Only when expenses exceed it the column passes a tick that marks the income. No y-axis: the surplus is written over each column
+  top is the income. Only when expenses exceed it the column passes a tick (wider than the column) that marks the income,
+  hatched above it; the income line key only shows when some column has it. No y-axis: the surplus is written over each column
   when the card is wide enough (the readout always has it). Plus a table view. A radar was **rejected by the user** —
   don't bring it back. The design prototype let a column change the month; that was **not** adopted.
 - `installments-card.tsx`: three numbers and one bar per open purchase up to its last month (window 6–24 months,
@@ -113,7 +119,7 @@ Hand-built with HTML/CSS/SVG (no chart library). Designed **for the phone first*
   **separate strip with its own scale** below; one scrub layer covers both. A radar was tried here and the user asked
   for this chart back.
 - `earnings-calendar.tsx` is both the daily entry and a view of the cycle (fill height = the day's amount, faint
-  numbers = planned value, dashed border = workday without entry). `accumulated-card.tsx` ("Salário") draws two areas,
+  numbers = planned value, dashed border = workday without entry; amber with a dot when that day has already passed). `accumulated-card.tsx` ("Salário") draws two areas,
   earned and expected, over horizontal bands for what the salary covers (fixed → installments → singles) with the
   month's expenses as a goal line.
 
@@ -125,7 +131,7 @@ with sign, direction or icon too) uses `good` for **text**, `surplus` for stroke
 green as low contrast on white. So colour never carries meaning alone here: keep the 2px gaps between stacked fills,
 written values and a legend (or a readout that works as one) whenever there are two or more series. `single` is not in
 the design (it has no one-off expenses); it was chosen to stand apart from the greens. Revalidate if you change them.
-Axis/month labels come from `chart-parts.tsx`.
+Axis/month labels come from `chart-parts.tsx` (a year only goes under a named month, never touching the previous one).
 
 ## Layout and visual design
 
@@ -158,8 +164,8 @@ Axis/month labels come from `chart-parts.tsx`.
 - Font: **Geist** only. `.display` for big numbers and titles, `.money` for amounts in rows, `.eyebrow` for small
   uppercase labels. Headline amounts use `components/ui/big-money.tsx` (small "R$" and cents).
 - Row content follows the **card's** width (container queries in the expense list), not the viewport's. Tapping an
-  expense row edits it; the hover edit/remove buttons exist only for mouse (`row-actions.tsx`), so the edit form also
-  offers "Remover a partir de <mês>".
+  expense row edits it; the hover edit/remove buttons exist only for mouse on a card at least 28rem wide
+  (`row-actions.tsx`), so the edit form also offers "Remover a partir de <mês>".
 - Light gamification: the payment trail and its confetti. Copy is pt-BR, sentence case.
 - **Dark mode.** Every colour is a CSS variable in `app/globals.css`, redefined under
   `@media (prefers-color-scheme: dark) :root:not([data-theme="light"])` and again under `:root[data-theme="dark"]` —
