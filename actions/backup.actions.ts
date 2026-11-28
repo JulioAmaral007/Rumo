@@ -4,14 +4,14 @@ export interface BackupActionState {
   error?: string;
 }
 
-/** JSON do backup (formatado) com todos os dados da conta, pronto para baixar. */
-export async function exportBackupAction(): Promise<string> {
-  return JSON.stringify(await backupService.createBackup(), null, 2);
+/** JSON do backup (formatado), pronto para baixar. */
+export function exportBackupAction(): string {
+  return JSON.stringify(backupService.createBackup(), null, 2);
 }
 
-export async function importBackupAction(text: string): Promise<BackupActionState> {
+export function importBackupAction(text: string): BackupActionState {
   try {
-    return await backupService.restoreBackup(text);
+    return backupService.restoreBackup(text);
   } catch {
     return { error: "Não foi possível importar o backup. Nada foi alterado, tente de novo." };
   }

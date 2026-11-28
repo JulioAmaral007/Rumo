@@ -1,0 +1,219 @@
+import { monthsBetween, shiftMonth } from "@/lib/month";
+import { round2 } from "@/lib/utils";
+import * as expenseRepository from "@/repositories/expense.repository";
+import type { ExpenseEditInput, NewExpenseInput } from "@/schemas/expense.schema";
+import type {
+  Expense,
+  FixedExpense,
+  ForecastMonth,
+  InstallmentExpense,
+  MonthSummary,
+  Occurrence,
+} from "@/types/expense";
+import type { MonthKey } from "@/types/month";
+
+import { amountInMonth, changeAmount } from "./schedule.service";
+
+// ---------------------------------------------------------------------------------------------------------------
+// Cálculos (funções puras)
+
+/** Mês da última parcela prevista na compra, sem considerar encerramento antecipado. */
+function finalInstallmentMonth(expense: InstallmentExpense): MonthKey {
+  return shiftMonth(expense.startMonth, expense.installments - 1);
+}
+
+/** Último mês em que o gasto conta; `null` = se repete sem data para acabar. */
+export function getLastMonth(expense: Expense): MonthKey | null {
+  if (expense.kind === "fixed") return expense.endMonth;
+
+  const final = finalInstallmentMonth(expense);
+  return expense.endMonth !== null && expense.endMonth < final ? expense.endMonth : final;
+}
+
+function fixedAmountInMonth(expense: FixedExpense, month: MonthKey): number {
+  return amountInMonth(expense, month) ?? 0;
+}
+
+export function getOccurrence(expense: Expense, month: MonthKey): Occurrence | null {
+  const lastMonth = getLastMonth(expense);
+  if (expense.deletedAt || month < expense.startMonth || (lastMonth !== null && month > lastMonth)) return null;
+
+  return {
+    expense,
+    month,
+    amount: expense.kind === "fixed" ? fixedAmountInMonth(expense, month) : expense.amount,
+    paid: expense.paidMonths.includes(month),
+    installmentNumber: expense.kind === "installment" ? monthsBetween(expense.startMonth, month) + 1 : null,
+  };
+}
+
+function sumAmounts(occurrences: Occurrence[]): number {
+  return round2(occurrences.reduce((sum, occurrence) => sum + occurrence.amount, 0));
+}
+
+/** Parcelas que faltam depois desta (a própria não conta). */
+export function remainingAfter(occurrence: Occurrence): number {
+  const { expense, installmentNumber } = occurrence;
+  if (expense.kind !== "installment" || installmentNumber === null) return 0;
+  return expense.installments - installmentNumber;
+}
+
+export function summarizeMonth(expenses: Expense[], month: MonthKey): MonthSummary {
+  const occurrences = expenses.flatMap((expense) => getOccurrence(expense, month) ?? []);
+  const fixed = occurrences.filter((occurrence) => occurrence.expense.kind === "fixed");
+  // Quem acaba primeiro vem em cima.
+  const installments = occurrences
+    .filter((occurrence) => occurrence.expense.kind === "installment")
+    .sort((a, b) => remainingAfter(a) - remainingAfter(b));
+
+  const fixedTotal = sumAmounts(fixed);
+  const installmentTotal = sumAmounts(installments);
+  const total = round2(fixedTotal + installmentTotal);
+  const paidTotal = sumAmounts(occurrences.filter((occurrence) => occurrence.paid));
+
+  return {
+    month,
+    fixed,
+    installments,
+    fixedTotal,
+    installmentTotal,
+    total,
+    paidTotal,
+    remainingTotal: round2(total - paidTotal),
+  };
+}
+
+/** `count` meses seguidos a partir de `from`, cada um com as parcelas que terminam nele. */
+export function getForecast(expenses: Expense[], from: MonthKey, count = 12): ForecastMonth[] {
+  return Array.from({ length: count }, (_, index) => {
+    const summary = summarizeMonth(expenses, shiftMonth(from, index));
+    return {
+      ...summary,
+      ending: summary.installments.filter((occurrence) => getLastMonth(occurrence.expense) === summary.month),
+    };
+  });
+}
+
+/** Tudo o que ainda falta pagar em parcelas, de `from` em diante (sem as já marcadas como pagas). */
+export function getOpenInstallmentsTotal(expenses: Expense[], from: MonthKey): number {
+  let total = 0;
+  for (const expense of expenses) {
+    if (expense.deletedAt || expense.kind !== "installment") continue;
+
+    const lastMonth = getLastMonth(expense) ?? expense.startMonth;
+    const first = expense.startMonth > from ? expense.startMonth : from;
+    for (let month = first; month <= lastMonth; month = shiftMonth(month, 1)) {
+      if (!expense.paidMonths.includes(month)) total += expense.amount;
+    }
+  }
+  return round2(total);
+}
+
+export function applyFixedEdit(
+  expense: FixedExpense,
+  input: Extract<ExpenseEditInput, { kind: "fixed" }>
+): FixedExpense {
+  const renamed = { ...expense, name: input.name };
+  // Só o nome mudou: não mexe nos valores (nem apaga reajustes de meses seguintes).
+  if (input.amount === fixedAmountInMonth(expense, input.month)) return renamed;
+
+  return { ...renamed, ...changeAmount(expense, input.month, input.amount, input.scope) };
+}
+
+export function applyInstallmentEdit(
+  expense: InstallmentExpense,
+  input: Extract<ExpenseEditInput, { kind: "installment" }>
+): InstallmentExpense {
+  const startMonth = shiftMonth(input.month, 1 - input.currentNumber);
+  return {
+    ...expense,
+    name: input.name,
+    amount: input.amount,
+    installments: input.installments,
+    startMonth,
+    // Mudou o calendário das parcelas: um encerramento antigo deixa de fazer sentido.
+    endMonth: startMonth === expense.startMonth ? expense.endMonth : null,
+  };
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Gravações
+
+export function createExpense(input: NewExpenseInput): void {
+  const now = new Date().toISOString();
+  const base = {
+    id: crypto.randomUUID(),
+    name: input.name,
+    endMonth: null,
+    paidMonths: [],
+    createdAt: now,
+    updatedAt: now,
+    deletedAt: null,
+  };
+
+  if (input.kind === "fixed") {
+    expenseRepository.insertExpense({
+      ...base,
+      kind: "fixed",
+      startMonth: input.month,
+      amounts: { [input.month]: input.amount },
+      overrides: {},
+    });
+    return;
+  }
+
+  if (input.currentNumber > input.installments) throw new Error("Parcela atual maior que o total");
+  expenseRepository.insertExpense({
+    ...base,
+    kind: "installment",
+    startMonth: shiftMonth(input.month, 1 - input.currentNumber),
+    amount: input.amount,
+    installments: input.installments,
+  });
+}
+
+export function editExpense(id: string, input: ExpenseEditInput): void {
+  expenseRepository.updateExpense(id, (expense) => {
+    if (expense.kind === "fixed" && input.kind === "fixed") return applyFixedEdit(expense, input);
+    if (expense.kind === "installment" && input.kind === "installment") return applyInstallmentEdit(expense, input);
+    throw new Error("O tipo do gasto não pode ser alterado");
+  });
+}
+
+export function setPaid(id: string, month: MonthKey, paid: boolean): void {
+  expenseRepository.updateExpense(id, (expense) => {
+    const others = expense.paidMonths.filter((key) => key !== month);
+    return { ...expense, paidMonths: paid ? [...others, month] : others };
+  });
+}
+
+/** O que `stopExpense`/`deleteExpense` mudam — guardado para o "Desfazer". */
+export type RemovalSnapshot = Pick<Expense, "id" | "endMonth" | "deletedAt">;
+
+/** Soft delete: o gasto some de todos os meses, mas o registro continua guardado. */
+export function deleteExpense(id: string): RemovalSnapshot {
+  let previous: RemovalSnapshot | undefined;
+  expenseRepository.updateExpense(id, (expense) => {
+    previous = { id, endMonth: expense.endMonth, deletedAt: expense.deletedAt };
+    return { ...expense, deletedAt: new Date().toISOString() };
+  });
+  if (!previous) throw new Error("Gasto não encontrado");
+  return previous;
+}
+
+/**
+ * Faz o gasto deixar de contar de `month` em diante, preservando os meses anteriores.
+ * Se `month` é o primeiro mês dele, não sobra nada: vira remoção.
+ */
+export function stopExpense(id: string, month: MonthKey): RemovalSnapshot {
+  const expense = expenseRepository.readAllExpenses().find((item) => item.id === id);
+  if (!expense) throw new Error("Gasto não encontrado");
+  if (month <= expense.startMonth) return deleteExpense(id);
+
+  expenseRepository.updateExpense(id, (current) => ({ ...current, endMonth: shiftMonth(month, -1) }));
+  return { id, endMonth: expense.endMonth, deletedAt: expense.deletedAt };
+}
+
+export function undoRemoval({ id, endMonth, deletedAt }: RemovalSnapshot): void {
+  expenseRepository.updateExpense(id, (expense) => ({ ...expense, endMonth, deletedAt }));
+}

@@ -1,0 +1,100 @@
+import type { MonthKey } from "./month";
+
+/** Valores que se repetem mês a mês, com reajustes e exceções (gastos fixos). */
+export interface MonthlySchedule {
+  /** Valor que passa a valer a partir de cada mês. */
+  amounts: Record<MonthKey, number>;
+  /** Valor diferente em um único mês. */
+  overrides: Record<MonthKey, number>;
+}
+
+/** A renda de quem ganha por hora: a jornada combinada e o que foi ganho em cada dia. */
+export interface Income {
+  hourlyRate: number;
+  hoursPerDay: number;
+  /** Ganho de cada dia, por data "YYYY-MM-DD"; zero = não trabalhou. */
+  daily: Record<string, number>;
+}
+
+/** O período que forma o salário de um mês: do dia 26 do mês anterior ao dia 25. */
+export interface PayCycle {
+  month: MonthKey;
+  /** "YYYY-MM-DD" */
+  start: string;
+  end: string;
+}
+
+/** Renda contra gastos em um mês. */
+export interface MonthBalance {
+  month: MonthKey;
+  /**
+   * O salário do ciclo do mês: o que foi lançado mais a jornada dos dias ainda sem lançamento.
+   * `null` só em meses passados sem nenhum lançamento.
+   */
+  income: number | null;
+  /** Soma dos dias lançados no ciclo; `null` se não há nenhum. */
+  earned: number | null;
+  expenses: number;
+  /** income − expenses: positivo sobra, negativo falta. */
+  balance: number | null;
+}
+
+export interface EarningDay {
+  date: string;
+  /** Dia do mês (1–31). */
+  day: number;
+  /** `null` nos dias sem lançamento. */
+  amount: number | null;
+  /** Quanto a jornada combinada prevê para o dia (zero no fim de semana). */
+  planned: number;
+  /** Total lançado do início do ciclo até este dia. */
+  accumulated: number;
+  /** Como o previsto sobe: o lançado e, onde não há lançamento, o planejado. */
+  projected: number;
+}
+
+/** Os ganhos de um ciclo. */
+export interface CycleEarnings extends PayCycle {
+  /** Todos os dias do ciclo, em ordem. */
+  days: EarningDay[];
+  total: number;
+  /** Dias com ganho maior que zero. */
+  workedDays: number;
+  /** Média por dia trabalhado. */
+  average: number;
+  /** Salário previsto. */
+  forecast: number;
+  /** O previsto se todos os dias úteis tivessem exatamente a jornada combinada. */
+  plan: number;
+  /** Dias úteis que já passaram sem lançamento (ainda contam no previsto). */
+  pendingDays: number;
+}
+
+/** O quanto os ganhos já cobrem os gastos do mês. */
+export interface EarningsGoal {
+  remaining: number;
+  /** Dias de trabalho que faltam, no ritmo da média; `null` sem média. */
+  daysNeeded: number | null;
+  /** Primeiro dia em que o acumulado alcançou os gastos. */
+  coveredOn: string | null;
+}
+
+/** Um mês na linha do que dá para juntar. */
+export interface CumulativeMonth {
+  month: MonthKey;
+  /** Sobra (ou falta) só deste mês; `null` sem salário informado. */
+  balance: number | null;
+  /** Soma das sobras e faltas do começo da janela até este mês. */
+  accumulated: number;
+}
+
+export interface CoverageSummary {
+  /** Meses da janela em que dá para comparar. */
+  months: number;
+  /** Quantos deles a renda não cobre. */
+  shortMonths: MonthBalance[];
+  /** Soma das sobras e faltas da janela. */
+  accumulated: number;
+  /** O mês com menor sobra (ou maior falta). */
+  tightest: MonthBalance | null;
+}

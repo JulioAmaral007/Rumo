@@ -17,21 +17,6 @@ export const MONTH_NAMES = [
   "Dezembro",
 ] as const;
 
-export const MONTH_SHORT_LABELS = [
-  "Jan",
-  "Fev",
-  "Mar",
-  "Abr",
-  "Mai",
-  "Jun",
-  "Jul",
-  "Ago",
-  "Set",
-  "Out",
-  "Nov",
-  "Dez",
-] as const;
-
 export function isMonthKey(value: string): boolean {
   return MONTH_KEY_PATTERN.test(value);
 }
@@ -40,17 +25,21 @@ export function makeMonthKey(year: number, monthIndex: number): MonthKey {
   return `${year}-${String(monthIndex + 1).padStart(2, "0")}`;
 }
 
-export function toMonthKey(date: Date): MonthKey {
-  return makeMonthKey(date.getFullYear(), date.getMonth());
+/** As contas de um mês são pagas no dia 10 do mês seguinte (vencimento do cartão). */
+const BILL_DUE_DAY = 10;
+
+/** "YYYY-MM-DD" em que vencem as contas do mês. */
+export function getDueDate(month: MonthKey): string {
+  return dateInMonth(shiftMonth(month, 1), BILL_DUE_DAY);
 }
 
-export function currentMonthKey(): MonthKey {
-  return toMonthKey(new Date());
-}
-
-/** Mês ("YYYY-MM") de uma data "YYYY-MM-DD". */
-export function monthKeyFromDate(date: string): MonthKey {
-  return date.slice(0, 7);
+/**
+ * O "mês atual" do app: o das contas que estão para pagar. Até o dia 10, inclusive,
+ * ainda é o mês anterior; do dia 11 em diante, o mês do calendário.
+ */
+export function openMonthKey(today: string): MonthKey {
+  const month = today.slice(0, 7);
+  return Number(today.slice(8, 10)) <= BILL_DUE_DAY ? shiftMonth(month, -1) : month;
 }
 
 export function parseMonthKey(key: MonthKey): { year: number; monthIndex: number } {
@@ -64,52 +53,62 @@ export function shiftMonth(key: MonthKey, delta: number): MonthKey {
   return makeMonthKey(Math.floor(total / 12), ((total % 12) + 12) % 12);
 }
 
-/**
- * Soma meses a uma data "YYYY-MM-DD" mantendo o dia (ou o último dia do mês
- * de destino, se ele não existir — ex.: 31/01 + 1 mês = 28/02). Sem `Date`.
- */
-export function addMonthsToDate(date: string, delta: number): string {
-  const day = Number(date.slice(8, 10));
-  const target = shiftMonth(monthKeyFromDate(date), delta);
-  const { year, monthIndex } = parseMonthKey(target);
-  const lastDay = new Date(year, monthIndex + 1, 0).getDate();
-  return `${target}-${String(Math.min(day, lastDay)).padStart(2, "0")}`;
+/** Quantos meses vão de `from` até `to` (negativo se `to` for anterior). */
+export function monthsBetween(from: MonthKey, to: MonthKey): number {
+  const start = parseMonthKey(from);
+  const end = parseMonthKey(to);
+  return (end.year - start.year) * 12 + (end.monthIndex - start.monthIndex);
 }
 
-/** Ex.: "Novembro 2026". */
+/** Nome do mês em minúsculas, para o meio de frases (ex.: "novembro"). */
+export function monthName(key: MonthKey): string {
+  return MONTH_NAMES[parseMonthKey(key).monthIndex].toLowerCase();
+}
+
+/** Ex.: "Novembro de 2026". */
 export function monthLabel(key: MonthKey): string {
   const { year, monthIndex } = parseMonthKey(key);
-  return `${MONTH_NAMES[monthIndex]} ${year}`;
+  return `${MONTH_NAMES[monthIndex]} de ${year}`;
 }
 
+/** Ex.: "nov/26". */
+export function monthShortLabel(key: MonthKey): string {
+  return `${monthName(key).slice(0, 3)}/${key.slice(2, 4)}`;
+}
+
+/** Data local no formato "YYYY-MM-DD" (nome do arquivo de backup). */
 export function toDateInputValue(date: Date): string {
   const month = String(date.getMonth() + 1).padStart(2, "0");
   const day = String(date.getDate()).padStart(2, "0");
   return `${date.getFullYear()}-${month}-${day}`;
 }
 
-/** Data padrão ao lançar um gasto: hoje (se o mês exibido é o atual) ou o dia 1º do mês. */
-export function defaultDateForMonth(key: MonthKey): string {
-  return key === currentMonthKey() ? toDateInputValue(new Date()) : `${key}-01`;
+/** Data de hoje ("YYYY-MM-DD") no fuso local. */
+export function todayDateValue(): string {
+  return toDateInputValue(new Date());
 }
 
-/** Dia/mês curto de uma data "YYYY-MM-DD" (ex.: "03/11"). */
-export function formatShortDate(date: string): string {
-  const [, month, day] = date.split("-");
-  return `${day}/${month}`;
-}
-
-/** Primeiro e último dia do mês ("YYYY-MM-DD"), para limitar o campo de data. */
-export function monthDateBounds(key: MonthKey): { min: string; max: string } {
-  const { year, monthIndex } = parseMonthKey(key);
-  const lastDay = new Date(year, monthIndex + 1, 0).getDate();
-  return { min: `${key}-01`, max: `${key}-${String(lastDay).padStart(2, "0")}` };
-}
-
-/** Quantos dias tem o mês. */
 export function daysInMonth(key: MonthKey): number {
   const { year, monthIndex } = parseMonthKey(key);
-  return new Date(year, monthIndex + 1, 0).getDate();
+  return new Date(Date.UTC(year, monthIndex + 1, 0)).getUTCDate();
+}
+
+/** "YYYY-MM-DD" de um dia do mês. */
+export function dateInMonth(key: MonthKey, day: number): string {
+  return `${key}-${String(day).padStart(2, "0")}`;
+}
+
+/** `true` só para datas que existem (31/11 não vale). */
+export function isDateValue(value: string): boolean {
+  const month = value.slice(0, 7);
+  const day = Number(value.slice(8));
+  return /^\d{4}-\d{2}-\d{2}$/.test(value) && isMonthKey(month) && day >= 1 && day <= daysInMonth(month);
+}
+
+/** Soma dias a uma data "YYYY-MM-DD" (aritmética em UTC, imune a fuso e horário de verão). */
+export function addDaysToDate(date: string, delta: number): string {
+  const [year, month, day] = date.split("-").map(Number);
+  return new Date(Date.UTC(year, month - 1, day + delta)).toISOString().slice(0, 10);
 }
 
 /** Dia da semana (0 = domingo) de uma data "YYYY-MM-DD", sem passar por fuso. */
@@ -118,14 +117,14 @@ export function weekdayOfDate(date: string): number {
   return new Date(Date.UTC(year, month - 1, day)).getUTCDay();
 }
 
-/** Soma dias a uma data "YYYY-MM-DD" (aritmética em UTC, imune a fuso/horário de verão). */
-export function addDaysToDate(date: string, delta: number): string {
-  const [year, month, day] = date.split("-").map(Number);
-  const shifted = new Date(Date.UTC(year, month - 1, day + delta));
-  return shifted.toISOString().slice(0, 10);
+export const WEEKDAY_NAMES = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"] as const;
+
+/** Ex.: "28/11". */
+export function dayMonthLabel(date: string): string {
+  return `${date.slice(8, 10)}/${date.slice(5, 7)}`;
 }
 
-/** Data de hoje ("YYYY-MM-DD") no fuso local. */
-export function todayDateValue(): string {
-  return toDateInputValue(new Date());
+/** Ex.: "Sábado, 28/11". */
+export function dayLabel(date: string): string {
+  return `${WEEKDAY_NAMES[weekdayOfDate(date)]}, ${dayMonthLabel(date)}`;
 }

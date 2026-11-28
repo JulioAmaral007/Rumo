@@ -1,0 +1,365 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { getDueDate, openMonthKey } from "@/lib/month";
+import { readAllExpenses } from "@/repositories/expense.repository";
+
+import { restoreBackup, createBackup } from "./backup.service";
+import {
+  getAxisScale,
+  getBreakdown,
+  getCumulative,
+  getDivergingScale,
+  getInsights,
+  getTimeline,
+} from "./chart.service";
+import {
+  createExpense,
+  editExpense,
+  getForecast,
+  getOpenInstallmentsTotal,
+  setPaid,
+  stopExpense,
+  summarizeMonth,
+  undoRemoval,
+} from "./expense.service";
+import {
+  getBalance,
+  getBalances,
+  getCycleEarnings,
+  getEarningsGoal,
+  getPayCycle,
+  getPayMonth,
+  removeDailyEarning,
+  setDailyEarning,
+  setWorkSettings,
+  summarizeCoverage,
+} from "./income.service";
+import { readIncome } from "@/repositories/income.repository";
+import { setDailyEarningAction } from "@/actions/income.actions";
+
+/** localStorage em memória: os testes rodam em Node, sem navegador. */
+function stubBrowser() {
+  const data = new Map<string, string>();
+  vi.stubGlobal("window", {
+    localStorage: {
+      getItem: (key: string) => data.get(key) ?? null,
+      setItem: (key: string, value: string) => data.set(key, value),
+    },
+    dispatchEvent: () => true,
+  });
+  return data;
+}
+
+let storage: Map<string, string>;
+
+beforeEach(() => {
+  storage = stubBrowser();
+});
+
+const only = () => readAllExpenses()[0];
+const totalIn = (month: string) => summarizeMonth(readAllExpenses(), month).total;
+
+describe("gasto fixo", () => {
+  beforeEach(() => createExpense({ kind: "fixed", month: "2026-11", name: "Internet", amount: 100 }));
+
+  it("se repete a partir do mês em que foi criado, inclusive em outros anos", () => {
+    expect(totalIn("2026-10")).toBe(0);
+    expect(totalIn("2026-11")).toBe(100);
+    expect(totalIn("2028-03")).toBe(100);
+  });
+
+  it("reajuste daqui pra frente preserva os meses anteriores", () => {
+    editExpense(only().id, { kind: "fixed", month: "2027-01", name: "Internet", amount: 120, scope: "forward" });
+    expect([totalIn("2026-12"), totalIn("2027-01"), totalIn("2027-06")]).toEqual([100, 120, 120]);
+  });
+
+  it("valor só de um mês não afeta os vizinhos", () => {
+    editExpense(only().id, { kind: "fixed", month: "2026-12", name: "Internet", amount: 150, scope: "month" });
+    expect([totalIn("2026-11"), totalIn("2026-12"), totalIn("2027-01")]).toEqual([100, 150, 100]);
+  });
+
+  it("renomear não apaga um reajuste futuro", () => {
+    editExpense(only().id, { kind: "fixed", month: "2027-03", name: "Internet", amount: 130, scope: "forward" });
+    editExpense(only().id, { kind: "fixed", month: "2026-11", name: "Fibra", amount: 100, scope: "forward" });
+    expect([only().name, totalIn("2027-03")]).toEqual(["Fibra", 130]);
+  });
+
+  it("encerrar mantém o passado e pode ser desfeito", () => {
+    const snapshot = stopExpense(only().id, "2027-01");
+    expect([totalIn("2026-12"), totalIn("2027-01")]).toEqual([100, 0]);
+    undoRemoval(snapshot);
+    expect(totalIn("2027-01")).toBe(100);
+  });
+
+  it("encerrar no primeiro mês remove o gasto", () => {
+    stopExpense(only().id, "2026-11");
+    expect(only().deletedAt).not.toBeNull();
+    expect(totalIn("2026-11")).toBe(0);
+  });
+});
+
+describe("compra parcelada", () => {
+  // Cadastrada em andamento: em nov/26 está na parcela 3 de 5.
+  beforeEach(() =>
+    createExpense({
+      kind: "installment",
+      month: "2026-11",
+      name: "Geladeira",
+      amount: 33.33,
+      installments: 5,
+      currentNumber: 3,
+    })
+  );
+
+  it("posiciona as parcelas pela parcela atual", () => {
+    expect(only().startMonth).toBe("2026-09");
+    expect(summarizeMonth(readAllExpenses(), "2026-11").installments[0].installmentNumber).toBe(3);
+    expect([totalIn("2026-08"), totalIn("2027-01"), totalIn("2027-02")]).toEqual([0, 33.33, 0]);
+  });
+
+  it("soma o que falta de hoje em diante, sem as pagas", () => {
+    expect(getOpenInstallmentsTotal(readAllExpenses(), "2026-11")).toBe(99.99);
+    setPaid(only().id, "2026-11", true);
+    expect(getOpenInstallmentsTotal(readAllExpenses(), "2026-11")).toBe(66.66);
+  });
+
+  it("marca a última parcela na previsão", () => {
+    const forecast = getForecast(readAllExpenses(), "2026-11", 4);
+    expect(forecast.map((item) => item.ending.length)).toEqual([0, 0, 1, 0]);
+  });
+
+  it("calcula o próximo alívio e quando as parcelas acabam", () => {
+    createExpense({
+      kind: "installment",
+      month: "2026-11",
+      name: "Sofá",
+      amount: 200,
+      installments: 10,
+      currentNumber: 1,
+    });
+    expect(getInsights(readAllExpenses(), "2026-11")).toMatchObject({
+      openCount: 2,
+      nextRelief: { month: "2027-02", amount: 33.33, names: ["Geladeira"] },
+      freeFrom: "2027-09",
+    });
+  });
+
+  it("desenha a linha do tempo dentro da janela", () => {
+    expect(getTimeline(readAllExpenses(), "2026-11", 12)[0]).toMatchObject({
+      startIndex: 0,
+      endIndex: 2,
+      remaining: 3,
+      continues: false,
+    });
+    expect(getTimeline(readAllExpenses(), "2026-11", 2)[0]).toMatchObject({ endIndex: 1, continues: true });
+  });
+
+  it("quitar antes encurta a compra", () => {
+    stopExpense(only().id, "2026-12");
+    expect([totalIn("2026-11"), totalIn("2026-12")]).toEqual([33.33, 0]);
+    expect(getInsights(readAllExpenses(), "2026-11").freeFrom).toBe("2026-12");
+  });
+});
+
+describe("dados e gráficos", () => {
+  it("não sobrescreve dados ilegíveis", () => {
+    storage.set("rumo:expenses", "{quebrado");
+    expect(() => createExpense({ kind: "fixed", month: "2026-11", name: "Luz", amount: 90 })).toThrow();
+    expect(storage.get("rumo:expenses")).toBe("{quebrado");
+  });
+
+  it("o backup exportado pode ser importado de volta", () => {
+    createExpense({ kind: "fixed", month: "2026-11", name: "Luz", amount: 90 });
+    const text = JSON.stringify(createBackup());
+    storage.clear();
+    expect(restoreBackup(text)).toEqual({});
+    expect(totalIn("2026-11")).toBe(90);
+    expect(restoreBackup('{"app":"rumo","version":2}').error).toBeDefined();
+  });
+
+  it("agrupa o que passa do limite de barras", () => {
+    for (let amount = 1; amount <= 9; amount++) {
+      createExpense({ kind: "fixed", month: "2026-11", name: `Gasto ${amount}`, amount });
+    }
+    const items = getBreakdown(summarizeMonth(readAllExpenses(), "2026-11"), 4);
+    expect(items.map((item) => item.amount)).toEqual([9, 8, 7, 21]);
+    expect(items.at(-1)?.name).toBe("Outros 6 gastos");
+  });
+
+  it("escolhe um eixo com passos redondos", () => {
+    expect(getAxisScale(3482)).toEqual({ max: 4000, ticks: [0, 1000, 2000, 3000, 4000] });
+    expect(getAxisScale(0).max).toBeGreaterThan(0);
+  });
+});
+
+describe("ciclo do salário (26 a 25)", () => {
+  it("o salário de um mês vai do dia 26 anterior ao dia 25, inclusive na virada do ano", () => {
+    expect(getPayCycle("2026-12")).toEqual({ month: "2026-12", start: "2026-11-26", end: "2026-12-25" });
+    expect(getPayCycle("2027-01")).toMatchObject({ start: "2026-12-26", end: "2027-01-25" });
+    expect([getPayMonth("2026-11-25"), getPayMonth("2026-11-26"), getPayMonth("2026-12-31")]).toEqual([
+      "2026-11",
+      "2026-12",
+      "2027-01",
+    ]);
+  });
+});
+
+describe("contas pagas no dia 10 do mês seguinte", () => {
+  it("o mês atual só vira no dia 11, inclusive na virada do ano", () => {
+    expect(["2026-11-28", "2026-12-01", "2026-12-10", "2026-12-11"].map(openMonthKey)).toEqual([
+      "2026-11",
+      "2026-11",
+      "2026-11",
+      "2026-12",
+    ]);
+    expect([openMonthKey("2027-01-10"), openMonthKey("2027-01-11")]).toEqual(["2026-12", "2027-01"]);
+    expect([getDueDate("2026-11"), getDueDate("2026-12")]).toEqual(["2026-12-10", "2027-01-10"]);
+  });
+
+  it("até o dia 10 o mês em aberto mantém o salário previsto, mesmo sem lançamentos", () => {
+    const balanceOn = (today: string) =>
+      getBalance(readIncome(), summarizeMonth(readAllExpenses(), "2026-11"), today).income;
+    expect(balanceOn("2026-12-10")).toBe(23 * 192);
+    expect(balanceOn("2026-12-11")).toBeNull();
+  });
+});
+
+describe("salário previsto", () => {
+  // Hoje: sábado, 28/11. O ciclo em andamento é o de dezembro, com 22 dias úteis.
+  const TODAY = "2026-11-28";
+  const earn = (date: string, amount: number) => setDailyEarning({ date, amount }, TODAY);
+  const december = () => getCycleEarnings(readIncome(), "2026-12", TODAY);
+  const balanceOf = (month: string, today = TODAY) =>
+    getBalance(readIncome(), summarizeMonth(readAllExpenses(), month), today);
+
+  beforeEach(() => createExpense({ kind: "fixed", month: "2026-11", name: "Aluguel", amount: 1500 }));
+
+  it("sem nenhum lançamento são 8 horas a R$ 24 em cada dia útil", () => {
+    expect(december()).toMatchObject({ forecast: 22 * 192, plan: 22 * 192, total: 0 });
+    expect(getCycleEarnings(readIncome(), "2026-11", TODAY).forecast).toBe(23 * 192);
+    expect(december().days).toHaveLength(30);
+  });
+
+  it("um dia que rende mais aumenta o previsto e um que rende menos diminui", () => {
+    earn("2026-11-26", 240);
+    expect(december().forecast).toBe(4224 + 48);
+    earn("2026-11-27", 150);
+    expect(december().forecast).toBe(4224 + 48 - 42);
+    expect(december()).toMatchObject({ total: 390, workedDays: 2, average: 195, plan: 4224 });
+  });
+
+  it("dia útil marcado como não trabalhado tira o valor do dia", () => {
+    earn("2026-11-27", 0);
+    expect(december()).toMatchObject({ forecast: 4224 - 192, workedDays: 0 });
+  });
+
+  it("fim de semana lançado entra como extra", () => {
+    earn("2026-11-28", 100);
+    expect(december().forecast).toBe(4224 + 100);
+  });
+
+  it("apagar o lançamento volta o dia para o previsto", () => {
+    earn("2026-11-27", 300);
+    expect(removeDailyEarning("2026-11-27")).toBe(300);
+    expect(december().forecast).toBe(4224);
+  });
+
+  it("conta os dias úteis passados sem lançamento", () => {
+    expect(december().pendingDays).toBe(2);
+    earn("2026-11-26", 192);
+    expect(december().pendingDays).toBe(1);
+  });
+
+  it("o acumulado soma o lançado e a projeção chega ao previsto", () => {
+    earn("2026-11-26", 200);
+    const { days } = december();
+    expect([days[0].accumulated, days[1].accumulated]).toEqual([200, 200]);
+    expect([days[0].projected, days[1].projected, days[2].projected]).toEqual([200, 392, 392]);
+    expect(days.at(-1)?.projected).toBe(december().forecast);
+  });
+
+  it("dia depois do 25 não entra no salário daquele mês", () => {
+    earn("2026-11-26", 500);
+    expect(balanceOf("2026-11").earned).toBeNull();
+    expect(balanceOf("2026-12").earned).toBe(500);
+  });
+
+  it("compara o previsto do ciclo com os gastos do mês", () => {
+    expect(balanceOf("2026-12")).toMatchObject({ income: 4224, balance: 4224 - 1500 });
+    earn("2026-11-26", 92);
+    expect(balanceOf("2026-12").balance).toBe(4124 - 1500);
+  });
+
+  it("mês passado sem nenhum lançamento fica sem salário", () => {
+    expect(balanceOf("2026-10")).toMatchObject({ income: null, balance: null });
+    earn("2026-10-20", 192);
+    expect(balanceOf("2026-10").income).not.toBeNull();
+  });
+
+  it("mudar o valor da hora recalcula só os dias sem lançamento", () => {
+    earn("2026-11-26", 200);
+    setWorkSettings({ hourlyRate: 30, hoursPerDay: 8 });
+    expect(december().forecast).toBe(200 + 21 * 240);
+  });
+
+  it("não aceita dia futuro, data inexistente nem valor negativo", () => {
+    expect(() => earn("2026-11-29", 100)).toThrow();
+    expect(setDailyEarningAction({ date: "2026-11-31", amount: 100 }, "2026-12-05").error).toBeDefined();
+    expect(setDailyEarningAction({ date: "2026-11-27", amount: -1 }, TODAY).error).toBeDefined();
+    expect(readIncome().daily).toEqual({});
+  });
+
+  it("diz quantos dias faltam e em que dia os gastos foram cobertos", () => {
+    earn("2026-11-26", 600);
+    expect(getEarningsGoal(december(), 1000)).toEqual({ remaining: 400, daysNeeded: 1, coveredOn: null });
+    earn("2026-11-27", 500);
+    expect(getEarningsGoal(december(), 1000)).toEqual({ remaining: 0, daysNeeded: null, coveredOn: "2026-11-27" });
+  });
+
+  it("aponta os meses em que o previsto não cobre", () => {
+    createExpense({ kind: "installment", month: "2026-12", name: "TV", amount: 3000, installments: 2, currentNumber: 1 });
+    const balances = getBalances(readIncome(), getForecast(readAllExpenses(), "2026-11", 4), TODAY);
+    expect(summarizeCoverage(balances).shortMonths.map((item) => item.month)).toEqual(["2026-12", "2027-01"]);
+  });
+
+  it("vai junto no backup", () => {
+    earn("2026-11-26", 240);
+    setWorkSettings({ hourlyRate: 25, hoursPerDay: 6 });
+    const text = JSON.stringify(createBackup());
+    storage.clear();
+    expect(restoreBackup(text)).toEqual({});
+    expect(readIncome()).toEqual({ hourlyRate: 25, hoursPerDay: 6, daily: { "2026-11-26": 240 } });
+  });
+
+  it("lê o que foi salvo na versão com previsto digitado, sem perder os dias", () => {
+    storage.set("rumo:income", '{"amounts":{"2026-11":4300},"overrides":{},"daily":{"2026-11-26":210}}');
+    expect(readIncome()).toEqual({ hourlyRate: 24, hoursPerDay: 8, daily: { "2026-11-26": 210 } });
+  });
+
+  it("monta um eixo com o zero entre sobra e falta", () => {
+    const scale = getDivergingScale(-300, 900);
+    expect(scale.ticks).toContain(0);
+    expect(scale.min).toBeLessThanOrEqual(-300);
+    expect(scale.max).toBeGreaterThanOrEqual(900);
+    expect(getDivergingScale(100, 900).min).toBe(0);
+  });
+});
+
+describe("quanto dá pra juntar", () => {
+  it("soma sobras e faltas mês a mês, ignorando mês sem salário", () => {
+    const month = (key: string, balance: number | null) => ({
+      month: key,
+      income: null,
+      earned: 0,
+      expenses: 0,
+      balance,
+    });
+    const cumulative = getCumulative([
+      month("2026-11", null),
+      month("2026-12", 100.1),
+      month("2027-01", -250.3),
+      month("2027-02", 0.2),
+    ]);
+    expect(cumulative.map((item) => item.accumulated)).toEqual([0, 100.1, -150.2, -150]);
+  });
+});
