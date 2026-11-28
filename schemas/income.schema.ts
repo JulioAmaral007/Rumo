@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { MAX_DAY_MINUTES } from "@/lib/hours";
 import { isDateValue } from "@/lib/month";
 
 export const DEFAULT_HOURLY_RATE = 24;
@@ -14,23 +15,30 @@ export const workSettingsSchema = z.object({
 
 export type WorkSettingsInput = z.infer<typeof workSettingsSchema>;
 
+const minutesSchema = z.number().int().min(0, "As horas não podem ser negativas").max(MAX_DAY_MINUTES);
+
+const workedHoursSchema = z.object({ morning: minutesSchema, afternoon: minutesSchema });
+
 /** Campos do previsto digitado à mão (versão anterior) são descartados na leitura. */
 export const incomeSchema = z.object({
   hourlyRate: workSettingsSchema.shape.hourlyRate.default(DEFAULT_HOURLY_RATE),
   hoursPerDay: workSettingsSchema.shape.hoursPerDay.default(DEFAULT_HOURS_PER_DAY),
   /** Quanto foi ganho em cada dia ("YYYY-MM-DD"); zero = não trabalhou. */
   daily: z.record(dateSchema, z.number().min(0)).default({}),
+  /** As horas de cada dia lançado; dias antigos, lançados em valor, não têm. */
+  hours: z.record(dateSchema, workedHoursSchema).default({}),
 });
 
 export const EMPTY_INCOME: z.infer<typeof incomeSchema> = {
   hourlyRate: DEFAULT_HOURLY_RATE,
   hoursPerDay: DEFAULT_HOURS_PER_DAY,
   daily: {},
+  hours: {},
 };
 
-export const dailyEarningSchema = z.object({
-  date: dateSchema,
-  amount: z.number().min(0, "O valor não pode ser negativo"),
-});
+/** O lançamento de um dia são as horas; o valor é calculado. Zero e zero = não trabalhou. */
+export const dailyHoursSchema = workedHoursSchema
+  .extend({ date: dateSchema })
+  .refine(({ morning, afternoon }) => morning + afternoon <= MAX_DAY_MINUTES, "Um dia tem no máximo 24 horas");
 
-export type DailyEarningInput = z.infer<typeof dailyEarningSchema>;
+export type DailyHoursInput = z.infer<typeof dailyHoursSchema>;

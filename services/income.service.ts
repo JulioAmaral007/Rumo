@@ -1,9 +1,18 @@
 import { addDaysToDate, dateInMonth, openMonthKey, shiftMonth, weekdayOfDate } from "@/lib/month";
 import { round2 } from "@/lib/utils";
 import * as incomeRepository from "@/repositories/income.repository";
-import type { DailyEarningInput, WorkSettingsInput } from "@/schemas/income.schema";
+import type { DailyHoursInput, WorkSettingsInput } from "@/schemas/income.schema";
 import type { ForecastMonth, MonthSummary } from "@/types/expense";
-import type { CoverageSummary, CycleEarnings, EarningsGoal, Income, MonthBalance, PayCycle } from "@/types/income";
+import type {
+  CoverageSummary,
+  CycleEarnings,
+  DayEntry,
+  EarningsGoal,
+  Income,
+  MonthBalance,
+  PayCycle,
+  WorkedHours,
+} from "@/types/income";
 import type { MonthKey } from "@/types/month";
 
 /** O salário fecha no dia 25: o ciclo seguinte começa no 26. */
@@ -35,6 +44,11 @@ export function getDailyPlan({ hourlyRate, hoursPerDay }: Income): number {
   return round2(hourlyRate * hoursPerDay);
 }
 
+/** Quanto rendem as horas de um dia ao valor da hora. */
+export function getHoursValue({ morning, afternoon }: WorkedHours, hourlyRate: number): number {
+  return round2(((morning + afternoon) * hourlyRate) / 60);
+}
+
 /**
  * Os ganhos do ciclo e o salário previsto: cada dia lançado vale o que foi lançado; cada dia útil
  * ainda sem lançamento vale a jornada combinada. Assim o previsto sobe quando um dia rende mais e
@@ -54,7 +68,8 @@ export function getCycleEarnings(income: Income, month: MonthKey, today: string)
     accumulated = round2(accumulated + (amount ?? 0));
     projected = round2(projected + (amount ?? planned));
     plan = round2(plan + planned);
-    days.push({ date, day: Number(date.slice(8, 10)), amount, planned, accumulated, projected });
+    const hours = income.hours[date] ?? null;
+    days.push({ date, day: Number(date.slice(8, 10)), amount, hours, planned, accumulated, projected });
   }
 
   const workedDays = days.filter((day) => (day.amount ?? 0) > 0).length;
@@ -126,20 +141,40 @@ export function setWorkSettings(settings: WorkSettingsInput): void {
   incomeRepository.saveIncome({ ...incomeRepository.readIncome(), ...settings });
 }
 
-/** Um valor por dia: lançar de novo no mesmo dia substitui. */
-export function setDailyEarning({ date, amount }: DailyEarningInput, today: string): void {
-  if (date > today) throw new Error("Não dá para lançar um dia que ainda não chegou");
-
-  const income = incomeRepository.readIncome();
-  incomeRepository.saveIncome({ ...income, daily: { ...income.daily, [date]: amount } });
-}
-
-/** Apaga o dia e devolve o valor que havia, para o "Desfazer". */
-export function removeDailyEarning(date: string): number | null {
+/** Grava o dia com as horas dele; sem horas, não sobra registro antigo delas. */
+function saveDay(date: string, entry: DayEntry | null): void {
   const income = incomeRepository.readIncome();
   const daily = { ...income.daily };
-  const previous = daily[date] ?? null;
+  const hours = { ...income.hours };
   delete daily[date];
-  incomeRepository.saveIncome({ ...income, daily });
+  delete hours[date];
+  if (entry) daily[date] = entry.amount;
+  if (entry?.hours) hours[date] = entry.hours;
+  incomeRepository.saveIncome({ ...income, daily, hours });
+}
+
+/**
+ * Um lançamento por dia: lançar de novo no mesmo dia substitui. O valor é calculado com o valor da
+ * hora de agora e fica gravado, então reajustes não mudam os dias já lançados.
+ */
+export function setDailyHours({ date, morning, afternoon }: DailyHoursInput, today: string): void {
+  if (date > today) throw new Error("Não dá para lançar um dia que ainda não chegou");
+
+  const hours = { morning, afternoon };
+  const { hourlyRate } = incomeRepository.readIncome();
+  saveDay(date, { amount: getHoursValue(hours, hourlyRate), hours });
+}
+
+/** Apaga o dia e devolve o que havia, para o "Desfazer". */
+export function removeDailyEarning(date: string): DayEntry | null {
+  const income = incomeRepository.readIncome();
+  const amount = income.daily[date];
+  const previous = amount === undefined ? null : { amount, hours: income.hours[date] };
+  saveDay(date, null);
   return previous;
+}
+
+/** Devolve um lançamento apagado exatamente como estava, sem recalcular o valor. */
+export function restoreDailyEarning(date: string, entry: DayEntry): void {
+  saveDay(date, entry);
 }

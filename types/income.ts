@@ -8,12 +8,26 @@ export interface MonthlySchedule {
   overrides: Record<MonthKey, number>;
 }
 
+/** As horas feitas em um dia, em minutos. */
+export interface WorkedHours {
+  morning: number;
+  afternoon: number;
+}
+
+/** O que está lançado em um dia. Lançamentos antigos têm só o valor. */
+export interface DayEntry {
+  amount: number;
+  hours?: WorkedHours;
+}
+
 /** A renda de quem ganha por hora: a jornada combinada e o que foi ganho em cada dia. */
 export interface Income {
   hourlyRate: number;
   hoursPerDay: number;
   /** Ganho de cada dia, por data "YYYY-MM-DD"; zero = não trabalhou. */
   daily: Record<string, number>;
+  /** As horas que deram origem ao ganho do dia, pela mesma data. */
+  hours: Record<string, WorkedHours>;
 }
 
 /** O período que forma o salário de um mês: do dia 26 do mês anterior ao dia 25. */
@@ -45,6 +59,8 @@ export interface EarningDay {
   day: number;
   /** `null` nos dias sem lançamento. */
   amount: number | null;
+  /** `null` sem lançamento ou em lançamento antigo, feito em valor. */
+  hours: WorkedHours | null;
   /** Quanto a jornada combinada prevê para o dia (zero no fim de semana). */
   planned: number;
   /** Total lançado do início do ciclo até este dia. */

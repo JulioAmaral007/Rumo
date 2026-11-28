@@ -30,12 +30,14 @@ import {
   getPayCycle,
   getPayMonth,
   removeDailyEarning,
-  setDailyEarning,
+  restoreDailyEarning,
+  setDailyHours,
   setWorkSettings,
   summarizeCoverage,
 } from "./income.service";
 import { readIncome } from "@/repositories/income.repository";
-import { setDailyEarningAction } from "@/actions/income.actions";
+import { setDailyHoursAction } from "@/actions/income.actions";
+import { formatHours, parseHoursInput } from "@/lib/hours";
 
 /** localStorage em memória: os testes rodam em Node, sem navegador. */
 function stubBrowser() {
@@ -241,6 +243,21 @@ describe("gastos avulsos", () => {
   });
 });
 
+describe("campo de horas", () => {
+  it("entende horas cheias, com minutos e decimais", () => {
+    const inputs = ["", "4", "12", "4:30", "4h30", "4h", "430", "1015", "045", "4,5", "4.25"];
+    expect(inputs.map(parseHoursInput)).toEqual([0, 240, 720, 270, 270, 240, 270, 615, 45, 270, 255]);
+  });
+
+  it("recusa o que não é um horário", () => {
+    expect(["abc", "4:75", "475", "4:3", "-1", "12345"].map(parseHoursInput)).toEqual(Array(6).fill(null));
+  });
+
+  it("escreve a duração", () => {
+    expect([0, 45, 480, 450, 485].map(formatHours)).toEqual(["0h", "0h45", "8h", "7h30", "8h05"]);
+  });
+});
+
 describe("contas pagas no dia 10 do mês seguinte", () => {
   it("o mês atual só vira no dia 11, inclusive na virada do ano", () => {
     expect(["2026-11-28", "2026-12-01", "2026-12-10", "2026-12-11"].map(openMonthKey)).toEqual([
@@ -264,7 +281,8 @@ describe("contas pagas no dia 10 do mês seguinte", () => {
 describe("salário previsto", () => {
   // Hoje: sábado, 28/11. O ciclo em andamento é o de dezembro, com 22 dias úteis.
   const TODAY = "2026-11-28";
-  const earn = (date: string, amount: number) => setDailyEarning({ date, amount }, TODAY);
+  /** Lança as horas que, a R$ 24, rendem `amount`. */
+  const earn = (date: string, amount: number) => setDailyHours({ date, morning: amount * 2.5, afternoon: 0 }, TODAY);
   const december = () => getCycleEarnings(readIncome(), "2026-12", TODAY);
   const balanceOf = (month: string, today = TODAY) =>
     getBalance(readIncome(), summarizeMonth(readAllExpenses(), month), today);
@@ -297,8 +315,24 @@ describe("salário previsto", () => {
 
   it("apagar o lançamento volta o dia para o previsto", () => {
     earn("2026-11-27", 300);
-    expect(removeDailyEarning("2026-11-27")).toBe(300);
+    expect(removeDailyEarning("2026-11-27")).toEqual({ amount: 300, hours: { morning: 750, afternoon: 0 } });
     expect(december().forecast).toBe(4224);
+    expect(readIncome().hours).toEqual({});
+  });
+
+  it("calcula o dia somando as horas da manhã e da tarde", () => {
+    setDailyHours({ date: "2026-11-27", morning: 4 * 60, afternoon: 3 * 60 + 20 }, TODAY);
+    expect(readIncome().daily["2026-11-27"]).toBe(176);
+    expect(december().days[1].hours).toEqual({ morning: 240, afternoon: 200 });
+  });
+
+  it("desfazer devolve o dia como estava, mesmo depois de mudar o valor da hora", () => {
+    earn("2026-11-27", 192);
+    const previous = removeDailyEarning("2026-11-27");
+    setWorkSettings({ hourlyRate: 30, hoursPerDay: 8 });
+    if (previous) restoreDailyEarning("2026-11-27", previous);
+    expect(readIncome().daily["2026-11-27"]).toBe(192);
+    expect(readIncome().hours["2026-11-27"]).toEqual({ morning: 480, afternoon: 0 });
   });
 
   it("conta os dias úteis passados sem lançamento", () => {
@@ -339,18 +373,21 @@ describe("salário previsto", () => {
     expect(december().forecast).toBe(200 + 21 * 240);
   });
 
-  it("não aceita dia futuro, data inexistente nem valor negativo", () => {
+  it("não aceita dia futuro, data inexistente, horas negativas nem mais de 24h", () => {
     expect(() => earn("2026-11-29", 100)).toThrow();
-    expect(setDailyEarningAction({ date: "2026-11-31", amount: 100 }, "2026-12-05").error).toBeDefined();
-    expect(setDailyEarningAction({ date: "2026-11-27", amount: -1 }, TODAY).error).toBeDefined();
+    const send = (date: string, morning: number, today = TODAY) =>
+      setDailyHoursAction({ date, morning, afternoon: 13 * 60 }, today).error;
+    expect(send("2026-11-31", 60, "2026-12-05")).toBeDefined();
+    expect(send("2026-11-27", -1)).toBeDefined();
+    expect(send("2026-11-27", 12 * 60)).toBeDefined();
     expect(readIncome().daily).toEqual({});
   });
 
   it("diz quantos dias faltam e em que dia os gastos foram cobertos", () => {
-    earn("2026-11-26", 600);
-    expect(getEarningsGoal(december(), 1000)).toEqual({ remaining: 400, daysNeeded: 1, coveredOn: null });
-    earn("2026-11-27", 500);
-    expect(getEarningsGoal(december(), 1000)).toEqual({ remaining: 0, daysNeeded: null, coveredOn: "2026-11-27" });
+    earn("2026-11-26", 300);
+    expect(getEarningsGoal(december(), 500)).toEqual({ remaining: 200, daysNeeded: 1, coveredOn: null });
+    earn("2026-11-27", 250);
+    expect(getEarningsGoal(december(), 500)).toEqual({ remaining: 0, daysNeeded: null, coveredOn: "2026-11-27" });
   });
 
   it("aponta os meses em que o previsto não cobre", () => {
@@ -365,12 +402,17 @@ describe("salário previsto", () => {
     const text = JSON.stringify(createBackup());
     storage.clear();
     expect(restoreBackup(text)).toEqual({});
-    expect(readIncome()).toEqual({ hourlyRate: 25, hoursPerDay: 6, daily: { "2026-11-26": 240 } });
+    expect(readIncome()).toEqual({
+      hourlyRate: 25,
+      hoursPerDay: 6,
+      daily: { "2026-11-26": 240 },
+      hours: { "2026-11-26": { morning: 600, afternoon: 0 } },
+    });
   });
 
   it("lê o que foi salvo na versão com previsto digitado, sem perder os dias", () => {
     storage.set("rumo:income", '{"amounts":{"2026-11":4300},"overrides":{},"daily":{"2026-11-26":210}}');
-    expect(readIncome()).toEqual({ hourlyRate: 24, hoursPerDay: 8, daily: { "2026-11-26": 210 } });
+    expect(readIncome()).toEqual({ hourlyRate: 24, hoursPerDay: 8, daily: { "2026-11-26": 210 }, hours: {} });
   });
 
   it("monta um eixo com o zero entre sobra e falta", () => {
