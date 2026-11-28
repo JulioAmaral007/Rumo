@@ -65,11 +65,28 @@ interface MonthAxisProps {
   warnings?: ReadonlySet<MonthKey>;
 }
 
+/**
+ * Onde o ano aparece: no começo e no primeiro mês nomeado de cada ano seguinte que fique a `gap` colunas do
+ * anterior. Assim os números não se encostam e nunca caem embaixo de um mês sem nome.
+ */
+function getYearColumns(months: MonthKey[], every: number, gap: number): ReadonlySet<number> {
+  const columns = new Set<number>();
+  let last: { index: number; year: number } | null = null;
+  months.forEach((month, index) => {
+    const { year } = parseMonthKey(month);
+    if (index % every !== 0 || (last && (year === last.year || index - last.index < gap))) return;
+    columns.add(index);
+    last = { index, year };
+  });
+  return columns;
+}
+
 export function MonthAxis({ months, selectedMonth, warnings }: MonthAxisProps) {
   // Com muitos meses, um rótulo a cada três.
   const every = months.length > 12 ? 3 : 1;
   // Com um ano num card estreito os nomes se encostam: fica um mês sim, um não.
   const isCrowded = months.length > 9 && months.length <= 12;
+  const yearColumns = getYearColumns(months, every, isCrowded ? 2 : every);
 
   return (
     <div className="mt-2 flex" aria-hidden>
@@ -77,8 +94,12 @@ export function MonthAxis({ months, selectedMonth, warnings }: MonthAxisProps) {
       <div className="@container min-w-0 flex-1">
         <div className="grid" style={monthColumns(months.length)}>
           {months.map((month, index) => {
-            const { year, monthIndex } = parseMonthKey(month);
+            const { year } = parseMonthKey(month);
             const labelled = index % every === 0;
+            const hasYear = yearColumns.has(index);
+            // No card estreito, quem leva o ano mantém o nome, e os vizinhos cedem o lugar.
+            const yieldsName =
+              !hasYear && (index % 2 !== 0 || yearColumns.has(index - 1) || yearColumns.has(index + 1));
             return (
               <span
                 key={month}
@@ -87,12 +108,11 @@ export function MonthAxis({ months, selectedMonth, warnings }: MonthAxisProps) {
                   month === selectedMonth ? "font-bold text-ink" : "text-muted"
                 )}
               >
-                <span className={cn("h-3.5", isCrowded && index % 2 !== 0 && "@max-[17.5rem]:invisible")}>
+                <span className={cn("h-3.5", isCrowded && yieldsName && "@max-[17.5rem]:invisible")}>
                   {labelled ? monthName(month).slice(0, 3) : ""}
                 </span>
-                {/* O ano aparece no começo e a cada virada. */}
                 <span className="h-3.5 text-[10px] font-normal text-faint sm:text-[11px]">
-                  {index === 0 || monthIndex === 0 ? year : ""}
+                  {hasYear ? year : ""}
                 </span>
                 {warnings?.has(month) && <TriangleAlert className="h-3 w-3 text-bad" />}
               </span>

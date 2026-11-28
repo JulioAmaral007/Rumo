@@ -32,10 +32,15 @@ function Area({ months, shownIndex }: { months: CumulativeMonth[]; shownIndex: n
   const points = values.map((value, index) => [index + 0.5, 100 - toPercent(value)] as const);
   const line = points.map(([x, y], index) => `${index === 0 ? "M" : "L"}${x} ${y}`).join("");
   const area = `${line}L${count - 0.5} ${zeroY}L0.5 ${zeroY}Z`;
+  // Os recortes se encontram exatamente no zero. A folga, que deixa a linha inteira quando ela corre rente à
+  // borda, fica só do lado de fora; sem nada de um lado, o outro também a ganha junto ao zero.
+  const slack = 2;
+  const aboveEnd = zeroY < 100 ? zeroY : 100 + slack;
+  const belowStart = zeroY > 0 ? zeroY : -slack;
   const sides = [
-    { key: "above", y: 0, height: zeroY, fill: "var(--lime)", opacity: "0.55", stroke: "var(--surplus)" },
-    { key: "below", y: zeroY, height: 100 - zeroY, fill: "var(--bad)", opacity: "0.22", stroke: "var(--bad)" },
-  ];
+    { key: "above", from: -slack, to: aboveEnd, fill: "var(--lime)", opacity: "0.55", stroke: "var(--surplus)" },
+    { key: "below", from: belowStart, to: 100 + slack, fill: "var(--bad)", opacity: "0.22", stroke: "var(--bad)" },
+  ].filter((side) => (side.key === "above" ? zeroY > 0 : zeroY < 100));
 
   return (
     <div className="flex min-h-40 flex-1">
@@ -51,8 +56,7 @@ function Area({ months, shownIndex }: { months: CumulativeMonth[]; shownIndex: n
           {sides.map((side) => (
             <g key={side.key}>
               <clipPath id={`${clipId}-${side.key}`}>
-                {/* A folga deixa a linha inteira quando ela corre rente à borda. */}
-                <rect x="0" y={side.y - 2} width={count} height={side.height + (side.height > 0 ? 4 : 0)} />
+                <rect x="0" y={side.from} width={count} height={side.to - side.from} />
               </clipPath>
               <g clipPath={`url(#${clipId}-${side.key})`}>
                 <path d={area} fill={side.fill} fillOpacity={side.opacity} />
