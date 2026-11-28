@@ -27,7 +27,8 @@ interface PaymentTrailProps {
 }
 
 /**
- * Um bloco por conta do mês, com largura proporcional ao valor; fica verde-limão quando é paga (as pagas vêm
+ * Um bloco por conta do mês, mais largo quanto maior o valor (com um piso, para a pequena não virar um ponto ao
+ * lado de uma grande); fica verde-limão quando é paga (as pagas vêm
  * primeiro, então a trilha enche da esquerda para a direita). Ao quitar tudo durante o uso, solta confete.
  */
 export function PaymentTrail({ occurrences, paidTotal, remainingTotal }: PaymentTrailProps) {
@@ -57,16 +58,17 @@ export function PaymentTrail({ occurrences, paidTotal, remainingTotal }: Payment
           </span>
         </p>
       </div>
-      <div className="mt-3 flex h-2.5 gap-[3px]" aria-hidden>
+      <div className="mt-3 flex h-3 gap-[3px]" aria-hidden>
         {blocks.map((occurrence) => (
           <span
             key={occurrence.expense.id}
             title={`${occurrence.expense.name}: ${occurrence.paid ? "pago" : "a pagar"}`}
             className={cn(
-              "min-w-1 basis-0 rounded-[5px] transition-colors duration-500",
+              "min-w-1 rounded-[5px] transition-colors duration-500",
               occurrence.paid ? "bg-lime ring-1 ring-inset ring-lime-line" : "bg-raised"
             )}
-            style={{ flexGrow: occurrence.amount }}
+            // Cada bloco parte de 16px (encolhe se não couberem) e o resto da trilha é repartido pelo valor.
+            style={{ flex: `${occurrence.amount} 1 16px` }}
           />
         ))}
       </div>
