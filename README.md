@@ -4,7 +4,8 @@ Planejador de gastos pessoais para quem **ganha por hora**. Você lança as hora
 gastos fixos, as compras parceladas e os avulsos e vê quanto custa o mês, o que os próximos já têm comprometido e se a renda
 cobre tudo.
 
-Uma página só, sem login, sem servidor e sem banco de dados: tudo fica no `localStorage` do seu navegador.
+O acesso é por **e-mail e senha** e os dados ficam na sua conta no [Supabase](https://supabase.com) (Auth e
+Postgres), iguais em qualquer aparelho.
 
 ![Painel do Rumo no computador, no tema claro](docs/screenshots/desktop-claro.png)
 
@@ -52,6 +53,13 @@ Uma página só, sem login, sem servidor e sem banco de dados: tudo fica no `loc
 - Quando cada parcelamento acaba, quanto falta pagar e a partir de quando não há mais parcelas.
 - Quanto dá para juntar com a sobra acumulada, considerando só o que está cadastrado.
 
+### Dinheiro guardado
+
+- Anote os valores que você tem guardados e veja quanto rendem no mês escolhido, com um percentual do CDI (o padrão é
+  115% de um CDI de 13,65% ao ano). A taxa é digitada: quando o CDI mudar, ajuste no card.
+- Projeção do rendimento nos próximos 12 meses, bruto e sem o imposto de renda. São estimativas: 21 dias úteis por mês,
+  tabela regressiva do IR e sem IOF.
+
 ### O mês das contas
 
 As contas de um mês vencem no **dia 10 do mês seguinte**, a data da fatura do cartão. Por isso, até o dia 10 o
@@ -75,7 +83,7 @@ O tema segue o sistema operacional, e o botão no topo alterna entre automático
 
 ## Como rodar
 
-Requer **Node.js 20.19 ou mais recente** (na linha 22, a partir da 22.13). Não há variáveis de ambiente.
+Requer **Node.js 20.19 ou mais recente** (na linha 22, a partir da 22.13).
 
 ```bash
 git clone https://github.com/JulioAmaral007/Rumo.git
@@ -83,6 +91,16 @@ cd Rumo
 npm install
 npm run dev
 ```
+
+Antes de rodar o `npm run dev`, copie `.env.example` para `.env.local` e preencha a URL e a chave publicável do seu
+projeto no [Supabase](https://supabase.com). No painel dele:
+
+1. No **SQL Editor**, rode [`supabase/schema.sql`](supabase/schema.sql) e depois
+   [`supabase/replace-data.sql`](supabase/replace-data.sql).
+2. Em **Authentication**, deixe o provedor **Email** ativado.
+3. Em **Users**, crie seu usuário com e-mail e senha, já confirmado (**Auto Confirm User**). O app não tem tela de
+   cadastro.
+4. Desative **Allow new users to sign up**: sem isso, dá para criar contas pela API usando a chave publicável.
 
 Abra [http://localhost:3000](http://localhost:3000).
 
@@ -96,26 +114,32 @@ Abra [http://localhost:3000](http://localhost:3000).
 
 ## Seus dados
 
-Os dados não saem do navegador. Isso também significa que **limpar os dados do site apaga tudo** e que eles não
-sincronizam entre aparelhos.
+Os dados ficam no banco do seu projeto no Supabase, e a *row level security* limita cada conta às próprias linhas.
+Só a preferência de tema fica no navegador. Sem internet, o app não carrega nem grava.
 
-Use **Baixar backup**, no rodapé, para gerar um arquivo `.json`, e **Importar** para restaurar ou levar os dados
-para outro aparelho. A importação **substitui** os ganhos e todos os gastos salvos.
+A tela muda na hora e a gravação segue em seguida; se ela falhar, um aviso aparece e a tela volta ao que está no
+banco. O que for lançado em outro aparelho aparece quando a aba volta a ficar à vista.
 
-| Chave           | Conteúdo                                                   |
-| --------------- | ---------------------------------------------------------- |
-| `rumo:expenses` | Gastos fixos, parcelados e avulsos                         |
-| `rumo:income`   | Valor da hora, horas por dia, horas e ganho de cada dia    |
-| `rumo:theme`    | Preferência de tema (não entra no backup)                  |
+Use **Baixar backup**, no rodapé, para gerar um arquivo `.json`, e **Importar** para restaurar. A importação
+**substitui** os ganhos, todos os gastos e os valores guardados da conta (um backup antigo, sem valores guardados,
+mantém os atuais). Ou tudo é trocado, ou nada.
 
-Se um dado salvo estiver ilegível, o app mostra um aviso e não o troca por uma lista vazia, para que a gravação
-seguinte não apague o que estava lá.
+| Tabela          | Conteúdo                                               |
+| --------------- | ------------------------------------------------------ |
+| `expenses`      | Gastos fixos, parcelados e avulsos                     |
+| `work_days`     | Horas e ganho de cada dia lançado                      |
+| `user_settings` | Valor da hora, horas por dia, CDI e percentual         |
+| `investments`   | Valores guardados                                      |
+
+Dados que o app deixou no `localStorage` antes do banco não são apagados nem enviados: para levá-los, importe um
+backup. Se o banco devolver um dado ilegível, o app mostra um aviso e não o troca por uma lista vazia.
 
 > Versões anteriores do app usavam outro formato. Os backups de versão 1 e 2 não são aceitos.
 
 ## Tecnologias
 
 - [Next.js 16](https://nextjs.org) (App Router) e React 19
+- Supabase: Auth (e-mail e senha) e Postgres
 - TypeScript
 - Tailwind CSS 4
 - Zod e React Hook Form
@@ -129,20 +153,21 @@ seguinte não apague o que estava lá.
 Componente ("use client")
   → actions/        valida com Zod, chama o serviço e devolve { error }
   → services/       regras de negócio e dados derivados para a tela
-  → repositories/   lê e grava uma chave do localStorage, com validação
-  → lib/local-storage/storage.ts   acesso ao armazenamento e aviso de mudança
+  → repositories/   lê da cópia em memória e grava no Supabase, com validação
+  → lib/data/store.ts   a cópia em memória e a fila de gravações
 ```
 
 | Pasta                       | Conteúdo                                                |
 | --------------------------- | ------------------------------------------------------- |
-| `app/`                      | Layout, estilos globais e a única página                |
+| `app/`                      | Layout, estilos globais, o painel, o login e `auth/`    |
 | `app/_dashboard/`           | Cards, formulários, gráficos e hooks do painel          |
 | `components/`               | Componentes de interface reutilizáveis                  |
-| `lib/`                      | Utilitários de mês, tema e armazenamento                |
+| `lib/`                      | Utilitários de mês e tema, cópia dos dados e Supabase   |
+| `supabase/`                 | O SQL do banco de dados                                 |
 | `schemas/` e `types/`       | Validação e tipos                                       |
 | `docs/screenshots/`         | Imagens deste README                                    |
 
-A leitura usa `useSyncExternalStore`: qualquer gravação, nesta aba ou em outra, atualiza o painel. As convenções do
+A leitura usa `useSyncExternalStore`: qualquer gravação atualiza o painel na hora. As convenções do
 projeto, o modelo de dados e as decisões de design estão em [`CLAUDE.md`](CLAUDE.md).
 
 ## Licença

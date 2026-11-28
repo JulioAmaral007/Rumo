@@ -7,13 +7,17 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 "Rumo" (package name `financy`) is a simple personal expense planner: Next.js 16 App Router, React 19, TypeScript,
 Tailwind 4. The user is **paid by the hour**: they log what they earned each worked day and watch the month's pay grow,
 plus **fixed monthly expenses**, **installment purchases** and **one-off expenses**, and see what this month costs, what the coming months
-already have committed, and whether the income covers them. One page (`/`,
-`app/_dashboard/`). All data lives in the browser's **localStorage**; there is no backend, database or login.
+already have committed, and whether the income covers them. The dashboard is one page (`/`,
+`app/_dashboard/`), plus an **email and password login** screen (Supabase Auth, `/login`). All data lives in the
+user's account in **Supabase** (Postgres with row level security); only the theme stays in `localStorage`.
 
-> History: earlier versions had Supabase auth + Postgres, workspaces/profiles, a salary split between two people,
-> spending categories with budgets, a division history, investments, PJ and goals. They were removed on purpose to
-> keep the app simple and **stay removed** — don't restore them. Old localStorage keys (`financy:*`) are left
-> untouched and unused.
+> History: earlier versions had Supabase auth (email/password) + Postgres, workspaces/profiles, a salary split between
+> two people, spending categories with budgets, a division history, investments, PJ and goals. They were removed on
+> purpose to keep the app simple. Supabase came back at the owner's request, written from scratch, and so did email and password
+> login (it replaced a Google-only one, so that only Supabase needs setting up) and a much
+> smaller take on investments (savings yielding a share of the CDI, `rumo:investments`); the other features
+> **stay removed** — don't restore them. Old localStorage keys (`financy:*`) are left
+> untouched and unused, and so are the `rumo:*` data keys from before the database (nothing reads or migrates them).
 
 ## Commands
 
@@ -25,7 +29,26 @@ npm run lint     # ESLint (eslint-config-next core-web-vitals + typescript)
 npm test         # vitest (money and month rules in services/)
 ```
 
-No environment variables are needed.
+`.env.local` needs `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (see `.env.example`); without
+them `proxy.ts` throws on every page. In Supabase, run `supabase/schema.sql` and then `supabase/replace-data.sql` in
+the SQL Editor, keep the Email provider on and create the user in the dashboard, already confirmed.
+
+## Auth
+
+- Always on: the data needs a session (there used to be an `AUTH_ENABLED` switch).
+- `proxy.ts` refreshes the session cookie and redirects: no session → `/login`; session on `/login` → `/`. It checks
+  with `getClaims()`, never by just reading the cookie. Its matcher skips `assets/`: public files go there.
+- Sign-in: `app/login/sign-in-form.tsx` → `actions/auth.actions.ts` → `services/auth.service.ts`
+  (`signInWithPassword`), then a full page load of `/`. **No sign-up or password reset screens**: the account is made
+  in the Supabase dashboard, where new sign-ups should be turned off.
+- Sign-out: a plain form in the header POSTing to `app/auth/sair/route.ts` (this device only), so the dashboard doesn't
+  ship the Supabase client.
+- Clients: `lib/supabase/client.ts` (browser, also used by the data layer) and `server.ts` (route handlers).
+- The proxy only gates pages. The data is protected by **row level security** per user: the publishable key is public.
+  Every new table needs RLS, a policy and a grant to `authenticated` only.
+- Don't suggest deleting the user to reset a password: it cascades to all their data.
+- The login page covers the root frame (`fixed inset-0`): form on the left over a dot field, `login-showcase.tsx` (from
+  `lg`) on the right, following the owner's reference screenshot.
 
 ## Architecture
 
@@ -33,14 +56,20 @@ No environment variables are needed.
 Component ("use client")
   → actions/*.actions.ts        plain function (NOT "use server") — zod-parse, call service, return {error}
   → services/*.service.ts       business rules and derived view models (pure where possible)
-  → repositories/*.repository.ts  read/write one localStorage key, zod-validated
-  → lib/local-storage/storage.ts  get/set + change notification
+  → repositories/*.repository.ts  read from the in-memory copy, write through it
+      → repositories/database.ts    the Supabase queries; rows.ts maps rows ↔ types and zod-validates them
+      → lib/data/store.ts           the in-memory copy and the write queue
 ```
 
-- Reading: `app/_dashboard/use-stored-data.ts` uses `useSyncExternalStore` over the raw stored strings, so every
-  write (this tab or another) re-renders the dashboard. No event buses, loading states or manual reloads.
-- **Invalid stored data throws** instead of falling back to empty — otherwise the next write would wipe it. The
-  dashboard then shows an error card with the backup import.
+- **Reading**: everything is loaded once into `dataStore` (`repositories/data-store.ts`), in pages (the API caps rows per
+  request), and `use-stored-data.ts` reads it with `useSyncExternalStore`, so services read **synchronously**. It loads
+  again when the tab becomes visible (changes from another device).
+- **Writing** is async and **optimistic**: `dataStore.write(change, persist)` shows `change` at once and runs `persist`
+  in a queue, in order. `change` must be pure (it is replayed on the confirmed copy). If a write fails, the screen goes
+  back to what the database confirmed. A component may unmount before the answer, so report those errors with a toast.
+  Actions and write services return promises.
+- **Nothing is written without loaded data**, and **invalid rows throw** instead of falling back to empty. The
+  dashboard then shows an error card with "Tentar de novo".
 - `dashboard.tsx` derives everything (month summary, forecast, balances, timeline, insights) in one `useMemo` and
   passes it down; cards don't read storage.
 - The selected month is `?mes=2026-11` (`use-selected-month.ts`). **The month selector in the hero is the only place
@@ -54,6 +83,12 @@ Component ("use client")
   default one: the calendar says so, and the user moves the month at the top to log it.
 
 ## Domain model
+
+The database is `supabase/schema.sql`: `expenses`, `work_days` (one row per logged day), `user_settings` (hourly rate,
+hours per day, CDI) and `investments`; months stay `"YYYY-MM"` text and the monthly maps are `jsonb`. The SQL files are
+run by hand, so a change to a stored shape needs a new script for the existing database, besides the zod rules, the
+types, `rows.ts` and `replace_data` (`supabase/replace-data.sql`). The names below (`rumo:expenses`, `rumo:income`,
+`rumo:investments`) are the app's shapes, as they appear in the backup file.
 
 - `rumo:expenses` — `Expense[]` (`types/expense.ts`), soft-deleted via `deletedAt`.
   - **Fixed**: repeats every month from `startMonth`. `amounts[month]` = value effective from that month on;
@@ -85,8 +120,22 @@ Component ("use client")
     `pendingDays` is the part already past. Don't present `pendingDays` as all that counts in the forecast.
   - "Dia normal (8h)" in the day form logs `hoursPerDay`, split between morning and afternoon. Only on days without
     hours.
-- **Backup** (`schemas/backup.schema.ts`): `{ app: "rumo", version: 3, expenses, income }`; import replaces
-  everything. Versions 1/2 (old app) are rejected. Any new stored key must be added to the backup.
+- `rumo:investments` — `{ cdiRate, cdiPercent, items }` (defaults 13.65% a year and 115%). One rate for all items.
+  - An item is `{ id, name, balances }`; `balances[month]` = what there was at the start of that month, effective until
+    the next informed value. Editing the value in a month writes that key only if it differs from the estimate, so
+    earlier months don't change. Deleting removes the item from every month (with undo).
+  - Everything else is **estimated, never stored** (`services/investment.service.ts`): 252 business days a year, 21 a
+    month; the percentage applies to the daily rate. The CDI is typed by hand (rate sheet), not fetched, and a new rate
+    recalculates every month.
+  - Net values use the regressive income tax table, counted from the item's first month; IOF is ignored. They are not
+    part of income, balances or "Quanto dá pra juntar".
+  - Cards: `investments-card.tsx` ("Guardado") and `yield-card.tsx` ("Rendimento": 12 months from the selected one,
+    columns of the yield added up so far — balances from zero would all look alike).
+- **Backup** (`schemas/backup.schema.ts`): `{ app: "rumo", version: 3, expenses, income, investments }`; import calls
+  the `replace_data` database function, which replaces everything **in one transaction**, except that a file without
+  `investments` (older v3) keeps the current ones. Never replace data with separate requests. Versions 1/2 (old app)
+  are rejected. Any new stored data must be added to the backup and to that function. Backup files and SQL made from
+  them hold real data: never commit them.
 - Months are `"YYYY-MM"` strings (`lib/month.ts`); do month math there, not with `Date`/timezones.
 - Money is a `number` in BRL; round with `round2`, format with `formatCurrencyBRL`, parse masked input with
   `parseCurrencyInput` (`components/ui/currency-input.tsx`).
@@ -141,7 +190,8 @@ Axis/month labels come from `chart-parts.tsx` (a year only goes under a named mo
 - **Grid**: in `dashboard.tsx`, 12 columns: the hero and `stats-strip.tsx` (earned, days, average, plan, open days — hidden
   when the cycle is unknown) across, calendar (5) + salary (7), then two **independent column
   stacks** (5 + 7); the last card of each stack stretches so the bottoms align. From `xl`, installments and savings
-  share a row. On phones the stacks dissolve (`contents`) and `order-*` sets the sequence. Every direct child of a
+  share a row. A last row, below the stacks, has "Guardado" (5) + "Rendimento" (7); with nothing saved, "Guardado"
+  spans it alone. On phones the stacks dissolve (`contents`) and `order-*` sets the sequence. Every direct child of a
   stack needs an `order-*` (wrappers too, or they jump to the top). When adding a card, check 1920, 1440, 1100, 390 and
   360 px.
 - The header is rendered by the dashboard (it holds "Novo gasto"), and by the Suspense fallback in `app/page.tsx`.
