@@ -37,10 +37,12 @@ interface ReadoutProps {
   hasIncome: boolean;
   /** Algum mês da janela tem avulsos: a legenda fica fixa enquanto o dedo passa. */
   hasSingles: boolean;
+  /** Algum mês passa da renda: só então há traço no gráfico, e a legenda o mostra. */
+  hasShortfall: boolean;
 }
 
 /** O painel acima do gráfico: os números do mês apontado. Também é a legenda das cores. */
-function Readout({ item, balance, hasIncome, hasSingles }: ReadoutProps) {
+function Readout({ item, balance, hasIncome, hasSingles, hasShortfall }: ReadoutProps) {
   const income = balance?.income ?? null;
   const result = balance?.balance ?? null;
   const square = "h-2.5 w-2.5 rounded-[3px]";
@@ -78,7 +80,7 @@ function Readout({ item, balance, hasIncome, hasSingles }: ReadoutProps) {
           <ReadoutValue
             label="Renda"
             value={income === null ? "—" : formatCurrencyBRL(income)}
-            keyClassName="h-0.5 w-3.5 bg-ink"
+            keyClassName={hasShortfall ? "h-[3px] w-4 rounded-full bg-ink" : "hidden"}
           />
         )}
       </dl>
@@ -110,7 +112,8 @@ interface ColumnProps {
 
 /**
  * A renda do mês numa coluna: fixos, parcelas e avulsos embaixo e a sobra por cima; o topo é a renda. Quando
- * os gastos passam dela, a coluna sobe além, e um traço marca onde a renda acaba.
+ * os gastos passam dela, a coluna sobe além: um traço mais largo que ela marca onde a renda acaba, e o que
+ * passa fica hachurado em âmbar.
  */
 function Column({ item, income, balance, max, labelClassName, dimmed, highlighted }: ColumnProps) {
   const surplus = Math.max(balance ?? 0, 0);
@@ -148,11 +151,20 @@ function Column({ item, income, balance, max, labelClassName, dimmed, highlighte
         </span>
       </span>
       {income !== null && income < item.total && (
-        <span
-          // O contorno da cor do card separa o traço da coluna que ele cruza.
-          className="absolute inset-x-0 mx-auto h-0.5 w-[64%] max-w-7 translate-y-1/2 rounded-full bg-ink ring-1 ring-surface"
-          style={{ bottom: `${toPercent(income)}%` }}
-        />
+        <>
+          <span
+            className={cn(
+              "hatch-over absolute inset-x-0 mx-auto w-[64%] max-w-7 rounded-t-lg border-2 border-bad transition-opacity",
+              dimmed && "opacity-55"
+            )}
+            style={{ bottom: `${toPercent(income)}%`, height: `${toPercent(item.total - income)}%` }}
+          />
+          <span
+            // Sobra para os lados, para não parecer mais uma divisão da coluna.
+            className="absolute inset-x-0 mx-auto h-[3px] w-[92%] max-w-10 translate-y-1/2 rounded-full bg-ink ring-1 ring-surface"
+            style={{ bottom: `${toPercent(income)}%` }}
+          />
+        </>
       )}
     </span>
   );
@@ -171,6 +183,7 @@ export function ForecastChart({ forecast, balances }: ForecastChartProps) {
   const warnings = new Set(balances.filter((item) => (item.balance ?? 0) < 0).map((item) => item.month));
   const hasIncome = balances.some((item) => item.income !== null);
   const hasShortfall = warnings.size > 0;
+  const hasSurplus = balances.some((item) => (item.balance ?? 0) > 0);
 
   return (
     <div className="@container flex flex-1 flex-col [--chart-gutter:0px]">
@@ -180,6 +193,7 @@ export function ForecastChart({ forecast, balances }: ForecastChartProps) {
           balance={balances[shownIndex]}
           hasIncome={hasIncome}
           hasSingles={forecast.some((item) => item.singleTotal > 0)}
+          hasShortfall={hasShortfall}
         />
       )}
 
@@ -219,12 +233,20 @@ export function ForecastChart({ forecast, balances }: ForecastChartProps) {
       <MonthAxis months={forecast.map((item) => item.month)} selectedMonth={forecast[0]?.month} warnings={warnings} />
 
       {hasIncome && (
-        <p className="mt-3 flex items-center gap-2 text-[12.5px] text-muted">
-          <span className="h-3 w-3 flex-none rounded-[3px] border border-lime-line bg-lime" aria-hidden />
-          {hasShortfall
-            ? "Sobra do mês. Onde os gastos passam, o traço marca a renda"
-            : "Sobra do mês (o topo da coluna é a renda)"}
-        </p>
+        <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1.5 text-[12.5px] text-muted">
+          {hasSurplus && (
+            <li className="flex items-center gap-2">
+              <span className="h-3 w-3 flex-none rounded-[3px] border border-lime-line bg-lime" aria-hidden />
+              {hasShortfall ? "Sobra do mês" : "Sobra do mês (o topo da coluna é a renda)"}
+            </li>
+          )}
+          {hasShortfall && (
+            <li className="flex items-center gap-2">
+              <span className="hatch-over h-3 w-3 flex-none rounded-[3px] border border-bad" aria-hidden />
+              Passa da renda (o traço marca onde ela acaba)
+            </li>
+          )}
+        </ul>
       )}
     </div>
   );

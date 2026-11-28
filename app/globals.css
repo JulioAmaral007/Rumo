@@ -235,6 +235,11 @@
     }
   }
 
+  /* O que passa da renda: listras âmbar por cima da cor do gasto, para a falta aparecer sem depender só da cor. */
+  .hatch-over {
+    background-image: repeating-linear-gradient(135deg, var(--bad) 0 4px, transparent 4px 8px);
+  }
+
   /* Valor em dinheiro: números com largura fixa para colunas alinhadas. */
   .money {
     font-variant-numeric: tabular-nums;

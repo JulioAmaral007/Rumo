@@ -29,7 +29,8 @@ const legendClass = "mt-3 grid grid-cols-2 gap-x-4 gap-y-3 @lg:flex @lg:flex-wra
 
 /**
  * A régua do mês: fixos, parcelas e avulsos ocupam seu pedaço da renda, e o que resta é a sobra. Se os
- * gastos passam da renda, a régua vira os gastos e um traço marca onde a renda acaba.
+ * gastos passam da renda, a régua vira os gastos, um traço marca onde a renda acaba e o que passa dele fica
+ * hachurado em âmbar.
  */
 export function MonthRuler({ fixed, installments, singles, income, scale }: RulerProps) {
   const total = fixed + installments + singles;
@@ -43,7 +44,14 @@ export function MonthRuler({ fixed, installments, singles, income, scale }: Rule
     { key: "fixed", amount: fixed, className: "bg-accent text-on-ink", text: "Fixos" },
     { key: "installments", amount: installments, className: "bg-parcel text-on-lime", text: "Parcelas" },
     { key: "singles", amount: singles, className: "bg-single text-on-ink", text: "Avulsos" },
-  ].filter((segment) => segment.amount > 0);
+  ]
+    .filter((segment) => segment.amount > 0)
+    .map((segment, index, list) => {
+      const start = list.slice(0, index).reduce((sum, item) => sum + item.amount, 0);
+      // A fração do pedaço antes do fim da renda: é onde o nome cabe sem cruzar o traço nem a hachura.
+      const covered = income === null ? 1 : Math.min(1, Math.max(0, (income - start) / segment.amount));
+      return { ...segment, covered };
+    });
 
   return (
     <div className="@container">
@@ -60,12 +68,14 @@ export function MonthRuler({ fixed, installments, singles, income, scale }: Rule
             {segments.map((segment) => (
               <span
                 key={segment.key}
-                className={cn("@container flex min-w-1 basis-0 items-center rounded-[4px]", segment.className)}
+                className={cn("flex min-w-1 basis-0 rounded-[4px]", segment.className)}
                 style={{ flexGrow: segment.amount }}
               >
-                {/* O nome só aparece quando cabe inteiro no pedaço. */}
-                <span className="hidden whitespace-nowrap px-4 text-[14px] font-semibold @[6rem]:block">
-                  {segment.text}
+                {/* O nome só aparece quando cabe inteiro. */}
+                <span className="@container flex items-center" style={{ width: `${segment.covered * 100}%` }}>
+                  <span className="hidden whitespace-nowrap px-4 text-[14px] font-semibold @[6rem]:block">
+                    {segment.text}
+                  </span>
                 </span>
               </span>
             ))}
@@ -80,6 +90,12 @@ export function MonthRuler({ fixed, installments, singles, income, scale }: Rule
               </span>
             )}
           </div>
+          {incomeAt !== null && (
+            <span
+              className="hatch-over absolute inset-y-0 rounded-r-[14px] border-2 border-bad transition-[left,width] duration-700 ease-out"
+              style={{ left: `${incomeAt}%`, width: `${width - incomeAt}%` }}
+            />
+          )}
           {incomeAt !== null && (
             <span
               className="absolute -inset-y-1.5 w-1 -translate-x-1/2 rounded-full bg-ink ring-2 ring-surface"
@@ -102,10 +118,10 @@ export function MonthRuler({ fixed, installments, singles, income, scale }: Rule
         )}
         {result !== null && (
           <LegendItem
-            dot={result >= 0 ? "border border-lime-line bg-lime" : "bg-bad"}
+            dot={result >= 0 ? "border border-lime-line bg-lime" : "hatch-over border border-bad"}
             label={result >= 0 ? "Sobra" : "Falta"}
             value={formatCurrencyBRL(Math.abs(result))}
-            note={incomeAt !== null ? "o traço marca o fim da renda" : undefined}
+            note={incomeAt !== null ? "hachurado: depois do fim da renda" : undefined}
           />
         )}
       </ul>
