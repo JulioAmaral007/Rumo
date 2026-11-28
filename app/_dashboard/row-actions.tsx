@@ -12,12 +12,12 @@ interface RowActionsProps {
 }
 
 /**
- * Botões de editar/remover de uma linha. No desktop aparecem ao passar o mouse
- * (ou ao focar); no toque ficam sempre visíveis, mas discretos.
+ * Botões de editar/remover de uma linha, para quem usa mouse (aparecem ao passar ou focar). No toque eles
+ * somem, para o nome caber: tocar na linha abre a edição, onde também se remove.
  */
 export function RowActions({ actions, disabled }: RowActionsProps) {
   return (
-    <div className="flex flex-none items-center transition-opacity [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:group-focus-within:opacity-100">
+    <div className="flex flex-none items-center transition-opacity [@media(hover:none)]:hidden [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:group-focus-within:opacity-100">
       {actions.map(({ icon: Icon, label, onClick }) => (
         <button
           key={label}
@@ -26,9 +26,9 @@ export function RowActions({ actions, disabled }: RowActionsProps) {
           disabled={disabled}
           aria-label={label}
           title={label}
-          className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-faint transition-colors hover:bg-ink/5 hover:text-ink disabled:opacity-50"
+          className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-md text-faint transition-colors hover:bg-ink/5 hover:text-ink disabled:opacity-50"
         >
-          <Icon className="h-4 w-4" />
+          <Icon className="h-3.5 w-3.5" />
         </button>
       ))}
     </div>

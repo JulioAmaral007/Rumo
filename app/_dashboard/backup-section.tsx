@@ -9,17 +9,16 @@ import { Button } from "@/components/ui/button";
 import { toDateInputValue } from "@/lib/month";
 
 /**
- * Os dados ficam na conta (Supabase), então acompanham o login em qualquer aparelho.
- * O backup em arquivo é uma cópia de segurança extra e também o caminho para levar
- * para a conta os dados que ficaram no navegador (versão antiga, só localStorage).
+ * Os dados ficam só neste navegador: o backup em arquivo é a cópia de segurança
+ * e o jeito de levar os gastos para outro aparelho.
  */
 export function BackupSection() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isImporting, setIsImporting] = useState(false);
 
-  async function handleExport() {
+  function handleExport() {
     try {
-      const json = await exportBackupAction();
+      const json = exportBackupAction();
       const url = URL.createObjectURL(new Blob([json], { type: "application/json" }));
       const link = document.createElement("a");
       link.href = url;
@@ -38,20 +37,18 @@ export function BackupSection() {
     if (!file) return;
 
     const confirmed = window.confirm(
-      "Importar este backup substitui TODOS os dados atuais da sua conta. Continuar?"
+      "Importar este backup substitui os ganhos e TODOS os gastos salvos neste navegador. Continuar?"
     );
     if (!confirmed) return;
 
     setIsImporting(true);
     try {
-      const result = await importBackupAction(await file.text());
+      const result = importBackupAction(await file.text());
       if (result.error) {
         toast.error(result.error);
         return;
       }
       toast.success("Backup importado.");
-      // Tudo mudou: recarregar é mais simples e seguro do que sincronizar cada seção.
-      window.location.reload();
     } catch {
       toast.error("Não foi possível ler o arquivo. Confira se é um backup do Rumo.");
     } finally {
@@ -61,8 +58,8 @@ export function BackupSection() {
 
   return (
     <footer className="flex flex-col items-center gap-2 pt-1 text-center sm:flex-row sm:justify-between sm:text-left">
-      <p className="text-[13px] text-muted">
-        Seus dados ficam salvos na sua conta. Baixe um backup de vez em quando.
+      <p className="text-[12px] text-muted">
+        Seus dados ficam salvos só neste navegador. Baixe um backup de vez em quando.
       </p>
       <div className="flex gap-1">
         <Button variant="ghost" size="sm" onClick={handleExport}>

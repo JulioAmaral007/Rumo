@@ -1,0 +1,300 @@
+"use client";
+
+import { useState } from "react";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Controller, useForm, useWatch } from "react-hook-form";
+import { toast } from "sonner";
+
+import {
+  createExpenseAction,
+  deleteExpenseAction,
+  editExpenseAction,
+  stopExpenseAction,
+  undoRemovalAction,
+} from "@/actions/expense.actions";
+import { FormField } from "@/components/forms/form-field";
+import { Button } from "@/components/ui/button";
+import { CurrencyInput } from "@/components/ui/currency-input";
+import { Input } from "@/components/ui/input";
+import { monthLabel, monthName, shiftMonth } from "@/lib/month";
+import { cn, formatCurrencyBRL, parseCurrencyInput, round2 } from "@/lib/utils";
+import { expenseFormSchema, type ExpenseFormValues } from "@/schemas/expense.schema";
+import type { ExpenseKind, Occurrence } from "@/types/expense";
+import type { MonthKey } from "@/types/month";
+
+import { showRemovalToast } from "./removal-toast";
+
+interface ExpenseFormProps {
+  /** Mês que está na tela. */
+  month: MonthKey;
+  /** Presente ao editar. */
+  occurrence?: Occurrence;
+  onClose: () => void;
+}
+
+const KIND_OPTIONS: { value: ExpenseKind; label: string }[] = [
+  { value: "fixed", label: "Fixo" },
+  { value: "installment", label: "Parcelado" },
+];
+
+const SCOPE_OPTIONS = ["forward", "month"] as const;
+
+function pillClass(selected: boolean): string {
+  return cn(
+    "h-8 flex-1 cursor-pointer rounded-md px-3 text-[12.5px] font-semibold transition-all",
+    selected ? "bg-ink text-on-ink" : "bg-surface text-muted ring-1 ring-inset ring-line hover:text-ink"
+  );
+}
+
+/** Frase que confirma o que será salvo: em quais meses o gasto conta. */
+function preview(values: ExpenseFormValues, month: MonthKey): string | null {
+  if (values.kind === "fixed") return `Repete todo mês a partir de ${monthLabel(month)}.`;
+
+  const amount = parseCurrencyInput(values.amount);
+  const total = Number(values.installments);
+  const current = Number(values.currentNumber);
+  if (!Number.isInteger(total) || !Number.isInteger(current) || total < 2 || current < 1 || current > total) {
+    return null;
+  }
+
+  const lastMonth = shiftMonth(month, total - current);
+  const sum = amount > 0 ? ` · ${formatCurrencyBRL(round2(amount * total))} no total` : "";
+  return `Última parcela em ${monthLabel(lastMonth)}${sum}.`;
+}
+
+export function ExpenseForm({ month, occurrence, onClose }: ExpenseFormProps) {
+  const [error, setError] = useState<string | undefined>();
+  const expense = occurrence?.expense;
+  const idSuffix = expense?.id ?? "new";
+
+  const { register, control, handleSubmit, formState, reset, setFocus } = useForm<ExpenseFormValues>({
+    resolver: zodResolver(expenseFormSchema),
+    defaultValues: {
+      kind: expense?.kind ?? "fixed",
+      name: expense?.name ?? "",
+      amount: occurrence ? String(Math.round(occurrence.amount * 100)) : "",
+      installments: expense?.kind === "installment" ? String(expense.installments) : "",
+      currentNumber: String(occurrence?.installmentNumber ?? 1),
+      scope: "forward",
+    },
+  });
+  const values = useWatch({ control }) as ExpenseFormValues;
+  const hint = preview(values, month);
+  const isInstallment = values.kind === "installment";
+  // Só faz sentido perguntar o alcance quando o valor de um fixo muda.
+  const amountChanged =
+    expense?.kind === "fixed" && parseCurrencyInput(values.amount) !== (occurrence?.amount ?? 0);
+
+  function onSubmit(data: ExpenseFormValues) {
+    setError(undefined);
+    const common = { month, name: data.name, amount: parseCurrencyInput(data.amount) };
+    const installment = {
+      installments: Number(data.installments),
+      currentNumber: Number(data.currentNumber),
+    };
+    const input =
+      data.kind === "installment"
+        ? { ...common, ...installment, kind: "installment" as const }
+        : { ...common, kind: "fixed" as const };
+
+    const result = expense
+      ? editExpenseAction(expense.id, input.kind === "fixed" ? { ...input, scope: data.scope } : input)
+      : createExpenseAction(input);
+
+    if (result.error) {
+      setError(result.error);
+      return;
+    }
+
+    if (expense) {
+      onClose();
+      return;
+    }
+
+    // Continua aberto e no mesmo tipo: facilita cadastrar vários em sequência.
+    toast.success(`“${common.name}” adicionado.`);
+    reset({ kind: data.kind, name: "", amount: "", installments: "", currentNumber: "1", scope: "forward" });
+    setFocus("name");
+  }
+
+  function handleDeleteEverywhere() {
+    if (!expense) return;
+
+    const result = deleteExpenseAction(expense.id);
+    if (!result.snapshot) {
+      setError(result.error);
+      return;
+    }
+    showRemovalToast(`“${expense.name}” excluído de todos os meses.`, result.snapshot, undoRemovalAction);
+  }
+
+  function handleStop() {
+    if (!expense) return;
+
+    const result = stopExpenseAction(expense.id, month);
+    if (!result.snapshot) {
+      setError(result.error);
+      return;
+    }
+    showRemovalToast(
+      `“${expense.name}” não conta mais a partir de ${monthLabel(month)}.`,
+      result.snapshot,
+      undoRemovalAction
+    );
+    onClose();
+  }
+
+  return (
+    <form
+      onSubmit={handleSubmit(onSubmit)}
+      onKeyDown={(event) => {
+        if (event.key === "Escape") onClose();
+      }}
+      noValidate
+      className="my-2 flex flex-col gap-2.5 rounded-md border border-line bg-sunken p-3"
+    >
+      {!expense && (
+        <Controller
+          control={control}
+          name="kind"
+          render={({ field }) => (
+            <div className="flex gap-1" role="radiogroup" aria-label="Tipo de gasto">
+              {KIND_OPTIONS.map((option) => (
+                <button
+                  key={option.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={field.value === option.value}
+                  onClick={() => field.onChange(option.value)}
+                  className={pillClass(field.value === option.value)}
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
+          )}
+        />
+      )}
+
+      <div className="grid grid-cols-1 gap-2.5 @sm:grid-cols-2">
+        <FormField label="Nome" htmlFor={`name-${idSuffix}`} error={formState.errors.name?.message}>
+          <Input
+            id={`name-${idSuffix}`}
+            autoFocus
+            autoComplete="off"
+            placeholder={isInstallment ? "Ex.: Geladeira" : "Ex.: Internet"}
+            wrapperClassName="bg-surface"
+            {...register("name")}
+          />
+        </FormField>
+        <FormField
+          label={isInstallment ? "Valor de cada parcela" : "Valor por mês"}
+          htmlFor={`amount-${idSuffix}`}
+          error={formState.errors.amount?.message}
+        >
+          <Controller
+            control={control}
+            name="amount"
+            render={({ field }) => (
+              <CurrencyInput
+                ref={field.ref}
+                id={`amount-${idSuffix}`}
+                value={field.value}
+                onValueChange={field.onChange}
+                onBlur={field.onBlur}
+                wrapperClassName="bg-surface"
+                className="money font-bold"
+              />
+            )}
+          />
+        </FormField>
+
+        {isInstallment && (
+          <>
+            <FormField
+              label="Total de parcelas"
+              htmlFor={`installments-${idSuffix}`}
+              error={formState.errors.installments?.message}
+            >
+              <Input
+                id={`installments-${idSuffix}`}
+                inputMode="numeric"
+                autoComplete="off"
+                placeholder="Ex.: 10"
+                wrapperClassName="bg-surface"
+                {...register("installments")}
+              />
+            </FormField>
+            <FormField
+              label={`Parcela de ${monthName(month)}`}
+              htmlFor={`current-${idSuffix}`}
+              error={formState.errors.currentNumber?.message}
+            >
+              <Input
+                id={`current-${idSuffix}`}
+                inputMode="numeric"
+                autoComplete="off"
+                wrapperClassName="bg-surface"
+                {...register("currentNumber")}
+              />
+            </FormField>
+          </>
+        )}
+      </div>
+
+      {amountChanged && (
+        <Controller
+          control={control}
+          name="scope"
+          render={({ field }) => (
+            <div className="flex gap-1" role="radiogroup" aria-label="Onde vale o novo valor">
+              {SCOPE_OPTIONS.map((scope) => (
+                <button
+                  key={scope}
+                  type="button"
+                  role="radio"
+                  aria-checked={field.value === scope}
+                  onClick={() => field.onChange(scope)}
+                  className={pillClass(field.value === scope)}
+                >
+                  {scope === "forward" ? "Deste mês em diante" : `Só em ${monthName(month)}`}
+                </button>
+              ))}
+            </div>
+          )}
+        />
+      )}
+
+      {!expense && hint && <p className="text-[12px] text-muted">{hint}</p>}
+      {expense?.kind === "installment" && (
+        <p className="text-[12px] text-muted">As mudanças valem para todas as parcelas. {hint}</p>
+      )}
+      {error && (
+        <p role="alert" className="text-[12px] text-bad">
+          {error}
+        </p>
+      )}
+
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        {expense && (
+          <div className="mr-auto flex w-full flex-wrap gap-2 @md:w-auto">
+            {month > expense.startMonth && (
+              <Button type="button" variant="danger" size="sm" onClick={handleStop}>
+                Remover a partir de {monthName(month)}
+              </Button>
+            )}
+            <Button type="button" variant="danger" size="sm" onClick={handleDeleteEverywhere}>
+              Excluir de todos os meses
+            </Button>
+          </div>
+        )}
+        <Button type="button" variant="ghost" size="sm" onClick={onClose}>
+          {expense ? "Cancelar" : "Fechar"}
+        </Button>
+        <Button type="submit" size="sm">
+          {expense ? "Salvar" : "Adicionar"}
+        </Button>
+      </div>
+    </form>
+  );
+}
