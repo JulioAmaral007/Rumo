@@ -283,8 +283,8 @@ export function EarningsCalendar(props: EarningsCalendarProps) {
   // Do dia 26 em diante, hoje já é do ciclo seguinte ao que está na tela.
   const todayPayMonth = incomeService.getPayMonth(today);
   const isTodayNext = end < today && todayPayMonth === shiftMonth(month, 1);
-  // A casa cheia: o maior dia lançado ou, com folga acima, um dia normal.
-  const full = Math.max(1, ...days.map((day) => day.amount ?? 0), ...days.map((day) => day.planned * 1.4));
+  // A casa cheia é um dia normal: dali para cima, o dia fica todo pintado.
+  const full = Math.max(1, ...days.map((day) => day.planned));
   const leadingBlanks = weekdayOfDate(start);
   const selected = days.find((day) => day.date === selectedDate);
 
@@ -391,7 +391,7 @@ export function EarningsCalendar(props: EarningsCalendarProps) {
               className="h-3.5 w-3.5 flex-none rounded-[5px] border border-lime-line bg-cell-fill"
               aria-hidden
             />
-            Lançado (altura = valor do dia)
+            Lançado (cheio = dia normal ou mais)
           </li>
           {pendingDays > 0 && (
             <li className="flex items-center gap-2">

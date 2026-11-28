@@ -118,8 +118,8 @@ Hand-built with HTML/CSS/SVG (no chart library). Designed **for the phone first*
 - `savings-card.tsx`: accumulated surplus as an area (lime above zero, amber below) with each month's surplus in a
   **separate strip with its own scale** below; one scrub layer covers both. A radar was tried here and the user asked
   for this chart back.
-- `earnings-calendar.tsx` is both the daily entry and a view of the cycle (fill height = the day's amount, faint
-  numbers = planned value, dashed border = workday without entry; amber with a dot when that day has already passed). `accumulated-card.tsx` ("Salário") draws two areas,
+- `earnings-calendar.tsx` is both the daily entry and a view of the cycle (fill height = the day's amount, full from a
+  normal day up — the owner's choice; faint numbers = planned value, dashed border = workday without entry; amber with a dot when that day has already passed). `accumulated-card.tsx` ("Salário") draws two areas,
   earned and expected, over horizontal bands for what the salary covers (fixed → installments → singles) with the
   month's expenses as a goal line.
 
