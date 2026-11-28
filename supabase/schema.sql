@@ -1,0 +1,185 @@
+-- Rumo: banco de dados no Supabase.
+-- Para um projeto ainda sem estas tabelas: cole tudo no SQL Editor e execute uma vez.
+--
+-- Segue o que o app guarda hoje no localStorage:
+--   rumo:expenses    → expenses
+--   rumo:income      → user_settings (valor da hora e jornada) + work_days (cada dia lançado)
+--   rumo:investments → user_settings (CDI e percentual) + investments
+--
+-- Meses são "YYYY-MM", como no app. Dinheiro é numeric com 2 casas.
+
+begin;
+
+-- ---------------------------------------------------------------------------------------------------------------
+-- Tipos e funções
+
+create domain public.month_key as text
+  check (value ~ '^[0-9]{4}-(0[1-9]|1[0-2])$');
+
+-- `true` para um objeto { "YYYY-MM": valor }, com valores positivos (ou zero, se `allow_zero`).
+create function public.is_month_amounts(map jsonb, allow_zero boolean)
+returns boolean
+language sql
+immutable
+set search_path = ''
+as $$
+  select case
+    when jsonb_typeof(map) <> 'object' then false
+    else not exists (
+      select 1
+      from jsonb_each(map) as entry
+      where entry.key !~ '^[0-9]{4}-(0[1-9]|1[0-2])$'
+        or case
+             when jsonb_typeof(entry.value) <> 'number' then true
+             when allow_zero then entry.value::numeric < 0
+             else entry.value::numeric <= 0
+           end
+    )
+  end
+$$;
+
+create function public.set_updated_at()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  new.updated_at := now();
+  return new;
+end
+$$;
+
+-- ---------------------------------------------------------------------------------------------------------------
+-- Ajustes de cada usuário. Sem a linha, o app usa os mesmos padrões.
+
+create table public.user_settings (
+  user_id uuid primary key default auth.uid() references auth.users (id) on delete cascade,
+  hourly_rate numeric(10, 2) not null default 24 check (hourly_rate > 0),
+  hours_per_day numeric not null default 8 check (hours_per_day > 0 and hours_per_day <= 24),
+  cdi_rate numeric not null default 13.65 check (cdi_rate > 0 and cdi_rate <= 100),
+  cdi_percent numeric not null default 115 check (cdi_percent > 0 and cdi_percent <= 1000),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+-- ---------------------------------------------------------------------------------------------------------------
+-- Dias lançados. Dia sem linha = sem lançamento; amount = 0 = não trabalhou.
+-- "Nunca um dia futuro" fica no app: o banco não sabe o fuso de quem lança.
+
+create table public.work_days (
+  user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  day date not null,
+  -- Calculado das horas com o valor da hora do momento, e guardado: um reajuste não muda dias antigos.
+  amount numeric(12, 2) not null check (amount >= 0),
+  -- Nulos nos lançamentos antigos, feitos em valor.
+  morning_minutes integer check (morning_minutes between 0 and 1440),
+  afternoon_minutes integer check (afternoon_minutes between 0 and 1440),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  primary key (user_id, day),
+  constraint work_days_hours_together check ((morning_minutes is null) = (afternoon_minutes is null)),
+  constraint work_days_up_to_24h check (morning_minutes + afternoon_minutes <= 1440)
+);
+
+-- ---------------------------------------------------------------------------------------------------------------
+-- Gastos: um registro por gasto ou por compra. As ocorrências de cada mês são calculadas pelo app.
+
+create table public.expenses (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  kind text not null check (kind in ('fixed', 'installment', 'single')),
+  name text not null check (char_length(name) <= 60 and btrim(name) <> ''),
+  -- No parcelado, o mês da parcela 1.
+  start_month public.month_key not null,
+  -- Último mês em que conta, quando foi encerrado antes.
+  end_month public.month_key,
+  paid_months public.month_key[] not null default '{}'
+    check (array_position(paid_months::text[], null) is null),
+  -- Parcelado: valor de cada parcela. Avulso: o valor. Fixo: nulo.
+  amount numeric(12, 2) check (amount > 0),
+  installments smallint check (installments between 1 and 120),
+  -- Só no fixo. amounts: valor que passa a valer a partir de cada mês; overrides: valor de um mês só.
+  amounts jsonb check (public.is_month_amounts(amounts, false)),
+  overrides jsonb check (public.is_month_amounts(overrides, false)),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  -- Exclusão lógica ("Excluir de todos os meses", com desfazer).
+  deleted_at timestamptz,
+  constraint expenses_end_after_start check (end_month >= start_month),
+  constraint expenses_fields_by_kind check (
+    case kind
+      when 'fixed' then
+        amount is null and installments is null
+        and amounts is not null and overrides is not null
+        -- O fixo sempre tem um valor no primeiro mês.
+        and amounts ? start_month::text
+      when 'installment' then
+        amount is not null and installments is not null
+        and amounts is null and overrides is null
+      else
+        amount is not null and installments is null
+        and amounts is null and overrides is null
+    end
+  )
+);
+
+create index expenses_user_id_idx on public.expenses (user_id);
+
+-- ---------------------------------------------------------------------------------------------------------------
+-- Valores guardados. balances: quanto havia no começo de cada mês informado; o resto é estimado pelo app.
+
+create table public.investments (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  name text not null check (char_length(name) <= 60 and btrim(name) <> ''),
+  balances jsonb not null
+    check (public.is_month_amounts(balances, true) and balances <> '{}'::jsonb),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index investments_user_id_idx on public.investments (user_id);
+
+-- ---------------------------------------------------------------------------------------------------------------
+-- updated_at
+
+create trigger set_updated_at before update on public.user_settings
+  for each row execute function public.set_updated_at();
+create trigger set_updated_at before update on public.work_days
+  for each row execute function public.set_updated_at();
+create trigger set_updated_at before update on public.expenses
+  for each row execute function public.set_updated_at();
+create trigger set_updated_at before update on public.investments
+  for each row execute function public.set_updated_at();
+
+-- ---------------------------------------------------------------------------------------------------------------
+-- Acesso: só quem entrou, e só às próprias linhas. A chave publicável vai para o navegador, então é isto
+-- que protege os dados.
+
+alter table public.user_settings enable row level security;
+alter table public.work_days enable row level security;
+alter table public.expenses enable row level security;
+alter table public.investments enable row level security;
+
+revoke all on public.user_settings, public.work_days, public.expenses, public.investments
+  from anon, authenticated;
+grant select, insert, update, delete on public.user_settings, public.work_days, public.expenses, public.investments
+  to authenticated;
+
+create policy "own rows" on public.user_settings for all to authenticated
+  using ((select auth.uid()) = user_id)
+  with check ((select auth.uid()) = user_id);
+
+create policy "own rows" on public.work_days for all to authenticated
+  using ((select auth.uid()) = user_id)
+  with check ((select auth.uid()) = user_id);
+
+create policy "own rows" on public.expenses for all to authenticated
+  using ((select auth.uid()) = user_id)
+  with check ((select auth.uid()) = user_id);
+
+create policy "own rows" on public.investments for all to authenticated
+  using ((select auth.uid()) = user_id)
+  with check ((select auth.uid()) = user_id);
+
+commit;
