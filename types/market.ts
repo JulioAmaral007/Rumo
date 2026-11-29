@@ -1,0 +1,75 @@
+/** O que as rotas `/api/quotes` e `/api/dividends` devolvem: dados da brapi já conferidos. */
+
+export interface Quote {
+  /** O ticker pedido (a brapi pode responder com o código atual de um ticker renomeado). */
+  symbol: string;
+  name: string | null;
+  price: number | null;
+  /** Variação no dia, em %. */
+  changePercent: number | null;
+  /** Data de referência do preço (ISO). `null` quando a brapi não informa. */
+  time: string | null;
+}
+
+/** Um provento anunciado, por ação ou cota. */
+export interface DividendEvent {
+  symbol: string;
+  /** "DIVIDENDO", "JCP", "RENDIMENTO"… */
+  label: string;
+  /** Valor bruto por unidade, em reais. */
+  rate: number;
+  /** "YYYY-MM-DD": quem tinha o papel no fim deste dia recebe. */
+  recordDate: string | null;
+  /** "YYYY-MM-DD". */
+  paymentDate: string | null;
+}
+
+export type MarketProblemReason =
+  /** 401 sem `BRAPI_API_KEY` no servidor. */
+  | "missing_key"
+  /** 401 com a chave configurada. */
+  | "unauthorized"
+  /** 403: o plano não inclui o dado. */
+  | "forbidden"
+  /** 429: cota ou requisições simultâneas. */
+  | "rate_limited"
+  /** As requisições de hoje acabaram (a cota do mês dividida por dia). */
+  | "daily_limit"
+  /** Não deu para contar a requisição no banco, então ela não saiu. */
+  | "no_budget"
+  /** Rede, 5xx ou resposta que o app não entende. */
+  | "unavailable";
+
+export interface MarketProblem {
+  reason: MarketProblemReason;
+  /** Segundos do `Retry-After`, num 429. */
+  retryAfter: number | null;
+}
+
+/** As requisições à brapi feitas hoje, e o teto do dia. */
+export interface BrapiUsage {
+  used: number;
+  limit: number;
+}
+
+export interface QuotesResult {
+  /** `null` quando não deu para ler o contador. */
+  usage?: BrapiUsage | null;
+  quotes: Quote[];
+  /** Tickers sem cotação na brapi (404 ou fora de `results`). */
+  missing: string[];
+  problem: MarketProblem | null;
+}
+
+export type DividendClass = "stock" | "fii" | "etf";
+
+export interface DividendProblem extends MarketProblem {
+  assetClass: DividendClass;
+}
+
+export interface DividendsResult {
+  events: DividendEvent[];
+  problems: DividendProblem[];
+  /** "YYYY-MM-DD": desde quando os pagamentos foram buscados. */
+  since: string;
+}
