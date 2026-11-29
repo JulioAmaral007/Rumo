@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { memo, useCallback, useMemo, useState } from "react";
 import { Loader2, Plus } from "lucide-react";
 
 import { Header } from "@/components/layout/header";
@@ -33,6 +33,22 @@ import { useSelectedMonth } from "./use-selected-month";
 import { useStoredData } from "./use-stored-data";
 import { YieldCard } from "./yield-card";
 
+// Escolher um dia ou abrir o painel muda o estado daqui: com `memo`, só redesenha o card cujas props mudaram.
+// Por isso os cards recebem tudo por props, e o que vai para eles precisa ser estável (`data`, `useCallback`).
+const Hero = memo(MonthHero);
+const Stats = memo(StatsStrip);
+const Calendar = memo(EarningsCalendar);
+const Accumulated = memo(AccumulatedCard);
+const MonthExpenses = memo(MonthExpensesCard);
+const TopExpenses = memo(TopExpensesCard);
+const Forecast = memo(ForecastSection);
+const Installments = memo(InstallmentsCard);
+const Savings = memo(SavingsCard);
+const Investments = memo(InvestmentsCard);
+const Yield = memo(YieldCard);
+const Backup = memo(BackupSection);
+const Dock = memo(MobileDock);
+
 const YIELD_MONTHS = 12;
 
 /** A linha das parcelas vai até a última delas, dentro destes limites. */
@@ -45,6 +61,7 @@ export function Dashboard() {
   const [range, setRange] = useState(12);
   const [pickedDate, setPickedDate] = useState<string | null>(null);
   const state = useStoredData();
+  const openForm = useCallback(() => setIsAdding(true), []);
   const todayDate = todayDateValue();
   // O mês das contas a pagar: até o dia 10 ainda é o anterior.
   const openMonth = openMonthKey(todayDate);
@@ -121,8 +138,6 @@ export function Dashboard() {
       ? todayDate
       : (lastEntryDate ?? (end < todayDate ? end : start));
 
-  const openForm = () => setIsAdding(true);
-
   const { hasExpenses } = data;
   const hasRanking = data.summary.total > 0;
   const hasInstallments = hasExpenses && data.insights.nextRelief !== null;
@@ -144,7 +159,7 @@ export function Dashboard() {
         No celular as colunas se desfazem (`contents`) e a ordem vem de `order-*`.
       */}
       <div className="grid grid-cols-1 gap-3 sm:gap-5 lg:grid-cols-12">
-        <MonthHero
+        <Hero
           summary={data.summary}
           previousTotal={data.previousTotal}
           balance={data.balance}
@@ -158,10 +173,10 @@ export function Dashboard() {
         />
         {/* Num mês passado sem lançamento não há o que contar. */}
         {!data.earnings.isUnknown && (
-          <StatsStrip earnings={data.earnings} className="order-1 min-w-0 lg:col-span-12" />
+          <Stats earnings={data.earnings} className="order-1 min-w-0 lg:col-span-12" />
         )}
         {/* O lançamento diário é a ação mais frequente: no celular vem logo após o resumo do mês e seus números. */}
-        <EarningsCalendar
+        <Calendar
           key={month}
           earnings={data.earnings}
           hourlyRate={data.work.hourlyRate}
@@ -171,7 +186,7 @@ export function Dashboard() {
           onSelectDate={setPickedDate}
           className="order-2 min-w-0 lg:col-span-5"
         />
-        <AccumulatedCard
+        <Accumulated
           earnings={data.earnings}
           summary={data.summary}
           dailyPlan={data.dailyPlan}
@@ -191,7 +206,7 @@ export function Dashboard() {
             >
               {/* `key` fecha edições abertas ao trocar de mês: elas se referem ao mês anterior. */}
               <div className={cn("order-4 flex min-w-0 flex-col", !hasRanking && "lg:flex-1")}>
-                <MonthExpensesCard
+                <MonthExpenses
                   key={month}
                   summary={data.summary}
                   onAddExpense={openForm}
@@ -199,13 +214,13 @@ export function Dashboard() {
                 />
               </div>
               {hasRanking && (
-                <TopExpensesCard summary={data.summary} className="order-5 min-w-0 lg:flex-1" />
+                <TopExpenses summary={data.summary} className="order-5 min-w-0 lg:flex-1" />
               )}
             </div>
 
             {hasExpenses && (
               <div className="contents lg:order-5 lg:col-span-7 lg:flex lg:min-w-0 lg:flex-col lg:gap-5">
-                <ForecastSection
+                <Forecast
                   forecast={data.forecast}
                   balances={data.balances}
                   range={range}
@@ -215,7 +230,7 @@ export function Dashboard() {
                 {/* A partir de 1280px, parcelas e o que dá pra juntar dividem a linha. */}
                 <div className="contents lg:order-7 lg:flex lg:flex-1 lg:flex-col lg:gap-5 xl:flex-row">
                   {hasInstallments && (
-                    <InstallmentsCard
+                    <Installments
                       insights={data.insights}
                       rows={data.timeline}
                       count={data.timelineCount}
@@ -223,7 +238,7 @@ export function Dashboard() {
                       className="order-7 min-w-0 xl:flex-1"
                     />
                   )}
-                  <SavingsCard
+                  <Savings
                     balances={data.balances}
                     className="order-8 min-w-0 lg:flex-1"
                   />
@@ -231,13 +246,13 @@ export function Dashboard() {
               </div>
             )}
 
-            <InvestmentsCard
+            <Investments
               summary={data.invested}
               rates={data.rates}
               className={cn("order-9 min-w-0 lg:order-6", hasInvestments ? "lg:col-span-5" : "lg:col-span-12")}
             />
             {hasInvestments && (
-              <YieldCard
+              <Yield
                 summary={data.invested}
                 projection={data.projection}
                 cdiRate={data.rates.cdiRate}
@@ -249,9 +264,9 @@ export function Dashboard() {
       </div>
       {showRest && (
         <>
-          <BackupSection />
+          <Backup />
           {/* Os atalhos só aparecem quando os cards para onde eles rolam já existem. */}
-          <MobileDock hasFuture={hasExpenses} onAddExpense={openForm} />
+          <Dock hasFuture={hasExpenses} onAddExpense={openForm} />
         </>
       )}
 
