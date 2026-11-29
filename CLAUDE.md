@@ -8,7 +8,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 Tailwind 4. The user is **paid by the hour**: they log what they earned each worked day and watch the month's pay grow,
 plus **fixed monthly expenses**, **installment purchases** and **one-off expenses**, and see what this month costs, what the coming months
 already have committed, and whether the income covers them. The dashboard is one page (`/`,
-`app/_dashboard/`), plus an **email and password login** screen (Supabase Auth, `/login`). All data lives in the
+`app/_dashboard/`), investments have their own (`/investments`, `app/investments/`, owner's request: savings at a
+share of the CDI plus stocks, FIIs, ETFs and Tesouro Direto, with quotes and dividends from **brapi.dev**), plus an
+**email and password login** screen (Supabase Auth, `/login`). All data lives in the
 user's account in **Supabase** (Postgres with row level security); only the theme stays in `localStorage`.
 
 > History: earlier versions had Supabase auth (email/password) + Postgres, workspaces/profiles, a salary split between
@@ -30,8 +32,12 @@ npm test         # vitest (money and month rules in services/)
 ```
 
 `.env.local` needs `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (see `.env.example`); without
-them `proxy.ts` throws on every page. In Supabase, run `supabase/schema.sql` and then `supabase/replace-data.sql` in
-the SQL Editor, keep the Email provider on and create the user in the dashboard, already confirmed.
+them `proxy.ts` throws on every page. `BRAPI_API_KEY` (server only, never `NEXT_PUBLIC_`) is the brapi.dev key; without
+it only PETR4, VALE3, MGLU3 and ITUB4 are quoted. Run `supabase/add-brapi-budget.sql` too (new and existing databases):
+without it brapi is never called. In Supabase, run `supabase/schema.sql` and then
+`supabase/replace-data.sql` in the SQL Editor, keep the Email provider on and create the user in the dashboard, already
+confirmed. A database created before the assets needs `supabase/add-assets.sql` and then `replace-data.sql` again:
+without the table the data doesn't load.
 
 ## Auth
 
@@ -41,7 +47,7 @@ the SQL Editor, keep the Email provider on and create the user in the dashboard,
 - Sign-in: `app/login/sign-in-form.tsx` → `actions/auth.actions.ts` → `services/auth.service.ts`
   (`signInWithPassword`), then a full page load of `/`. **No sign-up or password reset screens**: the account is made
   in the Supabase dashboard, where new sign-ups should be turned off.
-- Sign-out: a plain form in the header POSTing to `app/auth/sair/route.ts` (this device only), so the dashboard doesn't
+- Sign-out: a plain form in the header POSTing to `app/auth/sign-out/route.ts` (this device only), so the dashboard doesn't
   ship the Supabase client.
 - Clients: `lib/supabase/client.ts` (browser, also used by the data layer) and `server.ts` (route handlers).
 - The proxy only gates pages. The data is protected by **row level security** per user: the publishable key is public.
@@ -74,10 +80,11 @@ Component ("use client")
   passes it down; cards don't read storage. The cards are wrapped in `memo` there, so picking a day or opening the
   panel only redraws what changed: a card gets everything by props (no clock or storage reads while rendering), and
   what it gets must be stable (`data`, `useCallback`; no inline objects or functions).
-- The selected month is `?mes=2026-11` (`use-selected-month.ts`). **The month selector in the hero is the only place
+- The selected month is `?month=2026-11` (`use-selected-month.ts`). **The month selector in the hero is the only place
   that changes it, and every card follows it** (owner's request): calendar and accumulated show that month's pay
   cycle; forecast, savings, installment insights and timeline start at it. Don't add arrows, "open month" buttons or
-  clickable months elsewhere.
+  clickable months elsewhere. `/investments` has no hero: the same selector (`month-switcher.tsx`) is at its top,
+  and the header's page links (`components/layout/page-nav.tsx`, icons only below `md`) carry `?month` across.
 - **Bills are paid on the 10th of the following month** (credit card due date), and the pay cycle closing on the 25th
   arrives before then. So the app's "current month" is `openMonthKey(today)` (`lib/month.ts`): until the 10th it is
   still the previous month. It drives the default page, "Mês atual" and which months count as past. Never use the
@@ -87,10 +94,10 @@ Component ("use client")
 ## Domain model
 
 The database is `supabase/schema.sql`: `expenses`, `work_days` (one row per logged day), `user_settings` (hourly rate,
-hours per day, CDI) and `investments`; months stay `"YYYY-MM"` text and the monthly maps are `jsonb`. The SQL files are
+hours per day, CDI) and `investments`, plus `assets` (one row per ticker or bond); months stay `"YYYY-MM"` text and the monthly maps are `jsonb`. The SQL files are
 run by hand, so a change to a stored shape needs a new script for the existing database, besides the zod rules, the
 types, `rows.ts` and `replace_data` (`supabase/replace-data.sql`). The names below (`rumo:expenses`, `rumo:income`,
-`rumo:investments`) are the app's shapes, as they appear in the backup file.
+`rumo:investments`, `assets`) are the app's shapes, as they appear in the backup file.
 
 - `rumo:expenses` — `Expense[]` (`types/expense.ts`), soft-deleted via `deletedAt`.
   - **Fixed**: repeats every month from `startMonth`. `amounts[month]` = value effective from that month on;
@@ -131,16 +138,55 @@ types, `rows.ts` and `replace_data` (`supabase/replace-data.sql`). The names bel
     recalculates every month.
   - Net values use the regressive income tax table, counted from the item's first month; IOF is ignored. They are not
     part of income, balances or "Quanto dá pra juntar".
-  - Cards: `investments-card.tsx` ("Guardado") and `yield-card.tsx` ("Rendimento": 12 months from the selected one,
-    columns of the yield added up so far — balances from zero would all look alike).
-- **Backup** (`schemas/backup.schema.ts`): `{ app: "rumo", version: 3, expenses, income, investments }`; import calls
-  the `replace_data` database function, which replaces everything **in one transaction**, except that a file without
-  `investments` (older v3) keeps the current ones. Never replace data with separate requests. Versions 1/2 (old app)
+  - Cards, only on `/investments` (`app/investments/`): `investments-card.tsx` ("Guardado") and
+    `yield-card.tsx` ("Rendimento": 12 months from the selected one, columns of the yield added up so far — balances
+    from zero would all look alike). Side by side from `lg` (5 + 7); with nothing saved, "Guardado" spans the row.
+- `assets` — `Asset[]` (`types/asset.ts`): `{ assetClass: stock | fii | etf | treasury, ticker, operations,
+  manualPrice, manualDividends }`. For Tesouro, `ticker` is the bond's name.
+  - `operations` are dated buys and sells. Position, average price (a sale removes cost at the average) and the
+    quantity on any date are computed (`services/asset.service.ts`); selling more than held on that date is refused.
+    Splits aren't modelled.
+  - Price: brapi quote → `manualPrice` → average price ("sem preço atual", no gain shown). Tesouro is never quoted.
+    The panel shows the manual price field only when there is no quote.
+  - Dividends are **never stored** when they come from brapi: rate × quantity held on the record date (data-com),
+    gross; amortisation is left out. `manualDividends[month]` is the asset's typed total, and replaces brapi's for
+    that asset and month only.
+  - Cards: "Patrimônio" (`wealth-card.tsx`, assets + savings of the **calendar** month; one segmented bar with
+    `--slice-1..4` per class and `--slice-rest` for savings) and "Ativos" show **today**, whatever month is
+    selected (no price history is fetched). "Proventos" follows the selected month: it and the 11 before it.
+- **Backup** (`schemas/backup.schema.ts`): `{ app: "rumo", version: 3, expenses, income, investments, assets }`; import
+  calls the `replace_data` database function, which replaces everything **in one transaction**, except that a file
+  without `investments` or `assets` (older v3) keeps the current ones. Never replace data with separate requests. Versions 1/2 (old app)
   are rejected. Any new stored data must be added to the backup and to that function. Backup files and SQL made from
   them hold real data: never commit them.
 - Months are `"YYYY-MM"` strings (`lib/month.ts`); do month math there, not with `Date`/timezones.
 - Money is a `number` in BRL; round with `round2`, format with `formatCurrencyBRL`, parse masked input with
   `parseCurrencyInput` (`components/ui/currency-input.tsx`).
+
+## brapi
+
+- Server only (`lib/brapi/`, `import "server-only"`), called through `app/api/quotes` and `app/api/dividends`. Each
+  route checks the session itself (`getClaims`): the key's quota must not be open to anyone. The client reads them with
+  `app/investments/use-market-data.ts`.
+- Before changing a call, read https://brapi.dev/llms.txt and https://brapi.dev/openapi.json; field meanings are at
+  `https://brapi.dev/api/v2/dictionary`. Use `/api/v2` routes with `symbols`.
+- Endpoints and plans (checked 2026-11-29): quotes `/stocks/quote` (all plans; also FIIs and ETFs); dividends
+  `/stocks/dividends` (Startup+), `/fii/dividends` and `/funds/dividends` for ETFs (Pro). Treasury is Pro too and
+  isn't used. **The free plan has no dividends** and takes **one ticker per request** (`BRAPI_SYMBOLS_PER_REQUEST`,
+  default 1); a refused batch is retried one by one (`fetchBySymbols`).
+- **Daily budget (owner's request):** the monthly quota is split over 30 days — 15,000 → **500 a day**
+  (`BRAPI_MONTHLY_REQUESTS`), no rollover, new day at midnight in Brasília. Every request that leaves is first counted
+  by `consume_brapi_request` (atomic, `lib/brapi/budget.ts`); if it can't be counted it isn't made. Never call
+  `fetch` to brapi outside `brapiGet`. In a 31-day billing cycle, 500 every day would be 15,500: brapi's own 429
+  covers the excess.
+- The cache is the `brapi_cache` table, **not** Next's (`cache: "no-store"`), so that what is counted is what was sent:
+  quotes 30 min, dividends 24 h, refusals (400/403/404) 24 h. When it can't fetch (day's limit, 429, failure) the last
+  good answer is shown with a warning. `brapi_usage` and `brapi_cache` are not in the backup.
+- Requests go out one at a time (the free plan allows one concurrent). A 429 honours `Retry-After`: a wait up to 3s is
+  retried once, a longer one blocks further calls until it ends.
+- Any data field may be `null` (`schemas/brapi.schema.ts` is lenient on purpose, unlike the database rows). Always show
+  the quote's reference date (`regularMarketTime`, shown in Brasília time).
+- To check without a key, use the test assets (PETR4, VALE3; MXRF11 for FII dividends).
 
 ## Charts
 
@@ -192,11 +238,11 @@ Axis/month labels come from `chart-parts.tsx` (a year only goes under a named mo
 - **Grid**: in `dashboard.tsx`, 12 columns: the hero and `stats-strip.tsx` (earned, days, average, plan, open days — hidden
   when the cycle is unknown) across, calendar (5) + salary (7), then two **independent column
   stacks** (5 + 7); the last card of each stack stretches so the bottoms align. From `xl`, installments and savings
-  share a row. A last row, below the stacks, has "Guardado" (5) + "Rendimento" (7); with nothing saved, "Guardado"
-  spans it alone. On phones the stacks dissolve (`contents`) and `order-*` sets the sequence. Every direct child of a
+  share a row. On phones the stacks dissolve (`contents`) and `order-*` sets the sequence. Every direct child of a
   stack needs an `order-*` (wrappers too, or they jump to the top). When adding a card, check 1920, 1440, 1100, 390 and
   360 px.
-- The header is rendered by the dashboard (it holds "Novo gasto"), and by the Suspense fallback in `app/page.tsx`.
+- The header is rendered by each page's client view (the dashboard's holds "Novo gasto"), and by the Suspense fallback
+  in its `page.tsx`. Loading and load errors are `data-status.tsx`.
 - New expense, edit expense and hourly rate open in a side panel (`components/ui/sheet.tsx`, full width on phones). It
   is not a modal `<dialog>` on purpose: that would cover the toasts.
 - On phones `mobile-dock.tsx` is a fixed bottom bar (Mês · Ganhos · + · Gastos · Futuro) that scrolls to the card ids
@@ -228,6 +274,7 @@ Axis/month labels come from `chart-parts.tsx` (a year only goes under a named mo
 
 ## Conventions
 
+- **URLs are always in English** (owner's request): routes, query parameters and route handlers. The UI copy stays pt-BR.
 - Path alias `@/*` → repo root.
 - Keep the `actions / services / repositories / types / schemas` split.
 - `eslint.config.mjs` enforces: no `any`, no `enum`, no non-null `!`, no `React.FC`, consistent type imports. Fix the

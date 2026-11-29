@@ -53,9 +53,20 @@ Postgres), iguais em qualquer aparelho.
 - Quando cada parcelamento acaba, quanto falta pagar e a partir de quando não há mais parcelas.
 - Quanto dá para juntar com a sobra acumulada, considerando só o que está cadastrado.
 
-### Dinheiro guardado
+### Investimentos
 
-- Anote os valores que você tem guardados e veja quanto rendem no mês escolhido, com um percentual do CDI (o padrão é
+Ficam numa página própria, aberta pelo cabeçalho.
+
+- **Ativos:** ações, fundos imobiliários, ETFs e Tesouro Direto, com cada compra e venda. O app calcula o preço médio,
+  o valor de hoje e o ganho ou a perda.
+- **Cotações** de ações, FIIs e ETFs pela [brapi](https://brapi.dev), com a data de referência na tela. O Tesouro tem o
+  preço digitado.
+- **Proventos:** o que cada ativo pagou, pela quantidade que você tinha na data-com. A brapi só inclui proventos em
+  planos pagos (ações no Startup; FIIs e ETFs no Pro); sem isso, anote à mão.
+- **Limite diário:** as 15.000 requisições mensais do plano gratuito são divididas por 30, 500 por dia. A tela mostra
+  quantas já saíram; quando acabam, ficam os últimos preços buscados.
+- **Patrimônio:** o total de hoje e quanto está em cada tipo.
+- **Dinheiro guardado:** anote os valores que você tem guardados e veja quanto rendem no mês escolhido, com um percentual do CDI (o padrão é
   115% de um CDI de 13,65% ao ano). A taxa é digitada: quando o CDI mudar, ajuste no card.
 - Projeção do rendimento nos próximos 12 meses, bruto e sem o imposto de renda. São estimativas: 21 dias úteis por mês,
   tabela regressiva do IR e sem IOF.
@@ -93,10 +104,13 @@ npm run dev
 ```
 
 Antes de rodar o `npm run dev`, copie `.env.example` para `.env.local` e preencha a URL e a chave publicável do seu
-projeto no [Supabase](https://supabase.com). No painel dele:
+projeto no [Supabase](https://supabase.com). Para as cotações, preencha também `BRAPI_API_KEY` com a chave da
+[brapi](https://brapi.dev/dashboard); ela só é lida no servidor. No painel do Supabase:
 
 1. No **SQL Editor**, rode [`supabase/schema.sql`](supabase/schema.sql) e depois
-   [`supabase/replace-data.sql`](supabase/replace-data.sql).
+   [`supabase/replace-data.sql`](supabase/replace-data.sql). Se o banco já existia antes dos ativos, rode
+   [`supabase/add-assets.sql`](supabase/add-assets.sql) e o `replace-data.sql` de novo. Para as cotações, rode também
+   [`supabase/add-brapi-budget.sql`](supabase/add-brapi-budget.sql).
 2. Em **Authentication**, deixe o provedor **Email** ativado.
 3. Em **Users**, crie seu usuário com e-mail e senha, já confirmado (**Auto Confirm User**). O app não tem tela de
    cadastro.
@@ -121,8 +135,8 @@ A tela muda na hora e a gravação segue em seguida; se ela falhar, um aviso apa
 banco. O que for lançado em outro aparelho aparece quando a aba volta a ficar à vista.
 
 Use **Baixar backup**, no rodapé, para gerar um arquivo `.json`, e **Importar** para restaurar. A importação
-**substitui** os ganhos, todos os gastos e os valores guardados da conta (um backup antigo, sem valores guardados,
-mantém os atuais). Ou tudo é trocado, ou nada.
+**substitui** os ganhos, todos os gastos, os valores guardados e os ativos da conta (um backup antigo, sem valores
+guardados ou sem ativos, mantém os atuais). Ou tudo é trocado, ou nada.
 
 | Tabela          | Conteúdo                                               |
 | --------------- | ------------------------------------------------------ |
@@ -130,6 +144,7 @@ mantém os atuais). Ou tudo é trocado, ou nada.
 | `work_days`     | Horas e ganho de cada dia lançado                      |
 | `user_settings` | Valor da hora, horas por dia, CDI e percentual         |
 | `investments`   | Valores guardados                                      |
+| `assets`        | Ativos, com compras, vendas e proventos anotados       |
 
 Dados que o app deixou no `localStorage` antes do banco não são apagados nem enviados: para levá-los, importe um
 backup. Se o banco devolver um dado ilegível, o app mostra um aviso e não o troca por uma lista vazia.
