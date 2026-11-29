@@ -23,18 +23,21 @@ export function useMarketData<T>(url: string | null) {
 
   useEffect(() => {
     if (!url) return;
-    const controller = new AbortController();
+    // A resposta de uma busca já substituída é só ignorada, sem cancelar o pedido: no navegador do dono, o
+    // cancelamento (`AbortController`) virava um erro não tratado na tela. A rota é do app e o servidor a atende
+    // de qualquer forma.
+    let isStale = false;
     let fetchedAt = 0;
 
     async function load(target: string) {
       fetchedAt = Date.now();
       try {
-        const response = await fetch(target, { signal: controller.signal });
+        const response = await fetch(target);
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         const data = (await response.json()) as T;
-        setLoaded({ request, data, failed: false });
+        if (!isStale) setLoaded({ request, data, failed: false });
       } catch (error) {
-        if (controller.signal.aborted) return;
+        if (isStale) return;
         console.error(error);
         setLoaded((previous) => ({ request, data: previous?.data ?? null, failed: true }));
       }
@@ -47,7 +50,7 @@ export function useMarketData<T>(url: string | null) {
     void load(url);
     document.addEventListener("visibilitychange", refreshWhenVisible);
     return () => {
-      controller.abort();
+      isStale = true;
       document.removeEventListener("visibilitychange", refreshWhenVisible);
     };
   }, [url, request]);
