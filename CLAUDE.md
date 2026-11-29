@@ -71,7 +71,9 @@ Component ("use client")
 - **Nothing is written without loaded data**, and **invalid rows throw** instead of falling back to empty. The
   dashboard then shows an error card with "Tentar de novo".
 - `dashboard.tsx` derives everything (month summary, forecast, balances, timeline, insights) in one `useMemo` and
-  passes it down; cards don't read storage.
+  passes it down; cards don't read storage. The cards are wrapped in `memo` there, so picking a day or opening the
+  panel only redraws what changed: a card gets everything by props (no clock or storage reads while rendering), and
+  what it gets must be stable (`data`, `useCallback`; no inline objects or functions).
 - The selected month is `?mes=2026-11` (`use-selected-month.ts`). **The month selector in the hero is the only place
   that changes it, and every card follows it** (owner's request): calendar and accumulated show that month's pay
   cycle; forecast, savings, installment insights and timeline start at it. Don't add arrows, "open month" buttons or
