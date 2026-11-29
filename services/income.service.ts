@@ -56,6 +56,16 @@ export function getHoursValue({ morning, afternoon }: WorkedHours, hourlyRate: n
   return round2(((morning + afternoon) * hourlyRate) / 60);
 }
 
+/** Quantos dias úteis tem o ciclo do mês (feriados não são descontados). */
+export function countWorkDays(month: MonthKey): number {
+  const { start, end } = getPayCycle(month);
+  let count = 0;
+  for (let date = start; date <= end; date = addDaysToDate(date, 1)) {
+    if (WORK_WEEKDAYS.includes(weekdayOfDate(date))) count++;
+  }
+  return count;
+}
+
 /**
  * Os ganhos do ciclo e o salário previsto: cada dia lançado vale o que foi lançado; cada dia útil
  * ainda sem lançamento vale a jornada combinada. Assim o previsto sobe quando um dia rende mais e

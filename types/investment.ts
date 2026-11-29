@@ -27,6 +27,22 @@ export interface PortfolioSummary {
   firstMonth: MonthKey | null;
 }
 
+/** Um valor em reais e o trabalho que daria o mesmo. */
+export interface WorkAmount {
+  amount: number;
+  minutes: number;
+  /** Em dias de jornada, com fração. */
+  days: number;
+}
+
+/** O que o dinheiro rende no mês, no total e por origem. */
+export interface WorkEquivalent extends WorkAmount {
+  /** Rendimento do guardado, sem o IR (estimado). */
+  netYield: WorkAmount;
+  /** Proventos do mês: recebidos e a receber. */
+  dividends: WorkAmount;
+}
+
 /** Um mês da projeção: o que rendeu do começo dela até o fim deste mês. */
 export interface YieldPoint {
   month: MonthKey;

@@ -3,7 +3,8 @@ import { monthsBetween, shiftMonth } from "@/lib/month";
 import { round2 } from "@/lib/utils";
 import * as investmentRepository from "@/repositories/investment.repository";
 import type { InvestmentInput, YieldSettingsInput } from "@/schemas/investment.schema";
-import type { Investment, Portfolio, PortfolioSummary, Position, YieldPoint } from "@/types/investment";
+import type { Income } from "@/types/income";
+import type { Investment, Portfolio, PortfolioSummary, Position, WorkEquivalent, YieldPoint } from "@/types/investment";
 import type { MonthKey } from "@/types/month";
 
 /** O CDI é anunciado ao ano, em dias úteis; um mês tem 21 deles em média. */
@@ -98,6 +99,28 @@ export function getProjection(portfolio: Portfolio, from: MonthKey, count: numbe
       total: round2(total),
     };
   });
+}
+
+/**
+ * O que o dinheiro rende num mês medido no trabalho da pessoa: quantas horas (e dias de jornada) ela precisaria
+ * trabalhar para ganhar o mesmo.
+ */
+export function getWorkEquivalent(
+  amounts: { netYield: number; dividends: number },
+  { hourlyRate, hoursPerDay }: Pick<Income, "hourlyRate" | "hoursPerDay">
+): WorkEquivalent {
+  const dayValue = hourlyRate * hoursPerDay;
+  const measure = (amount: number) => ({
+    amount: round2(amount),
+    minutes: hourlyRate > 0 ? Math.round((amount / hourlyRate) * 60) : 0,
+    days: dayValue > 0 ? amount / dayValue : 0,
+  });
+
+  return {
+    ...measure(amounts.netYield + amounts.dividends),
+    netYield: measure(amounts.netYield),
+    dividends: measure(amounts.dividends),
+  };
 }
 
 function findInvestment(id: string): Investment {
