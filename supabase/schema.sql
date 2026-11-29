@@ -5,6 +5,7 @@
 --   rumo:expenses    → expenses
 --   rumo:income      → user_settings (valor da hora e jornada) + work_days (cada dia lançado)
 --   rumo:investments → user_settings (CDI e percentual) + investments
+--   rumo:assets      → assets (ações, FIIs, ETFs e Tesouro Direto)
 --
 -- Meses são "YYYY-MM", como no app. Dinheiro é numeric com 2 casas.
 
@@ -141,6 +142,29 @@ create table public.investments (
 create index investments_user_id_idx on public.investments (user_id);
 
 -- ---------------------------------------------------------------------------------------------------------------
+-- Ativos de mercado: um registro por papel ou título. Posição, preço médio e proventos são calculados pelo app.
+
+create table public.assets (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  asset_class text not null check (asset_class in ('stock', 'fii', 'etf', 'treasury')),
+  -- O código na B3; no Tesouro, o nome do título.
+  ticker text not null check (char_length(ticker) <= 60 and btrim(ticker) <> ''),
+  -- Compras e vendas: [{ id, date, type, quantity, price }]. O formato de cada uma é conferido pelo app.
+  operations jsonb not null
+    check (case when jsonb_typeof(operations) = 'array' then jsonb_array_length(operations) > 0 else false end),
+  -- { price, date }, ou nulo.
+  manual_price jsonb check (jsonb_typeof(manual_price) = 'object'),
+  -- Proventos anotados à mão: { "YYYY-MM": total do mês }.
+  manual_dividends jsonb not null default '{}'::jsonb
+    check (public.is_month_amounts(manual_dividends, false)),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index assets_user_id_idx on public.assets (user_id);
+
+-- ---------------------------------------------------------------------------------------------------------------
 -- updated_at
 
 create trigger set_updated_at before update on public.user_settings
@@ -151,6 +175,8 @@ create trigger set_updated_at before update on public.expenses
   for each row execute function public.set_updated_at();
 create trigger set_updated_at before update on public.investments
   for each row execute function public.set_updated_at();
+create trigger set_updated_at before update on public.assets
+  for each row execute function public.set_updated_at();
 
 -- ---------------------------------------------------------------------------------------------------------------
 -- Acesso: só quem entrou, e só às próprias linhas. A chave publicável vai para o navegador, então é isto
@@ -160,10 +186,12 @@ alter table public.user_settings enable row level security;
 alter table public.work_days enable row level security;
 alter table public.expenses enable row level security;
 alter table public.investments enable row level security;
+alter table public.assets enable row level security;
 
-revoke all on public.user_settings, public.work_days, public.expenses, public.investments
+revoke all on public.user_settings, public.work_days, public.expenses, public.investments, public.assets
   from anon, authenticated;
-grant select, insert, update, delete on public.user_settings, public.work_days, public.expenses, public.investments
+grant select, insert, update, delete
+  on public.user_settings, public.work_days, public.expenses, public.investments, public.assets
   to authenticated;
 
 create policy "own rows" on public.user_settings for all to authenticated
@@ -179,6 +207,10 @@ create policy "own rows" on public.expenses for all to authenticated
   with check ((select auth.uid()) = user_id);
 
 create policy "own rows" on public.investments for all to authenticated
+  using ((select auth.uid()) = user_id)
+  with check ((select auth.uid()) = user_id);
+
+create policy "own rows" on public.assets for all to authenticated
   using ((select auth.uid()) = user_id)
   with check ((select auth.uid()) = user_id);
 

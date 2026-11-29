@@ -2,9 +2,11 @@
  * Como as linhas do banco (`supabase/schema.sql`) viram os dados do app, e de volta. O que vem do banco
  * passa pelas validações do app: dado inválido lança erro em vez de virar vazio.
  */
+import { assetsSchema } from "@/schemas/asset.schema";
 import { storedExpensesSchema } from "@/schemas/expense.schema";
 import { EMPTY_INCOME, incomeSchema } from "@/schemas/income.schema";
 import { EMPTY_PORTFOLIO, portfolioSchema } from "@/schemas/investment.schema";
+import type { Asset } from "@/types/asset";
 import type { Expense } from "@/types/expense";
 import type { DayEntry, Income, WorkedHours } from "@/types/income";
 import type { Investment, Portfolio } from "@/types/investment";
@@ -44,6 +46,15 @@ export interface InvestmentRow {
   id: string;
   name: string;
   balances: Record<MonthKey, number>;
+}
+
+export interface AssetRow {
+  id: string;
+  asset_class: Asset["assetClass"];
+  ticker: string;
+  operations: Asset["operations"];
+  manual_price: Asset["manualPrice"];
+  manual_dividends: Asset["manualDividends"];
 }
 
 export function toExpenses(rows: ExpenseRow[]): Expense[] {
@@ -119,6 +130,30 @@ export function toPortfolio(settings: SettingsRow | null, items: InvestmentRow[]
     cdiPercent: settings?.cdi_percent ?? EMPTY_PORTFOLIO.cdiPercent,
     items,
   });
+}
+
+export function toAssets(rows: AssetRow[]): Asset[] {
+  return assetsSchema.parse(
+    rows.map((row) => ({
+      id: row.id,
+      assetClass: row.asset_class,
+      ticker: row.ticker,
+      operations: row.operations,
+      manualPrice: row.manual_price,
+      manualDividends: row.manual_dividends,
+    }))
+  );
+}
+
+export function fromAsset(asset: Asset): AssetRow {
+  return {
+    id: asset.id,
+    asset_class: asset.assetClass,
+    ticker: asset.ticker,
+    operations: asset.operations,
+    manual_price: asset.manualPrice,
+    manual_dividends: asset.manualDividends,
+  };
 }
 
 export function fromInvestment({ id, name, balances }: Investment): InvestmentRow {

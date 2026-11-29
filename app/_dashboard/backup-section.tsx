@@ -34,7 +34,7 @@ export function BackupSection() {
     if (!file) return;
 
     const confirmed = window.confirm(
-      "Importar este backup substitui os ganhos, TODOS os gastos e os valores guardados (se o arquivo tiver) salvos na sua conta. Continuar?"
+      "Importar este backup substitui os ganhos, TODOS os gastos, os valores guardados e os ativos (se o arquivo tiver) salvos na sua conta. Continuar?"
     );
     if (!confirmed) return;
 

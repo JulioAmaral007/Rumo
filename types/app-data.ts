@@ -1,3 +1,4 @@
+import type { Asset } from "./asset";
 import type { Expense } from "./expense";
 import type { Income } from "./income";
 import type { Portfolio } from "./investment";
@@ -7,4 +8,6 @@ export interface AppData {
   expenses: Expense[];
   income: Income;
   portfolio: Portfolio;
+  /** Ações, FIIs, ETFs e Tesouro Direto. */
+  assets: Asset[];
 }

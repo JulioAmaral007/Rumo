@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { assetsSchema } from "./asset.schema";
 import { storedExpensesSchema } from "./expense.schema";
 import { EMPTY_INCOME, incomeSchema } from "./income.schema";
 import { portfolioSchema } from "./investment.schema";
@@ -13,6 +14,8 @@ export const backupFileSchema = z.object({
   income: incomeSchema.default(EMPTY_INCOME),
   /** Backups anteriores aos valores guardados não têm este campo: na importação, os atuais ficam. */
   investments: portfolioSchema.optional(),
+  /** Ações, FIIs, ETFs e Tesouro. Como acima: sem o campo, os atuais ficam. */
+  assets: assetsSchema.optional(),
 });
 
 export type BackupFile = z.output<typeof backupFileSchema>;

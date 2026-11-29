@@ -1,0 +1,65 @@
+/** Ativos de mercado: ações, FIIs, ETFs e Tesouro Direto, com as compras e vendas de cada um. */
+import { z } from "zod";
+
+import { isDateValue, isMonthKey } from "@/lib/month";
+
+export const ASSET_CLASSES = ["stock", "fii", "etf", "treasury"] as const;
+
+/** Ações, FIIs e ETFs da B3: quatro letras ou números e um ou dois dígitos (PETR4, MXRF11, B5P211). */
+export const TICKER_PATTERN = /^[A-Z0-9]{4}\d{1,2}$/;
+
+const assetClassSchema = z.enum(ASSET_CLASSES);
+const monthKeySchema = z.string().refine(isMonthKey, "Mês inválido");
+const dateSchema = z.string().refine(isDateValue, "Data inválida");
+const nameSchema = z.string().trim().min(1, "Informe o código ou o nome").max(60, "Use no máximo 60 caracteres");
+const quantitySchema = z.number().positive("Informe a quantidade").max(1e9, "Quantidade alta demais");
+const priceSchema = z.number().positive("Informe o preço").max(1e9, "Preço alto demais");
+
+const operationSchema = z.object({
+  id: z.string(),
+  date: dateSchema,
+  type: z.enum(["buy", "sell"]),
+  quantity: quantitySchema,
+  /** Preço de cada unidade na operação. */
+  price: priceSchema,
+});
+
+export const assetSchema = z.object({
+  id: z.string(),
+  assetClass: assetClassSchema,
+  /** O código na B3; no Tesouro, o nome do título. */
+  ticker: nameSchema,
+  operations: z.array(operationSchema).min(1, "Ativo sem operações"),
+  /** Preço digitado, para o que não tem cotação (Tesouro) ou enquanto ela não vem. */
+  manualPrice: z.object({ price: priceSchema, date: dateSchema }).nullable(),
+  /** Proventos anotados à mão: o total do ativo no mês, no lugar do que a brapi informar. */
+  manualDividends: z.record(monthKeySchema, z.number().positive()),
+});
+
+export const assetsSchema = z.array(assetSchema);
+
+export const operationInputSchema = operationSchema.omit({ id: true });
+
+export type OperationInput = z.infer<typeof operationInputSchema>;
+
+export const assetInputSchema = z
+  .object({ assetClass: assetClassSchema, ticker: nameSchema, operation: operationInputSchema })
+  .transform((input) =>
+    input.assetClass === "treasury" ? input : { ...input, ticker: input.ticker.toUpperCase() }
+  )
+  .refine((input) => input.assetClass === "treasury" || TICKER_PATTERN.test(input.ticker), {
+    message: "Use o código da B3, como PETR4 ou MXRF11",
+  });
+
+export type AssetInput = z.infer<typeof assetInputSchema>;
+
+export const manualPriceInputSchema = z.object({ price: priceSchema.nullable(), date: dateSchema });
+
+export const manualDividendInputSchema = z.object({
+  assetId: z.string().min(1, "Escolha o ativo"),
+  month: monthKeySchema,
+  /** Zero apaga a anotação do mês. */
+  amount: z.number().min(0).max(1e9, "Valor alto demais"),
+});
+
+export type ManualDividendInput = z.infer<typeof manualDividendInputSchema>;

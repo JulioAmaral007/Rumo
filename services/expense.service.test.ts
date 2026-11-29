@@ -50,9 +50,9 @@ const remote = vi.hoisted(() => ({ data: undefined as AppData | undefined }));
 
 vi.mock("@/repositories/database", () => ({
   fetchAppData: async () => structuredClone(remote.data),
-  replaceData: async ({ expenses, income, investments }: BackupFile) => {
+  replaceData: async ({ expenses, income, investments, assets }: BackupFile) => {
     const portfolio = investments ?? remote.data?.portfolio ?? EMPTY_PORTFOLIO;
-    remote.data = structuredClone({ expenses, income, portfolio });
+    remote.data = structuredClone({ expenses, income, portfolio, assets: assets ?? remote.data?.assets ?? [] });
   },
   insertExpense: async () => {},
   updateExpense: async () => {},
@@ -66,7 +66,7 @@ vi.mock("@/repositories/database", () => ({
 
 /** Banco vazio, já carregado. */
 async function resetData() {
-  remote.data = structuredClone({ expenses: [], income: EMPTY_INCOME, portfolio: EMPTY_PORTFOLIO });
+  remote.data = structuredClone({ expenses: [], income: EMPTY_INCOME, portfolio: EMPTY_PORTFOLIO, assets: [] });
   await dataStore.refresh();
 }
 

@@ -7,17 +7,21 @@ import type { BackupFile } from "@/schemas/backup.schema";
 import type { WorkSettingsInput } from "@/schemas/income.schema";
 import type { YieldSettingsInput } from "@/schemas/investment.schema";
 import type { AppData } from "@/types/app-data";
+import type { Asset } from "@/types/asset";
 import type { Expense } from "@/types/expense";
 import type { DayEntry } from "@/types/income";
 import type { Investment } from "@/types/investment";
 
 import {
+  fromAsset,
   fromDayEntry,
   fromExpense,
   fromInvestment,
+  toAssets,
   toExpenses,
   toIncome,
   toPortfolio,
+  type AssetRow,
   type ExpenseRow,
   type InvestmentRow,
   type SettingsRow,
@@ -54,7 +58,7 @@ export async function fetchAppData(): Promise<AppData> {
   if (!auth.session && !authError) window.location.replace("/login");
 
   const exact = { count: "exact" } as const;
-  const [expenses, days, investments, settings] = await Promise.all([
+  const [expenses, days, investments, assets, settings] = await Promise.all([
     fetchAllRows<ExpenseRow>((from, to) =>
       supabase.from("expenses").select("*", exact).order("created_at").order("id").range(from, to)
     ),
@@ -63,6 +67,9 @@ export async function fetchAppData(): Promise<AppData> {
     ),
     fetchAllRows<InvestmentRow>((from, to) =>
       supabase.from("investments").select("*", exact).order("created_at").order("id").range(from, to)
+    ),
+    fetchAllRows<AssetRow>((from, to) =>
+      supabase.from("assets").select("*", exact).order("created_at").order("id").range(from, to)
     ),
     supabase.from("user_settings").select("*").maybeSingle(),
   ]);
@@ -73,6 +80,7 @@ export async function fetchAppData(): Promise<AppData> {
     expenses: toExpenses(expenses),
     income: toIncome(settingsRow, days),
     portfolio: toPortfolio(settingsRow, investments),
+    assets: toAssets(assets),
   };
 }
 
@@ -120,6 +128,14 @@ export async function upsertInvestment(investment: Investment): Promise<void> {
 
 export async function deleteInvestment(id: string): Promise<void> {
   assertSaved(await createClient().from("investments").delete().eq("id", id));
+}
+
+export async function upsertAsset(asset: Asset): Promise<void> {
+  assertSaved(await createClient().from("assets").upsert(fromAsset(asset)));
+}
+
+export async function deleteAsset(id: string): Promise<void> {
+  assertSaved(await createClient().from("assets").delete().eq("id", id));
 }
 
 /** Troca tudo pelo backup numa única transação (`supabase/replace-data.sql`). */

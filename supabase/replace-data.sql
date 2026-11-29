@@ -13,6 +13,7 @@ declare
   owner uuid := auth.uid();
   income jsonb := backup -> 'income';
   investments jsonb := backup -> 'investments';
+  assets jsonb := backup -> 'assets';
 begin
   if owner is null then
     raise exception 'É preciso estar logado.';
@@ -78,6 +79,23 @@ begin
     insert into public.investments (id, user_id, name, balances)
     select (item ->> 'id')::uuid, owner, item ->> 'name', item -> 'balances'
     from jsonb_array_elements(coalesce(investments -> 'items', '[]'::jsonb)) as item;
+  end if;
+
+  -- Do mesmo jeito, um backup sem ativos mantém os atuais.
+  if jsonb_typeof(assets) = 'array' then
+    delete from public.assets where user_id = owner;
+
+    insert into public.assets (id, user_id, asset_class, ticker, operations, manual_price, manual_dividends)
+    select
+      (item ->> 'id')::uuid,
+      owner,
+      item ->> 'assetClass',
+      item ->> 'ticker',
+      item -> 'operations',
+      -- `null` do JSON vira nulo do banco.
+      nullif(item -> 'manualPrice', 'null'::jsonb),
+      coalesce(item -> 'manualDividends', '{}'::jsonb)
+    from jsonb_array_elements(assets) as item;
   end if;
 end
 $$;
