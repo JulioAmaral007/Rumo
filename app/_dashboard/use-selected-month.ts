@@ -6,10 +6,10 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { isMonthKey, openMonthKey, todayDateValue } from "@/lib/month";
 import type { MonthKey } from "@/types/month";
 
-const MONTH_PARAM = "mes";
+const MONTH_PARAM = "month";
 
 /**
- * Mês exibido no dashboard, guardado na URL (`?mes=2026-11`) para que o mês
+ * Mês exibido no dashboard, guardado na URL (`?month=2026-11`) para que o mês
  * sobreviva a recarregar a página e possa ser favoritado. Sem o parâmetro,
  * vale o mês das contas em aberto.
  */

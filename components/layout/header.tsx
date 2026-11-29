@@ -15,7 +15,7 @@ export function Header({ children }: { children?: React.ReactNode }) {
       <div className="flex items-center gap-2.5">
         {children}
         <ThemeToggle />
-        <form action="/auth/sair" method="post">
+        <form action="/auth/sign-out" method="post">
           <button
             type="submit"
             aria-label="Sair da conta"

@@ -3,7 +3,7 @@ import { cookies } from "next/headers";
 
 import { getSupabaseEnv } from "./env";
 
-/** Cliente das rotas do servidor (`app/auth/sair`), que podem gravar os cookies da sessão. */
+/** Cliente das rotas do servidor (`app/auth/sign-out`), que podem gravar os cookies da sessão. */
 export async function createClient() {
   const { url, key } = getSupabaseEnv();
   const cookieStore = await cookies();
