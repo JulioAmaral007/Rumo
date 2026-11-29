@@ -11,7 +11,6 @@ import type { AssetGroup, AssetPosition, AssetSummary } from "@/types/asset";
 import type { QuotesResult } from "@/types/market";
 
 import { AssetDetails } from "./asset-details";
-import { AssetForm } from "./asset-form";
 import { CLASS_INFO, describeQuoteProblem, formatChange, formatQuantity, formatReference, formatSigned } from "./asset-format";
 
 export interface QuotesStatus {
@@ -139,31 +138,25 @@ function Group({ group, onOpen }: { group: AssetGroup; onOpen: (id: string) => v
 interface AssetsCardProps {
   summary: AssetSummary;
   quotes: QuotesStatus;
+  /** Abre o formulário de ativo novo, que é da página. */
+  onAdd: () => void;
   className?: string;
 }
 
 /** Ações, FIIs, ETFs e Tesouro como estão hoje. */
-export function AssetsCard({ summary, quotes, className }: AssetsCardProps) {
-  const [sheet, setSheet] = useState<{ type: "add" } | { type: "asset"; id: string } | null>(null);
+export function AssetsCard({ summary, quotes, onAdd, className }: AssetsCardProps) {
+  const [openId, setOpenId] = useState<string | null>(null);
   const { groups, closed } = summary;
   const isFirstUse = groups.length === 0 && closed.length === 0;
-  const close = () => setSheet(null);
-  const open = (id: string) => setSheet({ type: "asset", id });
+  const close = () => setOpenId(null);
 
   // O painel acompanha o que é gravado: o ativo é procurado de novo a cada desenho.
-  const openId = sheet?.type === "asset" ? sheet.id : null;
   const openPosition = groups.flatMap((group) => group.positions).find((item) => item.asset.id === openId) ?? null;
   const openAsset = openPosition?.asset ?? closed.find((asset) => asset.id === openId);
 
   return (
     <Card id="ativos" className={cn("@container flex flex-col", className)}>
-      <CardHeader icon={Briefcase} title="Ativos" aside={isFirstUse ? undefined : "hoje"}>
-        {!isFirstUse && (
-          <Button size="sm" onClick={() => setSheet({ type: "add" })}>
-            <Plus className="h-4 w-4" /> Adicionar
-          </Button>
-        )}
-      </CardHeader>
+      <CardHeader icon={Briefcase} title="Ativos" aside={isFirstUse ? undefined : "hoje"} />
 
       {isFirstUse ? (
         <div className="flex flex-1 flex-col items-center justify-center gap-3.5 rounded-[20px] border border-dashed border-ink/20 px-4 py-10 text-center">
@@ -171,7 +164,7 @@ export function AssetsCard({ summary, quotes, className }: AssetsCardProps) {
             Cadastre suas ações, fundos imobiliários, ETFs e títulos do Tesouro para ver quanto valem hoje e quanto
             pagaram de proventos.
           </p>
-          <Button onClick={() => setSheet({ type: "add" })}>
+          <Button onClick={onAdd}>
             <Plus className="h-[18px] w-[18px]" /> Adicionar um ativo
           </Button>
         </div>
@@ -179,7 +172,7 @@ export function AssetsCard({ summary, quotes, className }: AssetsCardProps) {
         <>
           <QuoteNotice summary={summary} quotes={quotes} />
           {groups.map((group) => (
-            <Group key={group.assetClass} group={group} onOpen={open} />
+            <Group key={group.assetClass} group={group} onOpen={setOpenId} />
           ))}
           {closed.length > 0 && (
             <section className="mt-5 first:mt-0">
@@ -187,7 +180,7 @@ export function AssetsCard({ summary, quotes, className }: AssetsCardProps) {
               <ul className="flex flex-wrap gap-2 px-2">
                 {closed.map((asset) => (
                   <li key={asset.id}>
-                    <Button variant="outline" size="sm" onClick={() => open(asset.id)}>
+                    <Button variant="outline" size="sm" onClick={() => setOpenId(asset.id)}>
                       {asset.ticker}
                     </Button>
                   </li>
@@ -198,11 +191,6 @@ export function AssetsCard({ summary, quotes, className }: AssetsCardProps) {
         </>
       )}
 
-      {sheet?.type === "add" && (
-        <Sheet title="Novo ativo" onClose={close}>
-          <AssetForm onClose={close} />
-        </Sheet>
-      )}
       {openAsset && (
         <Sheet title={openAsset.ticker} onClose={close}>
           <AssetDetails key={openAsset.id} asset={openAsset} position={openPosition} onDelete={close} />

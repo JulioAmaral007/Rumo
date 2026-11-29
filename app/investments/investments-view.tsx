@@ -1,30 +1,50 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
+import { Briefcase, ChartPie, Coins, Landmark, Plus } from "lucide-react";
 
 import { Header } from "@/components/layout/header";
 import { Button } from "@/components/ui/button";
+import { Sheet } from "@/components/ui/sheet";
 import { openMonthKey, todayDateValue } from "@/lib/month";
 import { cn } from "@/lib/utils";
 import * as assetService from "@/services/asset.service";
+import * as incomeService from "@/services/income.service";
 import * as investmentService from "@/services/investment.service";
 import type { Asset } from "@/types/asset";
 import type { DividendClass, DividendsResult, QuotesResult } from "@/types/market";
 
 import { DataStatus } from "../_dashboard/data-status";
-import { MonthSwitcher } from "../_dashboard/month-switcher";
+import { MobileDock, type DockShortcut } from "../_dashboard/mobile-dock";
+import { useAfterFirstPaint } from "../_dashboard/use-after-first-paint";
 import { useSelectedMonth } from "../_dashboard/use-selected-month";
 import { useStoredData } from "../_dashboard/use-stored-data";
+import { AssetForm } from "./asset-form";
 import { AssetsCard } from "./assets-card";
 import { DividendsCard } from "./dividends-card";
 import { InvestmentsCard } from "./investments-card";
+import { InvestmentsHero } from "./investments-hero";
+import { InvestmentsStats } from "./investments-stats";
+import { PerformanceCard } from "./performance-card";
 import { useMarketData } from "./use-market-data";
-import { WealthCard } from "./wealth-card";
+import { WorkMoneyCard } from "./work-money-card";
 import { YieldCard } from "./yield-card";
 
 const YIELD_MONTHS = 12;
 
 const NO_ASSETS: Asset[] = [];
+
+/** Os atalhos da barra do celular. Sem ativos não há card de proventos: o atalho leva aos ativos. */
+function dockShortcuts(dividends: string): [DockShortcut, DockShortcut, DockShortcut, DockShortcut] {
+  return [
+    { icon: ChartPie, label: "Resumo", target: "resumo" },
+    { icon: Coins, label: "Proventos", target: dividends },
+    { icon: Briefcase, label: "Ativos", target: "ativos" },
+    { icon: Landmark, label: "Guardado", target: "guardado" },
+  ];
+}
+const DOCK = dockShortcuts("proventos");
+const DOCK_WITHOUT_DIVIDENDS = dockShortcuts("ativos");
 
 /** Os códigos de uma classe, sempre na mesma ordem: a URL só muda quando a carteira muda. */
 function tickersOf(assets: Asset[], assetClass: DividendClass): string {
@@ -53,14 +73,18 @@ function dividendsUrl(assets: Asset[]): string | null {
 
 export function InvestmentsView() {
   const [month, setMonth] = useSelectedMonth();
+  const [isAddingAsset, setIsAddingAsset] = useState(false);
   const state = useStoredData();
   const today = todayDateValue();
   const openMonth = openMonthKey(today);
-  const portfolio = state.status === "ready" ? state.portfolio : null;
-  const assets = state.status === "ready" ? state.assets : NO_ASSETS;
+  const stored = state.status === "ready" ? state : null;
+  const assets = stored?.assets ?? NO_ASSETS;
   const quotes = useMarketData<QuotesResult>(quotesUrl(assets));
   const dividends = useMarketData<DividendsResult>(dividendsUrl(assets));
+  // As colunas de baixo entram depois que o topo já está na tela.
+  const showRest = useAfterFirstPaint(stored !== null);
 
+  const portfolio = stored?.portfolio ?? null;
   const data = useMemo(() => {
     if (!portfolio) return null;
     return {
@@ -84,13 +108,12 @@ export function InvestmentsView() {
     () => assetService.getDividendPayments(assets, dividends.data?.events ?? [], today),
     [assets, dividends.data, today]
   );
+  const dividendSummary = useMemo(() => assetService.summarizeDividends(payments, month), [payments, month]);
 
-  const header = <Header current="investments" month={month} />;
-
-  if (!data) {
+  if (!stored || !data) {
     return (
       <>
-        {header}
+        <Header current="investments" month={month} />
         <DataStatus status={state.status === "loading" ? "loading" : "error"} />
       </>
     );
@@ -98,55 +121,147 @@ export function InvestmentsView() {
 
   const hasSavings = data.invested.firstMonth !== null;
   const hasAssets = assets.length > 0;
-  const hasWealth = market.value > 0 || data.savingsToday > 0;
+  const hasAny = hasSavings || hasAssets;
+  const monthDividends = dividendSummary.received + dividendSummary.upcoming;
+  const workDays = incomeService.countWorkDays(month);
+  const work = investmentService.getWorkEquivalent(
+    { netYield: data.invested.netMonthYield, dividends: monthDividends },
+    stored.income
+  );
+  const openAssetForm = () => setIsAddingAsset(true);
 
   return (
     <>
-      {header}
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-4 sm:mb-7">
-        {/* Proventos, guardado e rendimento partem do mês escolhido aqui; patrimônio e ativos são de hoje. */}
-        <MonthSwitcher month={month} onMonthChange={setMonth} className="w-full sm:w-auto" />
-        {month !== openMonth && <Button onClick={() => setMonth(openMonth)}>Mês atual</Button>}
-      </div>
+      <Header current="investments" month={month}>
+        {/* No celular quem adiciona é a barra inferior. */}
+        <Button className="hidden sm:inline-flex" onClick={openAssetForm}>
+          <Plus className="h-[18px] w-[18px]" /> Novo ativo
+        </Button>
+      </Header>
 
+      {/*
+        A mesma grade do painel: o resumo e a faixa de números ocupam a largura toda, o dinheiro trabalhando divide a
+        linha seguinte com os proventos (ou o rendimento); depois há duas colunas independentes, com o último card de
+        cada uma esticando até o fim. No celular as colunas se desfazem (`contents`) e a ordem vem de `order-*`.
+      */}
       <div className="grid grid-cols-1 gap-3 sm:gap-5 lg:grid-cols-12">
-        {hasWealth && <WealthCard assets={market} savings={data.savingsToday} className="min-w-0 lg:col-span-12" />}
-
-        <AssetsCard
-          summary={market}
-          quotes={{ result: quotes.data, isLoading: quotes.isLoading, failed: quotes.failed, onReload: quotes.reload }}
-          className={cn("min-w-0", hasAssets ? "lg:col-span-7" : "lg:col-span-12")}
+        <InvestmentsHero
+          month={month}
+          openMonth={openMonth}
+          onMonthChange={setMonth}
+          assets={market}
+          savings={data.savingsToday}
+          passive={work}
+          rates={data.rates}
+          hasSavings={hasSavings}
+          isFirstUse={!hasAny}
+          isLoadingQuotes={quotes.isLoading && !quotes.data}
+          className="order-1 min-w-0 lg:col-span-12"
         />
-        {hasAssets && (
-          <DividendsCard
-            summary={assetService.summarizeDividends(payments, month)}
-            assets={assets}
-            status={{
-              result: dividends.data,
-              isLoading: dividends.isLoading,
-              failed: dividends.failed,
-              onReload: dividends.reload,
-            }}
-            className="min-w-0 lg:col-span-5"
-          />
+
+        {hasAny && (
+          <>
+            <InvestmentsStats
+              hasSavings={hasSavings}
+              hasAssets={hasAssets}
+              saved={data.invested.total}
+              monthYield={data.invested.monthYield}
+              monthDividends={monthDividends}
+              yearDividends={dividendSummary.historyReceived}
+              passive={work.amount}
+              workDays={workDays}
+              className="order-1 min-w-0 lg:col-span-12"
+            />
+            <WorkMoneyCard
+              month={month}
+              work={work}
+              workDays={workDays}
+              income={stored.income}
+              className="order-2 min-w-0 lg:col-span-5"
+            />
+            {/* Ao lado: os proventos ou, só com dinheiro guardado, o rendimento. */}
+            {hasAssets ? (
+              <DividendsCard
+                summary={dividendSummary}
+                assets={assets}
+                status={{
+                  result: dividends.data,
+                  isLoading: dividends.isLoading,
+                  failed: dividends.failed,
+                  onReload: dividends.reload,
+                }}
+                className="order-3 min-w-0 lg:col-span-7"
+              />
+            ) : (
+              <YieldCard
+                summary={data.invested}
+                projection={data.projection}
+                cdiRate={data.rates.cdiRate}
+                className="order-3 min-w-0 lg:col-span-7"
+              />
+            )}
+          </>
         )}
 
-        {/* A `key` fecha o painel aberto ao trocar de mês: ele se refere ao mês anterior. */}
-        <InvestmentsCard
-          key={month}
-          summary={data.invested}
-          rates={data.rates}
-          className={cn("min-w-0", hasSavings ? "lg:col-span-5" : "lg:col-span-12")}
-        />
-        {hasSavings && (
-          <YieldCard
-            summary={data.invested}
-            projection={data.projection}
-            cdiRate={data.rates.cdiRate}
-            className="min-w-0 lg:col-span-7"
-          />
+        {showRest && (
+          <>
+            {/* Sem ativos não há a coluna da direita: os dois cards dividem a linha. */}
+            <div
+              className={cn(
+                "contents lg:order-4 lg:flex lg:min-w-0 lg:gap-5",
+                hasAssets ? "lg:col-span-5 lg:flex-col" : "lg:col-span-12"
+              )}
+            >
+              <AssetsCard
+                summary={market}
+                quotes={{
+                  result: quotes.data,
+                  isLoading: quotes.isLoading,
+                  failed: quotes.failed,
+                  onReload: quotes.reload,
+                }}
+                onAdd={openAssetForm}
+                className={cn("order-4 min-w-0", !hasAssets && "lg:flex-[5]")}
+              />
+              {/* A `key` fecha o painel aberto ao trocar de mês: ele se refere ao mês anterior. */}
+              <InvestmentsCard
+                key={month}
+                summary={data.invested}
+                className={cn("order-6 min-w-0", hasAssets ? "lg:flex-1" : "lg:flex-[7]")}
+              />
+            </div>
+
+            {hasAssets && (
+              <div className="contents lg:order-5 lg:col-span-7 lg:flex lg:min-w-0 lg:flex-col lg:gap-5">
+                <PerformanceCard summary={market} className={cn("order-5 min-w-0", !hasSavings && "lg:flex-1")} />
+                {hasSavings && (
+                  <YieldCard
+                    summary={data.invested}
+                    projection={data.projection}
+                    cdiRate={data.rates.cdiRate}
+                    className="order-7 min-w-0 lg:flex-1"
+                  />
+                )}
+              </div>
+            )}
+          </>
         )}
       </div>
+
+      {/* Os atalhos só aparecem quando os cards para onde eles rolam já existem. */}
+      {showRest && (
+        <MobileDock
+          shortcuts={hasAssets ? DOCK : DOCK_WITHOUT_DIVIDENDS}
+          addLabel="Novo ativo"
+          onAdd={openAssetForm}
+        />
+      )}
+
+      {isAddingAsset && (
+        <Sheet title="Novo ativo" onClose={() => setIsAddingAsset(false)}>
+          <AssetForm onClose={() => setIsAddingAsset(false)} />
+        </Sheet>
+      )}
     </>
   );
 }

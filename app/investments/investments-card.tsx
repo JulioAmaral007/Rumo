@@ -9,15 +9,13 @@ import { Card, CardHeader } from "@/components/ui/card";
 import { Sheet } from "@/components/ui/sheet";
 import { monthName, monthShortLabel } from "@/lib/month";
 import { cn, formatCurrencyBRL } from "@/lib/utils";
-import type { Portfolio, PortfolioSummary, Position } from "@/types/investment";
+import type { PortfolioSummary, Position } from "@/types/investment";
 import type { MonthKey } from "@/types/month";
 
 import { InvestmentForm } from "./investment-form";
-import { YieldSettingsForm } from "./yield-settings-form";
 
 interface InvestmentsCardProps {
   summary: PortfolioSummary;
-  rates: Pick<Portfolio, "cdiRate" | "cdiPercent">;
   className?: string;
 }
 
@@ -51,20 +49,14 @@ function Row({ position, month }: { position: Position; month: MonthKey }) {
 }
 
 /** O dinheiro guardado: quanto há no mês escolhido no topo e quanto cada valor rende nele. */
-export function InvestmentsCard({ summary, rates, className }: InvestmentsCardProps) {
-  const [sheet, setSheet] = useState<"add" | "rates" | null>(null);
+export function InvestmentsCard({ summary, className }: InvestmentsCardProps) {
+  const [isAdding, setIsAdding] = useState(false);
   const { month, positions, firstMonth } = summary;
   const isFirstUse = firstMonth === null;
-  const percent = String(rates.cdiPercent).replace(".", ",");
-  const close = () => setSheet(null);
 
   return (
     <Card id="guardado" className={cn("flex flex-col", className)}>
-      <CardHeader icon={Landmark} title="Guardado" aside={isFirstUse ? undefined : `em ${monthName(month)}`}>
-        <Button variant="outline" size="sm" onClick={() => setSheet("rates")} title="Mudar a taxa">
-          {percent}% do CDI
-        </Button>
-      </CardHeader>
+      <CardHeader icon={Landmark} title="Guardado" aside={isFirstUse ? undefined : `em ${monthName(month)}`} />
 
       {positions.length === 0 ? (
         <div className="flex flex-1 flex-col items-center justify-center gap-3.5 rounded-[20px] border border-dashed border-ink/20 px-4 py-8 text-center">
@@ -73,7 +65,7 @@ export function InvestmentsCard({ summary, rates, className }: InvestmentsCardPr
               ? "Anote o que você tem guardado e veja quanto rende por mês."
               : `Nada guardado ainda neste mês. O primeiro valor entra em ${monthShortLabel(firstMonth)}.`}
           </p>
-          <Button onClick={() => setSheet("add")}>
+          <Button onClick={() => setIsAdding(true)}>
             <Plus className="h-[18px] w-[18px]" /> Guardar um valor
           </Button>
         </div>
@@ -92,21 +84,16 @@ export function InvestmentsCard({ summary, rates, className }: InvestmentsCardPr
           </ul>
           {/* `mt-auto`: quando o card estica, o botão fica no rodapé. */}
           <div className="mt-auto pt-3">
-            <Button variant="outline" onClick={() => setSheet("add")} className="w-full">
+            <Button variant="outline" onClick={() => setIsAdding(true)} className="w-full">
               <Plus className="h-[18px] w-[18px]" /> Guardar um valor
             </Button>
           </div>
         </>
       )}
 
-      {sheet === "add" && (
-        <Sheet title="Guardar um valor" onClose={close}>
-          <InvestmentForm key={month} month={month} onClose={close} />
-        </Sheet>
-      )}
-      {sheet === "rates" && (
-        <Sheet title="Taxa de rendimento" onClose={close}>
-          <YieldSettingsForm cdiRate={rates.cdiRate} cdiPercent={rates.cdiPercent} onDone={close} />
+      {isAdding && (
+        <Sheet title="Guardar um valor" onClose={() => setIsAdding(false)}>
+          <InvestmentForm key={month} month={month} onClose={() => setIsAdding(false)} />
         </Sheet>
       )}
     </Card>

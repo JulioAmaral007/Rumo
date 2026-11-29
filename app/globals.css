@@ -25,6 +25,8 @@
   --single: #5b6fc4;
 
   --slice-1: #14806f;
+  /* Texto sobre a primeira fatia, nos dois temas (as outras levam `on-lime`). */
+  --on-slice-1: #ffffff;
   --slice-2: #4dba8c;
   --slice-3: #a3f26b;
   --slice-4: #cfe9b5;
@@ -151,6 +153,7 @@
   --color-parcel: var(--parcel);
   --color-single: var(--single);
   --color-slice-1: var(--slice-1);
+  --color-on-slice-1: var(--on-slice-1);
   --color-slice-2: var(--slice-2);
   --color-slice-3: var(--slice-3);
   --color-slice-4: var(--slice-4);
