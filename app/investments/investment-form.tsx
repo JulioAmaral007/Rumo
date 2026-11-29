@@ -16,7 +16,7 @@ import { parseCurrencyInput } from "@/lib/utils";
 import type { Position } from "@/types/investment";
 import type { MonthKey } from "@/types/month";
 
-import { showRemovalToast } from "./removal-toast";
+import { showRemovalToast } from "../_dashboard/removal-toast";
 
 const formSchema = z.object({
   name: z.string().trim().min(1, "Dê um nome para o valor").max(60, "Use no máximo 60 caracteres"),

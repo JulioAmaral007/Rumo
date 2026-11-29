@@ -1,0 +1,115 @@
+/** Nomes, cores e textos que os cards de ativos dividem. */
+import { formatCurrencyBRL } from "@/lib/utils";
+import type { AssetClass } from "@/types/asset";
+import type { DividendProblem, MarketProblem } from "@/types/market";
+
+interface ClassInfo {
+  /** No título de um grupo. */
+  label: string;
+  /** Num botão. */
+  short: string;
+  /** Cor na barra de divisão, na ordem das fatias (validada para daltonismo). Sempre com legenda. */
+  color: string;
+}
+
+export const CLASS_INFO: Record<AssetClass, ClassInfo> = {
+  stock: { label: "Ações", short: "Ação", color: "bg-slice-1" },
+  fii: { label: "Fundos imobiliários", short: "FII", color: "bg-slice-2" },
+  etf: { label: "ETFs", short: "ETF", color: "bg-slice-3" },
+  treasury: { label: "Tesouro Direto", short: "Tesouro", color: "bg-slice-4" },
+};
+
+const quantityFormat = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 6 });
+export const formatQuantity = (quantity: number) => quantityFormat.format(quantity);
+
+/** Aceita "1.000", "0,35" e "0.35". */
+export function parseQuantity(value: string): number {
+  const text = value.trim();
+  const isGrouped = /^\d{1,3}(\.\d{3})+(,\d+)?$/.test(text);
+  return Number((isGrouped ? text.replaceAll(".", "") : text).replace(",", "."));
+}
+
+const rateFormat = new Intl.NumberFormat("pt-BR", {
+  style: "currency",
+  currency: "BRL",
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 4,
+});
+/** Um valor por ação ou cota, que costuma ter mais de duas casas. */
+export const formatRate = (rate: number) => rateFormat.format(rate);
+
+const shareFormat = new Intl.NumberFormat("pt-BR", { style: "percent", maximumFractionDigits: 0 });
+export const formatShare = (share: number) => shareFormat.format(share);
+
+const changeFormat = new Intl.NumberFormat("pt-BR", {
+  style: "percent",
+  minimumFractionDigits: 1,
+  maximumFractionDigits: 1,
+  signDisplay: "exceptZero",
+});
+/** De uma fração: 0,109 → "+10,9%". */
+export const formatChange = (share: number) => changeFormat.format(share);
+
+/** O ganho sempre com sinal: a cor não carrega o sentido sozinha. */
+export function formatSigned(value: number): string {
+  return `${value > 0 ? "+" : ""}${formatCurrencyBRL(value)}`;
+}
+
+/** O horário da B3, em qualquer fuso do aparelho. */
+const referenceFormat = new Intl.DateTimeFormat("pt-BR", {
+  timeZone: "America/Sao_Paulo",
+  day: "2-digit",
+  month: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+});
+
+/** Data de referência de uma cotação: "29/11, 03:59". `null` se a brapi não informou uma data válida. */
+export function formatReference(time: string | null): string | null {
+  if (!time) return null;
+  const date = new Date(time);
+  return Number.isNaN(date.getTime()) ? null : referenceFormat.format(date);
+}
+
+function formatWait(seconds: number | null): string {
+  if (seconds === null) return "daqui a pouco";
+  if (seconds < 90) return `daqui a ${seconds} s`;
+  if (seconds < 5400) return `daqui a ${Math.ceil(seconds / 60)} min`;
+  if (seconds < 172_800) return `daqui a ${Math.ceil(seconds / 3600)} h`;
+  return `daqui a ${Math.ceil(seconds / 86_400)} dias`;
+}
+
+export function describeQuoteProblem({ reason, retryAfter }: MarketProblem): string {
+  switch (reason) {
+    case "missing_key":
+      return "Falta a chave da brapi (BRAPI_API_KEY) no servidor. Sem ela, só há cotação de PETR4, VALE3, MGLU3 e ITUB4.";
+    case "unauthorized":
+      return "A brapi recusou a chave. Confira a BRAPI_API_KEY no painel da brapi.dev.";
+    case "forbidden":
+      return "O seu plano da brapi não inclui estas cotações.";
+    case "daily_limit":
+      return `As requisições de hoje à brapi acabaram. O que já tinha sido buscado continua na tela; novas buscas ${formatWait(retryAfter)}.`;
+    case "no_budget":
+      return "Não foi possível contar as requisições, então a brapi não foi chamada. Rode supabase/add-brapi-budget.sql no Supabase.";
+    case "rate_limited":
+      return `O limite de requisições da brapi foi atingido. Tente ${formatWait(retryAfter)}.`;
+    default:
+      return "A brapi não respondeu.";
+  }
+}
+
+const DIVIDEND_PLAN = {
+  stock: { of: "ações", plan: "Startup" },
+  fii: { of: "FIIs", plan: "Pro" },
+  etf: { of: "ETFs", plan: "Pro" },
+} as const;
+
+/** Uma frase por motivo: o plano varia com a classe; os outros problemas valem para todas. */
+export function describeDividendProblems(problems: DividendProblem[]): string[] {
+  const messages = problems.map((problem) => {
+    if (problem.reason !== "forbidden") return describeQuoteProblem(problem);
+    const { of, plan } = DIVIDEND_PLAN[problem.assetClass];
+    return `O seu plano da brapi não inclui proventos de ${of} (a partir do plano ${plan}).`;
+  });
+  return [...new Set(messages)];
+}

@@ -12,7 +12,7 @@ export default function DashboardPage() {
 
   return (
     // O cabeçalho já vem no HTML; o painel depende do que está salvo no navegador.
-    <Suspense fallback={<Header />}>
+    <Suspense fallback={<Header current="dashboard" />}>
       <Dashboard />
     </Suspense>
   );

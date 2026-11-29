@@ -9,8 +9,8 @@ import { cn, formatCurrencyBRL } from "@/lib/utils";
 import * as chartService from "@/services/chart.service";
 import type { PortfolioSummary, YieldPoint } from "@/types/investment";
 
-import { AxisTicks, GridLines, MonthAxis, monthColumns } from "./chart-parts";
-import { useScrub } from "./use-scrub";
+import { AxisTicks, GridLines, MonthAxis, monthColumns } from "../_dashboard/chart-parts";
+import { useScrub } from "../_dashboard/use-scrub";
 
 interface YieldCardProps {
   summary: PortfolioSummary;
