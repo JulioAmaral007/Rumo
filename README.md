@@ -65,11 +65,15 @@ Ficam numa página própria, aberta pelo cabeçalho.
   planos pagos (ações no Startup; FIIs e ETFs no Pro); sem isso, anote à mão.
 - **Limite diário:** as 15.000 requisições mensais do plano gratuito são divididas por 30, 500 por dia. A tela mostra
   quantas já saíram; quando acabam, ficam os últimos preços buscados.
-- **Patrimônio:** o total de hoje e quanto está em cada tipo.
+- **Patrimônio:** o total de hoje numa régua com o pedaço de cada tipo e, na mesma escala, o que os ativos custaram
+  contra o que valem.
+- **Seu dinheiro trabalhando:** o rendimento e os proventos do mês convertidos em dias do seu trabalho, ao valor da
+  sua hora.
+- **Quanto cada ativo andou:** do preço médio ao preço de hoje, todos na mesma escala.
 - **Dinheiro guardado:** anote os valores que você tem guardados e veja quanto rendem no mês escolhido, com um percentual do CDI (o padrão é
-  115% de um CDI de 13,65% ao ano). A taxa é digitada: quando o CDI mudar, ajuste no card.
-- Projeção do rendimento nos próximos 12 meses, bruto e sem o imposto de renda. São estimativas: 21 dias úteis por mês,
-  tabela regressiva do IR e sem IOF.
+  115% de um CDI de 13,65% ao ano). A taxa é digitada: quando o CDI mudar, ajuste no topo da página.
+- Projeção do rendimento nos próximos 12 meses, separando o que fica com você do imposto de renda. São estimativas:
+  21 dias úteis por mês, tabela regressiva do IR e sem IOF.
 
 ### O mês das contas
 

@@ -83,8 +83,8 @@ Component ("use client")
 - The selected month is `?month=2026-11` (`use-selected-month.ts`). **The month selector in the hero is the only place
   that changes it, and every card follows it** (owner's request): calendar and accumulated show that month's pay
   cycle; forecast, savings, installment insights and timeline start at it. Don't add arrows, "open month" buttons or
-  clickable months elsewhere. `/investments` has no hero: the same selector (`month-switcher.tsx`) is at its top,
-  and the header's page links (`components/layout/page-nav.tsx`, icons only below `md`) carry `?month` across.
+  clickable months elsewhere. `/investments` has its own hero with the same selector (`month-switcher.tsx`), and
+  the header's page links (`components/layout/page-nav.tsx`, icons only below `md`) carry `?month` across.
 - **Bills are paid on the 10th of the following month** (credit card due date), and the pay cycle closing on the 25th
   arrives before then. So the app's "current month" is `openMonthKey(today)` (`lib/month.ts`): until the 10th it is
   still the previous month. It drives the default page, "Mês atual" and which months count as past. Never use the
@@ -140,7 +140,8 @@ types, `rows.ts` and `replace_data` (`supabase/replace-data.sql`). The names bel
     part of income, balances or "Quanto dá pra juntar".
   - Cards, only on `/investments` (`app/investments/`): `investments-card.tsx` ("Guardado") and
     `yield-card.tsx` ("Rendimento": 12 months from the selected one, columns of the yield added up so far — balances
-    from zero would all look alike). Side by side from `lg` (5 + 7); with nothing saved, "Guardado" spans the row.
+    from zero would all look alike — split into what stays with the user and the income tax on top). The rate is edited
+    from the hero's pill, shown only when something is saved.
 - `assets` — `Asset[]` (`types/asset.ts`): `{ assetClass: stock | fii | etf | treasury, ticker, operations,
   manualPrice, manualDividends }`. For Tesouro, `ticker` is the bond's name.
   - `operations` are dated buys and sells. Position, average price (a sale removes cost at the average) and the
@@ -151,9 +152,9 @@ types, `rows.ts` and `replace_data` (`supabase/replace-data.sql`). The names bel
   - Dividends are **never stored** when they come from brapi: rate × quantity held on the record date (data-com),
     gross; amortisation is left out. `manualDividends[month]` is the asset's typed total, and replaces brapi's for
     that asset and month only.
-  - Cards: "Patrimônio" (`wealth-card.tsx`, assets + savings of the **calendar** month; one segmented bar with
-    `--slice-1..4` per class and `--slice-rest` for savings) and "Ativos" show **today**, whatever month is
-    selected (no price history is fetched). "Proventos" follows the selected month: it and the 11 before it.
+  - The hero's total (`investments-hero.tsx`, assets + savings of the **calendar** month), its rulers, "Ativos" and
+    "Quanto cada ativo andou" show **today**, whatever month is selected (no price history is fetched). "Proventos"
+    follows the selected month: it and the 11 before it.
 - **Backup** (`schemas/backup.schema.ts`): `{ app: "rumo", version: 3, expenses, income, investments, assets }`; import
   calls the `replace_data` database function, which replaces everything **in one transaction**, except that a file
   without `investments` or `assets` (older v3) keeps the current ones. Never replace data with separate requests. Versions 1/2 (old app)
@@ -220,6 +221,19 @@ Hand-built with HTML/CSS/SVG (no chart library). Designed **for the phone first*
   earned and expected, over horizontal bands for what the salary covers (fixed → installments → singles) with the
   month's expenses as a goal line.
 
+`/investments` (owner's request: the dashboard's pattern, with creative charts):
+
+- `wealth-ruler.tsx` (hero): "a régua do patrimônio", one bar with `--slice-1..4` per class and `--slice-rest` for
+  savings (text on slice 1 is `text-on-slice-1`, on the others `text-on-lime`). Under it, on the **same scale**, what
+  the assets cost against what they are worth: a gain extends the bar in lime; a loss is hatched amber inside it.
+- `work-money-card.tsx` ("Seu dinheiro trabalhando"): the selected month's yield (net, estimated) plus dividends
+  (gross) measured in the user's work. One tile per weekday of that month's pay cycle, each a day of `hoursPerDay`,
+  filled bottom-up (yield lime, then dividends `--slice-1`). Past a whole month, the tiles keep only the proportion.
+  Computed by `getWorkEquivalent`, never stored.
+- `performance-card.tsx` ("Quanto cada ativo andou"): one row per priced asset, from the average price (the zero
+  line) to today's, on a shared scale; the dot's area follows the position's value. Tap or hover fills the readout.
+  Assets at cost stay out; above 8, the biggest by value show until "Ver todos".
+
 Rules: one y-axis per chart (income shares the money axis). Colour meaning is fixed: `accent` (dark green) = fixed,
 `parcel` (mid green) = installments, `single` (periwinkle) = one-off expenses, `ink` = income. Surplus/shortfall (always
 with sign, direction or icon too) uses `good` for **text**, `surplus` for strokes, `lime` for fills (text on lime is
@@ -245,13 +259,19 @@ Axis/month labels come from `chart-parts.tsx` (a year only goes under a named mo
   in its `page.tsx`. Loading and load errors are `data-status.tsx`.
 - New expense, edit expense and hourly rate open in a side panel (`components/ui/sheet.tsx`, full width on phones). It
   is not a modal `<dialog>` on purpose: that would cover the toasts.
-- On phones `mobile-dock.tsx` is a fixed bottom bar (Mês · Ganhos · + · Gastos · Futuro) that scrolls to the card ids
-  `mes`, `ganhos`, `gastos`, `futuro`; `main` and the toaster leave room for it. It uses `.glass` (iOS-style
+- On phones `mobile-dock.tsx` is a fixed bottom bar; each page passes four shortcuts and its add action. The
+  dashboard's (Mês · Ganhos · + · Gastos · Futuro) scrolls to `mes`, `ganhos`, `gastos`, `futuro`; investments'
+  (Resumo · Proventos · + · Ativos · Guardado) to `resumo`, `proventos`, `ativos`, `guardado`. `main` and the toaster leave room for it. It uses `.glass` (iOS-style
   translucent blur, `--glass-*` tokens; solid with reduced transparency or without `backdrop-filter`) — the owner asked
   for it.
 - **First paint on the phone**: only the hero, stats, calendar and salary render at first; the two stacks, the footer and the dock follow right
   after it (`use-after-first-paint.ts`, ~25% lower LCP on a throttled phone). New cards below the top row go inside that
   `showRest` block.
+- `/investments` uses the same grid: hero and `investments-stats.tsx` across (the strip drops the numbers of what the
+  user doesn't have), "Seu dinheiro trabalhando" (5) + "Proventos" (7, or "Rendimento" without assets), then stacks
+  "Ativos" + "Guardado" (5) and "Quanto cada ativo andou" + "Rendimento" (7). Without assets the right stack is gone
+  and "Ativos" and "Guardado" share the row; with nothing at all, only the hero and those two. Same phone rules:
+  `order-*`, `showRest` below the top row. "Novo ativo" is in the header and in the dock.
 - Wide page: `max-w-[1600px]`, and at most 94% of the window from `lg` (`app/layout.tsx`). The design file is narrower;
   the owner asked to use more of the sides by widening the cards only, and then found 1840px too wide.
 - **Sizes**: card padding 20px on phones to 28px (hero up to 52px), radius 24px, card title 15px, body 13–15px,
@@ -264,7 +284,7 @@ Axis/month labels come from `chart-parts.tsx` (a year only goes under a named mo
 - Row content follows the **card's** width (container queries in the expense list), not the viewport's. Tapping an
   expense row edits it; the hover edit/remove buttons exist only for mouse on a card at least 28rem wide
   (`row-actions.tsx`), so the edit form also offers "Remover a partir de <mês>".
-- Light gamification: the payment trail and its confetti. Copy is pt-BR, sentence case.
+- Light gamification: the payment trail and its confetti, and the work tiles on `/investments`. Copy is pt-BR, sentence case.
 - **Dark mode.** Every colour is a CSS variable in `app/globals.css`, redefined under
   `@media (prefers-color-scheme: dark) :root:not([data-theme="light"])` and again under `:root[data-theme="dark"]` —
   keep both blocks in sync. Use tokens, never `text-white`/`bg-white`/hex in components; text on `bg-ink` is
