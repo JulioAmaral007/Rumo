@@ -5,11 +5,14 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
 }
 
+// Criado uma vez só: montar um `Intl.NumberFormat` é caro, e a tela formata centenas de valores a cada desenho.
+const currencyBRL = new Intl.NumberFormat("pt-BR", {
+  style: "currency",
+  currency: "BRL",
+})
+
 export function formatCurrencyBRL(value: number): string {
-  return new Intl.NumberFormat("pt-BR", {
-    style: "currency",
-    currency: "BRL",
-  }).format(value)
+  return currencyBRL.format(value)
 }
 
 export function normalizeCurrencyDigits(value: string): string {
