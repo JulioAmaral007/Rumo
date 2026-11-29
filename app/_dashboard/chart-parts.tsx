@@ -87,6 +87,8 @@ export function MonthAxis({ months, selectedMonth, warnings }: MonthAxisProps) {
   // Com um ano num card estreito os nomes se encostam: fica um mês sim, um não.
   const isCrowded = months.length > 9 && months.length <= 12;
   const yearColumns = getYearColumns(months, every, isCrowded ? 2 : every);
+  // O mês escolhido nunca cede o nome: quando é o último, a alternância começa dele.
+  const parity = months.indexOf(selectedMonth) === months.length - 1 ? (months.length - 1) % 2 : 0;
 
   return (
     <div className="mt-2 flex" aria-hidden>
@@ -99,7 +101,7 @@ export function MonthAxis({ months, selectedMonth, warnings }: MonthAxisProps) {
             const hasYear = yearColumns.has(index);
             // No card estreito, quem leva o ano mantém o nome, e os vizinhos cedem o lugar.
             const yieldsName =
-              !hasYear && (index % 2 !== 0 || yearColumns.has(index - 1) || yearColumns.has(index + 1));
+              !hasYear && (index % 2 !== parity || yearColumns.has(index - 1) || yearColumns.has(index + 1));
             return (
               <span
                 key={month}
