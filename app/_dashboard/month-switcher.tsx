@@ -1,0 +1,40 @@
+import { ChevronLeft, ChevronRight } from "lucide-react";
+
+import { Button } from "@/components/ui/button";
+import { monthName, parseMonthKey, shiftMonth } from "@/lib/month";
+import { cn } from "@/lib/utils";
+import type { MonthKey } from "@/types/month";
+
+interface MonthSwitcherProps {
+  month: MonthKey;
+  onMonthChange: (month: MonthKey) => void;
+  className?: string;
+}
+
+function capitalize(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+/** O título da página: o mês na tela, com as setas que o trocam. */
+export function MonthSwitcher({ month, onMonthChange, className }: MonthSwitcherProps) {
+  const { year } = parseMonthKey(month);
+
+  return (
+    <div className={cn("flex items-center gap-2 sm:gap-3", className)}>
+      <Button variant="outline" size="icon" onClick={() => onMonthChange(shiftMonth(month, -1))} aria-label="Mês anterior">
+        <ChevronLeft className="h-5 w-5" />
+      </Button>
+      {/* A largura mínima segura as setas no lugar enquanto o nome do mês muda. */}
+      <h1
+        aria-live="polite"
+        className="display flex min-w-0 flex-1 flex-col items-center text-[clamp(34px,10vw,48px)] leading-none tracking-[-0.045em] text-ink sm:min-w-[7.1em] sm:flex-none sm:flex-row sm:justify-center sm:gap-x-[0.25em] sm:text-[clamp(40px,5.8vw,76px)]"
+      >
+        <span>{capitalize(monthName(month))}</span>
+        <span className="text-[0.55em] font-medium text-faint sm:text-[1em]">{year}</span>
+      </h1>
+      <Button variant="outline" size="icon" onClick={() => onMonthChange(shiftMonth(month, 1))} aria-label="Próximo mês">
+        <ChevronRight className="h-5 w-5" />
+      </Button>
+    </div>
+  );
+}

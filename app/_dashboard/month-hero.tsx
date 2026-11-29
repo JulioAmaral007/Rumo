@@ -1,19 +1,20 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowDownRight, ArrowUpRight, ChevronLeft, ChevronRight, Pencil } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, Pencil } from "lucide-react";
 
 import { BigMoney } from "@/components/ui/big-money";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Sheet } from "@/components/ui/sheet";
-import { dayMonthLabel, getDueDate, monthName, parseMonthKey, shiftMonth } from "@/lib/month";
+import { dayMonthLabel, getDueDate, monthName, shiftMonth } from "@/lib/month";
 import { cn, formatCurrencyBRL, round2 } from "@/lib/utils";
 import type { MonthSummary } from "@/types/expense";
 import type { CycleEarnings, Income, MonthBalance } from "@/types/income";
 import type { MonthKey } from "@/types/month";
 
 import { IncomeTrack, MonthRuler } from "./month-ruler";
+import { MonthSwitcher } from "./month-switcher";
 import { WorkSettingsForm } from "./work-settings-form";
 
 interface MonthHeroProps {
@@ -43,10 +44,6 @@ const GLOW = {
     "repeating-radial-gradient(circle at 100% 0%, transparent 0 58px, color-mix(in srgb, var(--surplus) 20%, transparent) 58px 59px)",
   ].join(", "),
 };
-
-function capitalize(text: string): string {
-  return text.charAt(0).toUpperCase() + text.slice(1);
-}
 
 /** Quando vencem as contas do mês. */
 function describeDue(month: MonthKey, today: string): string {
@@ -132,7 +129,6 @@ export function MonthHero(props: MonthHeroProps) {
   const { onMonthChange } = props;
   const { month, total, fixedTotal, installmentTotal, singleTotal } = summary;
   const [isEditingWork, setIsEditingWork] = useState(false);
-  const { year } = parseMonthKey(month);
   const difference = previousTotal > 0 && total > 0 ? round2(total - previousTotal) : 0;
   const result = describeResult(total, balance);
   const { income } = balance;
@@ -152,22 +148,7 @@ export function MonthHero(props: MonthHeroProps) {
             <span>· {describeDue(month, today)}</span>
           </p>
 
-          <div className="mt-4 flex items-center gap-2 sm:gap-3">
-            <Button variant="outline" size="icon" onClick={() => onMonthChange(shiftMonth(month, -1))} aria-label="Mês anterior">
-              <ChevronLeft className="h-5 w-5" />
-            </Button>
-            {/* A largura mínima segura as setas no lugar enquanto o nome do mês muda. */}
-            <h1
-              aria-live="polite"
-              className="display flex min-w-0 flex-1 flex-col items-center text-[clamp(34px,10vw,48px)] leading-none tracking-[-0.045em] text-ink sm:min-w-[7.1em] sm:flex-none sm:flex-row sm:justify-center sm:gap-x-[0.25em] sm:text-[clamp(40px,5.8vw,76px)]"
-            >
-              <span>{capitalize(monthName(month))}</span>
-              <span className="text-[0.55em] font-medium text-faint sm:text-[1em]">{year}</span>
-            </h1>
-            <Button variant="outline" size="icon" onClick={() => onMonthChange(shiftMonth(month, 1))} aria-label="Próximo mês">
-              <ChevronRight className="h-5 w-5" />
-            </Button>
-          </div>
+          <MonthSwitcher month={month} onMonthChange={onMonthChange} className="mt-4" />
 
           <p className="mt-5 max-w-[28em] text-[clamp(18px,2.4vw,27px)] font-medium leading-snug tracking-[-0.02em] text-muted">
             <Headline total={total} balance={balance} isPast={month < openMonth} />
