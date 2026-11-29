@@ -5,7 +5,7 @@ import { TrendingUp } from "lucide-react";
 import { BigMoney } from "@/components/ui/big-money";
 import { Card, CardHeader } from "@/components/ui/card";
 import { monthLabel, monthShortLabel } from "@/lib/month";
-import { cn, formatCurrencyBRL } from "@/lib/utils";
+import { cn, formatCurrencyBRL, round2 } from "@/lib/utils";
 import * as chartService from "@/services/chart.service";
 import type { PortfolioSummary, YieldPoint } from "@/types/investment";
 
@@ -20,7 +20,10 @@ interface YieldCardProps {
   className?: string;
 }
 
-/** Quanto o rendimento já somou até o fim de cada mês, uma coluna por mês. */
+/**
+ * Quanto o rendimento já somou até o fim de cada mês, uma coluna por mês: embaixo o que fica com você, em cima a
+ * mordida do imposto de renda, que encolhe quando o prazo passa de faixa.
+ */
 function YieldChart({ projection }: { projection: YieldPoint[] }) {
   const count = projection.length;
   const scrub = useScrub(count);
@@ -29,6 +32,7 @@ function YieldChart({ projection }: { projection: YieldPoint[] }) {
   const shown = projection[shownIndex];
   const scale = chartService.getAxisScale(Math.max(...projection.map((point) => point.accumulatedYield)), 4);
   const toPercent = (value: number) => (value / scale.max) * 100;
+  const tax = round2(shown.accumulatedYield - shown.netAccumulatedYield);
 
   return (
     <div className="flex flex-1 flex-col [--chart-gutter:2.75rem]">
@@ -37,9 +41,20 @@ function YieldChart({ projection }: { projection: YieldPoint[] }) {
         <p className="display mt-0.5 text-[clamp(32px,3.4vw,40px)] leading-tight text-ink">
           <BigMoney value={shown.accumulatedYield} />
         </p>
-        <p className="mt-0.5 text-[13px] text-muted">
-          Sem o IR, {formatCurrencyBRL(shown.netAccumulatedYield)} · saldo de {formatCurrencyBRL(shown.total)}
-        </p>
+        <p className="money mt-0.5 text-[13px] text-muted">Saldo de {formatCurrencyBRL(shown.total)}</p>
+        {/* O painel também é a legenda das cores. */}
+        <dl className="mt-3 flex flex-wrap gap-x-5 gap-y-1.5 border-t border-line pt-3 text-[13px]">
+          <div className="flex items-center gap-2">
+            <span className="h-2.5 w-2.5 flex-none rounded-[3px] border border-lime-line bg-lime" aria-hidden />
+            <dt className="text-muted">Fica com você</dt>
+            <dd className="money font-semibold text-ink">{formatCurrencyBRL(shown.netAccumulatedYield)}</dd>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="h-2.5 w-2.5 flex-none rounded-[3px] bg-planned" aria-hidden />
+            <dt className="text-muted">Imposto de renda</dt>
+            <dd className="money font-semibold text-ink">{formatCurrencyBRL(tax)}</dd>
+          </div>
+        </dl>
       </div>
 
       <div className="relative mt-6 flex min-h-40 flex-1">
@@ -57,13 +72,19 @@ function YieldChart({ projection }: { projection: YieldPoint[] }) {
               >
                 <span
                   aria-hidden
-                  className={cn(
-                    "absolute bottom-0 left-1/2 w-[76%] max-w-9 -translate-x-1/2 rounded-t-[7px] rounded-b-[2px]",
-                    // O mês apontado fica no verde mais forte; os outros, em verde-limão.
-                    index === shownIndex ? "bg-surplus" : "bg-lime"
-                  )}
+                  className="absolute bottom-0 left-1/2 flex w-[76%] max-w-9 -translate-x-1/2 flex-col-reverse gap-0.5 overflow-hidden rounded-t-[7px] rounded-b-[2px]"
                   style={{ height: `${toPercent(point.accumulatedYield)}%` }}
-                />
+                >
+                  <span
+                    // O mês apontado fica no verde mais forte; os outros, em verde-limão.
+                    className={cn("min-h-0 basis-0", index === shownIndex ? "bg-surplus" : "bg-lime")}
+                    style={{ flexGrow: point.netAccumulatedYield }}
+                  />
+                  <span
+                    className="min-h-0 basis-0 bg-planned"
+                    style={{ flexGrow: point.accumulatedYield - point.netAccumulatedYield }}
+                  />
+                </span>
               </button>
             ))}
           </div>
@@ -80,7 +101,7 @@ export function YieldCard({ summary, projection, cdiRate, className }: YieldCard
   const hasYield = projection.some((point) => point.accumulatedYield > 0);
 
   return (
-    <Card className={cn("flex flex-col", className)}>
+    <Card id="rendimento" className={cn("flex flex-col", className)}>
       <CardHeader icon={TrendingUp} title="Rendimento" aside={`próximos ${projection.length} meses`} />
 
       <dl className="mb-4 grid grid-cols-2 gap-x-4">
