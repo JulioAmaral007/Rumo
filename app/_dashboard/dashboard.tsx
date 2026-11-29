@@ -1,7 +1,7 @@
 "use client";
 
 import { memo, useCallback, useMemo, useState } from "react";
-import { Plus } from "lucide-react";
+import { CalendarDays, ChartColumn, ListChecks, Plus, Wallet } from "lucide-react";
 
 import { Header } from "@/components/layout/header";
 import { Button } from "@/components/ui/button";
@@ -19,7 +19,7 @@ import { EarningsCalendar } from "./earnings-calendar";
 import { ExpenseForm } from "./expense-form";
 import { ForecastSection } from "./forecast-section";
 import { InstallmentsCard } from "./installments-card";
-import { MobileDock } from "./mobile-dock";
+import { MobileDock, type DockShortcut } from "./mobile-dock";
 import { MonthExpensesCard } from "./month-expenses-card";
 import { MonthHero } from "./month-hero";
 import { SavingsCard } from "./savings-card";
@@ -42,6 +42,18 @@ const Installments = memo(InstallmentsCard);
 const Savings = memo(SavingsCard);
 const Backup = memo(BackupSection);
 const Dock = memo(MobileDock);
+
+/** Os atalhos da barra do celular. Sem gastos não há gráficos do futuro: o último leva aos gastos. */
+function dockShortcuts(future: string): [DockShortcut, DockShortcut, DockShortcut, DockShortcut] {
+  return [
+    { icon: Wallet, label: "Mês", target: "mes" },
+    { icon: CalendarDays, label: "Ganhos", target: "ganhos" },
+    { icon: ListChecks, label: "Gastos", target: "gastos" },
+    { icon: ChartColumn, label: "Futuro", target: future },
+  ];
+}
+const DOCK = dockShortcuts("futuro");
+const DOCK_WITHOUT_FUTURE = dockShortcuts("gastos");
 
 /** A linha das parcelas vai até a última delas, dentro destes limites. */
 const MIN_TIMELINE_MONTHS = 6;
@@ -219,7 +231,7 @@ export function Dashboard() {
         <>
           <Backup />
           {/* Os atalhos só aparecem quando os cards para onde eles rolam já existem. */}
-          <Dock hasFuture={hasExpenses} onAddExpense={openForm} />
+          <Dock shortcuts={hasExpenses ? DOCK : DOCK_WITHOUT_FUTURE} addLabel="Novo gasto" onAdd={openForm} />
         </>
       )}
 

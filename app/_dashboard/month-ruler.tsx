@@ -12,7 +12,7 @@ interface RulerProps {
   scale: number;
 }
 
-function LegendItem({ dot, label, value, note }: { dot: string; label: string; value: string; note?: string }) {
+export function LegendItem({ dot, label, value, note }: { dot: string; label: string; value: string; note?: string }) {
   return (
     <li className="flex min-w-0 items-start gap-2.5">
       <span className={cn("mt-1 h-3 w-3 flex-none rounded-[4px]", dot)} aria-hidden />
@@ -25,7 +25,7 @@ function LegendItem({ dot, label, value, note }: { dot: string; label: string; v
   );
 }
 
-const legendClass = "mt-3 grid grid-cols-2 gap-x-4 gap-y-3 @lg:flex @lg:flex-wrap @lg:gap-x-8";
+export const legendClass = "mt-3 grid grid-cols-2 gap-x-4 gap-y-3 @lg:flex @lg:flex-wrap @lg:gap-x-8";
 
 /**
  * A régua do mês: fixos, parcelas e avulsos ocupam seu pedaço da renda, e o que resta é a sobra. Se os

@@ -13,6 +13,7 @@ import type { MonthSummary } from "@/types/expense";
 import type { CycleEarnings, Income, MonthBalance } from "@/types/income";
 import type { MonthKey } from "@/types/month";
 
+import { HERO_GLOW } from "./hero-glow";
 import { IncomeTrack, MonthRuler } from "./month-ruler";
 import { MonthSwitcher } from "./month-switcher";
 import { WorkSettingsForm } from "./work-settings-form";
@@ -36,14 +37,6 @@ interface MonthHeroProps {
 }
 
 const percent = new Intl.NumberFormat("pt-BR", { style: "percent", maximumFractionDigits: 0 });
-
-/** Um brilho verde-limão e anéis discretos saindo do canto de cima. */
-const GLOW = {
-  backgroundImage: [
-    "radial-gradient(circle at 100% 0%, color-mix(in srgb, var(--lime) 42%, transparent), transparent 46%)",
-    "repeating-radial-gradient(circle at 100% 0%, transparent 0 58px, color-mix(in srgb, var(--surplus) 20%, transparent) 58px 59px)",
-  ].join(", "),
-};
 
 /** Quando vencem as contas do mês. */
 function describeDue(month: MonthKey, today: string): string {
@@ -138,7 +131,7 @@ export function MonthHero(props: MonthHeroProps) {
   const DifferenceIcon = difference < 0 ? ArrowDownRight : ArrowUpRight;
 
   return (
-    <Card id="mes" className={cn("relative overflow-hidden sm:p-8 xl:p-[52px]", className)} style={GLOW}>
+    <Card id="mes" className={cn("relative overflow-hidden sm:p-8 xl:p-[52px]", className)} style={HERO_GLOW}>
       <div className="flex flex-wrap items-end justify-between gap-x-14 gap-y-7">
         <div className="min-w-0 flex-[1_1_480px]">
           <p className="eyebrow flex flex-wrap gap-x-2.5">
