@@ -3,11 +3,23 @@ import "server-only";
 import { quoteResponseSchema } from "@/schemas/brapi.schema";
 import type { Quote, QuotesResult } from "@/types/market";
 
-import type { BrapiStore } from "./budget";
+import { getDailyLimit, type BrapiStore } from "./budget";
 import { fetchBySymbols } from "./client";
 
-/** No plano gratuito a brapi atualiza os preços a cada 30 minutos: buscar antes disso gasta à toa. */
-const CACHE_SECONDS = 30 * 60;
+/** A brapi atualiza os preços a cada 30 minutos no máximo: buscar antes disso gasta à toa. */
+const MIN_CACHE_SECONDS = 30 * 60;
+const DAY_SECONDS = 24 * 60 * 60;
+/** Parte da cota do dia que fica para os proventos e para as recusas guardadas. */
+const RESERVED_REQUESTS = 3;
+
+/**
+ * Por quanto tempo uma cotação vale. Cada ticker é uma requisição, e a cota do dia é pequena: o tempo cresce com a
+ * carteira, para a cota durar o dia todo em vez de acabar nas primeiras aberturas do app.
+ */
+export function quoteCacheSeconds(tickers: number, dailyLimit = getDailyLimit()): number {
+  const spendable = Math.max(1, dailyLimit - RESERVED_REQUESTS);
+  return Math.min(DAY_SECONDS, Math.max(MIN_CACHE_SECONDS, Math.ceil((DAY_SECONDS * tickers) / spendable)));
+}
 
 function readQuotes(body: unknown): Quote[] {
   return quoteResponseSchema.parse(body).results.map(({ requestedSymbol, symbol, data }) => ({
@@ -27,7 +39,7 @@ export async function getStockQuotes(symbols: string[], store: BrapiStore): Prom
     "/stocks/quote",
     unique,
     {},
-    CACHE_SECONDS,
+    quoteCacheSeconds(unique.length),
     store,
     readQuotes
   );

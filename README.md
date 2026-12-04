@@ -63,7 +63,7 @@ Ficam numa página própria, aberta pelo cabeçalho.
   preço digitado.
 - **Proventos:** o que cada ativo pagou, pela quantidade que você tinha na data-com. A brapi só inclui proventos em
   planos pagos (ações no Startup; FIIs e ETFs no Pro); sem isso, anote à mão.
-- **Limite diário:** as 15.000 requisições mensais do plano gratuito são divididas por 30, 500 por dia. A tela mostra
+- **Limite diário:** as 1.000 requisições mensais do plano são divididas por 30, 33 por dia. A tela mostra
   quantas já saíram; quando acabam, ficam os últimos preços buscados.
 - **Patrimônio:** o total de hoje numa régua com o pedaço de cada tipo e, na mesma escala, o que os ativos custaram
   contra o que valem.

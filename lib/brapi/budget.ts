@@ -1,6 +1,6 @@
 /**
- * A cota do mês dividida por dia. O plano gratuito da brapi dá 15.000 requisições mensais: divididas por 30,
- * são 500 por dia, sem acumular o que sobra. O contador e as respostas guardadas ficam no Supabase
+ * A cota do mês dividida por dia. O plano da conta tem 1.000 requisições mensais: divididas por 30, são 33 por
+ * dia, sem acumular o que sobra. O contador e as respostas guardadas ficam no Supabase
  * (`supabase/add-brapi-budget.sql`), porque a memória do servidor zera a cada instância nova.
  */
 import "server-only";
@@ -9,11 +9,12 @@ import type { createClient } from "@/lib/supabase/server";
 import type { BrapiUsage } from "@/types/market";
 
 const DAYS_PER_MONTH = 30;
-const FREE_MONTHLY_REQUESTS = 15_000;
+/** Na dúvida, a cota pequena: com o padrão alto, o mês acabaria em poucos dias. */
+const DEFAULT_MONTHLY_REQUESTS = 1_000;
 
 /** `BRAPI_MONTHLY_REQUESTS` é a cota do plano contratado. */
 export function getDailyLimit(): number {
-  const monthly = Number(process.env.BRAPI_MONTHLY_REQUESTS) || FREE_MONTHLY_REQUESTS;
+  const monthly = Number(process.env.BRAPI_MONTHLY_REQUESTS) || DEFAULT_MONTHLY_REQUESTS;
   return Math.floor(monthly / DAYS_PER_MONTH);
 }
 

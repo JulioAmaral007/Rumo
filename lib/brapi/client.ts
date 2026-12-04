@@ -31,6 +31,25 @@ let queue: Promise<unknown> = Promise.resolve();
 /** Até quando um `Retry-After` manda não chamar de novo. */
 let blockedUntil = 0;
 
+/** Os endpoints já avisados, para o aviso sair uma vez por endpoint e não a cada requisição. */
+const warnedDeprecations = new Set<string>();
+
+/**
+ * A brapi avisa que um endpoint vai sair mandando `Deprecation` e `Sunset` (a data de remoção) em toda resposta
+ * (https://brapi.dev/docs/versioning). Só registra: dá tempo de migrar antes de a tela quebrar.
+ */
+function noteDeprecation(url: string, response: Response): void {
+  if (response.headers.get("deprecation") === null) return;
+  const { pathname } = new URL(url);
+  if (warnedDeprecations.has(pathname)) return;
+  warnedDeprecations.add(pathname);
+  const sunset = response.headers.get("sunset");
+  const successor = response.headers.get("link");
+  console.warn(
+    `brapi: ${pathname} está descontinuado${sunset ? ` e sai em ${sunset}` : ""}${successor ? ` (${successor})` : ""}.`
+  );
+}
+
 /** `Retry-After` vem em segundos ou como data. */
 export function parseRetryAfter(header: string | null, now = Date.now()): number | null {
   if (!header) return null;
@@ -97,6 +116,8 @@ async function send(url: string, ttlSeconds: number, store: BrapiStore, mayRetry
     console.error("brapi: sem resposta", error);
     return fail(0, problem("unavailable"));
   }
+
+  noteDeprecation(url, response);
 
   const { status } = response;
   if (response.ok) {
