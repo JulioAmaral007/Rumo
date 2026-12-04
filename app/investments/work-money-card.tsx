@@ -47,7 +47,7 @@ function Tile({ number, fills }: { number: number; fills: Fill[] }) {
       {fills.map((fill) => (
         <span
           key={fill.key}
-          className={cn("absolute inset-x-0", fill.color, fill.from > 0 && "border-b-2 border-surface")}
+          className={cn("absolute inset-x-0 motion-size", fill.color, fill.from > 0 && "border-b-2 border-surface")}
           // Um pedaço pequeno ainda precisa aparecer.
           style={{ bottom: `${fill.from * 100}%`, height: `max(${fill.size * 100}%, 4px)` }}
         />

@@ -62,7 +62,7 @@ export function ExpenseBreakdown({ items }: { items: BreakdownItem[] }) {
             onClick={() => setActiveId(slice.id)}
             onPointerEnter={(event) => event.pointerType === "mouse" && setActiveId(slice.id)}
             className={cn(
-              "min-w-1.5 basis-0 cursor-pointer rounded-[5px] transition-opacity",
+              "min-w-1.5 basis-0 cursor-pointer rounded-[5px] transition-[opacity,flex-grow] duration-500",
               slice.color,
               activeId !== null && slice.id !== active.id && "opacity-40"
             )}

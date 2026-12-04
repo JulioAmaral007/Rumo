@@ -33,26 +33,26 @@ function GainTrack({ assets, savings, scale }: WealthRulerProps & { scale: numbe
       <p className="eyebrow">O que você pagou e o que vale · na mesma escala</p>
 
       <div className="relative mt-2.5 h-7" aria-hidden>
-        <span className="absolute top-2 left-0 flex h-3 gap-0.5" style={{ width: `${toPercent(paid)}%` }}>
+        <span className="absolute top-2 left-0 flex h-3 gap-0.5 motion-size" style={{ width: `${toPercent(paid)}%` }}>
           {savings > 0 && (
-            <span className="min-w-1 basis-0 rounded-full bg-slice-rest" style={{ flexGrow: savings }} />
+            <span className="min-w-1 basis-0 rounded-full bg-slice-rest motion-size" style={{ flexGrow: savings }} />
           )}
-          <span className="min-w-1 basis-0 rounded-full bg-ink" style={{ flexGrow: invested }} />
+          <span className="min-w-1 basis-0 rounded-full bg-ink motion-size" style={{ flexGrow: invested }} />
         </span>
         {gain > 0 && (
           <span
-            className="absolute top-2 ml-0.5 h-3 min-w-1.5 rounded-full border border-lime-line bg-lime"
+            className="absolute top-2 ml-0.5 h-3 min-w-1.5 rounded-full border border-lime-line bg-lime motion-size"
             style={{ left: `${toPercent(paid)}%`, width: `calc(${toPercent(gain)}% - 2px)` }}
           />
         )}
         {isDown && (
           <span
-            className="hatch-over absolute top-1.5 h-4 min-w-1.5 rounded-full border-2 border-bad bg-surface"
+            className="hatch-over absolute top-1.5 h-4 min-w-1.5 rounded-full border-2 border-bad bg-surface motion-size"
             style={{ left: `${toPercent(now)}%`, width: `${toPercent(-gain)}%` }}
           />
         )}
         <span
-          className="absolute inset-y-0 -translate-x-full border-l-2 border-dashed border-faint"
+          className="absolute inset-y-0 -translate-x-full border-l-2 border-dashed border-faint motion-size"
           style={{ left: `${toPercent(paid)}%` }}
         />
       </div>
@@ -109,7 +109,7 @@ export function WealthRuler({ assets, savings }: WealthRulerProps) {
       <div className="@container mt-9 sm:mt-12">
         <p className="eyebrow mb-3">A régua do patrimônio · onde está o dinheiro hoje</p>
         <div
-          className="flex h-14 gap-[3px] overflow-hidden rounded-[14px] transition-[width] duration-700 ease-out sm:h-[72px]"
+          className="flex h-14 gap-[3px] overflow-hidden rounded-[14px] motion-size sm:h-[72px]"
           style={{ width: `${(total / scale) * 100}%` }}
           aria-hidden
         >

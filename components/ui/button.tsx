@@ -8,8 +8,8 @@ type ButtonSize = "lg" | "md" | "sm" | "icon";
 const variantClasses: Record<ButtonVariant, string> = {
   primary: "bg-lime text-on-lime hover:brightness-95 active:scale-[0.98]",
   outline: "bg-transparent text-ink ring-1 ring-inset ring-line hover:bg-raised active:scale-[0.98]",
-  ghost: "bg-transparent text-muted hover:bg-ink/5 hover:text-ink",
-  danger: "bg-transparent text-bad ring-1 ring-inset ring-bad/35 hover:bg-bad hover:text-on-ink",
+  ghost: "bg-transparent text-muted hover:bg-ink/5 hover:text-ink active:scale-[0.98]",
+  danger: "bg-transparent text-bad ring-1 ring-inset ring-bad/35 hover:bg-bad hover:text-on-ink active:scale-[0.98]",
 };
 
 const sizeClasses: Record<ButtonSize, string> = {
@@ -30,7 +30,7 @@ function Button({ className, variant = "primary", size = "md", type = "button", 
       type={type}
       data-variant={variant}
       className={cn(
-        "inline-flex cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-full font-medium transition-all disabled:pointer-events-none disabled:opacity-50",
+        "inline-flex cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-full font-medium transition-[background-color,color,box-shadow,filter,transform,opacity] disabled:pointer-events-none disabled:opacity-50",
         variantClasses[variant],
         sizeClasses[size],
         className

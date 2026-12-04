@@ -67,12 +67,12 @@ function Row({ position, scale, size, isActive, onActivate }: RowProps) {
           <span className={trackInset}>
             <span className="absolute inset-y-0 w-px -translate-x-1/2 bg-ink/30" style={{ left: `${zero}%` }} />
             <span
-              className={cn("absolute top-1/2 h-1.5 -translate-y-1/2 rounded-full", isDown ? "bg-bad/55" : "bg-lime")}
+              className={cn("absolute top-1/2 h-1.5 -translate-y-1/2 rounded-full motion-size", isDown ? "bg-bad/55" : "bg-lime")}
               style={{ left: `${Math.min(zero, end)}%`, width: `${Math.abs(end - zero)}%` }}
             />
             <span
               className={cn(
-                "absolute top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-surface transition-[left] duration-700",
+                "absolute top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-surface motion-size",
                 isDown ? "bg-bad" : "bg-surplus"
               )}
               style={{ left: `${end}%`, width: size, height: size }}
@@ -105,7 +105,7 @@ function Readout({ position }: { position: AssetPosition }) {
           gain < 0 ? "text-bad" : "text-ink"
         )}
       >
-        <BigMoney value={Math.abs(gain)} />
+        <BigMoney value={Math.abs(gain)} instant />
         <span className="ml-2 text-[0.42em] font-semibold tracking-normal text-muted">
           {gain < 0 ? "de perda" : "de ganho"}
         </span>

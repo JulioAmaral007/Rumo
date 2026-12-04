@@ -62,13 +62,13 @@ export function MonthRuler({ fixed, installments, singles, income, scale }: Rule
       {domain > 0 && (
         <div className="relative" aria-hidden>
           <div
-            className="flex h-14 gap-[3px] overflow-hidden rounded-[14px] transition-[width] duration-700 ease-out sm:h-[72px]"
+            className="flex h-14 gap-[3px] overflow-hidden rounded-[14px] motion-size sm:h-[72px]"
             style={{ width: `${width}%` }}
           >
             {segments.map((segment) => (
               <span
                 key={segment.key}
-                className={cn("flex min-w-1 basis-0 rounded-[4px]", segment.className)}
+                className={cn("flex min-w-1 basis-0 rounded-[4px] motion-size", segment.className)}
                 style={{ flexGrow: segment.amount }}
               >
                 {/* O nome só aparece quando cabe inteiro. */}
@@ -81,7 +81,7 @@ export function MonthRuler({ fixed, installments, singles, income, scale }: Rule
             ))}
             {surplus > 0 && (
               <span
-                className="@container flex min-w-1 basis-0 items-center rounded-[4px] rounded-r-[14px] bg-lime"
+                className="@container flex min-w-1 basis-0 items-center rounded-[4px] rounded-r-[14px] bg-lime motion-size"
                 style={{ flexGrow: surplus }}
               >
                 <span className="hidden whitespace-nowrap px-4 text-[14px] font-semibold text-on-lime @[13rem]:block">
@@ -92,13 +92,13 @@ export function MonthRuler({ fixed, installments, singles, income, scale }: Rule
           </div>
           {incomeAt !== null && (
             <span
-              className="hatch-over absolute inset-y-0 rounded-r-[14px] border-2 border-bad transition-[left,width] duration-700 ease-out"
+              className="hatch-over absolute inset-y-0 rounded-r-[14px] border-2 border-bad motion-size"
               style={{ left: `${incomeAt}%`, width: `${width - incomeAt}%` }}
             />
           )}
           {incomeAt !== null && (
             <span
-              className="absolute -inset-y-1.5 w-1 -translate-x-1/2 rounded-full bg-ink ring-2 ring-surface"
+              className="absolute -inset-y-1.5 w-1 -translate-x-1/2 rounded-full bg-ink ring-2 ring-surface motion-size"
               style={{ left: `${incomeAt}%` }}
             />
           )}
@@ -156,18 +156,18 @@ export function IncomeTrack(props: IncomeTrackProps) {
 
       <div className="relative mt-2.5 h-7" aria-hidden>
         <span
-          className="absolute top-2 left-0 h-3 rounded-full bg-ink transition-[width] duration-700"
+          className="absolute top-2 left-0 h-3 rounded-full bg-ink motion-size"
           style={{ width: `${toPercent(earned)}%` }}
         />
         {pending > 0 && (
           <span
-            className="absolute top-2 h-3 rounded-full border border-dashed border-ink/35"
+            className="absolute top-2 h-3 rounded-full border border-dashed border-ink/35 motion-size"
             style={{ left: `${toPercent(earned)}%`, width: `${toPercent(pending)}%`, backgroundImage: hatch }}
           />
         )}
         {plan > 0 && (
           <span
-            className="absolute inset-y-0 -translate-x-full border-l-2 border-dashed border-faint"
+            className="absolute inset-y-0 -translate-x-full border-l-2 border-dashed border-faint motion-size"
             style={{ left: `${toPercent(plan)}%` }}
           />
         )}

@@ -48,7 +48,7 @@ function DividendChart({ history }: { history: DividendMonth[] }) {
       <div className="rounded-[20px] bg-sunken px-[18px] py-4">
         <p className="text-[13px] text-muted">Recebido em {monthShortLabel(shown.month)}</p>
         <p className="display mt-0.5 text-[clamp(32px,3.4vw,40px)] leading-tight text-ink">
-          <BigMoney value={shown.received} />
+          <BigMoney value={shown.received} instant />
         </p>
         <p className="mt-0.5 text-[13px] text-muted">
           {shown.upcoming > 0 ? `Mais ${formatCurrencyBRL(shown.upcoming)} a receber no mês` : "Nada mais a receber no mês"}
@@ -70,13 +70,13 @@ function DividendChart({ history }: { history: DividendMonth[] }) {
               >
                 <span
                   aria-hidden
-                  className="absolute bottom-0 left-1/2 flex w-[76%] max-w-9 -translate-x-1/2 flex-col justify-end gap-0.5 overflow-hidden rounded-t-[7px] rounded-b-[2px]"
+                  className="absolute bottom-0 left-1/2 flex w-[76%] max-w-9 -translate-x-1/2 flex-col justify-end gap-0.5 overflow-hidden rounded-t-[7px] rounded-b-[2px] motion-size"
                   style={{ height: `${toPercent(item.received + item.upcoming)}%` }}
                 >
-                  {item.upcoming > 0 && <span className="min-h-0 basis-0 bg-planned" style={{ flexGrow: item.upcoming }} />}
+                  {item.upcoming > 0 && <span className="min-h-0 basis-0 bg-planned motion-size" style={{ flexGrow: item.upcoming }} />}
                   {item.received > 0 && (
                     <span
-                      className={cn("min-h-0 basis-0", index === shownIndex ? "bg-surplus" : "bg-lime")}
+                      className={cn("min-h-0 basis-0 motion-size", index === shownIndex ? "bg-surplus" : "bg-lime")}
                       style={{ flexGrow: item.received }}
                     />
                   )}

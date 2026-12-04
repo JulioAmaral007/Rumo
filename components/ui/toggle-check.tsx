@@ -18,7 +18,7 @@ function ToggleCheck({ checked, onClick, disabled, ...props }: ToggleCheckProps)
       disabled={disabled}
       aria-pressed={checked}
       className={cn(
-        "relative flex h-[26px] w-[26px] shrink-0 after:absolute after:-inset-[9px] cursor-pointer items-center justify-center rounded-[9px] border-[1.5px] transition-colors disabled:opacity-50",
+        "relative flex h-[26px] w-[26px] shrink-0 after:absolute after:-inset-[9px] cursor-pointer items-center justify-center rounded-[9px] border-[1.5px] transition-[background-color,border-color,color,transform] active:scale-90 disabled:opacity-50",
         checked ? "border-surplus bg-lime text-on-lime" : "border-faint hover:border-ink"
       )}
       {...props}

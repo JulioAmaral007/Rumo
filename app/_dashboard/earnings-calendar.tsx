@@ -354,7 +354,7 @@ export function EarningsCalendar(props: EarningsCalendarProps) {
               {worked && (
                 <span
                   aria-hidden
-                  className={cn("absolute inset-x-0 bottom-0", complete ? "bg-cell-full" : "bg-cell-fill")}
+                  className={cn("motion-size absolute inset-x-0 bottom-0", complete ? "bg-cell-full" : "bg-cell-fill")}
                   style={{ height: `${Math.min(100, ((day.amount ?? 0) / full) * 100)}%` }}
                 />
               )}

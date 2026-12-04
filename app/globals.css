@@ -173,7 +173,24 @@
   --shadow-pop: var(--elev-pop);
 
   --animate-pop: pop 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.4);
-  --animate-sheet: sheet-in 0.22s cubic-bezier(0.2, 0.9, 0.3, 1);
+  --animate-sheet: sheet-in 0.34s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  --animate-sheet-out: sheet-out 0.22s cubic-bezier(0.5, 0, 0.75, 0) both;
+  --animate-fade: fade-in 0.3s ease-out backwards;
+  --animate-fade-out: fade-out 0.22s ease-in both;
+  --animate-rise: rise-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+/* Todas as transições do app: um pouco mais longas e com a saída suave (rápido no começo, assenta no fim). */
+@theme {
+  --default-transition-duration: 220ms;
+  --default-transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Barras, faixas e marcas dos gráficos: crescem até o novo valor em vez de saltar quando o mês ou os dados mudam. */
+@utility motion-size {
+  transition-property: height, width, bottom, left, flex-grow, opacity, background-color;
+  transition-duration: 600ms;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @layer base {
@@ -183,6 +200,13 @@
 
   html {
     -webkit-tap-highlight-color: transparent;
+  }
+
+  /* Os atalhos da barra do celular e as âncoras rolam em vez de pular. */
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
   }
 
   body {
@@ -279,6 +303,65 @@
   }
 }
 
+/*
+ * Ao trocar o tema, a página dissolve de um para o outro (View Transitions, em `setThemePreference`). Onde o
+ * navegador não tem isso, a classe `theme-fade` fica no <html> por um instante e as cores transitam uma a uma.
+ */
+:root.theme-fade,
+:root.theme-fade *,
+:root.theme-fade *::before,
+:root.theme-fade *::after {
+  transition:
+    background-color 0.5s ease,
+    border-color 0.5s ease,
+    color 0.5s ease,
+    fill 0.5s ease,
+    stroke 0.5s ease !important;
+}
+
+/* Troca de tema (`startViewTransition`): a página inteira dissolve devagar, em vez de piscar. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.7s;
+  animation-timing-function: cubic-bezier(0.45, 0, 0.2, 1);
+}
+
+/* Depois da primeira troca de página, o conteúdo da nova só aparece, sem refazer a entrada (ver `PageNav`). */
+:root[data-nav="soft"] [data-slot="card"].animate-rise,
+:root[data-nav="soft"] li.animate-fade {
+  animation: none;
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes fade-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+/* Cards, linhas e trechos que chegam: sobem um pouco enquanto aparecem. */
+@keyframes rise-in {
+  from {
+    transform: translateY(10px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
 @keyframes pop {
   from {
     transform: scale(0.6);
@@ -293,12 +376,23 @@
 /* O painel lateral entra pela direita. */
 @keyframes sheet-in {
   from {
-    transform: translateX(32px);
+    transform: translateX(40px);
     opacity: 0;
   }
   to {
     transform: none;
     opacity: 1;
+  }
+}
+
+@keyframes sheet-out {
+  from {
+    transform: none;
+    opacity: 1;
+  }
+  to {
+    transform: translateX(40px);
+    opacity: 0;
   }
 }
 

@@ -39,7 +39,7 @@ function YieldChart({ projection }: { projection: YieldPoint[] }) {
       <div className="rounded-[20px] bg-sunken px-[18px] py-4">
         <p className="text-[13px] text-muted">Até o fim de {monthShortLabel(shown.month)}, rende</p>
         <p className="display mt-0.5 text-[clamp(32px,3.4vw,40px)] leading-tight text-ink">
-          <BigMoney value={shown.accumulatedYield} />
+          <BigMoney value={shown.accumulatedYield} instant />
         </p>
         <p className="money mt-0.5 text-[13px] text-muted">Saldo de {formatCurrencyBRL(shown.total)}</p>
         {/* O painel também é a legenda das cores. */}
@@ -72,16 +72,16 @@ function YieldChart({ projection }: { projection: YieldPoint[] }) {
               >
                 <span
                   aria-hidden
-                  className="absolute bottom-0 left-1/2 flex w-[76%] max-w-9 -translate-x-1/2 flex-col-reverse gap-0.5 overflow-hidden rounded-t-[7px] rounded-b-[2px]"
+                  className="absolute bottom-0 left-1/2 flex w-[76%] max-w-9 -translate-x-1/2 flex-col-reverse gap-0.5 overflow-hidden rounded-t-[7px] rounded-b-[2px] motion-size"
                   style={{ height: `${toPercent(point.accumulatedYield)}%` }}
                 >
                   <span
                     // O mês apontado fica no verde mais forte; os outros, em verde-limão.
-                    className={cn("min-h-0 basis-0", index === shownIndex ? "bg-surplus" : "bg-lime")}
+                    className={cn("min-h-0 basis-0 motion-size", index === shownIndex ? "bg-surplus" : "bg-lime")}
                     style={{ flexGrow: point.netAccumulatedYield }}
                   />
                   <span
-                    className="min-h-0 basis-0 bg-planned"
+                    className="min-h-0 basis-0 bg-planned motion-size"
                     style={{ flexGrow: point.accumulatedYield - point.netAccumulatedYield }}
                   />
                 </span>

@@ -1,16 +1,24 @@
-import { formatCurrencyBRL } from "@/lib/utils";
+import { useTweenedNumber } from "@/components/ui/use-tweened-number";
+import { formatCurrencyBRL, round2 } from "@/lib/utils";
+
+interface BigMoneyProps {
+  value: number;
+  /** Sem a contagem até o novo valor: para leituras que acompanham o dedo ou o mouse. */
+  instant?: boolean;
+}
 
 /** O número grande de um valor em reais: o "R$" e os centavos ficam menores. */
-export function BigMoney({ value }: { value: number }) {
-  const text = formatCurrencyBRL(value);
+export function BigMoney({ value, instant = false }: BigMoneyProps) {
+  const shown = round2(useTweenedNumber(value, !instant));
+  const text = formatCurrencyBRL(shown);
   // "-R$ 1.234,56" → sinal, inteiro e centavos.
-  const sign = value < 0 ? "−" : "";
+  const sign = shown < 0 ? "−" : "";
   const [integer, cents] = text.replace(/^[^\d]+/, "").split(",");
 
   return (
     <>
-      {/* O leitor de tela recebe o valor inteiro, não os pedaços. */}
-      <span className="sr-only">{text}</span>
+      {/* O leitor de tela recebe o valor final, não os pedaços nem a contagem. */}
+      <span className="sr-only">{formatCurrencyBRL(value)}</span>
       <span aria-hidden className="whitespace-nowrap">
         {sign}
         <span className="mr-[0.14em] text-[0.62em] font-medium tracking-normal text-muted">R$</span>

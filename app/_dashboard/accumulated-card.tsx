@@ -132,7 +132,7 @@ function AccumulatedChart(props: AccumulatedCardProps) {
               key={band.key}
               aria-hidden
               // A borda de cima da cor do card separa uma faixa da outra.
-              className={cn("absolute inset-x-0 border-t-2 border-surface", band.className)}
+              className={cn("absolute inset-x-0 border-t-2 border-surface motion-size", band.className)}
               style={{ bottom: `${toPercent(band.start)}%`, height: `${toPercent(band.amount)}%` }}
             />
           ))}
@@ -177,7 +177,7 @@ function AccumulatedChart(props: AccumulatedCardProps) {
             <span
               key={band.key}
               aria-hidden
-              className={cn("pointer-events-none absolute left-0 w-1 border-t-2 border-surface", band.edge)}
+              className={cn("pointer-events-none absolute left-0 w-1 border-t-2 border-surface motion-size", band.edge)}
               style={{ bottom: `${toPercent(band.start)}%`, height: `${toPercent(band.amount)}%` }}
             />
           ))}
@@ -186,7 +186,7 @@ function AccumulatedChart(props: AccumulatedCardProps) {
           {summary.total > 0 && (
             <div
               aria-hidden
-              className="pointer-events-none absolute inset-x-0 h-0.5 translate-y-1/2 bg-ink"
+              className="pointer-events-none absolute inset-x-0 h-0.5 translate-y-1/2 bg-ink motion-size"
               style={{ bottom: `${toPercent(summary.total)}%` }}
             >
               <span className="absolute right-1 bottom-1.5 whitespace-nowrap rounded-md bg-surface/85 px-1.5 py-0.5 text-[11.5px] font-semibold text-ink">

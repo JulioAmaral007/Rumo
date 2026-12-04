@@ -33,7 +33,7 @@ function InstallmentDetail({ occurrence }: { occurrence: Occurrence }) {
     <span className="mt-1 flex items-center gap-2.5">
       <span className="hidden h-[5px] w-12 flex-none overflow-hidden rounded-full bg-raised @xs:block" aria-hidden>
         <span
-          className="block h-full rounded-full bg-parcel"
+          className="block h-full rounded-full bg-parcel motion-size"
           style={{ width: `${(installmentNumber / expense.installments) * 100}%` }}
         />
       </span>
@@ -75,7 +75,7 @@ export function ExpenseRow({ occurrence }: ExpenseRowProps) {
   }
 
   return (
-    <li className="group flex min-h-12 items-center gap-1.5 rounded-[14px] border-t border-line px-1 transition-colors hover:bg-sunken">
+    <li className="group animate-fade flex min-h-12 items-center gap-1.5 rounded-[14px] border-t border-line px-1 transition-colors hover:bg-sunken">
       <span className="flex h-11 w-9 flex-none items-center justify-center">
         <ToggleCheck checked={paid} onClick={handleTogglePaid} aria-label={`${expense.name}: pago`} />
       </span>

@@ -110,6 +110,7 @@ function MonthlyBars({ months, shownIndex }: { months: CumulativeMonth[]; shownI
                     "absolute left-1/2 w-[76%] max-w-6 -translate-x-1/2",
                     value >= 0 ? "rounded-t-[5px] rounded-b-[2px]" : "rounded-t-[2px] rounded-b-[5px]",
                     // O mês apontado fica no verde mais forte; os outros, em verde-limão.
+                    "motion-size",
                     value >= 0
                       ? index === shownIndex
                         ? "bg-surplus"
@@ -147,7 +148,7 @@ function SavingsChart({ balances }: SavingsCardProps) {
             shown.accumulated >= 0 ? "text-ink" : "text-bad"
           )}
         >
-          <BigMoney value={Math.abs(shown.accumulated)} />
+          <BigMoney value={Math.abs(shown.accumulated)} instant />
         </p>
         <p className="mt-0.5 text-[13px] text-muted">
           {shown.balance === null

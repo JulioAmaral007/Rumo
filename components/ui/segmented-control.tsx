@@ -28,7 +28,7 @@ export function SegmentedControl<T extends string | number>({
             title={option.title}
             onClick={() => onChange(option.value)}
             className={cn(
-              "flex h-9 min-w-11 cursor-pointer items-center justify-center rounded-full px-3.5 text-[13px] font-medium transition-colors",
+              "flex h-9 min-w-11 cursor-pointer items-center justify-center rounded-full px-3.5 text-[13px] font-medium transition-[background-color,color,box-shadow] active:scale-[0.97]",
               selected ? "bg-lime-soft text-ink ring-1 ring-inset ring-lime-line" : "text-muted hover:text-ink"
             )}
           >

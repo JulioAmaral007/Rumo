@@ -34,9 +34,33 @@ export function setThemePreference(preference: ThemePreference): void {
   } catch {
     // Sem storage (aba privada, bloqueio): o tema vale só até recarregar.
   }
-  if (preference === "system") root.removeAttribute("data-theme");
-  else root.setAttribute("data-theme", preference);
-  window.dispatchEvent(new Event(THEME_EVENT));
+
+  const apply = () => {
+    if (preference === "system") root.removeAttribute("data-theme");
+    else root.setAttribute("data-theme", preference);
+    window.dispatchEvent(new Event(THEME_EVENT));
+  };
+
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    apply();
+    return;
+  }
+
+  // O navegador tira uma foto da tela antes e outra depois, e faz uma dissolver na outra (ver `::view-transition`
+  // em globals.css): sombras, gradientes, gráficos e o vidro mudam juntos, sem custo por elemento.
+  if (typeof document.startViewTransition === "function") {
+    document.startViewTransition(async () => {
+      apply();
+      // Deixa o React redesenhar (o ícone do botão) antes da foto de "depois".
+      await new Promise((resolve) => window.setTimeout(resolve, 0));
+    });
+    return;
+  }
+
+  // Sem isso no navegador: por um instante as cores passam a transitar (ver `theme-fade` em globals.css).
+  root.classList.add("theme-fade");
+  window.setTimeout(() => root.classList.remove("theme-fade"), 650);
+  apply();
 }
 
 export function onThemePreferenceChange(callback: () => void): () => void {

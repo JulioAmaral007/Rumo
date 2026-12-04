@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 const FOCUSABLE = 'button:not([disabled]), input:not([disabled]), [href], [tabindex]:not([tabindex="-1"])';
 
@@ -22,6 +23,8 @@ function SheetPanel({ title, onClose, children }: SheetProps) {
 
   // Lido já no primeiro render: depois, um campo com `autoFocus` teria tomado o foco.
   const [opener] = useState(() => document.activeElement);
+  // Fechar toca a animação de saída; só no fim dela o painel sai da tela (`onAnimationEnd`).
+  const [isClosing, setIsClosing] = useState(false);
 
   useEffect(() => {
     const { overflow } = document.body.style;
@@ -38,9 +41,13 @@ function SheetPanel({ title, onClose, children }: SheetProps) {
     };
   }, [opener]);
 
+  function handleClose() {
+    setIsClosing(true);
+  }
+
   function handleKeyDown(event: React.KeyboardEvent) {
     if (event.key === "Escape") {
-      onClose();
+      handleClose();
       return;
     }
     if (event.key !== "Tab") return;
@@ -59,21 +66,34 @@ function SheetPanel({ title, onClose, children }: SheetProps) {
 
   return (
     // Não é um <dialog> modal: ele taparia os avisos, que ficam por cima do painel.
-    <div className="fixed inset-0 z-50 flex justify-end" onKeyDown={handleKeyDown}>
-      <div className="absolute inset-0 bg-black/60" onClick={onClose} aria-hidden />
+    <div
+      className={cn("fixed inset-0 z-50 flex justify-end", isClosing && "pointer-events-none")}
+      onKeyDown={handleKeyDown}
+    >
+      <div
+        className={cn("absolute inset-0 bg-black/60", isClosing ? "animate-fade-out" : "animate-fade")}
+        onClick={handleClose}
+        aria-hidden
+      />
       <div
         ref={panelRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className="@container relative flex h-full w-full max-w-[440px] animate-sheet flex-col gap-5 overflow-y-auto overscroll-contain border-l border-line bg-surface p-5 outline-none sm:p-7"
+        onAnimationEnd={(event) => {
+          if (isClosing && event.target === event.currentTarget) onClose();
+        }}
+        className={cn(
+          "@container relative flex h-full w-full max-w-[440px] flex-col gap-5 overflow-y-auto overscroll-contain border-l border-line bg-surface p-5 outline-none sm:p-7",
+          isClosing ? "animate-sheet-out" : "animate-sheet"
+        )}
       >
         <div className="flex items-center justify-between gap-3">
           <h2 id={titleId} className="display min-w-0 text-[26px] leading-none text-ink">
             {title}
           </h2>
-          <Button variant="outline" size="icon" onClick={onClose} aria-label="Fechar painel">
+          <Button variant="outline" size="icon" onClick={handleClose} aria-label="Fechar painel">
             <X className="h-[18px] w-[18px]" />
           </Button>
         </div>

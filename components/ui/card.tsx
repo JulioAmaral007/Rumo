@@ -8,7 +8,7 @@ function Card({ className, ...props }: React.ComponentProps<"section">) {
   return (
     <section
       data-slot="card"
-      className={cn("scroll-mt-3 rounded-[24px] border border-line bg-surface p-5 sm:p-6 xl:p-7", className)}
+      className={cn("animate-rise scroll-mt-3 rounded-[24px] border border-line bg-surface p-5 sm:p-6 xl:p-7", className)}
       {...props}
     />
   );

@@ -23,7 +23,7 @@ function Shortcut({ icon: Icon, label, target }: DockShortcut) {
     <button
       type="button"
       onClick={() => scrollTo(target)}
-      className="flex h-12 min-w-0 flex-1 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-full text-[10.5px] font-medium text-ink transition-colors active:bg-ink/10"
+      className="flex h-12 min-w-0 flex-1 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-full text-[10.5px] font-medium text-ink transition-[background-color,transform] active:scale-95 active:bg-ink/10"
     >
       <Icon className="h-[18px] w-[18px]" />
       {label}
@@ -46,7 +46,7 @@ export function MobileDock({ shortcuts, addLabel, onAdd }: MobileDockProps) {
         type="button"
         onClick={onAdd}
         aria-label={addLabel}
-        className="mx-1 flex h-12 w-14 flex-none cursor-pointer items-center justify-center rounded-full bg-lime text-on-lime shadow-[inset_0_1px_0_var(--glass-shine),0_2px_10px_var(--glass-shade)] active:scale-95"
+        className="mx-1 flex h-12 w-14 flex-none cursor-pointer items-center justify-center rounded-full bg-lime text-on-lime shadow-[inset_0_1px_0_var(--glass-shine),0_2px_10px_var(--glass-shade)] transition-transform active:scale-90"
       >
         <Plus className="h-5 w-5" />
       </button>

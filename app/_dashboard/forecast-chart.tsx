@@ -53,7 +53,7 @@ function Readout({ item, balance, hasIncome, hasSingles, hasShortfall }: Readout
         <p className="text-[13px] text-muted">{longLabel(item.month)}</p>
         <div className="flex flex-wrap items-baseline gap-x-3">
           <p className="display text-[36px] leading-tight text-ink">
-            <BigMoney value={item.total} />
+            <BigMoney value={item.total} instant />
           </p>
           {result !== null && (
             <p className={cn("text-[14px] font-semibold", result >= 0 ? "text-good" : "text-bad")}>
@@ -132,7 +132,7 @@ function Column({ item, income, balance, max, labelClassName, dimmed, highlighte
       {balance !== null && (
         <span
           className={cn(
-            "absolute inset-x-0 mb-1.5 whitespace-nowrap text-center text-[11.5px]",
+            "motion-size absolute inset-x-0 mb-1.5 whitespace-nowrap text-center text-[11.5px]",
             labelClassName,
             balance >= 0 ? "text-good" : "text-bad",
             highlighted ? "font-bold" : "font-medium"
@@ -143,10 +143,10 @@ function Column({ item, income, balance, max, labelClassName, dimmed, highlighte
           {formatShort(Math.abs(balance))}
         </span>
       )}
-      <span className={cn("absolute inset-x-0 bottom-0 mx-auto w-[64%] max-w-7 transition-opacity", dimmed && "opacity-55")} style={{ height: `${top}%` }}>
+      <span className={cn("absolute inset-x-0 bottom-0 mx-auto w-[64%] max-w-7 motion-size", dimmed && "opacity-55")} style={{ height: `${top}%` }}>
         <span className="flex h-full flex-col-reverse gap-0.5 overflow-hidden rounded-t-lg rounded-b-[3px]">
           {parts.map((part) => (
-            <span key={part.key} className={cn("min-h-0 basis-0", part.className)} style={{ flexGrow: part.amount }} />
+            <span key={part.key} className={cn("min-h-0 basis-0 motion-size", part.className)} style={{ flexGrow: part.amount }} />
           ))}
         </span>
       </span>
@@ -154,14 +154,14 @@ function Column({ item, income, balance, max, labelClassName, dimmed, highlighte
         <>
           <span
             className={cn(
-              "hatch-over absolute inset-x-0 mx-auto w-[64%] max-w-7 rounded-t-lg border-2 border-bad transition-opacity",
+              "hatch-over absolute inset-x-0 mx-auto w-[64%] max-w-7 rounded-t-lg border-2 border-bad motion-size",
               dimmed && "opacity-55"
             )}
             style={{ bottom: `${toPercent(income)}%`, height: `${toPercent(item.total - income)}%` }}
           />
           <span
             // Sobra para os lados, para não parecer mais uma divisão da coluna.
-            className="absolute inset-x-0 mx-auto h-[3px] w-[92%] max-w-10 translate-y-1/2 rounded-full bg-ink ring-1 ring-surface"
+            className="motion-size absolute inset-x-0 mx-auto h-[3px] w-[92%] max-w-10 translate-y-1/2 rounded-full bg-ink ring-1 ring-surface"
             style={{ bottom: `${toPercent(income)}%` }}
           />
         </>
