@@ -28,8 +28,8 @@ interface MonthHeroProps {
   work: Pick<Income, "hourlyRate" | "hoursPerDay">;
   /** Quanto vale um dia normal de trabalho. */
   dailyPlan: number;
-  /** O mês das contas que estão para pagar. */
-  openMonth: MonthKey;
+  /** O mês do calendário em que estamos. */
+  currentMonth: MonthKey;
   /** "YYYY-MM-DD" de hoje. */
   today: string;
   onMonthChange: (month: MonthKey) => void;
@@ -118,7 +118,7 @@ function describeResult(total: number, balance: MonthBalance) {
 
 /** O mês escolhido: quanto custa, quanto se recebe e pra onde vai. */
 export function MonthHero(props: MonthHeroProps) {
-  const { summary, previousTotal, balance, earnings, work, dailyPlan, openMonth, today, className } = props;
+  const { summary, previousTotal, balance, earnings, work, dailyPlan, currentMonth, today, className } = props;
   const { onMonthChange } = props;
   const { month, total, fixedTotal, installmentTotal, singleTotal } = summary;
   const [isEditingWork, setIsEditingWork] = useState(false);
@@ -144,12 +144,12 @@ export function MonthHero(props: MonthHeroProps) {
           <MonthSwitcher month={month} onMonthChange={onMonthChange} className="mt-4" />
 
           <p className="mt-5 max-w-[28em] text-[clamp(18px,2.4vw,27px)] font-medium leading-snug tracking-[-0.02em] text-muted">
-            <Headline total={total} balance={balance} isPast={month < openMonth} />
+            <Headline total={total} balance={balance} isPast={month < currentMonth} />
           </p>
 
           <div className="mt-5 flex flex-wrap items-center gap-2.5">
-            {month !== openMonth && (
-              <Button onClick={() => onMonthChange(openMonth)}>Mês atual</Button>
+            {month !== currentMonth && (
+              <Button onClick={() => onMonthChange(currentMonth)}>Mês atual</Button>
             )}
             {Math.abs(difference) >= 0.01 && (
               <span

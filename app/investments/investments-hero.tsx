@@ -21,8 +21,8 @@ import { YieldSettingsForm } from "./yield-settings-form";
 
 interface InvestmentsHeroProps {
   month: MonthKey;
-  /** O mês das contas em aberto, o padrão do app. */
-  openMonth: MonthKey;
+  /** O mês do calendário, o padrão do app. */
+  currentMonth: MonthKey;
   onMonthChange: (month: MonthKey) => void;
   assets: AssetSummary;
   /** O dinheiro guardado a CDI, estimado no mês do calendário. */
@@ -76,13 +76,13 @@ function Headline({ month, isPast, passive }: { month: MonthKey; isPast: boolean
 
 /** Tudo o que há investido hoje, o que isso rende no mês escolhido e como se divide. */
 export function InvestmentsHero(props: InvestmentsHeroProps) {
-  const { month, openMonth, onMonthChange, assets, savings, passive, rates, className } = props;
+  const { month, currentMonth, onMonthChange, assets, savings, passive, rates, className } = props;
   const [isEditingRates, setIsEditingRates] = useState(false);
   const total = round2(assets.value + savings);
   const isDown = assets.gain < 0;
   const Arrow = isDown ? ArrowDownRight : ArrowUpRight;
 
-  const showsPills = month !== openMonth || props.hasSavings;
+  const showsPills = month !== currentMonth || props.hasSavings;
 
   return (
     <Card id="resumo" className={cn("relative overflow-hidden sm:p-8 xl:p-[52px]", className)} style={HERO_GLOW}>
@@ -100,13 +100,13 @@ export function InvestmentsHero(props: InvestmentsHeroProps) {
             {props.isFirstUse ? (
               <>Anote o que você tem guardado e os ativos que comprou para ver tudo num lugar só.</>
             ) : (
-              <Headline month={month} isPast={month < openMonth} passive={passive} />
+              <Headline month={month} isPast={month < currentMonth} passive={passive} />
             )}
           </p>
 
           {showsPills && (
             <div className="mt-5 flex flex-wrap items-center gap-2.5">
-              {month !== openMonth && <Button onClick={() => onMonthChange(openMonth)}>Mês atual</Button>}
+              {month !== currentMonth && <Button onClick={() => onMonthChange(currentMonth)}>Mês atual</Button>}
               {props.hasSavings && (
                 <Button
                   variant="outline"

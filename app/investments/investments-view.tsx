@@ -6,7 +6,7 @@ import { Briefcase, ChartPie, Coins, Landmark, Plus } from "lucide-react";
 import { Header } from "@/components/layout/header";
 import { Button } from "@/components/ui/button";
 import { Sheet } from "@/components/ui/sheet";
-import { openMonthKey, todayDateValue } from "@/lib/month";
+import { currentMonthKey, todayDateValue } from "@/lib/month";
 import { cn } from "@/lib/utils";
 import * as assetService from "@/services/asset.service";
 import * as incomeService from "@/services/income.service";
@@ -76,7 +76,7 @@ export function InvestmentsView() {
   const [isAddingAsset, setIsAddingAsset] = useState(false);
   const state = useStoredData();
   const today = todayDateValue();
-  const openMonth = openMonthKey(today);
+  const currentMonth = currentMonthKey(today);
   const stored = state.status === "ready" ? state : null;
   const assets = stored?.assets ?? NO_ASSETS;
   const quotes = useMarketData<QuotesResult>(quotesUrl(assets));
@@ -134,8 +134,8 @@ export function InvestmentsView() {
     <>
       <Header current="investments" month={month}>
         {/* No celular quem adiciona é a barra inferior. */}
-        <Button className="hidden sm:inline-flex" onClick={openAssetForm}>
-          <Plus className="h-[18px] w-[18px]" /> Novo ativo
+        <Button className="hidden sm:inline-flex" onClick={openAssetForm} aria-label="Novo ativo">
+          <Plus className="h-[18px] w-[18px]" /> Novo
         </Button>
       </Header>
 
@@ -147,7 +147,7 @@ export function InvestmentsView() {
       <div className="grid grid-cols-1 gap-3 sm:gap-5 lg:grid-cols-12">
         <InvestmentsHero
           month={month}
-          openMonth={openMonth}
+          currentMonth={currentMonth}
           onMonthChange={setMonth}
           assets={market}
           savings={data.savingsToday}

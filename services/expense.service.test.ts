@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { getDueDate, openMonthKey } from "@/lib/month";
+import { currentMonthKey, getDueDate } from "@/lib/month";
 import { dataStore } from "@/repositories/data-store";
 import { readAllExpenses } from "@/repositories/expense.repository";
 import { toIncome } from "@/repositories/rows";
@@ -267,22 +267,22 @@ describe("campo de horas", () => {
 });
 
 describe("contas pagas no dia 10 do mês seguinte", () => {
-  it("o mês atual só vira no dia 11, inclusive na virada do ano", () => {
-    expect(["2026-11-28", "2026-12-01", "2026-12-10", "2026-12-11"].map(openMonthKey)).toEqual([
-      "2026-11",
-      "2026-11",
+  it("o mês atual é o do calendário, inclusive na virada do ano", () => {
+    expect(["2026-11-28", "2026-12-01", "2026-12-10", "2026-12-11"].map(currentMonthKey)).toEqual([
       "2026-11",
       "2026-12",
+      "2026-12",
+      "2026-12",
     ]);
-    expect([openMonthKey("2027-01-10"), openMonthKey("2027-01-11")]).toEqual(["2026-12", "2027-01"]);
+    expect([currentMonthKey("2027-01-01"), currentMonthKey("2027-01-31")]).toEqual(["2027-01", "2027-01"]);
     expect([getDueDate("2026-11"), getDueDate("2026-12")]).toEqual(["2026-12-10", "2027-01-10"]);
   });
 
-  it("até o dia 10 o mês em aberto mantém o salário previsto, mesmo sem lançamentos", () => {
+  it("um mês que já passou, sem lançamentos, não tem salário conhecido", () => {
     const balanceOn = (today: string) =>
       getBalance(readIncome(), summarizeMonth(readAllExpenses(), "2026-11"), today).income;
-    expect(balanceOn("2026-12-10")).toBe(23 * 192);
-    expect(balanceOn("2026-12-11")).toBeNull();
+    expect(balanceOn("2026-11-30")).toBe(23 * 192);
+    expect(balanceOn("2026-12-01")).toBeNull();
   });
 });
 

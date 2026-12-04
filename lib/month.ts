@@ -33,13 +33,9 @@ export function getDueDate(month: MonthKey): string {
   return dateInMonth(shiftMonth(month, 1), BILL_DUE_DAY);
 }
 
-/**
- * O "mês atual" do app: o das contas que estão para pagar. Até o dia 10, inclusive,
- * ainda é o mês anterior; do dia 11 em diante, o mês do calendário.
- */
-export function openMonthKey(today: string): MonthKey {
-  const month = today.slice(0, 7);
-  return Number(today.slice(8, 10)) <= BILL_DUE_DAY ? shiftMonth(month, -1) : month;
+/** O "mês atual" do app: o mês do calendário em que `today` cai. */
+export function currentMonthKey(today: string): MonthKey {
+  return today.slice(0, 7);
 }
 
 export function parseMonthKey(key: MonthKey): { year: number; monthIndex: number } {

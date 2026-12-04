@@ -1,4 +1,4 @@
-import { addDaysToDate, dateInMonth, openMonthKey, shiftMonth, weekdayOfDate } from "@/lib/month";
+import { addDaysToDate, dateInMonth, currentMonthKey, shiftMonth, weekdayOfDate } from "@/lib/month";
 import { round2 } from "@/lib/utils";
 import * as incomeRepository from "@/repositories/income.repository";
 import type { DailyHoursInput, WorkSettingsInput } from "@/schemas/income.schema";
@@ -102,7 +102,7 @@ export function getCycleEarnings(income: Income, month: MonthKey, today: string)
     plan,
     openDays: open.length,
     pendingDays: open.filter((day) => day.date < today).length,
-    isUnknown: month < openMonthKey(today) && days.every((day) => day.amount === null),
+    isUnknown: month < currentMonthKey(today) && days.every((day) => day.amount === null),
   };
 }
 

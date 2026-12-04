@@ -6,7 +6,7 @@ import { CalendarDays, ChartColumn, ListChecks, Plus, Wallet } from "lucide-reac
 import { Header } from "@/components/layout/header";
 import { Button } from "@/components/ui/button";
 import { Sheet } from "@/components/ui/sheet";
-import { monthsBetween, openMonthKey, shiftMonth, todayDateValue } from "@/lib/month";
+import { currentMonthKey, monthsBetween, shiftMonth, todayDateValue } from "@/lib/month";
 import { cn } from "@/lib/utils";
 import * as chartService from "@/services/chart.service";
 import * as expenseService from "@/services/expense.service";
@@ -67,8 +67,8 @@ export function Dashboard() {
   const state = useStoredData();
   const openForm = useCallback(() => setIsAdding(true), []);
   const todayDate = todayDateValue();
-  // O mês das contas a pagar: até o dia 10 ainda é o anterior.
-  const openMonth = openMonthKey(todayDate);
+  // O mês do calendário: o padrão da tela e o destino de "Mês atual".
+  const currentMonth = currentMonthKey(todayDate);
   const stored = state.status === "ready" ? state : null;
   // As colunas de baixo e o rodapé entram depois que o topo já está na tela.
   const showRest = useAfterFirstPaint(stored !== null);
@@ -127,8 +127,8 @@ export function Dashboard() {
     <>
       <Header current="dashboard" month={month}>
         {/* No celular quem adiciona é a barra inferior. */}
-        <Button className="hidden sm:inline-flex" onClick={openForm}>
-          <Plus className="h-[18px] w-[18px]" /> Novo gasto
+        <Button className="hidden sm:inline-flex" onClick={openForm} aria-label="Novo gasto">
+          <Plus className="h-[18px] w-[18px]" /> Novo
         </Button>
       </Header>
 
@@ -145,7 +145,7 @@ export function Dashboard() {
           earnings={data.earnings}
           work={data.work}
           dailyPlan={data.dailyPlan}
-          openMonth={openMonth}
+          currentMonth={currentMonth}
           today={todayDate}
           onMonthChange={setMonth}
           className="order-1 min-w-0 lg:col-span-12"
