@@ -7,11 +7,20 @@ import { Button } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
 import { Sheet } from "@/components/ui/sheet";
 import { cn, formatCurrencyBRL } from "@/lib/utils";
+import { CONCENTRATION_SHARE, getConcentration } from "@/services/asset.service";
 import type { AssetGroup, AssetPosition, AssetSummary } from "@/types/asset";
 import type { QuotesResult } from "@/types/market";
 
 import { AssetDetails } from "./asset-details";
-import { CLASS_INFO, describeQuoteProblem, formatChange, formatQuantity, formatReference, formatSigned } from "./asset-format";
+import {
+  CLASS_INFO,
+  describeQuoteProblem,
+  formatChange,
+  formatQuantity,
+  formatReference,
+  formatShare,
+  formatSigned,
+} from "./asset-format";
 
 export interface QuotesStatus {
   result: QuotesResult | null;
@@ -76,6 +85,23 @@ function QuoteNotice({ summary, quotes }: { summary: AssetSummary; quotes: Quote
         </Button>
       )}
     </div>
+  );
+}
+
+/** Uma linha discreta quando um ativo de renda variável pesa demais na carteira. */
+function ConcentrationNote({ summary }: { summary: AssetSummary }) {
+  const concentration = getConcentration(summary);
+  if (!concentration) return null;
+
+  return (
+    <p role="note" className="mt-4 flex items-start gap-2 rounded-2xl bg-sunken px-4 py-3 text-[13px] text-muted">
+      <TriangleAlert className="mt-0.5 h-3.5 w-3.5 flex-none text-bad" aria-hidden />
+      <span>
+        <strong className="font-semibold text-ink">{concentration.ticker}</strong> é{" "}
+        <strong className="money font-semibold text-ink">{formatShare(concentration.share)}</strong> dos seus ativos,
+        acima de {formatShare(CONCENTRATION_SHARE)}. Concentrar muito num só aumenta o risco da carteira.
+      </span>
+    </p>
   );
 }
 
@@ -174,6 +200,7 @@ export function AssetsCard({ summary, quotes, onAdd, className }: AssetsCardProp
           {groups.map((group) => (
             <Group key={group.assetClass} group={group} onOpen={setOpenId} />
           ))}
+          <ConcentrationNote summary={summary} />
           {closed.length > 0 && (
             <section className="mt-5 first:mt-0">
               <h3 className="px-2 pb-2 text-[13px] font-medium text-muted">Vendidos</h3>

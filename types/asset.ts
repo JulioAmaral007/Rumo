@@ -87,3 +87,34 @@ export interface DividendSummary {
   /** Tudo o que está anunciado e ainda não foi pago, de qualquer mês. */
   announced: number;
 }
+
+export interface ContributionMonth {
+  month: MonthKey;
+  /** O que se comprou no mês (quantidade vezes preço, sem corretagem). */
+  bought: number;
+  sold: number;
+}
+
+export interface ContributionSummary {
+  month: MonthKey;
+  /** Os 12 meses que terminam no mês. */
+  history: ContributionMonth[];
+  /** Comprado nesses 12 meses. */
+  total: number;
+  /** Média por mês, contando só os meses desde a primeira operação (quem começou há 3 meses não divide por 12). */
+  average: number;
+  /** Quantos meses entram na média. */
+  activeMonths: number;
+  /** Em quantos deles houve compra. */
+  buyingMonths: number;
+  /** Meses seguidos com compra, até o mês escolhido (inclusive). */
+  streak: number;
+}
+
+/** O ativo que pesa demais na carteira. */
+export interface Concentration {
+  ticker: string;
+  /** Fatia do valor dos ativos (0,42 = 42%). */
+  share: number;
+  value: number;
+}

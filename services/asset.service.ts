@@ -1,5 +1,5 @@
 /** Carteira de mercado: posição pelo preço médio, valor atual e proventos. */
-import { monthName, shiftMonth } from "@/lib/month";
+import { monthName, monthsBetween, shiftMonth } from "@/lib/month";
 import { round2 } from "@/lib/utils";
 import * as assetRepository from "@/repositories/asset.repository";
 import { ASSET_CLASSES, type AssetInput, type ManualDividendInput, type OperationInput } from "@/schemas/asset.schema";
@@ -7,6 +7,8 @@ import type {
   Asset,
   AssetPosition,
   AssetSummary,
+  Concentration,
+  ContributionSummary,
   DividendPayment,
   DividendSummary,
   Holding,
@@ -184,6 +186,73 @@ export function summarizeDividends(payments: DividendPayment[], month: MonthKey)
     historyReceived: sum(history, (item) => item.received),
     announced: total(payments, true),
   };
+}
+
+const CONTRIBUTION_MONTHS = 12;
+
+/**
+ * Quanto se comprou por mês nos 12 meses até `month`, de todas as operações de todos os ativos. É o ritmo de
+ * aporte: o que o dinheiro guardado recebeu não entra, porque ali só se anota o saldo.
+ */
+export function summarizeContributions(assets: Asset[], month: MonthKey): ContributionSummary {
+  const bought = new Map<MonthKey, number>();
+  const sold = new Map<MonthKey, number>();
+  let first: MonthKey | null = null;
+
+  for (const asset of assets) {
+    for (const operation of asset.operations) {
+      const key = operation.date.slice(0, 7);
+      const target = operation.type === "buy" ? bought : sold;
+      target.set(key, (target.get(key) ?? 0) + operation.quantity * operation.price);
+      if (first === null || key < first) first = key;
+    }
+  }
+
+  const history = Array.from({ length: CONTRIBUTION_MONTHS }, (_, index) => {
+    const key = shiftMonth(month, index - CONTRIBUTION_MONTHS + 1);
+    return { month: key, bought: round2(bought.get(key) ?? 0), sold: round2(sold.get(key) ?? 0) };
+  });
+  const total = sum(history, (item) => item.bought);
+
+  // Antes da primeira operação não havia o que aportar: esses meses não puxam a média para baixo.
+  const windowStart = history[0].month;
+  const from = first !== null && first > windowStart ? first : windowStart;
+  const activeMonths = first === null || first > month ? 0 : monthsBetween(from, month) + 1;
+
+  let streak = 0;
+  for (let key = month; (bought.get(key) ?? 0) > 0; key = shiftMonth(key, -1)) streak++;
+
+  return {
+    month,
+    history,
+    total,
+    average: activeMonths > 0 ? round2(total / activeMonths) : 0,
+    activeMonths,
+    buyingMonths: history.filter((item) => item.bought > 0).length,
+    streak,
+  };
+}
+
+/** Uma posição que passa desta fatia do valor dos ativos acende o aviso de concentração. */
+export const CONCENTRATION_SHARE = 0.3;
+/** Com menos ativos que isto, um deles passa de 30% por conta da divisão (3 iguais são 33% cada): o aviso só incomodaria. */
+const CONCENTRATION_MIN_POSITIONS = 4;
+
+/**
+ * O maior ativo de renda variável, se pesa demais. O Tesouro fica de fora do aviso: concentrar num título do
+ * governo não é o risco que se quer apontar (ele entra no total da carteira).
+ */
+export function getConcentration(summary: AssetSummary): Concentration | null {
+  const positions = summary.groups.flatMap((group) => group.positions);
+  if (positions.length < CONCENTRATION_MIN_POSITIONS || summary.value <= 0) return null;
+
+  const top = positions
+    .filter((position) => position.asset.assetClass !== "treasury")
+    .sort((a, b) => b.value - a.value)[0];
+  if (!top) return null;
+
+  const share = top.value / summary.value;
+  return share >= CONCENTRATION_SHARE ? { ticker: top.asset.ticker, share, value: top.value } : null;
 }
 
 // ---------------------------------------------------------------------------------------------------------------

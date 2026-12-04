@@ -21,6 +21,7 @@ import { useSelectedMonth } from "../_dashboard/use-selected-month";
 import { useStoredData } from "../_dashboard/use-stored-data";
 import { AssetForm } from "./asset-form";
 import { AssetsCard } from "./assets-card";
+import { ContributionsCard } from "./contributions-card";
 import { DividendsCard } from "./dividends-card";
 import { InvestmentsCard } from "./investments-card";
 import { InvestmentsHero } from "./investments-hero";
@@ -109,6 +110,7 @@ export function InvestmentsView() {
     [assets, dividends.data, today]
   );
   const dividendSummary = useMemo(() => assetService.summarizeDividends(payments, month), [payments, month]);
+  const contributions = useMemo(() => assetService.summarizeContributions(assets, month), [assets, month]);
 
   if (!stored || !data) {
     return (
@@ -227,19 +229,23 @@ export function InvestmentsView() {
               <InvestmentsCard
                 key={month}
                 summary={data.invested}
-                className={cn("order-6 min-w-0", hasAssets ? "lg:flex-1" : "lg:flex-[7]")}
+                className={cn("order-7 min-w-0", hasAssets ? "lg:flex-1" : "lg:flex-[7]")}
               />
             </div>
 
             {hasAssets && (
               <div className="contents lg:order-5 lg:col-span-7 lg:flex lg:min-w-0 lg:flex-col lg:gap-5">
-                <PerformanceCard summary={market} className={cn("order-5 min-w-0", !hasSavings && "lg:flex-1")} />
+                <PerformanceCard summary={market} className="order-5 min-w-0" />
+                <ContributionsCard
+                  summary={contributions}
+                  className={cn("order-6 min-w-0", !hasSavings && "lg:flex-1")}
+                />
                 {hasSavings && (
                   <YieldCard
                     summary={data.invested}
                     projection={data.projection}
                     cdiRate={data.rates.cdiRate}
-                    className="order-7 min-w-0 lg:flex-1"
+                    className="order-8 min-w-0 lg:flex-1"
                   />
                 )}
               </div>
