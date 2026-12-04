@@ -37,7 +37,8 @@ it only PETR4, VALE3, MGLU3 and ITUB4 are quoted. Run `supabase/add-brapi-budget
 without it brapi is never called. In Supabase, run `supabase/schema.sql` and then
 `supabase/replace-data.sql` in the SQL Editor, keep the Email provider on and create the user in the dashboard, already
 confirmed. A database created before the assets needs `supabase/add-assets.sql` and then `replace-data.sql` again:
-without the table the data doesn't load.
+without the table the data doesn't load. `supabase/clear-before-december.sql` is a one-off clean-up (hours up to 25/11,
+old expenses) for starting fresh in December 2026; it destroys data, so back up first.
 
 ## Auth
 
@@ -85,11 +86,11 @@ Component ("use client")
   cycle; forecast, savings, installment insights and timeline start at it. Don't add arrows, "open month" buttons or
   clickable months elsewhere. `/investments` has its own hero with the same selector (`month-switcher.tsx`), and
   the header's page links (`components/layout/page-nav.tsx`, icons only below `md`) carry `?month` across.
-- **Bills are paid on the 10th of the following month** (credit card due date), and the pay cycle closing on the 25th
-  arrives before then. So the app's "current month" is `openMonthKey(today)` (`lib/month.ts`): until the 10th it is
-  still the previous month. It drives the default page, "Mês atual" and which months count as past. Never use the
-  calendar month for those. So from the 26th until the 10th, today belongs to the pay cycle of the month after the
-  default one: the calendar says so, and the user moves the month at the top to log it.
+- **Bills are paid on the 10th of the following month** (credit card due date; `getDueDate`), but the app's "current
+  month" is the **calendar month**: `currentMonthKey(today)` (`lib/month.ts`). It drives the default page, "Mês atual"
+  and which months count as past. (Until 2026-12-04 it stayed on the previous month until the 10th; the owner asked
+  for the calendar month when starting to use the app for real in December.) From the 26th on, today belongs to the
+  pay cycle of the month after the current one: the calendar says so, and the user moves the month at the top to log it.
 
 ## Domain model
 
@@ -175,13 +176,15 @@ types, `rows.ts` and `replace_data` (`supabase/replace-data.sql`). The names bel
   `/stocks/dividends` (Startup+), `/fii/dividends` and `/funds/dividends` for ETFs (Pro). Treasury is Pro too and
   isn't used. **The free plan has no dividends** and takes **one ticker per request** (`BRAPI_SYMBOLS_PER_REQUEST`,
   default 1); a refused batch is retried one by one (`fetchBySymbols`).
-- **Daily budget (owner's request):** the monthly quota is split over 30 days — 15,000 → **500 a day**
-  (`BRAPI_MONTHLY_REQUESTS`), no rollover, new day at midnight in Brasília. Every request that leaves is first counted
+- **Daily budget (owner's request):** the monthly quota is split over 30 days. The owner's plan has **1,000 a month
+  → 33 a day** (`BRAPI_MONTHLY_REQUESTS`, default 1000; set it in `.env.local` **and in Vercel**; the brapi free plan
+  used to be 15,000, which is not this account), no rollover, new day at midnight in Brasília. Every request that leaves is first counted
   by `consume_brapi_request` (atomic, `lib/brapi/budget.ts`); if it can't be counted it isn't made. Never call
-  `fetch` to brapi outside `brapiGet`. In a 31-day billing cycle, 500 every day would be 15,500: brapi's own 429
+  `fetch` to brapi outside `brapiGet`. In a 31-day billing cycle, 33 every day would be 1,023: brapi's own 429
   covers the excess.
 - The cache is the `brapi_cache` table, **not** Next's (`cache: "no-store"`), so that what is counted is what was sent:
-  quotes 30 min, dividends 24 h, refusals (400/403/404) 24 h. When it can't fetch (day's limit, 429, failure) the last
+  quotes `quoteCacheSeconds` (at least 30 min; grows with the number of tickers so the day's quota lasts all day: 5
+  tickers → about 3.6 h), dividends 24 h, refusals (400/403/404) 24 h. When it can't fetch (day's limit, 429, failure) the last
   good answer is shown with a warning. `brapi_usage` and `brapi_cache` are not in the backup.
 - Requests go out one at a time (the free plan allows one concurrent). A 429 honours `Retry-After`: a wait up to 3s is
   retried once, a longer one blocks further calls until it ends.
@@ -230,6 +233,12 @@ Hand-built with HTML/CSS/SVG (no chart library). Designed **for the phone first*
   (gross) measured in the user's work. One tile per weekday of that month's pay cycle, each a day of `hoursPerDay`,
   filled bottom-up (yield lime, then dividends `--slice-1`). Past a whole month, the tiles keep only the proportion.
   Computed by `getWorkEquivalent`, never stored.
+- `contributions-card.tsx` ("Aportes"): the purchases of each month (quantity × price, all assets, no brokerage; savings
+  don't count, only the balance is typed there), 12 months up to the selected one, with the average since the first
+  operation, how many months had a purchase and the streak (`summarizeContributions`). Sells show only in the readout.
+  Sits in the right stack, under "Quanto cada ativo andou".
+- Concentration note (`ConcentrationNote` in `assets-card.tsx`, `getConcentration`): a quiet line when one non-Treasury
+  position is 30% or more of the assets' value, and only with 4+ positions (3 equal ones are already 33% each).
 - `performance-card.tsx` ("Quanto cada ativo andou"): one row per priced asset, from the average price (the zero
   line) to today's, on a shared scale; the dot's area follows the position's value. Tap or hover fills the readout.
   Assets at cost stay out; above 8, the biggest by value show until "Ver todos".
@@ -269,7 +278,7 @@ Axis/month labels come from `chart-parts.tsx` (a year only goes under a named mo
   `showRest` block.
 - `/investments` uses the same grid: hero and `investments-stats.tsx` across (the strip drops the numbers of what the
   user doesn't have), "Seu dinheiro trabalhando" (5) + "Proventos" (7, or "Rendimento" without assets), then stacks
-  "Ativos" + "Guardado" (5) and "Quanto cada ativo andou" + "Rendimento" (7). Without assets the right stack is gone
+  "Ativos" + "Guardado" (5) and "Quanto cada ativo andou" + "Aportes" + "Rendimento" (7). Without assets the right stack is gone
   and "Ativos" and "Guardado" share the row; with nothing at all, only the hero and those two. Same phone rules:
   `order-*`, `showRest` below the top row. "Novo ativo" is in the header and in the dock.
 - Wide page: `max-w-[1600px]`, and at most 94% of the window from `lg` (`app/layout.tsx`). The design file is narrower;
@@ -284,6 +293,15 @@ Axis/month labels come from `chart-parts.tsx` (a year only goes under a named mo
 - Row content follows the **card's** width (container queries in the expense list), not the viewport's. Tapping an
   expense row edits it; the hover edit/remove buttons exist only for mouse on a card at least 28rem wide
   (`row-actions.tsx`), so the edit form also offers "Remover a partir de <mês>".
+- **Motion**: every `transition-*` uses the 220ms ease-out-expo set in `globals.css` (`--default-transition-*`).
+  Cards rise in (`animate-rise`, in `Card`); there is deliberately no page-wide fade (`template.tsx`), because the
+  header belongs to each page and would blink on every navigation. Instead, the green pill of the Painel/Investimentos
+  switch starts sliding on click, before the new page arrives (`page-nav.tsx`; FLIP on mount when it comes from the back button or the logo). The first in-app navigation sets `data-nav="soft"` on `<html>`, which turns off the cards' and rows' entrance so a page change swaps content instead of looking like a reload. Anything drawn
+  with a size from data (bars, bands, ruler segments, calendar fill) carries `motion-size` so it grows to the new value
+  when the month changes. `BigMoney` counts up to a new value (`use-tweened-number.ts`); readouts that follow the
+  finger pass `instant`. The side panel plays an exit animation when closed by the X, Esc or the backdrop (a form that
+  closes itself after saving still closes at once). The theme switch cross-dissolves the whole page with the View Transitions API
+  (`setThemePreference`; a temporary `theme-fade` class on `<html>` is the fallback). `prefers-reduced-motion` turns it all off; keep it that way.
 - Light gamification: the payment trail and its confetti, and the work tiles on `/investments`. Copy is pt-BR, sentence case.
 - **Dark mode.** Every colour is a CSS variable in `app/globals.css`, redefined under
   `@media (prefers-color-scheme: dark) :root:not([data-theme="light"])` and again under `:root[data-theme="dark"]` —
