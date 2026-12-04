@@ -264,11 +264,16 @@ Axis/month labels come from `chart-parts.tsx` (a year only goes under a named mo
   share a row. On phones the stacks dissolve (`contents`) and `order-*` sets the sequence. Every direct child of a
   stack needs an `order-*` (wrappers too, or they jump to the top). When adding a card, check 1920, 1440, 1100, 390 and
   360 px.
-- The header is rendered by each page's client view (the dashboard's holds "Novo gasto"), and by the Suspense fallback
-  in its `page.tsx`. Loading and load errors are `data-status.tsx`.
+- **Shared chrome lives in `app/layout.tsx`, mounted once** (owner's request: what is the same on every page is not
+  drawn again per page). The header (`components/layout/header.tsx`, `AppHeader`; hidden on `/login`) and the phone
+  dock (`components/layout/mobile-dock.tsx`, `AppDock`) stay mounted across navigations. A page tells them its add
+  action and dock shortcuts with `usePageChrome` (`components/layout/page-chrome.tsx`), passing a memoised object
+  (`onAdd` from `useCallback`), or `null` while its data isn't ready. Don't render a header or dock inside a page
+  again; anything else shared by both pages goes in the layout the same way. Loading and load errors are
+  `data-status.tsx`.
 - New expense, edit expense and hourly rate open in a side panel (`components/ui/sheet.tsx`, full width on phones). It
   is not a modal `<dialog>` on purpose: that would cover the toasts.
-- On phones `mobile-dock.tsx` is a fixed bottom bar; each page passes four shortcuts and its add action. The
+- On phones `mobile-dock.tsx` is a fixed bottom bar; each page registers four shortcuts and its add action. The
   dashboard's (Mês · Ganhos · + · Gastos · Futuro) scrolls to `mes`, `ganhos`, `gastos`, `futuro`; investments'
   (Resumo · Proventos · + · Ativos · Guardado) to `resumo`, `proventos`, `ativos`, `guardado`. `main` and the toaster leave room for it. It uses `.glass` (iOS-style
   translucent blur, `--glass-*` tokens; solid with reduced transparency or without `backdrop-filter`) — the owner asked
@@ -294,9 +299,11 @@ Axis/month labels come from `chart-parts.tsx` (a year only goes under a named mo
   expense row edits it; the hover edit/remove buttons exist only for mouse on a card at least 28rem wide
   (`row-actions.tsx`), so the edit form also offers "Remover a partir de <mês>".
 - **Motion**: every `transition-*` uses the 220ms ease-out-expo set in `globals.css` (`--default-transition-*`).
-  Cards rise in (`animate-rise`, in `Card`); there is deliberately no page-wide fade (`template.tsx`), because the
-  header belongs to each page and would blink on every navigation. Instead, the green pill of the Painel/Investimentos
-  switch starts sliding on click, before the new page arrives (`page-nav.tsx`; FLIP on mount when it comes from the back button or the logo). The first in-app navigation sets `data-nav="soft"` on `<html>`, which turns off the cards' and rows' entrance so a page change swaps content instead of looking like a reload. Anything drawn
+  Cards rise in (`animate-rise`, in `Card`); there is deliberately no page-wide fade (`template.tsx`): a page change
+  swaps content, it doesn't look like a reload. The green pill of the Painel/Investimentos switch is one element in the
+  persistent header that slides with a CSS transition: it starts on click, before the new page arrives, and follows
+  the URL for the back button and the logo (`page-nav.tsx`; until it measures, the current link draws its own pill,
+  see `[data-page-nav]` in `globals.css`). The first in-app navigation sets `data-nav="soft"` on `<html>`, which turns off the cards' and rows' entrance so a page change swaps content instead of looking like a reload. Anything drawn
   with a size from data (bars, bands, ruler segments, calendar fill) carries `motion-size` so it grows to the new value
   when the month changes. `BigMoney` counts up to a new value (`use-tweened-number.ts`); readouts that follow the
   finger pass `instant`. The side panel plays an exit animation when closed by the X, Esc or the backdrop (a form that
