@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { preconnect } from "react-dom";
 
-import { Header } from "@/components/layout/header";
 import { getSupabaseEnv } from "@/lib/supabase/env";
 
 import { InvestmentsView } from "./investments-view";
@@ -16,8 +15,8 @@ export default function InvestmentsPage() {
   preconnect(getSupabaseEnv().url, { crossOrigin: "anonymous" });
 
   return (
-    // O mês vem da URL, lida no navegador; o cabeçalho já vai no HTML.
-    <Suspense fallback={<Header current="investments" />}>
+    // O mês vem da URL, lida no navegador; o cabeçalho vem do layout, já no HTML.
+    <Suspense fallback={null}>
       <InvestmentsView />
     </Suspense>
   );

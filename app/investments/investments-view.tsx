@@ -1,10 +1,10 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { Briefcase, ChartPie, Coins, Landmark, Plus } from "lucide-react";
+import { useCallback, useMemo, useState } from "react";
+import { Briefcase, ChartPie, Coins, Landmark } from "lucide-react";
 
-import { Header } from "@/components/layout/header";
-import { Button } from "@/components/ui/button";
+import type { DockShortcuts } from "@/components/layout/mobile-dock";
+import { usePageChrome, type PageChrome } from "@/components/layout/page-chrome";
 import { Sheet } from "@/components/ui/sheet";
 import { currentMonthKey, todayDateValue } from "@/lib/month";
 import { cn } from "@/lib/utils";
@@ -15,7 +15,6 @@ import type { Asset } from "@/types/asset";
 import type { DividendClass, DividendsResult, QuotesResult } from "@/types/market";
 
 import { DataStatus } from "../_dashboard/data-status";
-import { MobileDock, type DockShortcut } from "../_dashboard/mobile-dock";
 import { useAfterFirstPaint } from "../_dashboard/use-after-first-paint";
 import { useSelectedMonth } from "../_dashboard/use-selected-month";
 import { useStoredData } from "../_dashboard/use-stored-data";
@@ -36,7 +35,7 @@ const YIELD_MONTHS = 12;
 const NO_ASSETS: Asset[] = [];
 
 /** Os atalhos da barra do celular. Sem ativos não há card de proventos: o atalho leva aos ativos. */
-function dockShortcuts(dividends: string): [DockShortcut, DockShortcut, DockShortcut, DockShortcut] {
+function dockShortcuts(dividends: string): DockShortcuts {
   return [
     { icon: ChartPie, label: "Resumo", target: "resumo" },
     { icon: Coins, label: "Proventos", target: dividends },
@@ -112,17 +111,29 @@ export function InvestmentsView() {
   const dividendSummary = useMemo(() => assetService.summarizeDividends(payments, month), [payments, month]);
   const contributions = useMemo(() => assetService.summarizeContributions(assets, month), [assets, month]);
 
+  // O botão "Novo" do cabeçalho e a barra do celular (no layout). Os atalhos só aparecem quando os cards para onde
+  // eles rolam já existem.
+  const openAssetForm = useCallback(() => setIsAddingAsset(true), []);
+  const isReady = stored !== null && data !== null;
+  const hasAssets = assets.length > 0;
+  const chrome = useMemo<PageChrome | null>(
+    () =>
+      isReady
+        ? {
+            addLabel: "Novo ativo",
+            onAdd: openAssetForm,
+            shortcuts: showRest ? (hasAssets ? DOCK : DOCK_WITHOUT_DIVIDENDS) : null,
+          }
+        : null,
+    [isReady, hasAssets, showRest, openAssetForm]
+  );
+  usePageChrome(chrome);
+
   if (!stored || !data) {
-    return (
-      <>
-        <Header current="investments" month={month} />
-        <DataStatus status={state.status === "loading" ? "loading" : "error"} />
-      </>
-    );
+    return <DataStatus status={state.status === "loading" ? "loading" : "error"} />;
   }
 
   const hasSavings = data.invested.firstMonth !== null;
-  const hasAssets = assets.length > 0;
   const hasAny = hasSavings || hasAssets;
   const monthDividends = dividendSummary.received + dividendSummary.upcoming;
   const workDays = incomeService.countWorkDays(month);
@@ -130,17 +141,8 @@ export function InvestmentsView() {
     { netYield: data.invested.netMonthYield, dividends: monthDividends },
     stored.income
   );
-  const openAssetForm = () => setIsAddingAsset(true);
-
   return (
     <>
-      <Header current="investments" month={month}>
-        {/* No celular quem adiciona é a barra inferior. */}
-        <Button className="hidden sm:inline-flex" onClick={openAssetForm} aria-label="Novo ativo">
-          <Plus className="h-[18px] w-[18px]" /> Novo
-        </Button>
-      </Header>
-
       {/*
         A mesma grade do painel: o resumo e a faixa de números ocupam a largura toda, o dinheiro trabalhando divide a
         linha seguinte com os proventos (ou o rendimento); depois há duas colunas independentes, com o último card de
@@ -253,15 +255,6 @@ export function InvestmentsView() {
           </>
         )}
       </div>
-
-      {/* Os atalhos só aparecem quando os cards para onde eles rolam já existem. */}
-      {showRest && (
-        <MobileDock
-          shortcuts={hasAssets ? DOCK : DOCK_WITHOUT_DIVIDENDS}
-          addLabel="Novo ativo"
-          onAdd={openAssetForm}
-        />
-      )}
 
       {isAddingAsset && (
         <Sheet title="Novo ativo" onClose={() => setIsAddingAsset(false)}>

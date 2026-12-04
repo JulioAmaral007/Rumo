@@ -1,6 +1,6 @@
 // Layout
 export { Logo } from "./layout/logo";
-export { Header } from "./layout/header";
+export { AppHeader } from "./layout/header";
 
 // Feedback
 export { Toaster } from "./feedback/toaster";

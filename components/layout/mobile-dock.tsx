@@ -1,4 +1,8 @@
+"use client";
+
 import { Plus, type LucideIcon } from "lucide-react";
+
+import { usePageChromeValue } from "./page-chrome";
 
 export interface DockShortcut {
   icon: LucideIcon;
@@ -7,9 +11,11 @@ export interface DockShortcut {
   target: string;
 }
 
+/** Dois de cada lado do botão de adicionar. */
+export type DockShortcuts = readonly [DockShortcut, DockShortcut, DockShortcut, DockShortcut];
+
 interface MobileDockProps {
-  /** Dois de cada lado do botão de adicionar. */
-  shortcuts: readonly [DockShortcut, DockShortcut, DockShortcut, DockShortcut];
+  shortcuts: DockShortcuts;
   addLabel: string;
   onAdd: () => void;
 }
@@ -32,7 +38,7 @@ function Shortcut({ icon: Icon, label, target }: DockShortcut) {
 }
 
 /** Barra de atalhos no alcance do polegar (só no celular), com a ação de adicionar no meio. */
-export function MobileDock({ shortcuts, addLabel, onAdd }: MobileDockProps) {
+function MobileDock({ shortcuts, addLabel, onAdd }: MobileDockProps) {
   const [first, second, third, fourth] = shortcuts;
 
   return (
@@ -54,4 +60,11 @@ export function MobileDock({ shortcuts, addLabel, onAdd }: MobileDockProps) {
       <Shortcut {...fourth} />
     </nav>
   );
+}
+
+/** A barra do layout raiz: fica montada entre as páginas e mostra os atalhos que a página atual registrou. */
+export function AppDock() {
+  const chrome = usePageChromeValue();
+  if (!chrome?.shortcuts) return null;
+  return <MobileDock shortcuts={chrome.shortcuts} addLabel={chrome.addLabel} onAdd={chrome.onAdd} />;
 }

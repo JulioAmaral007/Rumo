@@ -1,10 +1,10 @@
 "use client";
 
 import { memo, useCallback, useMemo, useState } from "react";
-import { CalendarDays, ChartColumn, ListChecks, Plus, Wallet } from "lucide-react";
+import { CalendarDays, ChartColumn, ListChecks, Wallet } from "lucide-react";
 
-import { Header } from "@/components/layout/header";
-import { Button } from "@/components/ui/button";
+import type { DockShortcuts } from "@/components/layout/mobile-dock";
+import { usePageChrome, type PageChrome } from "@/components/layout/page-chrome";
 import { Sheet } from "@/components/ui/sheet";
 import { currentMonthKey, monthsBetween, shiftMonth, todayDateValue } from "@/lib/month";
 import { cn } from "@/lib/utils";
@@ -19,7 +19,6 @@ import { EarningsCalendar } from "./earnings-calendar";
 import { ExpenseForm } from "./expense-form";
 import { ForecastSection } from "./forecast-section";
 import { InstallmentsCard } from "./installments-card";
-import { MobileDock, type DockShortcut } from "./mobile-dock";
 import { MonthExpensesCard } from "./month-expenses-card";
 import { MonthHero } from "./month-hero";
 import { SavingsCard } from "./savings-card";
@@ -41,10 +40,9 @@ const Forecast = memo(ForecastSection);
 const Installments = memo(InstallmentsCard);
 const Savings = memo(SavingsCard);
 const Backup = memo(BackupSection);
-const Dock = memo(MobileDock);
 
 /** Os atalhos da barra do celular. Sem gastos não há gráficos do futuro: o último leva aos gastos. */
-function dockShortcuts(future: string): [DockShortcut, DockShortcut, DockShortcut, DockShortcut] {
+function dockShortcuts(future: string): DockShortcuts {
   return [
     { icon: Wallet, label: "Mês", target: "mes" },
     { icon: CalendarDays, label: "Ganhos", target: "ganhos" },
@@ -100,13 +98,25 @@ export function Dashboard() {
     };
   }, [stored, month, todayDate, range]);
 
+  // O botão "Novo" do cabeçalho e a barra do celular (no layout). Os atalhos só aparecem quando os cards para onde
+  // eles rolam já existem.
+  const isReady = data !== null;
+  const hasExpenses = data?.hasExpenses ?? false;
+  const chrome = useMemo<PageChrome | null>(
+    () =>
+      isReady
+        ? {
+            addLabel: "Novo gasto",
+            onAdd: openForm,
+            shortcuts: showRest ? (hasExpenses ? DOCK : DOCK_WITHOUT_FUTURE) : null,
+          }
+        : null,
+    [isReady, hasExpenses, showRest, openForm]
+  );
+  usePageChrome(chrome);
+
   if (!data) {
-    return (
-      <>
-        <Header current="dashboard" month={month} />
-        <DataStatus status={state.status === "loading" ? "loading" : "error"} />
-      </>
-    );
+    return <DataStatus status={state.status === "loading" ? "loading" : "error"} />;
   }
 
   // Dia em foco no calendário e no acumulado: o escolhido ou, por padrão, hoje / o último lançado no ciclo.
@@ -119,19 +129,11 @@ export function Dashboard() {
       ? todayDate
       : (lastEntryDate ?? (end < todayDate ? end : start));
 
-  const { hasExpenses } = data;
   const hasRanking = data.summary.total > 0;
   const hasInstallments = hasExpenses && data.insights.nextRelief !== null;
 
   return (
     <>
-      <Header current="dashboard" month={month}>
-        {/* No celular quem adiciona é a barra inferior. */}
-        <Button className="hidden sm:inline-flex" onClick={openForm} aria-label="Novo gasto">
-          <Plus className="h-[18px] w-[18px]" /> Novo
-        </Button>
-      </Header>
-
       {/*
         Grade de 12 colunas: o mês e a faixa de números ocupam a largura toda, ganhos e salário dividem a linha
         seguinte; depois há duas colunas independentes, com o último card de cada uma esticando até o fim.
@@ -227,13 +229,7 @@ export function Dashboard() {
           </>
         )}
       </div>
-      {showRest && (
-        <>
-          <Backup />
-          {/* Os atalhos só aparecem quando os cards para onde eles rolam já existem. */}
-          <Dock shortcuts={hasExpenses ? DOCK : DOCK_WITHOUT_FUTURE} addLabel="Novo gasto" onAdd={openForm} />
-        </>
-      )}
+      {showRest && <Backup />}
 
       {isAdding && (
         <Sheet title="Novo gasto" onClose={() => setIsAdding(false)}>
