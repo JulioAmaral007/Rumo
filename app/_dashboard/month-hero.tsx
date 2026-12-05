@@ -16,7 +16,7 @@ import type { MonthKey } from "@/types/month";
 import { HERO_GLOW } from "./hero-glow";
 import { IncomeTrack, MonthRuler } from "./month-ruler";
 import { MonthSwitcher } from "./month-switcher";
-import { WorkSettingsForm } from "./work-settings-form";
+import { WorkSettingsForm } from "./lazy-forms";
 
 interface MonthHeroProps {
   summary: MonthSummary;

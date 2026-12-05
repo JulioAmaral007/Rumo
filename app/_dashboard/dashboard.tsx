@@ -1,6 +1,6 @@
 "use client";
 
-import { memo, useCallback, useMemo, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useState } from "react";
 import { CalendarDays, ChartColumn, ListChecks, Wallet } from "lucide-react";
 
 import type { DockShortcuts } from "@/components/layout/mobile-dock";
@@ -16,9 +16,9 @@ import { AccumulatedCard } from "./accumulated-card";
 import { BackupSection } from "./backup-section";
 import { DataStatus } from "./data-status";
 import { EarningsCalendar } from "./earnings-calendar";
-import { ExpenseForm } from "./expense-form";
 import { ForecastSection } from "./forecast-section";
 import { InstallmentsCard } from "./installments-card";
+import { ExpenseForm, preloadDashboardForms } from "./lazy-forms";
 import { MonthExpensesCard } from "./month-expenses-card";
 import { MonthHero } from "./month-hero";
 import { SavingsCard } from "./savings-card";
@@ -70,6 +70,10 @@ export function Dashboard() {
   const stored = state.status === "ready" ? state : null;
   // As colunas de baixo e o rodapé entram depois que o topo já está na tela.
   const showRest = useAfterFirstPaint(stored !== null);
+  // Com o resto já na tela, baixa o código dos formulários: o painel abre sem espera.
+  useEffect(() => {
+    if (showRest) preloadDashboardForms();
+  }, [showRest]);
 
   const data = useMemo(() => {
     if (!stored) return null;

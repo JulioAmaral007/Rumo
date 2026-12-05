@@ -12,7 +12,7 @@ import { cn, formatCurrencyBRL } from "@/lib/utils";
 import * as expenseService from "@/services/expense.service";
 import type { Occurrence } from "@/types/expense";
 
-import { ExpenseForm } from "./expense-form";
+import { ExpenseForm } from "./lazy-forms";
 import { RowActions } from "./row-actions";
 import { showRemovalToast } from "./removal-toast";
 
