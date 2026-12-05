@@ -1,9 +1,10 @@
 /**
- * Tema da interface: "system" segue o sistema operacional; "light"/"dark"
- * forçam um tema. A escolha fica no localStorage deste navegador (não entra no
- * backup, é preferência de tela) e vira o atributo `data-theme` do <html>.
+ * Tema da interface: claro ou escuro. Enquanto a pessoa não escolheu, vale o do
+ * sistema operacional (só como ponto de partida, não é uma opção). A escolha fica
+ * no localStorage deste navegador (não entra no backup, é preferência de tela) e
+ * vira o atributo `data-theme` do <html>.
  */
-export type ThemePreference = "system" | "light" | "dark";
+export type ThemePreference = "light" | "dark";
 
 export const THEME_STORAGE_KEY = "rumo:theme";
 const THEME_EVENT = "rumo:theme-changed";
@@ -16,28 +17,29 @@ export const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem(${J
   THEME_STORAGE_KEY
 )});if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);}catch(e){}})();`;
 
+const DARK_QUERY = "(prefers-color-scheme: dark)";
+
 export function getThemePreference(): ThemePreference {
-  if (typeof window === "undefined") return "system";
+  if (typeof window === "undefined") return "light";
   try {
     const stored = window.localStorage.getItem(THEME_STORAGE_KEY);
-    return stored === "light" || stored === "dark" ? stored : "system";
+    if (stored === "light" || stored === "dark") return stored;
   } catch {
-    return "system";
+    // Sem storage: cai no tema do sistema.
   }
+  return window.matchMedia(DARK_QUERY).matches ? "dark" : "light";
 }
 
 export function setThemePreference(preference: ThemePreference): void {
   const root = document.documentElement;
   try {
-    if (preference === "system") window.localStorage.removeItem(THEME_STORAGE_KEY);
-    else window.localStorage.setItem(THEME_STORAGE_KEY, preference);
+    window.localStorage.setItem(THEME_STORAGE_KEY, preference);
   } catch {
     // Sem storage (aba privada, bloqueio): o tema vale só até recarregar.
   }
 
   const apply = () => {
-    if (preference === "system") root.removeAttribute("data-theme");
-    else root.setAttribute("data-theme", preference);
+    root.setAttribute("data-theme", preference);
     window.dispatchEvent(new Event(THEME_EVENT));
   };
 
@@ -66,8 +68,11 @@ export function setThemePreference(preference: ThemePreference): void {
 export function onThemePreferenceChange(callback: () => void): () => void {
   window.addEventListener(THEME_EVENT, callback);
   window.addEventListener("storage", callback);
+  const media = window.matchMedia(DARK_QUERY);
+  media.addEventListener("change", callback);
   return () => {
     window.removeEventListener(THEME_EVENT, callback);
     window.removeEventListener("storage", callback);
+    media.removeEventListener("change", callback);
   };
 }

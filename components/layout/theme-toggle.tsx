@@ -1,7 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { Monitor, Moon, Sun } from "lucide-react";
+import { Moon, Sun } from "lucide-react";
 
 import {
   getThemePreference,
@@ -11,14 +11,13 @@ import {
 } from "@/lib/theme";
 
 const OPTIONS: Record<ThemePreference, { icon: typeof Sun; label: string; next: ThemePreference }> = {
-  system: { icon: Monitor, label: "automático", next: "light" },
   light: { icon: Sun, label: "claro", next: "dark" },
-  dark: { icon: Moon, label: "escuro", next: "system" },
+  dark: { icon: Moon, label: "escuro", next: "light" },
 };
 
-/** Um botão que alterna automático → claro → escuro. */
+/** Um botão que alterna entre claro e escuro. */
 export function ThemeToggle() {
-  const preference = useSyncExternalStore(onThemePreferenceChange, getThemePreference, () => "system" as const);
+  const preference = useSyncExternalStore(onThemePreferenceChange, getThemePreference, () => "light" as const);
   const { icon: Icon, label, next } = OPTIONS[preference];
 
   return (
