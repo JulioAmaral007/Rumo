@@ -6,11 +6,13 @@ import { assetsSchema } from "@/schemas/asset.schema";
 import { storedExpensesSchema } from "@/schemas/expense.schema";
 import { EMPTY_INCOME, incomeSchema } from "@/schemas/income.schema";
 import { EMPTY_PORTFOLIO, portfolioSchema } from "@/schemas/investment.schema";
+import { workoutSchema } from "@/schemas/workout.schema";
 import type { Asset } from "@/types/asset";
 import type { Expense } from "@/types/expense";
 import type { DayEntry, Income, WorkedHours } from "@/types/income";
 import type { Investment, Portfolio } from "@/types/investment";
 import type { MonthKey } from "@/types/month";
+import type { DayMeasures, Workout, WorkoutLogEntry } from "@/types/workout";
 
 export interface ExpenseRow {
   id: string;
@@ -158,4 +160,35 @@ export function fromAsset(asset: Asset): AssetRow {
 
 export function fromInvestment({ id, name, balances }: Investment): InvestmentRow {
   return { id, name, balances };
+}
+
+export interface WorkoutLogRow {
+  exercise: string;
+  day: string;
+  kg: number | null;
+  reps: number | null;
+}
+
+export interface BodyMeasuresRow {
+  day: string;
+  measures: DayMeasures;
+}
+
+export function toWorkout(logs: WorkoutLogRow[], measures: BodyMeasuresRow[]): Workout {
+  const byExercise: Record<string, Record<string, WorkoutLogEntry>> = {};
+  for (const row of logs) {
+    (byExercise[row.exercise] ??= {})[row.day] = { kg: row.kg, reps: row.reps };
+  }
+  return workoutSchema.parse({
+    logs: byExercise,
+    measures: Object.fromEntries(measures.map((row) => [row.day, row.measures])),
+  });
+}
+
+export function fromLogEntry(exercise: string, day: string, { kg, reps }: WorkoutLogEntry): WorkoutLogRow {
+  return { exercise, day, kg, reps };
+}
+
+export function fromMeasures(day: string, measures: DayMeasures): BodyMeasuresRow {
+  return { day, measures };
 }

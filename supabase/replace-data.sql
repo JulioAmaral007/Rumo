@@ -14,6 +14,7 @@ declare
   income jsonb := backup -> 'income';
   investments jsonb := backup -> 'investments';
   assets jsonb := backup -> 'assets';
+  workout jsonb := backup -> 'workout';
 begin
   if owner is null then
     raise exception 'É preciso estar logado.';
@@ -96,6 +97,26 @@ begin
       nullif(item -> 'manualPrice', 'null'::jsonb),
       coalesce(item -> 'manualDividends', '{}'::jsonb)
     from jsonb_array_elements(assets) as item;
+  end if;
+
+  -- E os treinos: sem eles no arquivo, ficam os atuais.
+  if jsonb_typeof(workout) = 'object' then
+    delete from public.workout_logs where user_id = owner;
+    delete from public.body_measures where user_id = owner;
+
+    insert into public.workout_logs (user_id, exercise, day, kg, reps)
+    select
+      owner,
+      exercise.key,
+      entry.key::date,
+      (entry.value ->> 'kg')::numeric,
+      (entry.value ->> 'reps')::smallint
+    from jsonb_each(coalesce(workout -> 'logs', '{}'::jsonb)) as exercise,
+      jsonb_each(exercise.value) as entry;
+
+    insert into public.body_measures (user_id, day, measures)
+    select owner, item.key::date, item.value
+    from jsonb_each(coalesce(workout -> 'measures', '{}'::jsonb)) as item;
   end if;
 end
 $$;

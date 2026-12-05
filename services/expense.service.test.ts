@@ -7,6 +7,7 @@ import { toIncome } from "@/repositories/rows";
 import type { BackupFile } from "@/schemas/backup.schema";
 import { EMPTY_INCOME } from "@/schemas/income.schema";
 import { EMPTY_PORTFOLIO } from "@/schemas/investment.schema";
+import { EMPTY_WORKOUT } from "@/schemas/workout.schema";
 import type { AppData } from "@/types/app-data";
 
 import { restoreBackup, createBackup } from "./backup.service";
@@ -50,9 +51,15 @@ const remote = vi.hoisted(() => ({ data: undefined as AppData | undefined }));
 
 vi.mock("@/repositories/database", () => ({
   fetchAppData: async () => structuredClone(remote.data),
-  replaceData: async ({ expenses, income, investments, assets }: BackupFile) => {
+  replaceData: async ({ expenses, income, investments, assets, workout }: BackupFile) => {
     const portfolio = investments ?? remote.data?.portfolio ?? EMPTY_PORTFOLIO;
-    remote.data = structuredClone({ expenses, income, portfolio, assets: assets ?? remote.data?.assets ?? [] });
+    remote.data = structuredClone({
+      expenses,
+      income,
+      portfolio,
+      assets: assets ?? remote.data?.assets ?? [],
+      workout: workout ?? remote.data?.workout ?? EMPTY_WORKOUT,
+    });
   },
   insertExpense: async () => {},
   updateExpense: async () => {},
@@ -66,7 +73,13 @@ vi.mock("@/repositories/database", () => ({
 
 /** Banco vazio, já carregado. */
 async function resetData() {
-  remote.data = structuredClone({ expenses: [], income: EMPTY_INCOME, portfolio: EMPTY_PORTFOLIO, assets: [] });
+  remote.data = structuredClone({
+    expenses: [],
+    income: EMPTY_INCOME,
+    portfolio: EMPTY_PORTFOLIO,
+    assets: [],
+    workout: EMPTY_WORKOUT,
+  });
   await dataStore.refresh();
 }
 

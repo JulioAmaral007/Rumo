@@ -3,6 +3,7 @@ import * as backupRepository from "@/repositories/backup.repository";
 import * as expenseRepository from "@/repositories/expense.repository";
 import * as incomeRepository from "@/repositories/income.repository";
 import * as investmentRepository from "@/repositories/investment.repository";
+import * as workoutRepository from "@/repositories/workout.repository";
 import { backupFileSchema, type BackupFile } from "@/schemas/backup.schema";
 
 export function createBackup(): BackupFile {
@@ -14,6 +15,7 @@ export function createBackup(): BackupFile {
     income: incomeRepository.readIncome(),
     investments: investmentRepository.readPortfolio(),
     assets: assetRepository.readAssets(),
+    workout: workoutRepository.readWorkout(),
   };
 }
 
@@ -31,7 +33,7 @@ export async function restoreBackup(text: string): Promise<{ error?: string }> {
     return { error: "O arquivo não é um backup desta versão do Rumo ou está com dados inválidos." };
   }
 
-  // Sem `investments` ou `assets` no arquivo, o banco mantém os atuais.
+  // Sem `investments`, `assets` ou `workout` no arquivo, o banco mantém os atuais.
   await backupRepository.replaceAll(parsed.data);
   return {};
 }

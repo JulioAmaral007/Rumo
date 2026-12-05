@@ -11,21 +11,27 @@ import type { Asset } from "@/types/asset";
 import type { Expense } from "@/types/expense";
 import type { DayEntry } from "@/types/income";
 import type { Investment } from "@/types/investment";
+import type { DayMeasures, WorkoutLogEntry } from "@/types/workout";
 
 import {
   fromAsset,
   fromDayEntry,
   fromExpense,
   fromInvestment,
+  fromLogEntry,
+  fromMeasures,
   toAssets,
   toExpenses,
   toIncome,
   toPortfolio,
+  toWorkout,
   type AssetRow,
+  type BodyMeasuresRow,
   type ExpenseRow,
   type InvestmentRow,
   type SettingsRow,
   type WorkDayRow,
+  type WorkoutLogRow,
 } from "./rows";
 
 const PAGE_SIZE = 1000;
@@ -58,7 +64,7 @@ export async function fetchAppData(): Promise<AppData> {
   if (!auth.session && !authError) window.location.replace("/login");
 
   const exact = { count: "exact" } as const;
-  const [expenses, days, investments, assets, settings] = await Promise.all([
+  const [expenses, days, investments, assets, workoutLogs, bodyMeasures, settings] = await Promise.all([
     fetchAllRows<ExpenseRow>((from, to) =>
       supabase.from("expenses").select("*", exact).order("created_at").order("id").range(from, to)
     ),
@@ -71,6 +77,12 @@ export async function fetchAppData(): Promise<AppData> {
     fetchAllRows<AssetRow>((from, to) =>
       supabase.from("assets").select("*", exact).order("created_at").order("id").range(from, to)
     ),
+    fetchAllRows<WorkoutLogRow>((from, to) =>
+      supabase.from("workout_logs").select("exercise, day, kg, reps", exact).order("day").order("exercise").range(from, to)
+    ),
+    fetchAllRows<BodyMeasuresRow>((from, to) =>
+      supabase.from("body_measures").select("day, measures", exact).order("day").range(from, to)
+    ),
     supabase.from("user_settings").select("*").maybeSingle(),
   ]);
   if (settings.error) throw settings.error;
@@ -81,6 +93,7 @@ export async function fetchAppData(): Promise<AppData> {
     income: toIncome(settingsRow, days),
     portfolio: toPortfolio(settingsRow, investments),
     assets: toAssets(assets),
+    workout: toWorkout(workoutLogs, bodyMeasures),
   };
 }
 
@@ -136,6 +149,46 @@ export async function upsertAsset(asset: Asset): Promise<void> {
 
 export async function deleteAsset(id: string): Promise<void> {
   assertSaved(await createClient().from("assets").delete().eq("id", id));
+}
+
+export async function upsertWorkoutLog(exercise: string, day: string, entry: WorkoutLogEntry): Promise<void> {
+  assertSaved(
+    await createClient().from("workout_logs").upsert(fromLogEntry(exercise, day, entry), {
+      onConflict: "user_id,exercise,day",
+    })
+  );
+}
+
+export async function deleteWorkoutLog(exercise: string, day: string): Promise<void> {
+  assertSaved(await createClient().from("workout_logs").delete().eq("exercise", exercise).eq("day", day));
+}
+
+export async function upsertBodyMeasures(day: string, measures: DayMeasures): Promise<void> {
+  assertSaved(
+    await createClient().from("body_measures").upsert(fromMeasures(day, measures), { onConflict: "user_id,day" })
+  );
+}
+
+export async function deleteBodyMeasures(day: string): Promise<void> {
+  assertSaved(await createClient().from("body_measures").delete().eq("day", day));
+}
+
+const BATCH_SIZE = 500;
+
+/** Muitas linhas de uma vez (importar o histórico do app Treino): em lotes, para a requisição não crescer sem limite. */
+export async function upsertWorkoutBatch(
+  logs: { exercise: string; day: string; entry: WorkoutLogEntry }[],
+  measures: { day: string; values: DayMeasures }[]
+): Promise<void> {
+  const supabase = createClient();
+  for (let start = 0; start < logs.length; start += BATCH_SIZE) {
+    const rows = logs.slice(start, start + BATCH_SIZE).map((item) => fromLogEntry(item.exercise, item.day, item.entry));
+    assertSaved(await supabase.from("workout_logs").upsert(rows, { onConflict: "user_id,exercise,day" }));
+  }
+  for (let start = 0; start < measures.length; start += BATCH_SIZE) {
+    const rows = measures.slice(start, start + BATCH_SIZE).map((item) => fromMeasures(item.day, item.values));
+    assertSaved(await supabase.from("body_measures").upsert(rows, { onConflict: "user_id,day" }));
+  }
 }
 
 /** Troca tudo pelo backup numa única transação (`supabase/replace-data.sql`). */
