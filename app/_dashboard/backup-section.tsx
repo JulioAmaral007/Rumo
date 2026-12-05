@@ -6,6 +6,7 @@ import { toast } from "sonner";
 
 import { exportBackupAction, importBackupAction } from "@/actions/backup.actions";
 import { Button } from "@/components/ui/button";
+import { confirmAction } from "@/components/ui/confirm-dialog";
 import { toDateInputValue } from "@/lib/month";
 
 /** Os dados ficam na conta; o backup em arquivo é uma cópia que é sua. */
@@ -33,9 +34,13 @@ export function BackupSection() {
     event.target.value = "";
     if (!file) return;
 
-    const confirmed = window.confirm(
-      "Importar este backup substitui os ganhos, TODOS os gastos, os valores guardados e os ativos (se o arquivo tiver) salvos na sua conta. Continuar?"
-    );
+    const confirmed = await confirmAction({
+      title: "Importar este backup?",
+      description:
+        "Isso substitui os ganhos, TODOS os gastos, os valores guardados, os ativos e os treinos (se o arquivo tiver) salvos na sua conta. Não dá para desfazer: baixe um backup antes se quiser guardar o que existe agora.",
+      confirmLabel: "Substituir tudo",
+      tone: "danger",
+    });
     if (!confirmed) return;
 
     setIsImporting(true);

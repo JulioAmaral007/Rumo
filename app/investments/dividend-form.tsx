@@ -6,6 +6,7 @@ import { setManualDividendAction } from "@/actions/asset.actions";
 import { FormField } from "@/components/forms/form-field";
 import { Button } from "@/components/ui/button";
 import { CurrencyInput } from "@/components/ui/currency-input";
+import { Select } from "@/components/ui/select";
 import { monthLabel, monthName } from "@/lib/month";
 import { parseCurrencyInput } from "@/lib/utils";
 import type { Asset } from "@/types/asset";
@@ -22,6 +23,7 @@ interface DividendFormProps {
 /** Anota quanto um ativo pagou no mês: para quando a brapi não informa (ou o plano não inclui). */
 export function DividendForm({ month, assets, onClose }: DividendFormProps) {
   const sorted = [...assets].sort((a, b) => a.ticker.localeCompare(b.ticker));
+  const assetOptions = sorted.map((asset) => ({ value: asset.id, label: asset.ticker }));
   const [assetId, setAssetId] = useState(sorted[0]?.id ?? "");
   const saved = assets.find((asset) => asset.id === assetId)?.manualDividends[month];
   const [value, setValue] = useState(() => toDigits(sorted[0]?.manualDividends[month]));
@@ -57,19 +59,7 @@ export function DividendForm({ month, assets, onClose }: DividendFormProps) {
       className="flex flex-1 flex-col gap-4"
     >
       <FormField label="Ativo" htmlFor="dividend-asset">
-        {/* 16px: menor que isso faz o iOS dar zoom. */}
-        <select
-          id="dividend-asset"
-          value={assetId}
-          onChange={(event) => choose(event.target.value)}
-          className="h-12 w-full cursor-pointer rounded-[14px] bg-sunken px-3 text-[16px] text-ink ring-1 ring-inset ring-line"
-        >
-          {sorted.map((asset) => (
-            <option key={asset.id} value={asset.id}>
-              {asset.ticker}
-            </option>
-          ))}
-        </select>
+        <Select id="dividend-asset" value={assetId} options={assetOptions} onChange={choose} />
       </FormField>
       <FormField label={`Recebido em ${monthName(month)}`} htmlFor="dividend-amount" error={error}>
         <CurrencyInput

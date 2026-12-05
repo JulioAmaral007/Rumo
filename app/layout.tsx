@@ -5,6 +5,7 @@ import { Toaster } from "@/components/feedback/toaster";
 import { AppHeader } from "@/components/layout/header";
 import { AppDock } from "@/components/layout/mobile-dock";
 import { PageChromeProvider } from "@/components/layout/page-chrome";
+import { ConfirmHost } from "@/components/ui/confirm-dialog";
 import { THEME_INIT_SCRIPT } from "@/lib/theme";
 import "./globals.css";
 
@@ -63,6 +64,7 @@ export default function RootLayout({
           <AppDock />
         </PageChromeProvider>
         <Toaster />
+        <ConfirmHost />
       </body>
     </html>
   );

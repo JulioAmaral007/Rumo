@@ -15,6 +15,7 @@ import {
 } from "@/actions/asset.actions";
 import { FormField } from "@/components/forms/form-field";
 import { Button } from "@/components/ui/button";
+import { confirmAction } from "@/components/ui/confirm-dialog";
 import { CurrencyInput } from "@/components/ui/currency-input";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { dayMonthLabel, todayDateValue } from "@/lib/month";
@@ -84,7 +85,13 @@ function PositionSummary({ position }: { position: AssetPosition }) {
 function OperationList({ asset }: { asset: Asset }) {
   async function remove(operation: Operation) {
     const kind = operation.type === "buy" ? "compra" : "venda";
-    if (!window.confirm(`Apagar a ${kind} de ${shortDate(operation.date)}?`)) return;
+    const confirmed = await confirmAction({
+      title: `Apagar a ${kind}?`,
+      description: `A ${kind} de ${shortDate(operation.date)} sai do histórico, e a quantidade e o preço médio do ativo são recalculados.`,
+      confirmLabel: "Apagar",
+      tone: "danger",
+    });
+    if (!confirmed) return;
     const result = await removeOperationAction(asset.id, operation.id);
     if (result.error) toast.error(result.error);
   }
@@ -132,6 +139,7 @@ function NewOperationForm({ assetId }: { assetId: string }) {
     defaultValues: defaults,
   });
   const price = useController({ control, name: "price" });
+  const date = useController({ control, name: "date" });
 
   async function onSubmit(data: OperationFieldValues) {
     const result = await addOperationAction(assetId, toOperationInput(data, type));
@@ -150,7 +158,7 @@ function NewOperationForm({ assetId }: { assetId: string }) {
       <OperationFields
         idPrefix="operation"
         priceField={price.field}
-        dateField={register("date")}
+        dateField={date.field}
         quantityField={register("quantity")}
         errors={formState.errors}
       />

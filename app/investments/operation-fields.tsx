@@ -5,6 +5,7 @@ import { z } from "zod";
 
 import { FormField } from "@/components/forms/form-field";
 import { CurrencyInput } from "@/components/ui/currency-input";
+import { DatePicker } from "@/components/ui/date-picker";
 import { Input } from "@/components/ui/input";
 import { isDateValue, todayDateValue } from "@/lib/month";
 import { parseCurrencyInput } from "@/lib/utils";
@@ -37,7 +38,8 @@ interface OperationFieldsProps {
   idPrefix: string;
   /** De `useController`: o valor é mascarado como dinheiro. */
   priceField: Pick<UseControllerReturn<OperationFieldValues, "price">["field"], "ref" | "value" | "onChange" | "onBlur">;
-  dateField: UseFormRegisterReturn;
+  /** De `useController`: o valor é a data "YYYY-MM-DD". */
+  dateField: Pick<UseControllerReturn<OperationFieldValues, "date">["field"], "ref" | "value" | "onChange" | "onBlur">;
   quantityField: UseFormRegisterReturn;
   errors: Partial<Record<keyof OperationFieldValues, { message?: string }>>;
 }
@@ -46,7 +48,15 @@ export function OperationFields({ idPrefix, priceField, dateField, quantityField
   return (
     <>
       <FormField label="Data" htmlFor={`${idPrefix}-date`} error={errors.date?.message}>
-        <Input id={`${idPrefix}-date`} type="date" max={todayDateValue()} {...dateField} />
+        <DatePicker
+          ref={dateField.ref}
+          id={`${idPrefix}-date`}
+          value={dateField.value}
+          onChange={dateField.onChange}
+          onBlur={dateField.onBlur}
+          max={todayDateValue()}
+          aria-invalid={!!errors.date}
+        />
       </FormField>
       <div className="grid gap-4 @xs:grid-cols-2">
         <FormField label="Quantidade" htmlFor={`${idPrefix}-quantity`} error={errors.quantity?.message}>

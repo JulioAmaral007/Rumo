@@ -1,3 +1,7 @@
+"use client";
+
+import { useEffect, useLayoutEffect, useRef } from "react";
+
 import { cn } from "@/lib/utils";
 
 interface SegmentedControlProps<T extends string | number> {
@@ -5,17 +9,75 @@ interface SegmentedControlProps<T extends string | number> {
   value: T;
   onChange: (value: T) => void;
   "aria-label": string;
+  /** As opções dividem a largura toda, em partes iguais (formulários). */
+  stretch?: boolean;
 }
 
-/** Poucas opções lado a lado, uma sempre escolhida. */
+/** Põe a pílula sob o botão marcado. Sem `animate`, ela vai direto (primeira medida, janela mudando de tamanho). */
+function placePill(group: HTMLElement, pill: HTMLElement, animate: boolean) {
+  const selected = group.querySelector<HTMLElement>('[role="radio"][aria-checked="true"]');
+  if (!animate) pill.style.transition = "none";
+  pill.style.opacity = selected ? "1" : "0";
+  if (selected) {
+    pill.style.transform = `translateX(${selected.offsetLeft}px)`;
+    pill.style.width = `${selected.offsetWidth}px`;
+  }
+  if (!animate) {
+    void pill.offsetWidth; // fixa a posição antes de devolver a transição
+    pill.style.transition = "";
+  }
+}
+
+/**
+ * Poucas opções lado a lado, uma sempre escolhida. A pílula é um elemento só, que desliza de uma opção à outra com
+ * uma transição de CSS (como no menu de páginas); até o JavaScript medir, a opção marcada desenha a própria
+ * (`[data-pill-group]` em globals.css).
+ */
 export function SegmentedControl<T extends string | number>({
   options,
   value,
   onChange,
+  stretch = false,
   ...props
 }: SegmentedControlProps<T>) {
+  const groupRef = useRef<HTMLDivElement>(null);
+  const pillRef = useRef<HTMLSpanElement>(null);
+
+  useLayoutEffect(() => {
+    const group = groupRef.current;
+    const pill = pillRef.current;
+    if (!group || !pill) return;
+    placePill(group, pill, group.dataset.ready !== undefined);
+    group.dataset.ready = "";
+  }, [value, options]);
+
+  // A largura das opções muda com a janela e quando a fonte chega: a pílula acompanha, sem deslizar.
+  useEffect(() => {
+    const group = groupRef.current;
+    if (!group) return;
+    let width = group.offsetWidth;
+    const observer = new ResizeObserver(() => {
+      if (group.offsetWidth === width || !pillRef.current) return;
+      width = group.offsetWidth;
+      placePill(group, pillRef.current, false);
+    });
+    observer.observe(group);
+    return () => observer.disconnect();
+  }, []);
+
   return (
-    <div role="radiogroup" aria-label={props["aria-label"]} className="flex gap-1 rounded-full border border-line p-[3px]">
+    <div
+      ref={groupRef}
+      data-pill-group
+      role="radiogroup"
+      aria-label={props["aria-label"]}
+      className="relative flex gap-1 rounded-full border border-line p-[3px]"
+    >
+      <span
+        ref={pillRef}
+        aria-hidden
+        className="absolute inset-y-[3px] left-0 w-0 rounded-full bg-lime-soft ring-1 ring-inset ring-lime-line transition-[transform,width,opacity] duration-[420ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+      />
       {options.map((option) => {
         const selected = option.value === value;
         return (
@@ -28,8 +90,9 @@ export function SegmentedControl<T extends string | number>({
             title={option.title}
             onClick={() => onChange(option.value)}
             className={cn(
-              "flex h-9 min-w-11 cursor-pointer items-center justify-center rounded-full px-3.5 text-[13px] font-medium transition-[background-color,color,box-shadow] active:scale-[0.97]",
-              selected ? "bg-lime-soft text-ink ring-1 ring-inset ring-lime-line" : "text-muted hover:text-ink"
+              "relative flex h-9 min-w-11 cursor-pointer items-center justify-center rounded-full px-3.5 text-[13px] font-medium transition-colors duration-[420ms] active:scale-[0.97]",
+              stretch && "min-h-9 flex-1 px-3 py-1",
+              selected ? "text-ink" : "text-muted hover:text-ink"
             )}
           >
             {option.label}

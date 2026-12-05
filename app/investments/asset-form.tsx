@@ -43,6 +43,7 @@ export function AssetForm({ onClose }: { onClose: () => void }) {
   });
 
   const price = useController({ control, name: "price" });
+  const date = useController({ control, name: "date" });
 
   async function onSubmit(data: FormValues) {
     if (!isTreasury && !TICKER_PATTERN.test(data.ticker.toUpperCase())) {
@@ -85,7 +86,7 @@ export function AssetForm({ onClose }: { onClose: () => void }) {
       <OperationFields
         idPrefix="asset"
         priceField={price.field}
-        dateField={register("date")}
+        dateField={date.field}
         quantityField={register("quantity")}
         errors={formState.errors}
       />
