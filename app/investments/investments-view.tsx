@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Briefcase, ChartPie, Coins, Landmark } from "lucide-react";
 
 import type { DockShortcuts } from "@/components/layout/mobile-dock";
@@ -18,13 +18,13 @@ import { DataStatus } from "../_dashboard/data-status";
 import { useAfterFirstPaint } from "../_dashboard/use-after-first-paint";
 import { useSelectedMonth } from "../_dashboard/use-selected-month";
 import { useStoredData } from "../_dashboard/use-stored-data";
-import { AssetForm } from "./asset-form";
 import { AssetsCard } from "./assets-card";
 import { ContributionsCard } from "./contributions-card";
 import { DividendsCard } from "./dividends-card";
 import { InvestmentsCard } from "./investments-card";
 import { InvestmentsHero } from "./investments-hero";
 import { InvestmentsStats } from "./investments-stats";
+import { AssetForm, preloadInvestmentForms } from "./lazy-forms";
 import { PerformanceCard } from "./performance-card";
 import { useMarketData } from "./use-market-data";
 import { WorkMoneyCard } from "./work-money-card";
@@ -83,6 +83,10 @@ export function InvestmentsView() {
   const dividends = useMarketData<DividendsResult>(dividendsUrl(assets));
   // As colunas de baixo entram depois que o topo já está na tela.
   const showRest = useAfterFirstPaint(stored !== null);
+  // Com o resto já na tela, baixa o código dos formulários: o painel abre sem espera.
+  useEffect(() => {
+    if (showRest) preloadInvestmentForms();
+  }, [showRest]);
 
   const portfolio = stored?.portfolio ?? null;
   const data = useMemo(() => {

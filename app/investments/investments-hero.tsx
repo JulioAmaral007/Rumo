@@ -17,7 +17,7 @@ import { HERO_GLOW } from "../_dashboard/hero-glow";
 import { MonthSwitcher } from "../_dashboard/month-switcher";
 import { formatChange, formatSigned } from "./asset-format";
 import { WealthRuler } from "./wealth-ruler";
-import { YieldSettingsForm } from "./yield-settings-form";
+import { YieldSettingsForm } from "./lazy-forms";
 
 interface InvestmentsHeroProps {
   month: MonthKey;

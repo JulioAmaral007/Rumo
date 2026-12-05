@@ -16,7 +16,7 @@ import type { DividendsResult } from "@/types/market";
 import { AxisTicks, GridLines, MonthAxis, monthColumns } from "../_dashboard/chart-parts";
 import { useScrub } from "../_dashboard/use-scrub";
 import { describeDividendProblems, formatQuantity, formatRate } from "./asset-format";
-import { DividendForm } from "./dividend-form";
+import { DividendForm } from "./lazy-forms";
 
 export interface DividendsStatus {
   result: DividendsResult | null;

@@ -11,7 +11,7 @@ import { CONCENTRATION_SHARE, getConcentration } from "@/services/asset.service"
 import type { AssetGroup, AssetPosition, AssetSummary } from "@/types/asset";
 import type { QuotesResult } from "@/types/market";
 
-import { AssetDetails } from "./asset-details";
+import { AssetDetails } from "./lazy-forms";
 import {
   CLASS_INFO,
   describeQuoteProblem,

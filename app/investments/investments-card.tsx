@@ -12,7 +12,7 @@ import { cn, formatCurrencyBRL } from "@/lib/utils";
 import type { PortfolioSummary, Position } from "@/types/investment";
 import type { MonthKey } from "@/types/month";
 
-import { InvestmentForm } from "./investment-form";
+import { InvestmentForm } from "./lazy-forms";
 
 interface InvestmentsCardProps {
   summary: PortfolioSummary;
