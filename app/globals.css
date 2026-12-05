@@ -330,6 +330,18 @@
 ::view-transition-new(root) {
   animation-duration: 0.7s;
   animation-timing-function: cubic-bezier(0.45, 0, 0.2, 1);
+  /* As duas fotos preenchem o grupo, sem manter a proporção de cada uma: se saírem com tamanhos diferentes, não esticam. */
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+}
+
+/*
+ * Só a dissolução. Por padrão o grupo também anima do tamanho e da posição da foto antiga para os da nova; no celular
+ * (barra do navegador que aparece e some, rolagem) isso fazia a página encolher e esticar durante a troca.
+ */
+::view-transition-group(root) {
+  animation: none;
 }
 
 /* Até o JavaScript medir os botões do menu, o da página atual desenha a própria pílula (ver `PageNav`). */
