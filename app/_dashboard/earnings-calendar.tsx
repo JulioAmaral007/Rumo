@@ -42,7 +42,7 @@ const cellNumber = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 0 });
  * Põe o cursor nas horas e rola até o formulário inteiro aparecer. O foco sozinho não basta: o
  * navegador não sabe da barra inferior do celular (a margem de rolagem do formulário dá o espaço dela).
  */
-function focusDayForm() {
+export function focusDayForm() {
   document.getElementById(MORNING_ID)?.focus({ preventScroll: true });
   document.getElementById(FORM_ID)?.scrollIntoView({ block: "nearest", behavior: "smooth" });
 }

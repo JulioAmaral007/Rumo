@@ -1,4 +1,12 @@
-import { CalendarCheck, ChartColumnIncreasing, CircleAlert, Target, Wallet, type LucideIcon } from "lucide-react";
+import {
+  CalendarCheck,
+  ChartColumnIncreasing,
+  CircleAlert,
+  Target,
+  TriangleAlert,
+  Wallet,
+  type LucideIcon,
+} from "lucide-react";
 
 import { BigMoney } from "@/components/ui/big-money";
 import { Card } from "@/components/ui/card";
@@ -17,9 +25,20 @@ export function Stat({ icon: Icon, label, children }: { icon: LucideIcon; label:
   );
 }
 
+interface StatsStripProps {
+  earnings: CycleEarnings;
+  /** "YYYY-MM-DD" de hoje: separa os dias que já passaram sem lançamento dos que ainda vão chegar. */
+  today: string;
+  /** Leva ao formulário do dia que ficou sem lançamento. */
+  onLogDay: (date: string) => void;
+  className?: string;
+}
+
 /** Os números do ciclo do mês na tela, numa faixa só. */
-export function StatsStrip({ earnings, className }: { earnings: CycleEarnings; className?: string }) {
-  const { total, workedDays, average, plan, openDays } = earnings;
+export function StatsStrip({ earnings, today, onLogDay, className }: StatsStripProps) {
+  const { total, workedDays, average, plan, openDays, pendingDays, days } = earnings;
+  // O dia mais antigo que já passou sem lançamento: é por ele que se começa.
+  const firstPending = pendingDays > 0 ? days.find((day) => day.amount === null && day.planned > 0 && day.date < today) : undefined;
 
   return (
     <Card aria-label="Números do ciclo" className={cn("py-5 sm:px-8", className)}>
@@ -41,6 +60,17 @@ export function StatsStrip({ earnings, className }: { earnings: CycleEarnings; c
           <span className="ml-1.5 text-[0.5em] font-medium tracking-normal text-faint">
             {openDays === 1 ? "dia útil" : "dias úteis"}
           </span>
+          {/* Os dias que já passaram sem lançamento são os que se esquecem: ficam à vista, com o caminho até eles. */}
+          {firstPending && (
+            <button
+              type="button"
+              onClick={() => onLogDay(firstPending.date)}
+              className="relative mt-1.5 flex cursor-pointer items-center gap-1.5 rounded-full text-left text-[13px] font-medium leading-tight tracking-normal text-bad after:absolute after:-inset-x-1 after:-inset-y-2.5 hover:underline"
+            >
+              <TriangleAlert className="h-3.5 w-3.5 flex-none" aria-hidden />
+              {pendingDays} {pendingDays === 1 ? "já passou" : "já passaram"} · lançar
+            </button>
+          )}
         </Stat>
       </dl>
     </Card>

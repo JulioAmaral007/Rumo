@@ -20,7 +20,7 @@ export function MonthSwitcher({ month, onMonthChange, className }: MonthSwitcher
   const { year } = parseMonthKey(month);
 
   return (
-    <div className={cn("flex items-center gap-2 sm:gap-3", className)}>
+    <div data-month-switcher className={cn("flex items-center gap-2 sm:gap-3", className)}>
       <Button variant="outline" size="icon" onClick={() => onMonthChange(shiftMonth(month, -1))} aria-label="Mês anterior">
         <ChevronLeft className="h-5 w-5" />
       </Button>

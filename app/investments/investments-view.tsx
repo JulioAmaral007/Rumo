@@ -15,6 +15,7 @@ import type { Asset } from "@/types/asset";
 import type { DividendClass, DividendsResult, QuotesResult } from "@/types/market";
 
 import { DataStatus } from "../_dashboard/data-status";
+import { StickyMonth } from "../_dashboard/sticky-month";
 import { useAfterFirstPaint } from "../_dashboard/use-after-first-paint";
 import { useSelectedMonth } from "../_dashboard/use-selected-month";
 import { useStoredData } from "../_dashboard/use-stored-data";
@@ -147,6 +148,7 @@ export function InvestmentsView() {
   );
   return (
     <>
+      <StickyMonth month={month} onMonthChange={setMonth} />
       {/*
         A mesma grade do painel: o resumo e a faixa de números ocupam a largura toda, o dinheiro trabalhando divide a
         linha seguinte com os proventos (ou o rendimento); depois há duas colunas independentes, com o último card de
@@ -160,8 +162,6 @@ export function InvestmentsView() {
           assets={market}
           savings={data.savingsToday}
           passive={work}
-          rates={data.rates}
-          hasSavings={hasSavings}
           isFirstUse={!hasAny}
           isLoadingQuotes={quotes.isLoading && !quotes.data}
           className="order-1 min-w-0 lg:col-span-12"

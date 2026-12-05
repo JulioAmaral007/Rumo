@@ -1,0 +1,148 @@
+/** Leituras que cruzam as áreas do app (renda, gastos, guardado, treino). Tudo é calculado, nada é gravado. */
+import { addDaysToDate } from "@/lib/month";
+import { round2 } from "@/lib/utils";
+import type { Asset } from "@/types/asset";
+import type { MonthSummary } from "@/types/expense";
+import type { CycleEarnings, Income } from "@/types/income";
+import type { Portfolio } from "@/types/investment";
+import type { MonthClose, Reserve, TrainingComparison, TrainingLink, TrainingWeek } from "@/types/overview";
+import type { MonthKey } from "@/types/month";
+import type { Workout } from "@/types/workout";
+
+import { getHolding } from "./asset.service";
+import { summarizePortfolio } from "./investment.service";
+import { getCycleEarnings } from "./income.service";
+import { getTrainedDates, getWeekDates } from "./workout.service";
+
+// ---------------------------------------------------------------------------------------------------------------
+// Fechamento do mês
+
+/** O ciclo já fechou (passou do dia 25) e tem ao menos um lançamento: só então há o que comparar. */
+export function isCycleClosed(earnings: CycleEarnings, today: string): boolean {
+  return earnings.end < today && !earnings.isUnknown;
+}
+
+/**
+ * Previsto contra realidade de um mês fechado. O "previsto" é o plano: todos os dias úteis na jornada combinada.
+ * Ele usa o valor da hora e a jornada de hoje, então um reajuste muda o plano dos meses antigos também.
+ */
+export function getMonthClose(earnings: CycleEarnings, summary: MonthSummary, today: string): MonthClose | null {
+  if (!isCycleClosed(earnings, today)) return null;
+
+  const workdays = earnings.days.filter((day) => day.planned > 0);
+  return {
+    month: earnings.month,
+    start: earnings.start,
+    end: earnings.end,
+    planned: earnings.plan,
+    earned: earnings.total,
+    difference: round2(earnings.total - earnings.plan),
+    expenses: summary.total,
+    plannedLeft: round2(earnings.plan - summary.total),
+    left: round2(earnings.total - summary.total),
+    unloggedDays: workdays.filter((day) => day.amount === null).length,
+    daysOff: workdays.filter((day) => day.amount === 0).length,
+    workedDays: earnings.workedDays,
+  };
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Reserva de emergência
+
+const monthsOf = (amount: number, monthly: number) => (monthly > 0 ? amount / monthly : null);
+
+/**
+ * Quantos meses de gastos fixos o patrimônio sustenta. O "guardado" é o que rende o CDI (o que dá para sacar sem
+ * perder); as ações e fundos entram pelo que custaram, porque a cotação é buscada só na tela de investimentos.
+ */
+export function getReserve(portfolio: Portfolio, assets: Asset[], summary: MonthSummary, month: MonthKey): Reserve {
+  const saved = summarizePortfolio(portfolio, month).total;
+  const assetsAtCost = round2(assets.reduce((sum, asset) => sum + getHolding(asset.operations).cost, 0));
+  const fixedMonthly = summary.fixedTotal;
+  const commitmentMonthly = round2(summary.fixedTotal + summary.installmentTotal);
+
+  return {
+    saved,
+    assetsAtCost,
+    fixedMonthly,
+    commitmentMonthly,
+    savedMonths: monthsOf(saved, fixedMonthly),
+    withAssetsMonths: monthsOf(saved + assetsAtCost, fixedMonthly),
+    commitmentMonths: monthsOf(saved, commitmentMonthly),
+    hasAnything: saved > 0 || assetsAtCost > 0,
+  };
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Treino e trabalho
+
+/** Quantas semanas completas pedem para comparar, e quantas olhar para trás. */
+const NEEDED_WEEKS = 6;
+const LOOKBACK_WEEKS = 12;
+/** Uma semana com menos dias lançados que isso não diz quanto se trabalhou nela. */
+const MIN_LOGGED_DAYS = 3;
+/** Cada grupo da comparação precisa de pelo menos tantas semanas. */
+const MIN_GROUP_WEEKS = 2;
+
+/** Os minutos trabalhados em um dia: as horas lançadas ou, em lançamento antigo, o valor pela hora. */
+function getDayMinutes(income: Income, date: string): number {
+  const hours = income.hours[date];
+  if (hours) return hours.morning + hours.afternoon;
+  const amount = income.daily[date] ?? 0;
+  return income.hourlyRate > 0 ? Math.round((amount / income.hourlyRate) * 60) : 0;
+}
+
+function averageMinutes(weeks: TrainingWeek[]): number {
+  return Math.round(weeks.reduce((sum, week) => sum + week.minutes, 0) / weeks.length);
+}
+
+/** Divide as semanas em "treinou mais" e "treinou menos" no primeiro corte que deixa ao menos duas em cada. */
+function compareWeeks(weeks: TrainingWeek[]): TrainingComparison | null {
+  const counts = weeks.map((week) => week.trainings).sort((a, b) => a - b);
+  const maxCount = counts.at(-1) ?? 0;
+
+  // Parte da mediana e sobe: com muitos empates no mínimo, o corte da mediana deixaria o grupo "menos" vazio.
+  for (let threshold = counts[Math.floor(counts.length / 2)]; threshold <= maxCount; threshold++) {
+    const more = weeks.filter((week) => week.trainings >= threshold);
+    const less = weeks.filter((week) => week.trainings < threshold);
+    if (more.length >= MIN_GROUP_WEEKS && less.length >= MIN_GROUP_WEEKS) {
+      return {
+        threshold,
+        more: { weeks: more.length, averageMinutes: averageMinutes(more) },
+        less: { weeks: less.length, averageMinutes: averageMinutes(less) },
+      };
+    }
+  }
+  return null;
+}
+
+/**
+ * O treino de cada uma das últimas semanas completas contra as horas trabalhadas nelas. Só entram semanas depois do
+ * primeiro treino registrado (antes disso o zero seria falta de registro, não de treino) e com dias lançados.
+ * Semanas, e não meses, para haver o que comparar já nas primeiras semanas de uso.
+ */
+export function getTrainingLink(workout: Workout, income: Income, today: string): TrainingLink {
+  const trained = getTrainedDates(workout);
+  const firstTraining = [...trained].sort()[0];
+  const base = { needed: NEEDED_WEEKS, hasWorkout: trained.size > 0 };
+  if (!firstTraining) return { ...base, weeks: [], comparison: null };
+
+  const firstWeek = getWeekDates(firstTraining)[0];
+  const thisMonday = getWeekDates(today)[0];
+  const weeks: TrainingWeek[] = [];
+
+  for (let back = LOOKBACK_WEEKS; back >= 1; back--) {
+    const start = addDaysToDate(thisMonday, -7 * back);
+    if (start < firstWeek) continue;
+    const dates = Array.from({ length: 7 }, (_, index) => addDaysToDate(start, index));
+    if (dates.filter((date) => income.daily[date] !== undefined).length < MIN_LOGGED_DAYS) continue;
+    weeks.push({
+      start,
+      trainings: dates.filter((date) => trained.has(date)).length,
+      minutes: dates.reduce((sum, date) => sum + getDayMinutes(income, date), 0),
+    });
+  }
+
+  return { ...base, weeks, comparison: weeks.length >= NEEDED_WEEKS ? compareWeeks(weeks) : null };
+}
+

@@ -1,23 +1,20 @@
 "use client";
 
-import { useState } from "react";
-import { ArrowDownRight, ArrowUpRight, Loader2, Pencil } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, Loader2 } from "lucide-react";
 
 import { BigMoney } from "@/components/ui/big-money";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Sheet } from "@/components/ui/sheet";
 import { monthName } from "@/lib/month";
 import { cn, formatCurrencyBRL, round2 } from "@/lib/utils";
 import type { AssetSummary } from "@/types/asset";
-import type { Portfolio, WorkEquivalent } from "@/types/investment";
+import type { WorkEquivalent } from "@/types/investment";
 import type { MonthKey } from "@/types/month";
 
 import { HERO_GLOW } from "../_dashboard/hero-glow";
 import { MonthSwitcher } from "../_dashboard/month-switcher";
 import { formatChange, formatSigned } from "./asset-format";
 import { WealthRuler } from "./wealth-ruler";
-import { YieldSettingsForm } from "./lazy-forms";
 
 interface InvestmentsHeroProps {
   month: MonthKey;
@@ -29,16 +26,11 @@ interface InvestmentsHeroProps {
   savings: number;
   /** O que o dinheiro rende no mês escolhido. */
   passive: WorkEquivalent;
-  rates: Pick<Portfolio, "cdiRate" | "cdiPercent">;
-  /** Há dinheiro guardado: só então a taxa de rendimento importa. */
-  hasSavings: boolean;
   /** Ainda não há nada guardado nem ativo cadastrado. */
   isFirstUse: boolean;
   isLoadingQuotes: boolean;
   className?: string;
 }
-
-const decimal = (value: number) => String(value).replace(".", ",");
 
 function Money({ value }: { value: number }) {
   return <span className="money whitespace-nowrap text-ink">{formatCurrencyBRL(value)}</span>;
@@ -76,13 +68,10 @@ function Headline({ month, isPast, passive }: { month: MonthKey; isPast: boolean
 
 /** Tudo o que há investido hoje, o que isso rende no mês escolhido e como se divide. */
 export function InvestmentsHero(props: InvestmentsHeroProps) {
-  const { month, currentMonth, onMonthChange, assets, savings, passive, rates, className } = props;
-  const [isEditingRates, setIsEditingRates] = useState(false);
+  const { month, currentMonth, onMonthChange, assets, savings, passive, className } = props;
   const total = round2(assets.value + savings);
   const isDown = assets.gain < 0;
   const Arrow = isDown ? ArrowDownRight : ArrowUpRight;
-
-  const showsPills = month !== currentMonth || props.hasSavings;
 
   return (
     <Card id="resumo" className={cn("relative overflow-hidden sm:p-8 xl:p-[52px]", className)} style={HERO_GLOW}>
@@ -104,19 +93,9 @@ export function InvestmentsHero(props: InvestmentsHeroProps) {
             )}
           </p>
 
-          {showsPills && (
+          {month !== currentMonth && (
             <div className="mt-5 flex flex-wrap items-center gap-2.5">
-              {month !== currentMonth && <Button onClick={() => onMonthChange(currentMonth)}>Mês atual</Button>}
-              {props.hasSavings && (
-                <Button
-                  variant="outline"
-                  onClick={() => setIsEditingRates(true)}
-                  aria-label="Mudar a taxa de rendimento do dinheiro guardado"
-                  className="text-[13px] sm:text-[14px]"
-                >
-                  <Pencil className="h-4 w-4" /> {decimal(rates.cdiPercent)}% do CDI · CDI a {decimal(rates.cdiRate)}%
-                </Button>
-              )}
+              <Button onClick={() => onMonthChange(currentMonth)}>Mês atual</Button>
             </div>
           )}
         </div>
@@ -158,16 +137,6 @@ export function InvestmentsHero(props: InvestmentsHeroProps) {
       </div>
 
       {total > 0 && <WealthRuler assets={assets} savings={savings} />}
-
-      {isEditingRates && (
-        <Sheet title="Taxa de rendimento" onClose={() => setIsEditingRates(false)}>
-          <YieldSettingsForm
-            cdiRate={rates.cdiRate}
-            cdiPercent={rates.cdiPercent}
-            onDone={() => setIsEditingRates(false)}
-          />
-        </Sheet>
-      )}
     </Card>
   );
 }

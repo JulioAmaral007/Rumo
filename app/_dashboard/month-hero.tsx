@@ -1,22 +1,19 @@
 "use client";
 
-import { useState } from "react";
-import { ArrowDownRight, ArrowUpRight, Pencil } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight } from "lucide-react";
 
 import { BigMoney } from "@/components/ui/big-money";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Sheet } from "@/components/ui/sheet";
 import { dayMonthLabel, getDueDate, monthName, shiftMonth } from "@/lib/month";
 import { cn, formatCurrencyBRL, round2 } from "@/lib/utils";
 import type { MonthSummary } from "@/types/expense";
-import type { CycleEarnings, Income, MonthBalance } from "@/types/income";
+import type { CycleEarnings, MonthBalance } from "@/types/income";
 import type { MonthKey } from "@/types/month";
 
 import { HERO_GLOW } from "./hero-glow";
 import { IncomeTrack, MonthRuler } from "./month-ruler";
 import { MonthSwitcher } from "./month-switcher";
-import { WorkSettingsForm } from "./lazy-forms";
 
 interface MonthHeroProps {
   summary: MonthSummary;
@@ -25,7 +22,6 @@ interface MonthHeroProps {
   balance: MonthBalance;
   /** O ciclo que forma o salário do mês na tela. */
   earnings: CycleEarnings;
-  work: Pick<Income, "hourlyRate" | "hoursPerDay">;
   /** Quanto vale um dia normal de trabalho. */
   dailyPlan: number;
   /** O mês do calendário em que estamos. */
@@ -118,10 +114,9 @@ function describeResult(total: number, balance: MonthBalance) {
 
 /** O mês escolhido: quanto custa, quanto se recebe e pra onde vai. */
 export function MonthHero(props: MonthHeroProps) {
-  const { summary, previousTotal, balance, earnings, work, dailyPlan, currentMonth, today, className } = props;
+  const { summary, previousTotal, balance, earnings, dailyPlan, currentMonth, today, className } = props;
   const { onMonthChange } = props;
   const { month, total, fixedTotal, installmentTotal, singleTotal } = summary;
-  const [isEditingWork, setIsEditingWork] = useState(false);
   const difference = previousTotal > 0 && total > 0 ? round2(total - previousTotal) : 0;
   const result = describeResult(total, balance);
   const { income } = balance;
@@ -147,32 +142,25 @@ export function MonthHero(props: MonthHeroProps) {
             <Headline total={total} balance={balance} isPast={month < currentMonth} />
           </p>
 
-          <div className="mt-5 flex flex-wrap items-center gap-2.5">
-            {month !== currentMonth && (
-              <Button onClick={() => onMonthChange(currentMonth)}>Mês atual</Button>
-            )}
-            {Math.abs(difference) >= 0.01 && (
-              <span
-                className={cn(
-                  "inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line px-4 py-2 text-[13px] font-medium sm:text-[14px]",
-                  difference < 0 ? "text-good" : "text-bad"
-                )}
-              >
-                <DifferenceIcon className="h-4 w-4 flex-none" aria-hidden />
-                {formatCurrencyBRL(Math.abs(difference))} {difference > 0 ? "a mais" : "a menos"} que em{" "}
-                {monthName(shiftMonth(month, -1))}
-              </span>
-            )}
-            <Button
-              variant="outline"
-              onClick={() => setIsEditingWork(true)}
-              aria-label="Mudar valor da hora e horas por dia"
-              className="text-[13px] sm:text-[14px]"
-            >
-              <Pencil className="h-4 w-4" /> {formatCurrencyBRL(work.hourlyRate)}/h ·{" "}
-              {work.hoursPerDay.toLocaleString("pt-BR")}h por dia
-            </Button>
-          </div>
+          {(month !== currentMonth || Math.abs(difference) >= 0.01) && (
+            <div className="mt-5 flex flex-wrap items-center gap-2.5">
+              {month !== currentMonth && (
+                <Button onClick={() => onMonthChange(currentMonth)}>Mês atual</Button>
+              )}
+              {Math.abs(difference) >= 0.01 && (
+                <span
+                  className={cn(
+                    "inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line px-4 py-2 text-[13px] font-medium sm:text-[14px]",
+                    difference < 0 ? "text-good" : "text-bad"
+                  )}
+                >
+                  <DifferenceIcon className="h-4 w-4 flex-none" aria-hidden />
+                  {formatCurrencyBRL(Math.abs(difference))} {difference > 0 ? "a mais" : "a menos"} que em{" "}
+                  {monthName(shiftMonth(month, -1))}
+                </span>
+              )}
+            </div>
+          )}
         </div>
 
         <div className="min-w-0 flex-[0_1_auto]">
@@ -207,16 +195,6 @@ export function MonthHero(props: MonthHeroProps) {
             scale={scale}
           />
         </div>
-      )}
-
-      {isEditingWork && (
-        <Sheet title="Valor da hora" onClose={() => setIsEditingWork(false)}>
-          <WorkSettingsForm
-            hourlyRate={work.hourlyRate}
-            hoursPerDay={work.hoursPerDay}
-            onDone={() => setIsEditingWork(false)}
-          />
-        </Sheet>
       )}
     </Card>
   );
