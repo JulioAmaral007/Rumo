@@ -50,8 +50,16 @@ old expenses) for starting fresh in December 2026; it destroys data, so back up 
 - Sign-in: `app/login/sign-in-form.tsx` → `actions/auth.actions.ts` → `services/auth.service.ts`
   (`signInWithPassword`), then a full page load of `/`. **No sign-up or password reset screens**: the account is made
   in the Supabase dashboard, where new sign-ups should be turned off.
-- Sign-out: a plain form in the header POSTing to `app/auth/sign-out/route.ts` (this device only), so the dashboard doesn't
-  ship the Supabase client.
+- Sign-out: `signOut()` (`components/layout/account-menu.tsx`) asks with `confirmAction()` and then POSTs to
+  `app/auth/sign-out/route.ts` (this device only), so the dashboard doesn't ship the Supabase client. The header's last
+  button, at every width, is the **account menu** (`AccountMenu`: theme, Configurações, Sair); with the three page links,
+  separate round buttons did not fit in 360px. Only `/login` still draws a bare `ThemeToggle`.
+- **Configurações** (owner's request, 2026-12-05): the one place for what the user adjusts, in a side panel opened from
+  the account menu (`app/_settings/`, lazy). It holds the hourly rate and hours per day (`work-settings-form.tsx`), the
+  CDI rate and percentage (`yield-settings-form.tsx`) and "Seus dados" (`data-section.tsx`: download/import the backup,
+  copy the workout log, import the old Treino app's file). Those forms take `embedded` (no autofocus, no "Cancelar")
+  and save without closing the panel. **These controls exist only there**: don't put a button for them back on a page.
+  New settings go in `settings-panel.tsx`.
 - Clients: `lib/supabase/client.ts` (browser, also used by the data layer) and `server.ts` (route handlers).
 - The proxy only gates pages. The data is protected by **row level security** per user: the publishable key is public.
   Every new table needs RLS, a policy and a grant to `authenticated` only.
@@ -86,7 +94,9 @@ Component ("use client")
 - The selected month is `?month=2026-11` (`use-selected-month.ts`). **The month selector in the hero is the only place
   that changes it, and every card follows it** (owner's request): calendar and accumulated show that month's pay
   cycle; forecast, savings, installment insights and timeline start at it. Don't add arrows, "open month" buttons or
-  clickable months elsewhere. `/investments` has its own hero with the same selector (`month-switcher.tsx`), and
+  clickable months elsewhere. The one exception (owner's request, 2026-12-05) is `sticky-month.tsx`: the same control
+  repeated in a small pill at the top of the window **only while the hero's title is scrolled out of view**, so it is
+  never on screen twice. `/investments` has its own hero with the same selector (`month-switcher.tsx`), and
   the header's page links (`components/layout/page-nav.tsx`, icons only below `md`) carry `?month` across.
 - **Bills are paid on the 10th of the following month** (credit card due date; `getDueDate`), but the app's "current
   month" is the **calendar month**: `currentMonthKey(today)` (`lib/month.ts`). It drives the default page, "Mês atual"
@@ -147,7 +157,7 @@ types, `rows.ts` and `replace_data` (`supabase/replace-data.sql`). The names bel
   - Cards, only on `/investments` (`app/investments/`): `investments-card.tsx` ("Guardado") and
     `yield-card.tsx` ("Rendimento": 12 months from the selected one, columns of the yield added up so far — balances
     from zero would all look alike — split into what stays with the user and the income tax on top). The rate is edited
-    from the hero's pill, shown only when something is saved.
+    in Configurações.
 - `assets` — `Asset[]` (`types/asset.ts`): `{ assetClass: stock | fii | etf | treasury, ticker, operations,
   manualPrice, manualDividends }`. For Tesouro, `ticker` is the bond's name.
   - `operations` are dated buys and sells. Position, average price (a sale removes cost at the average) and the
@@ -179,6 +189,22 @@ types, `rows.ts` and `replace_data` (`supabase/replace-data.sql`). The names bel
 - Months are `"YYYY-MM"` strings (`lib/month.ts`); do month math there, not with `Date`/timezones.
 - Money is a `number` in BRL; round with `round2`, format with `formatCurrencyBRL`, parse masked input with
   `parseCurrencyInput` (`components/ui/currency-input.tsx`).
+
+## Cross-area readings (dashboard)
+
+Computed, never stored (`services/overview.service.ts`, types in `types/overview.ts`); no new tables, nothing in the backup.
+
+- `month-close-card.tsx` ("Fechamento de <mês>", right after the stats strip): only when the selected month's pay cycle
+  has closed (`end < today`) and has entries. "Previsto" = `CycleEarnings.plan` (every workday at `hoursPerDay`, with
+  **today's** rate and hours: a raise changes old months' plan too, and the card says so); "Entrou" = what was logged;
+  "Sobrou" = entrou − the month's expenses. Unlogged workdays count as zero in "Entrou" and the card warns about them.
+- `reserve-card.tsx` ("Reserva"): months of **fixed** expenses the savings (`rumo:investments`, estimated for the selected
+  month) cover. Assets enter **at cost** (average price), not at quote, so the dashboard never calls brapi; the headline
+  counts only the savings. The 3 and 6 month marks are a reference, not a stored goal (goals stay removed).
+- `training-card.tsx` ("Treino e trabalho"): last 12 **complete weeks** (Mon–Sun) with ≥3 logged work days and from the
+  first workout log on, hours worked vs days trained. Needs 6 such weeks; splits at the median (raised until each side
+  has ≥2 weeks) and compares the average hours. Weeks, not months, so there is something to compare in the first weeks;
+  the card says it's an observation, not a cause.
 
 ## brapi
 
@@ -248,8 +274,8 @@ Hand-built with HTML/CSS/SVG (no chart library). Designed **for the phone first*
   redraw the others. `rest-timer.tsx` is a fixed glass strip counting by the clock (not ticks), keyed per request.
 - `loads-card.tsx` ("Cargas") and `measures-card.tsx` ("Medidas") share `progress-list.tsx` + `progress-chart.tsx`: a
   list with sparklines, the picked item opens the big chart (drag to read, points placed by date, not evenly spaced;
-  `surplus` stroke, a second series in `single`). Arm and calf share one chart. `history-card.tsx` ("Registro", copy and
-  import from the old app) and `guide-card.tsx` ("Sistema", static text in accordions) finish the right stack.
+  `surplus` stroke, a second series in `single`). Arm and calf share one chart. `history-card.tsx` ("Registro", the last
+  sessions; copy and import from the old app are in Configurações) and `guide-card.tsx` ("Sistema", static text in accordions) finish the right stack.
 - The header's add button and the dock's `+` open the body-measures sheet (`measures-form.tsx`, lazy). Dock:
   Resumo · Treino · + · Evolução · Sistema.
 - Items marked `flag` in the plan (abdominal, serrote) need a physio's clearance (scoliosis): amber, with a badge.
@@ -289,7 +315,8 @@ Axis/month labels come from `chart-parts.tsx` (a year only goes under a named mo
   rounded page frame (`shell`, hidden on phones), a lime accent for primary actions, large rounded cards, pill
   controls, big tight numbers. The design defaults to light; the theme button only toggles light and dark (owner's request: no "system" option), starting from the system's theme until a choice is stored.
 - **Grid**: in `dashboard.tsx`, 12 columns: the hero and `stats-strip.tsx` (earned, days, average, plan, open days — hidden
-  when the cycle is unknown) across, calendar (5) + salary (7), then two **independent column
+  when the cycle is unknown; when workdays already past have no entry, "Sem lançamento" adds an amber "N já passou · lançar"
+  that opens the oldest one's form) across, calendar (5) + salary (7), then two **independent column
   stacks** (5 + 7); the last card of each stack stretches so the bottoms align. From `xl`, installments and savings
   share a row. On phones the stacks dissolve (`contents`) and `order-*` sets the sequence. Every direct child of a
   stack needs an `order-*` (wrappers too, or they jump to the top). When adding a card, check 1920, 1440, 1100, 390 and
@@ -297,19 +324,25 @@ Axis/month labels come from `chart-parts.tsx` (a year only goes under a named mo
 - **Shared chrome lives in `app/layout.tsx`, mounted once** (owner's request: what is the same on every page is not
   drawn again per page). The header (`components/layout/header.tsx`, `AppHeader`; hidden on `/login`) and the phone
   dock (`components/layout/mobile-dock.tsx`, `AppDock`) stay mounted across navigations. A page tells them its add
-  action and dock shortcuts with `usePageChrome` (`components/layout/page-chrome.tsx`), passing a memoised object
-  (`onAdd` from `useCallback`), or `null` while its data isn't ready. Don't render a header or dock inside a page
+  action, an optional **quick action** (the thing done every day when it isn't "add": the dashboard's "Lançar hoje",
+  an outline button beside "Novo", icon-only below `lg`) and dock shortcuts with `usePageChrome`
+  (`components/layout/page-chrome.tsx`), passing a memoised object (`onAdd` from `useCallback`), or `null` while its
+  data isn't ready. Don't render a header or dock inside a page
   again; anything else shared by both pages goes in the layout the same way. Loading and load errors are
   `data-status.tsx`.
-- New expense, edit expense and hourly rate open in a side panel (`components/ui/sheet.tsx`, full width on phones). It
+- New expense, edit expense and Configurações open in a side panel (`components/ui/sheet.tsx`, full width on phones). It
   is not a modal `<dialog>` on purpose: that would cover the toasts.
-- On phones `mobile-dock.tsx` is a fixed bottom bar; each page registers four shortcuts and its add action. The
-  dashboard's (Mês · Ganhos · + · Gastos · Futuro) scrolls to `mes`, `ganhos`, `gastos`, `futuro`; investments'
+- On phones `mobile-dock.tsx` is a fixed bottom bar; each page registers four shortcuts and its add action. It marks the
+  shortcut whose card is being read (`useActiveSection`: the last target whose top passed 40% of the window; the last one
+  at the page's end), so a shortcut's `target` must be a real element id even when it has an `onSelect`. The
+  dashboard's (Mês · Hoje · + · Gastos · Futuro) scrolls to `mes`, `gastos`, `futuro`; "Hoje" (target `ganhos`)
+  goes to the calendar with today's form open and the cursor in the hours, switching to today's pay month if needed
+  (`openDay` in `dashboard.tsx`; the focus waits for the calendar of that month, which is remounted by `key={month}`); investments'
   (Resumo · Proventos · + · Ativos · Guardado) to `resumo`, `proventos`, `ativos`, `guardado`; workout's
   (Resumo · Treino · + · Evolução · Sistema) to `resumo`, `treino`, `evolucao`, `guia`. `main` and the toaster leave room for it. It uses `.glass` (iOS-style
   translucent blur, `--glass-*` tokens; solid with reduced transparency or without `backdrop-filter`) — the owner asked
   for it.
-- **First paint on the phone**: only the hero, stats, calendar and salary render at first; the two stacks, the footer and the dock follow right
+- **First paint on the phone**: only the hero, stats, calendar and salary render at first; the two stacks and the dock follow right
   after it (`use-after-first-paint.ts`, ~25% lower LCP on a throttled phone). New cards below the top row go inside that
   `showRest` block.
 - `/investments` uses the same grid: hero and `investments-stats.tsx` across (the strip drops the numbers of what the

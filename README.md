@@ -21,7 +21,7 @@ Postgres), iguais em qualquer aparelho.
 - A **régua do mês** mostra quanto do salário vai para fixos, parcelas e avulsos e o que sobra. Logo abaixo, na mesma
   escala, o que já foi ganho, o que ainda está previsto e o plano do ciclo.
 - Uma faixa de números resume o ciclo: já ganho, dias trabalhados, média por dia, plano e dias úteis sem lançamento.
-- O valor da hora e as horas por dia podem ser mudados ali mesmo.
+- O valor da hora e as horas por dia são mudados em **Configurações** (menu da conta, no canto do cabeçalho).
 
 ### Ganhos
 
@@ -71,7 +71,7 @@ Ficam numa página própria, aberta pelo cabeçalho.
   sua hora.
 - **Quanto cada ativo andou:** do preço médio ao preço de hoje, todos na mesma escala.
 - **Dinheiro guardado:** anote os valores que você tem guardados e veja quanto rendem no mês escolhido, com um percentual do CDI (o padrão é
-  115% de um CDI de 13,65% ao ano). A taxa é digitada: quando o CDI mudar, ajuste no topo da página.
+  115% de um CDI de 13,65% ao ano). A taxa é digitada: quando o CDI mudar, ajuste em **Configurações**.
 - Projeção do rendimento nos próximos 12 meses, separando o que fica com você do imposto de renda. São estimativas:
   21 dias úteis por mês, tabela regressiva do IR e sem IOF.
 
@@ -87,8 +87,8 @@ Também numa página própria (`/treino` no menu, `/workout` na URL), trazida do
 - **Descanso:** um cronômetro por exercício, que vibra no celular quando acaba.
 - **Cargas e medidas:** a evolução de cada exercício e do corpo (peso, cintura, quadril, peitoral, ombros, braço, coxa e
   panturrilha) em gráficos de arrastar para ler.
-- **Registro** dos últimos treinos, com cópia em texto, e o guia do sistema (série válida, aquecimento, RIR, deload).
-- **Importar do app Treino:** junta o `treino-backup-….json` do app antigo ao que já está na conta.
+- **Registro** dos últimos treinos (a cópia em texto fica em **Configurações**) e o guia do sistema (série válida, aquecimento, RIR, deload).
+- **Importar do app Treino** (em **Configurações**): junta o `treino-backup-….json` do app antigo ao que já está na conta.
 
 ### O mês das contas
 
@@ -154,7 +154,7 @@ Só a preferência de tema fica no navegador. Sem internet, o app não carrega n
 A tela muda na hora e a gravação segue em seguida; se ela falhar, um aviso aparece e a tela volta ao que está no
 banco. O que for lançado em outro aparelho aparece quando a aba volta a ficar à vista.
 
-Use **Baixar backup**, no rodapé, para gerar um arquivo `.json`, e **Importar** para restaurar. A importação
+Use **Baixar backup**, em **Configurações**, para gerar um arquivo `.json`, e **Importar backup** para restaurar. A importação
 **substitui** os ganhos, todos os gastos, os valores guardados e os ativos da conta (um backup antigo, sem valores
 guardados ou sem ativos, mantém os atuais). Ou tudo é trocado, ou nada.
 
