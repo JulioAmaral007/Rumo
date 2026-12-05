@@ -257,7 +257,7 @@ Axis/month labels come from `chart-parts.tsx` (a year only goes under a named mo
 
 - The look follows the owner's design file (`Rumo.html`, green version): white or near-black green surfaces inside a
   rounded page frame (`shell`, hidden on phones), a lime accent for primary actions, large rounded cards, pill
-  controls, big tight numbers. The design defaults to light; the app keeps following the system plus the theme button.
+  controls, big tight numbers. The design defaults to light; the theme button only toggles light and dark (owner's request: no "system" option), starting from the system's theme until a choice is stored.
 - **Grid**: in `dashboard.tsx`, 12 columns: the hero and `stats-strip.tsx` (earned, days, average, plan, open days — hidden
   when the cycle is unknown) across, calendar (5) + salary (7), then two **independent column
   stacks** (5 + 7); the last card of each stack stretches so the bottoms align. From `xl`, installments and savings
