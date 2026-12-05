@@ -16,6 +16,7 @@ import { usePageChromeValue } from "./page-chrome";
 function pageOf(pathname: string): PageId | null {
   if (pathname === "/") return "dashboard";
   if (pathname === "/investments" || pathname.startsWith("/investments/")) return "investments";
+  if (pathname === "/workout" || pathname.startsWith("/workout/")) return "workout";
   return null;
 }
 

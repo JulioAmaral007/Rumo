@@ -1,0 +1,71 @@
+"use client";
+
+import { useState } from "react";
+
+import { cn } from "@/lib/utils";
+
+import { ProgressChart, Sparkline, type ChartSeries } from "./progress-chart";
+
+export interface ProgressItem {
+  id: string;
+  label: string;
+  /** O título sob o qual o item aparece (a sessão, no caso das cargas); `null` sem grupos. */
+  group: string | null;
+  series: ChartSeries[];
+  /** O valor mais recente, já escrito: "42,5 kg × 10". */
+  latest: string;
+  /** A mudança desde o primeiro registro, com o sinal; `null` com um ponto só. */
+  change: { text: string; tone: "good" | "bad" | "neutral" } | null;
+}
+
+const TONE = { good: "text-good", bad: "text-bad", neutral: "text-muted" } as const;
+
+/**
+ * Uma lista de coisas que evoluem no tempo, cada uma com a linha pequena ao lado; a escolhida abre o gráfico
+ * grande no topo. Serve às cargas dos exercícios e às medidas do corpo.
+ */
+export function ProgressList({ items }: { items: ProgressItem[] }) {
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const selected = items.find((item) => item.id === selectedId) ?? items[0];
+
+  return (
+    <div>
+      {/* A `key` refaz o gráfico ao trocar de item: o dia lido num não vale para o outro. */}
+      <ProgressChart key={selected.id} series={selected.series} />
+
+      <p className="eyebrow mt-3 mb-1 text-[11px]" id={`${selected.id}-list-label`}>
+        Toque para ver o gráfico
+      </p>
+      <ul aria-labelledby={`${selected.id}-list-label`}>
+        {items.map((item, index) => {
+          const isSelected = item.id === selected.id;
+          return (
+            <li key={item.id}>
+              {item.group !== null && item.group !== items[index - 1]?.group && (
+                <p className="eyebrow mt-4 mb-1 text-[11px] first:mt-0">{item.group}</p>
+              )}
+              <button
+                type="button"
+                aria-pressed={isSelected}
+                onClick={() => setSelectedId(item.id)}
+                className={cn(
+                  "flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-[14px] px-3 py-2 text-left transition-colors",
+                  isSelected ? "bg-lime-soft ring-1 ring-inset ring-lime-line" : "hover:bg-raised"
+                )}
+              >
+                <span className="min-w-0 flex-1 truncate text-[14px] font-medium text-ink">{item.label}</span>
+                <Sparkline series={item.series} className="hidden @[24rem]:block" />
+                <span className="flex-none text-right">
+                  <span className="money block text-[13.5px] font-semibold text-ink">{item.latest}</span>
+                  {item.change && (
+                    <span className={cn("money block text-[12px]", TONE[item.change.tone])}>{item.change.text}</span>
+                  )}
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}

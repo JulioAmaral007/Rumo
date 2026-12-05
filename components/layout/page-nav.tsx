@@ -2,7 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Landmark, Wallet } from "lucide-react";
+import { Dumbbell, Landmark, Wallet } from "lucide-react";
 
 import { currentMonthKey, todayDateValue } from "@/lib/month";
 import { cn } from "@/lib/utils";
@@ -11,6 +11,7 @@ import type { MonthKey } from "@/types/month";
 const PAGES = [
   { id: "dashboard", href: "/", label: "Painel", icon: Wallet },
   { id: "investments", href: "/investments", label: "Investimentos", icon: Landmark },
+  { id: "workout", href: "/workout", label: "Treino", icon: Dumbbell },
 ] as const;
 
 export type PageId = (typeof PAGES)[number]["id"];
