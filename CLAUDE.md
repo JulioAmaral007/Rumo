@@ -9,7 +9,8 @@ Tailwind 4. The user is **paid by the hour**: they log what they earned each wor
 plus **fixed monthly expenses**, **installment purchases** and **one-off expenses**, and see what this month costs, what the coming months
 already have committed, and whether the income covers them. The dashboard is one page (`/`,
 `app/_dashboard/`), investments have their own (`/investments`, `app/investments/`, owner's request: savings at a
-share of the CDI plus stocks, FIIs, ETFs and Tesouro Direto, with quotes and dividends from **brapi.dev**), plus an
+share of the CDI plus stocks, FIIs, ETFs and Tesouro Direto, with quotes and dividends from **brapi.dev**), a **workout** page (`/workout`, `app/workout/`, owner's request: the
+sessions, loads and body measures of their old standalone "Treino" app), plus an
 **email and password login** screen (Supabase Auth, `/login`). All data lives in the
 user's account in **Supabase** (Postgres with row level security); only the theme stays in `localStorage`.
 
@@ -37,7 +38,8 @@ it only PETR4, VALE3, MGLU3 and ITUB4 are quoted. Run `supabase/add-brapi-budget
 without it brapi is never called. In Supabase, run `supabase/schema.sql` and then
 `supabase/replace-data.sql` in the SQL Editor, keep the Email provider on and create the user in the dashboard, already
 confirmed. A database created before the assets needs `supabase/add-assets.sql` and then `replace-data.sql` again:
-without the table the data doesn't load. `supabase/clear-before-december.sql` is a one-off clean-up (hours up to 25/11,
+without the table the data doesn't load. The same goes for the workout tables: a database created before them needs
+`supabase/add-workout.sql` **before** the new version opens, and then `replace-data.sql` again. `supabase/clear-before-december.sql` is a one-off clean-up (hours up to 25/11,
 old expenses) for starting fresh in December 2026; it destroys data, so back up first.
 
 ## Auth
@@ -106,6 +108,9 @@ types, `rows.ts` and `replace_data` (`supabase/replace-data.sql`). The names bel
   - **Installment**: **one record per purchase** (not one per month). `amount` is **each installment**,
     `installments` the count, `startMonth` the month of installment 1. The form asks which installment falls in the
     selected month, so purchases already in progress can be registered; `startMonth` is derived from it.
+    The form's amount field is the **whole purchase** (owner's request): each installment is that total ÷ the
+    number of installments, rounded to cents (`getInstallmentAmount` in `expense-form.tsx`), and editing shows
+    `amount × installments` again. Only the per-installment `amount` is stored.
   - **Single** ("Avulso"): one `amount` that counts only in `startMonth`; it never repeats and has no installments.
   - `endMonth` = last month it counts when stopped early. "Remover" on a row stops from the selected month on
     (full soft delete if that is the first month); "Excluir de todos os meses" is in the edit form.
@@ -156,9 +161,19 @@ types, `rows.ts` and `replace_data` (`supabase/replace-data.sql`). The names bel
   - The hero's total (`investments-hero.tsx`, assets + savings of the **calendar** month), its rulers, "Ativos" and
     "Quanto cada ativo andou" show **today**, whatever month is selected (no price history is fetched). "Proventos"
     follows the selected month: it and the 11 before it.
-- **Backup** (`schemas/backup.schema.ts`): `{ app: "rumo", version: 3, expenses, income, investments, assets }`; import
+- `workout` — `{ logs, measures }` (`types/workout.ts`, tables `workout_logs` and `body_measures`).
+  - `logs[exerciseId][date] = { kg, reps }` (at least one of the two). The exercise id is `<session>-<key>`
+    (`pe-extensora`), the same as the old app, so its history lands in the right place; renaming a key in
+    `lib/workout/plan.ts` detaches that exercise's history. Only **today** is logged, whatever session is on screen.
+  - `measures[date] = { weight, waist, hips, chest, shoulders, arm, thigh, calf }` (partial; centimetres, weight in kg).
+  - The **plan itself** (4 sessions, exercises, warm-up, rest) is fixed content in `lib/workout/plan.ts`, not data.
+    Warm-up weights, the "previous" line and the "raise the load" hint (`getLoadHint`: top of the range hit at the
+    last load → +2.5–5%, or +5–10% for lower body) are computed in `services/workout.service.ts`, never stored.
+  - Load and reps inputs save **on blur** (one write per field edit, not per key). `importLegacyBackup` merges the old
+    app's `treino-backup-*.json` (`{ app: "treino", loads, measures }`) into the account instead of replacing it.
+- **Backup** (`schemas/backup.schema.ts`): `{ app: "rumo", version: 3, expenses, income, investments, assets, workout }`; import
   calls the `replace_data` database function, which replaces everything **in one transaction**, except that a file
-  without `investments` or `assets` (older v3) keeps the current ones. Never replace data with separate requests. Versions 1/2 (old app)
+  without `investments`, `assets` or `workout` (older v3) keeps the current ones. Never replace data with separate requests. Versions 1/2 (old app)
   are rejected. Any new stored data must be added to the backup and to that function. Backup files and SQL made from
   them hold real data: never commit them.
 - Months are `"YYYY-MM"` strings (`lib/month.ts`); do month math there, not with `Date`/timezones.
@@ -224,6 +239,21 @@ Hand-built with HTML/CSS/SVG (no chart library). Designed **for the phone first*
   earned and expected, over horizontal bands for what the salary covers (fixed → installments → singles) with the
   month's expenses as a goal line.
 
+`/workout` (same grid and cards; no month selector, the page is about today and the week):
+
+- `workout-hero.tsx`: the session's name big, the week strip (five training days, today dotted, trained days
+  checked; tapping one switches the session on screen) and "a régua da sessão" (one segment per exercise sized by its
+  sets, lime when logged today). On weekends it opens Monday's session.
+- `session-card.tsx` + `exercise-row.tsx`: the exercises; each row is `memo`'d by its own `log`, so typing in one doesn't
+  redraw the others. `rest-timer.tsx` is a fixed glass strip counting by the clock (not ticks), keyed per request.
+- `loads-card.tsx` ("Cargas") and `measures-card.tsx` ("Medidas") share `progress-list.tsx` + `progress-chart.tsx`: a
+  list with sparklines, the picked item opens the big chart (drag to read, points placed by date, not evenly spaced;
+  `surplus` stroke, a second series in `single`). Arm and calf share one chart. `history-card.tsx` ("Registro", copy and
+  import from the old app) and `guide-card.tsx` ("Sistema", static text in accordions) finish the right stack.
+- The header's add button and the dock's `+` open the body-measures sheet (`measures-form.tsx`, lazy). Dock:
+  Resumo · Treino · + · Evolução · Sistema.
+- Items marked `flag` in the plan (abdominal, serrote) need a physio's clearance (scoliosis): amber, with a badge.
+
 `/investments` (owner's request: the dashboard's pattern, with creative charts):
 
 - `wealth-ruler.tsx` (hero): "a régua do patrimônio", one bar with `--slice-1..4` per class and `--slice-rest` for
@@ -275,7 +305,8 @@ Axis/month labels come from `chart-parts.tsx` (a year only goes under a named mo
   is not a modal `<dialog>` on purpose: that would cover the toasts.
 - On phones `mobile-dock.tsx` is a fixed bottom bar; each page registers four shortcuts and its add action. The
   dashboard's (Mês · Ganhos · + · Gastos · Futuro) scrolls to `mes`, `ganhos`, `gastos`, `futuro`; investments'
-  (Resumo · Proventos · + · Ativos · Guardado) to `resumo`, `proventos`, `ativos`, `guardado`. `main` and the toaster leave room for it. It uses `.glass` (iOS-style
+  (Resumo · Proventos · + · Ativos · Guardado) to `resumo`, `proventos`, `ativos`, `guardado`; workout's
+  (Resumo · Treino · + · Evolução · Sistema) to `resumo`, `treino`, `evolucao`, `guia`. `main` and the toaster leave room for it. It uses `.glass` (iOS-style
   translucent blur, `--glass-*` tokens; solid with reduced transparency or without `backdrop-filter`) — the owner asked
   for it.
 - **First paint on the phone**: only the hero, stats, calendar and salary render at first; the two stacks, the footer and the dock follow right
@@ -325,6 +356,12 @@ Axis/month labels come from `chart-parts.tsx` (a year only goes under a named mo
 - `eslint.config.mjs` enforces: no `any`, no `enum`, no non-null `!`, no `React.FC`, consistent type imports. Fix the
   code, not the rule.
 - Validation is zod-first; form schemas (masked strings) are separate from the numeric schemas.
-- Reuse `components/ui/*` instead of introducing new primitives.
+- Reuse `components/ui/*` instead of introducing new primitives. **No native browser controls** (owner's request):
+  dates use `date-picker.tsx` (value `"YYYY-MM-DD"`, controlled: with react-hook-form use `useController`), lists use
+  `select.tsx`, and questions before something irreversible use `confirmAction()` from `confirm-dialog.tsx` (promise
+  based, `<ConfirmHost />` mounted once in `app/layout.tsx`) instead of `window.confirm`. The date picker and the select
+  share `use-anchored-popover.ts` (fixed, portalled to `body`, so the side panel's scroll doesn't clip it); inside it
+  they stop `keydown` from bubbling so Esc and Tab don't reach the sheet. Scrollbars are thin and themed in
+  `globals.css`. The file picker stays native, hidden behind a button.
 - `COMMIT.md` describes an earlier version of this project — it doesn't reflect the current codebase.
 - The README screenshots (`docs/screenshots/`) use made-up data; never capture real data.

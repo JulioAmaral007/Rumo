@@ -75,6 +75,21 @@ Ficam numa página própria, aberta pelo cabeçalho.
 - Projeção do rendimento nos próximos 12 meses, separando o que fica com você do imposto de renda. São estimativas:
   21 dias úteis por mês, tabela regressiva do IR e sem IOF.
 
+### Treino
+
+Também numa página própria (`/treino` no menu, `/workout` na URL), trazida do antigo app Treino.
+
+- **Sessão do dia:** cinco treinos por semana (complementar, perna, empurrar, puxar, perna). Cada exercício mostra as
+  séries válidas, a faixa de repetições, o RIR, o aquecimento já com o peso de cada série (50% e 80% da carga de
+  trabalho) e as observações. Você anota a carga e as repetições de hoje; o app mostra o que fez da última vez.
+- **Progressão dupla:** quando o topo da faixa é batido, o app sugere quanto subir a carga (2,5–5% no tronco, 5–10% nas
+  pernas).
+- **Descanso:** um cronômetro por exercício, que vibra no celular quando acaba.
+- **Cargas e medidas:** a evolução de cada exercício e do corpo (peso, cintura, quadril, peitoral, ombros, braço, coxa e
+  panturrilha) em gráficos de arrastar para ler.
+- **Registro** dos últimos treinos, com cópia em texto, e o guia do sistema (série válida, aquecimento, RIR, deload).
+- **Importar do app Treino:** junta o `treino-backup-….json` do app antigo ao que já está na conta.
+
 ### O mês das contas
 
 As contas de um mês vencem no **dia 10 do mês seguinte**, a data da fatura do cartão. Por isso, até o dia 10 o
@@ -114,7 +129,8 @@ projeto no [Supabase](https://supabase.com). Para as cotações, preencha també
 1. No **SQL Editor**, rode [`supabase/schema.sql`](supabase/schema.sql) e depois
    [`supabase/replace-data.sql`](supabase/replace-data.sql). Se o banco já existia antes dos ativos, rode
    [`supabase/add-assets.sql`](supabase/add-assets.sql) e o `replace-data.sql` de novo. Para as cotações, rode também
-   [`supabase/add-brapi-budget.sql`](supabase/add-brapi-budget.sql).
+   [`supabase/add-brapi-budget.sql`](supabase/add-brapi-budget.sql). Se o banco já existia antes do treino, rode
+   [`supabase/add-workout.sql`](supabase/add-workout.sql) (antes de abrir a versão nova) e o `replace-data.sql` de novo.
 2. Em **Authentication**, deixe o provedor **Email** ativado.
 3. Em **Users**, crie seu usuário com e-mail e senha, já confirmado (**Auto Confirm User**). O app não tem tela de
    cadastro.
