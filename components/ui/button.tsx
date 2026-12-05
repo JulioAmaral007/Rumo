@@ -30,7 +30,8 @@ function Button({ className, variant = "primary", size = "md", type = "button", 
       type={type}
       data-variant={variant}
       className={cn(
-        "inline-flex cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-full font-medium transition-[background-color,color,box-shadow,filter,transform,opacity] disabled:pointer-events-none disabled:opacity-50",
+        // O ícone ao lado de um texto sobe 1px: as letras (maiúscula + minúsculas) pesam acima da linha do meio, e o ícone, centrado na caixa, parecia mais baixo.
+        "inline-flex cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-full font-medium transition-[background-color,color,box-shadow,filter,transform,opacity] disabled:pointer-events-none disabled:opacity-50 [&>svg:not(:only-child)]:-translate-y-px",
         variantClasses[variant],
         sizeClasses[size],
         className

@@ -24,17 +24,29 @@ function scrollTo(id: string) {
   document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
 }
 
-function Shortcut({ icon: Icon, label, target }: DockShortcut) {
+interface DockButtonProps {
+  icon: LucideIcon;
+  label: string;
+  onClick: () => void;
+  "aria-label"?: string;
+}
+
+function DockButton({ icon: Icon, label, onClick, "aria-label": ariaLabel }: DockButtonProps) {
   return (
     <button
       type="button"
-      onClick={() => scrollTo(target)}
+      onClick={onClick}
+      aria-label={ariaLabel}
       className="flex h-12 min-w-0 flex-1 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-full text-[10.5px] font-medium text-ink transition-[background-color,transform] active:scale-95 active:bg-ink/10"
     >
       <Icon className="h-[18px] w-[18px]" />
       {label}
     </button>
   );
+}
+
+function Shortcut({ icon, label, target }: DockShortcut) {
+  return <DockButton icon={icon} label={label} onClick={() => scrollTo(target)} />;
 }
 
 /** Barra de atalhos no alcance do polegar (só no celular), com a ação de adicionar no meio. */
@@ -48,14 +60,8 @@ function MobileDock({ shortcuts, addLabel, onAdd }: MobileDockProps) {
     >
       <Shortcut {...first} />
       <Shortcut {...second} />
-      <button
-        type="button"
-        onClick={onAdd}
-        aria-label={addLabel}
-        className="mx-1 flex h-12 w-14 flex-none cursor-pointer items-center justify-center rounded-full bg-lime text-on-lime shadow-[inset_0_1px_0_var(--glass-shine),0_2px_10px_var(--glass-shade)] transition-transform active:scale-90"
-      >
-        <Plus className="h-5 w-5" />
-      </button>
+      {/* O texto é curto; o nome completo da ação vai no `aria-label`. */}
+      <DockButton icon={Plus} label="Novo" onClick={onAdd} aria-label={addLabel} />
       <Shortcut {...third} />
       <Shortcut {...fourth} />
     </nav>
