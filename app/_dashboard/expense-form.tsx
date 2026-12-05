@@ -16,8 +16,9 @@ import { FormField } from "@/components/forms/form-field";
 import { Button } from "@/components/ui/button";
 import { CurrencyInput } from "@/components/ui/currency-input";
 import { Input } from "@/components/ui/input";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import { monthLabel, monthName, shiftMonth } from "@/lib/month";
-import { cn, formatCurrencyBRL, parseCurrencyInput, round2 } from "@/lib/utils";
+import { formatCurrencyBRL, parseCurrencyInput, round2 } from "@/lib/utils";
 import { expenseFormSchema, type ExpenseFormValues } from "@/schemas/expense.schema";
 import type { ExpenseKind, Occurrence } from "@/types/expense";
 import type { MonthKey } from "@/types/month";
@@ -38,30 +39,26 @@ const KIND_OPTIONS: { value: ExpenseKind; label: string }[] = [
   { value: "single", label: "Avulso" },
 ];
 
-const SCOPE_OPTIONS = ["forward", "month"] as const;
-
-const pillGroupClass = "flex gap-1 rounded-full border border-line p-[3px]";
-
-function pillClass(selected: boolean): string {
-  return cn(
-    "min-h-9 flex-1 cursor-pointer rounded-full px-3 py-1 text-[13px] font-medium transition-colors",
-    selected ? "bg-lime-soft text-ink ring-1 ring-inset ring-lime-line" : "text-muted hover:text-ink"
-  );
-}
-
 /** O que muda no formulário conforme o tipo. */
 const KIND_COPY: Record<ExpenseKind, { example: string; amountLabel: string }> = {
   fixed: { example: "Ex.: Internet", amountLabel: "Valor por mês" },
-  installment: { example: "Ex.: Geladeira", amountLabel: "Valor de cada parcela" },
+  installment: { example: "Ex.: Geladeira", amountLabel: "Valor total da compra" },
   single: { example: "Ex.: Remédio", amountLabel: "Valor" },
 };
+
+/** No parcelado, o campo de valor é o da compra toda: cada parcela é esse total dividido pelo número de parcelas. */
+function getInstallmentAmount(totalAmount: string, installments: string): number | null {
+  const count = Number(installments);
+  const total = parseCurrencyInput(totalAmount);
+  if (!Number.isInteger(count) || count < 2 || total <= 0) return null;
+  return round2(total / count);
+}
 
 /** Frase que confirma o que será salvo: em quais meses o gasto conta. */
 function preview(values: ExpenseFormValues, month: MonthKey): string | null {
   if (values.kind === "fixed") return `Repete todo mês a partir de ${monthLabel(month)}.`;
   if (values.kind === "single") return `Conta só em ${monthLabel(month)}; não se repete.`;
 
-  const amount = parseCurrencyInput(values.amount);
   const total = Number(values.installments);
   const current = Number(values.currentNumber);
   if (!Number.isInteger(total) || !Number.isInteger(current) || total < 2 || current < 1 || current > total) {
@@ -69,8 +66,9 @@ function preview(values: ExpenseFormValues, month: MonthKey): string | null {
   }
 
   const lastMonth = shiftMonth(month, total - current);
-  const sum = amount > 0 ? ` · ${formatCurrencyBRL(round2(amount * total))} no total` : "";
-  return `Última parcela em ${monthLabel(lastMonth)}${sum}.`;
+  const each = getInstallmentAmount(values.amount, values.installments);
+  const split = each !== null ? `${total} parcelas de ${formatCurrencyBRL(each)} · ` : "";
+  return `${split}Última parcela em ${monthLabel(lastMonth)}.`;
 }
 
 export function ExpenseForm({ month, occurrence, onClose }: ExpenseFormProps) {
@@ -83,7 +81,15 @@ export function ExpenseForm({ month, occurrence, onClose }: ExpenseFormProps) {
     defaultValues: {
       kind: expense?.kind ?? "fixed",
       name: expense?.name ?? "",
-      amount: occurrence ? String(Math.round(occurrence.amount * 100)) : "",
+      // Ao editar um parcelado, o campo mostra a compra toda: a parcela vezes o número de parcelas.
+      amount: occurrence
+        ? String(
+            Math.round(
+              (expense?.kind === "installment" ? round2(occurrence.amount * expense.installments) : occurrence.amount) *
+                100
+            )
+          )
+        : "",
       installments: expense?.kind === "installment" ? String(expense.installments) : "",
       currentNumber: String(occurrence?.installmentNumber ?? 1),
       scope: "forward",
@@ -102,7 +108,13 @@ export function ExpenseForm({ month, occurrence, onClose }: ExpenseFormProps) {
     expense?.kind === "fixed" && parseCurrencyInput(values.amount) !== (occurrence?.amount ?? 0);
 
   async function onSubmit(data: ExpenseFormValues) {
-    const common = { month, name: data.name, amount: parseCurrencyInput(data.amount) };
+    // No parcelado, o valor digitado é o total; o que se guarda é o de cada parcela.
+    const eachInstallment = getInstallmentAmount(data.amount, data.installments);
+    const common = {
+      month,
+      name: data.name,
+      amount: data.kind === "installment" ? (eachInstallment ?? 0) : parseCurrencyInput(data.amount),
+    };
     const installment = {
       installments: Number(data.installments),
       currentNumber: Number(data.currentNumber),
@@ -174,20 +186,13 @@ export function ExpenseForm({ month, occurrence, onClose }: ExpenseFormProps) {
           control={control}
           name="kind"
           render={({ field }) => (
-            <div className={pillGroupClass} role="radiogroup" aria-label="Tipo de gasto">
-              {KIND_OPTIONS.map((option) => (
-                <button
-                  key={option.value}
-                  type="button"
-                  role="radio"
-                  aria-checked={field.value === option.value}
-                  onClick={() => field.onChange(option.value)}
-                  className={pillClass(field.value === option.value)}
-                >
-                  {option.label}
-                </button>
-              ))}
-            </div>
+            <SegmentedControl
+              stretch
+              aria-label="Tipo de gasto"
+              options={KIND_OPTIONS}
+              value={field.value}
+              onChange={field.onChange}
+            />
           )}
         />
       )}
@@ -263,20 +268,16 @@ export function ExpenseForm({ month, occurrence, onClose }: ExpenseFormProps) {
           control={control}
           name="scope"
           render={({ field }) => (
-            <div className={pillGroupClass} role="radiogroup" aria-label="Onde vale o novo valor">
-              {SCOPE_OPTIONS.map((scope) => (
-                <button
-                  key={scope}
-                  type="button"
-                  role="radio"
-                  aria-checked={field.value === scope}
-                  onClick={() => field.onChange(scope)}
-                  className={pillClass(field.value === scope)}
-                >
-                  {scope === "forward" ? "Deste mês em diante" : `Só em ${monthName(month)}`}
-                </button>
-              ))}
-            </div>
+            <SegmentedControl
+              stretch
+              aria-label="Onde vale o novo valor"
+              options={[
+                { value: "forward", label: "Deste mês em diante" },
+                { value: "month", label: `Só em ${monthName(month)}` },
+              ]}
+              value={field.value}
+              onChange={field.onChange}
+            />
           )}
         />
       )}
