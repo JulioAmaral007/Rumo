@@ -3,11 +3,11 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { LogOut, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 
+import { AccountMenu } from "@/components/layout/account-menu";
 import { Logo } from "@/components/layout/logo";
 import { PageNav, type PageId } from "@/components/layout/page-nav";
-import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { isMonthKey } from "@/lib/month";
 
@@ -26,14 +26,32 @@ function PageNavWithMonth({ current }: { current: PageId | null }) {
   return <PageNav current={current} month={raw && isMonthKey(raw) ? raw : undefined} />;
 }
 
-/** O botão de adicionar da página atual. No celular quem adiciona é a barra inferior. */
-function AddButton() {
+/**
+ * Os botões de ação da página atual: a que ela mais repete (se tiver) e a de adicionar. No celular quem age é a barra
+ * inferior. A ação rápida perde o texto abaixo de 1024px, para o cabeçalho caber.
+ */
+function PageActions() {
   const chrome = usePageChromeValue();
   if (!chrome) return null;
+  const quick = chrome.quickAction;
   return (
-    <Button className="hidden sm:inline-flex" onClick={chrome.onAdd} aria-label={chrome.addLabel}>
-      <Plus className="h-[18px] w-[18px]" /> Novo
-    </Button>
+    <>
+      {quick && (
+        <Button
+          variant="outline"
+          onClick={quick.onClick}
+          aria-label={quick.label}
+          title={quick.label}
+          className="hidden sm:inline-flex max-lg:w-11 max-lg:px-0"
+        >
+          <quick.icon className="h-[18px] w-[18px]" />
+          <span className="hidden lg:inline">{quick.label}</span>
+        </Button>
+      )}
+      <Button className="hidden sm:inline-flex" onClick={chrome.onAdd} aria-label={chrome.addLabel}>
+        <Plus className="h-[18px] w-[18px]" /> Novo
+      </Button>
+    </>
   );
 }
 
@@ -57,18 +75,8 @@ export function AppHeader() {
         <Suspense fallback={<PageNav current={current} />}>
           <PageNavWithMonth current={current} />
         </Suspense>
-        <AddButton />
-        <ThemeToggle />
-        <form action="/auth/sign-out" method="post">
-          <button
-            type="submit"
-            aria-label="Sair da conta"
-            title="Sair"
-            className="flex h-11 w-11 flex-none cursor-pointer items-center justify-center rounded-full border border-line text-ink transition-colors hover:bg-raised"
-          >
-            <LogOut className="h-[18px] w-[18px]" />
-          </button>
-        </form>
+        <PageActions />
+        <AccountMenu />
       </div>
     </header>
   );

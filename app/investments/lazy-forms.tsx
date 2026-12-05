@@ -22,15 +22,9 @@ export const DividendForm = dynamic(() => import("./dividend-form").then((module
   loading: FormLoading,
 });
 
-export const YieldSettingsForm = dynamic(
-  () => import("./yield-settings-form").then((module) => module.YieldSettingsForm),
-  { loading: FormLoading }
-);
-
 export function preloadInvestmentForms() {
   void import("./asset-form");
   void import("./asset-details");
   void import("./investment-form");
   void import("./dividend-form");
-  void import("./yield-settings-form");
 }

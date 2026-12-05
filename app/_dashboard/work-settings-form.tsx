@@ -31,10 +31,12 @@ interface WorkSettingsFormProps {
   hourlyRate: number;
   hoursPerDay: number;
   onDone: () => void;
+  /** Dentro das configurações: sem foco automático e sem "Cancelar" (não há o que fechar). */
+  embedded?: boolean;
 }
 
 /** Valor da hora e jornada: é com isso que o salário previsto é calculado. */
-export function WorkSettingsForm({ hourlyRate, hoursPerDay, onDone }: WorkSettingsFormProps) {
+export function WorkSettingsForm({ hourlyRate, hoursPerDay, onDone, embedded = false }: WorkSettingsFormProps) {
   const [error, setError] = useState<string | undefined>();
   const { register, control, handleSubmit, formState } = useForm<FormValues>({
     resolver: zodResolver(formSchema),
@@ -71,7 +73,7 @@ export function WorkSettingsForm({ hourlyRate, hoursPerDay, onDone }: WorkSettin
             <CurrencyInput
               ref={field.ref}
               id="hourly-rate"
-              autoFocus
+              autoFocus={!embedded}
               value={field.value}
               onValueChange={field.onChange}
               onBlur={field.onBlur}
@@ -96,9 +98,11 @@ export function WorkSettingsForm({ hourlyRate, hoursPerDay, onDone }: WorkSettin
         <Button type="submit" size="lg" disabled={formState.isSubmitting}>
           Salvar
         </Button>
-        <Button type="button" variant="outline" size="lg" onClick={onDone}>
-          Cancelar
-        </Button>
+        {!embedded && (
+          <Button type="button" variant="outline" size="lg" onClick={onDone}>
+            Cancelar
+          </Button>
+        )}
       </div>
     </form>
   );

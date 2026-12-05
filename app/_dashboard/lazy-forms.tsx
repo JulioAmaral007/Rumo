@@ -13,12 +13,6 @@ export const ExpenseForm = dynamic(() => import("./expense-form").then((module) 
   loading: FormLoading,
 });
 
-export const WorkSettingsForm = dynamic(
-  () => import("./work-settings-form").then((module) => module.WorkSettingsForm),
-  { loading: FormLoading }
-);
-
 export function preloadDashboardForms() {
   void import("./expense-form");
-  void import("./work-settings-form");
 }

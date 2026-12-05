@@ -35,10 +35,12 @@ interface YieldSettingsFormProps {
   cdiRate: number;
   cdiPercent: number;
   onDone: () => void;
+  /** Dentro das configurações: sem foco automático e sem "Cancelar" (não há o que fechar). */
+  embedded?: boolean;
 }
 
 /** O CDI muda junto com a Selic e o app não o busca sozinho: é aqui que ele é atualizado. */
-export function YieldSettingsForm({ cdiRate, cdiPercent, onDone }: YieldSettingsFormProps) {
+export function YieldSettingsForm({ cdiRate, cdiPercent, onDone, embedded = false }: YieldSettingsFormProps) {
   const [error, setError] = useState<string | undefined>();
   const { register, control, handleSubmit, formState } = useForm<FormValues>({
     resolver: zodResolver(formSchema),
@@ -71,7 +73,7 @@ export function YieldSettingsForm({ cdiRate, cdiPercent, onDone }: YieldSettings
         Vale para todos os valores guardados. O CDI não é atualizado sozinho: quando a Selic mudar, ajuste aqui.
       </p>
       <FormField label="CDI ao ano (%)" htmlFor="cdi-rate" error={formState.errors.cdiRate?.message}>
-        <Input id="cdi-rate" autoFocus inputMode="decimal" autoComplete="off" {...register("cdiRate")} />
+        <Input id="cdi-rate" autoFocus={!embedded} inputMode="decimal" autoComplete="off" {...register("cdiRate")} />
       </FormField>
       <FormField label="Quanto do CDI rende (%)" htmlFor="cdi-percent" error={formState.errors.cdiPercent?.message}>
         <Input id="cdi-percent" inputMode="decimal" autoComplete="off" {...register("cdiPercent")} />
@@ -89,9 +91,11 @@ export function YieldSettingsForm({ cdiRate, cdiPercent, onDone }: YieldSettings
         <Button type="submit" size="lg" disabled={formState.isSubmitting}>
           Salvar
         </Button>
-        <Button type="button" variant="outline" size="lg" onClick={onDone}>
-          Cancelar
-        </Button>
+        {!embedded && (
+          <Button type="button" variant="outline" size="lg" onClick={onDone}>
+            Cancelar
+          </Button>
+        )}
       </div>
     </form>
   );
