@@ -276,6 +276,10 @@ Hand-built with HTML/CSS/SVG (no chart library). Designed **for the phone first*
   list with sparklines, the picked item opens the big chart (drag to read, points placed by date, not evenly spaced;
   `surplus` stroke, a second series in `single`). Arm and calf share one chart. `history-card.tsx` ("Registro", the last
   sessions; copy and import from the old app are in Configurações) and `guide-card.tsx` ("Sistema", static text in accordions) finish the right stack.
+- `posture-card.tsx` ("Lordose", full width above "Sistema"): stretches and strengthening for lordosis, fixed content in
+  `lib/workout/posture.ts` (from web research, 2026-12-06: Healthline, Tua Saúde, HSS, WebMD), in accordions; nothing is
+  logged or stored. Doses are the sources' where they gave one, otherwise conservative suggestions. It carries a
+  physio-clearance notice (scoliosis); don't present it as medical advice.
 - The header's add button and the dock's `+` open the body-measures sheet (`measures-form.tsx`, lazy). Dock:
   Resumo · Treino · + · Evolução · Sistema.
 - Items marked `flag` in the plan (abdominal, serrote) need a physio's clearance (scoliosis): amber, with a badge.
