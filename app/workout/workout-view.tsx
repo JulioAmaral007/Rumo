@@ -19,6 +19,7 @@ import { HistoryCard } from "./history-card";
 import { MeasuresForm, preloadWorkoutForms } from "./lazy-forms";
 import { LoadsCard } from "./loads-card";
 import { MeasuresCard } from "./measures-card";
+import { PostureCard } from "./posture-card";
 import { RestTimer, type RestRequest } from "./rest-timer";
 import { SessionCard } from "./session-card";
 import { WorkoutHero } from "./workout-hero";
@@ -127,7 +128,8 @@ export function WorkoutView() {
               <MeasuresCard measures={workout.measures} onAdd={openMeasures} className="order-4 min-w-0" />
               <HistoryCard workout={workout} className="order-5 min-w-0 lg:flex-1" />
             </div>
-            <GuideCard className="order-6 min-w-0 lg:col-span-12" />
+            <PostureCard className="order-6 min-w-0 lg:col-span-12" />
+            <GuideCard className="order-7 min-w-0 lg:col-span-12" />
           </>
         )}
       </div>
