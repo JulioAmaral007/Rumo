@@ -164,6 +164,8 @@ function Group({ group, onOpen }: { group: AssetGroup; onOpen: (id: string) => v
 
 interface AssetsCardProps {
   summary: AssetSummary;
+  /** O guardado a CDI de hoje: entra na base dos limites da carteira. */
+  savings: number;
   quotes: QuotesStatus;
   /** Abre o formulário de ativo novo, que é da página. */
   onAdd: () => void;
@@ -171,7 +173,7 @@ interface AssetsCardProps {
 }
 
 /** Ações, FIIs, ETFs, Tesouro, cripto e internacionais como estão hoje, com os limites da carteira. */
-export function AssetsCard({ summary, quotes, onAdd, className }: AssetsCardProps) {
+export function AssetsCard({ summary, savings, quotes, onAdd, className }: AssetsCardProps) {
   const [openId, setOpenId] = useState<string | null>(null);
   const { groups, closed } = summary;
   const isFirstUse = groups.length === 0 && closed.length === 0;
@@ -201,7 +203,7 @@ export function AssetsCard({ summary, quotes, onAdd, className }: AssetsCardProp
           {groups.map((group) => (
             <Group key={group.assetClass} group={group} onOpen={setOpenId} />
           ))}
-          <AllocationLimits summary={summary} />
+          <AllocationLimits summary={summary} savings={savings} />
           <ConcentrationNote summary={summary} />
           {closed.length > 0 && (
             <section className="mt-5 first:mt-0">

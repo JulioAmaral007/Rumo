@@ -119,13 +119,22 @@ export interface AllocationCheck {
   label: string;
   /** `max`: não passar do limite; `min`: não ficar abaixo. */
   kind: "max" | "min";
-  /** Fração do valor dos ativos (0,3 = 30%). */
+  /** Fração do patrimônio: ativos mais o guardado a CDI (0,3 = 30%). */
   limit: number;
   /** Onde a carteira está. Nos limites por ativo, a fatia do maior deles. */
   share: number;
   isOk: boolean;
   /** Nos limites por ativo, quem passou (do maior para o menor); vazio nos demais. */
   offenders: { ticker: string; share: number }[];
+  /** O que falta para cumprir, em reais; `null` quando já cumpre. Nos limites por ativo, vale para o maior deles. */
+  fix: AllocationFix | null;
+}
+
+export interface AllocationFix {
+  /** Tirar do que passou do teto (`max`) ou trazer de outros investimentos (`min`): a base não muda. */
+  move: number;
+  /** Só aportando: no `max`, em outros investimentos; no `min`, na própria classe. Aumenta a base. */
+  contribute: number;
 }
 
 /** O ativo que pesa demais na carteira. */

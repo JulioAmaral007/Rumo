@@ -1,8 +1,8 @@
 import { CircleCheck, ShieldAlert, TriangleAlert } from "lucide-react";
 
-import { cn } from "@/lib/utils";
+import { cn, formatCurrencyBRL } from "@/lib/utils";
 import { getAllocationChecks } from "@/services/asset.service";
-import type { AllocationCheck, AssetSummary } from "@/types/asset";
+import type { AllocationCheck, AllocationFix, AssetSummary } from "@/types/asset";
 
 import { formatShareExact } from "./asset-format";
 
@@ -12,8 +12,20 @@ function describeStatus({ kind, isOk }: AllocationCheck): string {
   return kind === "max" ? "Acima do limite" : "Abaixo do mínimo";
 }
 
+/**
+ * O que falta, em reais, de dois jeitos: sem mexer no que se tem (mover) ou só aportando. Nos limites por ativo vale
+ * para o maior deles, que vem nomeado.
+ */
+function describeFix({ kind, offenders }: AllocationCheck, { move, contribute }: AllocationFix): string {
+  if (kind === "min") {
+    return `Para chegar lá: comprar ${formatCurrencyBRL(contribute)} aqui, ou trazer ${formatCurrencyBRL(move)} de outros investimentos.`;
+  }
+  const subject = offenders[0] ? `${offenders[0].ticker}: ` : "";
+  return `${subject}aportar ${formatCurrencyBRL(contribute)} em outros investimentos, ou tirar ${formatCurrencyBRL(move)} daqui.`;
+}
+
 function LimitRow({ check }: { check: AllocationCheck }) {
-  const { label, kind, limit, share, isOk, offenders } = check;
+  const { label, kind, limit, share, isOk, offenders, fix } = check;
   // A trilha vai até o dobro do limite (ou até onde a carteira chegou, se passou disso): o traço fica sempre à vista.
   const domain = Math.max(limit * 2, share * 1.05);
   const Icon = isOk ? CircleCheck : TriangleAlert;
@@ -49,16 +61,17 @@ function LimitRow({ check }: { check: AllocationCheck }) {
           )}
         </span>
       </p>
+      {fix && <p className="mt-1 pl-5 text-[13px] text-muted">{describeFix(check, fix)}</p>}
     </li>
   );
 }
 
 /**
  * Os limites pessoais da carteira (teto de ações e de FIIs, piso de internacionais, teto por ativo e de cripto),
- * cada um com onde a carteira está hoje, sobre o valor dos ativos.
+ * cada um com onde a carteira está hoje, sobre o patrimônio (ativos mais o guardado a CDI).
  */
-export function AllocationLimits({ summary }: { summary: AssetSummary }) {
-  const checks = getAllocationChecks(summary);
+export function AllocationLimits({ summary, savings }: { summary: AssetSummary; savings: number }) {
+  const checks = getAllocationChecks(summary, savings);
   if (checks.length === 0) return null;
   const outside = checks.filter((check) => !check.isOk).length;
 

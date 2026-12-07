@@ -11,6 +11,7 @@ import {
 } from "@/schemas/asset.schema";
 import type {
   AllocationCheck,
+  AllocationFix,
   Asset,
   AssetClass,
   AssetPosition,
@@ -264,8 +265,8 @@ export function getConcentration(summary: AssetSummary): Concentration | null {
 }
 
 /**
- * Os limites da carteira, definidos pelo dono (a base é o valor dos ativos; o guardado a CDI fica de fora). São
- * regras pessoais fixas, não configuração: mudar um limite é mudar esta tabela.
+ * Os limites da carteira, definidos pelo dono (a base é o patrimônio todo: o valor dos ativos, Tesouro incluído, mais
+ * o guardado a CDI). São regras pessoais fixas, não configuração: mudar um limite é mudar esta tabela.
  */
 export const ALLOCATION_LIMITS = {
   stock: 0.3,
@@ -277,43 +278,65 @@ export const ALLOCATION_LIMITS = {
 } as const;
 
 /**
- * Cada limite com onde a carteira está hoje. Sem ativos, não há o que medir. Um teto sem nenhum ativo da classe está
- * cumprido (0%); o piso dos internacionais, não. Os ETFs entram na conta dos internacionais.
+ * Cada limite com onde a carteira está hoje e quanto falta para cumpri-lo. Sem ativos, não há o que medir. Um teto sem
+ * nenhum ativo da classe está cumprido (0%); o piso dos internacionais, não. Os ETFs entram na conta dos
+ * internacionais. `savings` é o guardado a CDI de hoje: só entra na base das frações, em nenhuma classe.
  */
-export function getAllocationChecks(summary: AssetSummary): AllocationCheck[] {
+export function getAllocationChecks(summary: AssetSummary, savings = 0): AllocationCheck[] {
+  // Só dinheiro guardado, sem posição aberta, não tem o que medir.
   if (summary.value <= 0) return [];
 
-  const shareOf = (value: number) => value / summary.value;
+  const base = summary.value + Math.max(savings, 0);
+  const shareOf = (value: number) => value / base;
   const positions = summary.groups.flatMap((group) => group.positions);
-  const classShare = (assetClass: AssetClass) =>
-    shareOf(sum(positions.filter((position) => position.asset.assetClass === assetClass), (item) => item.value));
+  const classValue = (assetClass: AssetClass) =>
+    sum(positions.filter((position) => position.asset.assetClass === assetClass), (item) => item.value);
+
+  // Para voltar a um teto: tirar `value - limit * base` (a base fica), ou aportar `Z` em outro lugar até
+  // `value / (base + Z) = limit`.
+  const fixMax = (value: number, limit: number): AllocationFix => ({
+    move: round2(value - limit * base),
+    contribute: round2(value / limit - base),
+  });
+  // Para chegar a um piso: trazer `limit * base - value` de outro investimento, ou comprar `X` da classe até
+  // `(value + X) / (base + X) = limit`.
+  const fixMin = (value: number, limit: number): AllocationFix => ({
+    move: round2(limit * base - value),
+    contribute: round2((limit * base - value) / (1 - limit)),
+  });
 
   const maxOfClass = (id: "stock" | "fii" | "crypto", label: string, limit: number): AllocationCheck => {
-    const share = classShare(id);
-    return { id, label, kind: "max", limit, share, isOk: share <= limit, offenders: [] };
+    const value = classValue(id);
+    const share = shareOf(value);
+    const isOk = share <= limit;
+    return { id, label, kind: "max", limit, share, isOk, offenders: [], fix: isOk ? null : fixMax(value, limit) };
   };
 
   // Um teto por ativo: quem passou aparece pelo nome; sem ativos da classe, a maior fatia é 0.
   const singleMax = (id: "single-stock" | "single-fii", assetClass: AssetClass, label: string, limit: number) => {
-    const shares = positions
+    const held = positions
       .filter((position) => position.asset.assetClass === assetClass)
-      .map((position) => ({ ticker: position.asset.ticker, share: shareOf(position.value) }))
+      .map((position) => ({ ticker: position.asset.ticker, value: position.value, share: shareOf(position.value) }))
       .sort((a, b) => b.share - a.share);
-    const offenders = shares.filter((item) => item.share > limit);
+    const offenders = held.filter((item) => item.share > limit).map(({ ticker, share }) => ({ ticker, share }));
+    const biggest = held[0];
     const check: AllocationCheck = {
       id,
       label,
       kind: "max",
       limit,
-      share: shares[0]?.share ?? 0,
+      share: biggest?.share ?? 0,
       isOk: offenders.length === 0,
       offenders,
+      fix: biggest && offenders.length > 0 ? fixMax(biggest.value, limit) : null,
     };
     return check;
   };
 
   // Pedido do dono: para o piso, ETF conta como internacional (a classe "ETF" segue separada no resto do app).
-  const international = classShare("international") + classShare("etf");
+  const internationalValue = classValue("international") + classValue("etf");
+  const international = shareOf(internationalValue);
+  const isInternationalOk = international >= ALLOCATION_LIMITS.international;
 
   return [
     maxOfClass("stock", "Ações", ALLOCATION_LIMITS.stock),
@@ -324,8 +347,9 @@ export function getAllocationChecks(summary: AssetSummary): AllocationCheck[] {
       kind: "min",
       limit: ALLOCATION_LIMITS.international,
       share: international,
-      isOk: international >= ALLOCATION_LIMITS.international,
+      isOk: isInternationalOk,
       offenders: [],
+      fix: isInternationalOk ? null : fixMin(internationalValue, ALLOCATION_LIMITS.international),
     },
     singleMax("single-stock", "stock", "Cada ação", ALLOCATION_LIMITS.singleStock),
     singleMax("single-fii", "fii", "Cada FII", ALLOCATION_LIMITS.singleFii),

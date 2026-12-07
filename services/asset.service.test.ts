@@ -139,9 +139,9 @@ describe("criptoativos", () => {
 
 describe("limites da carteira", () => {
   /** Uma carteira com um ativo por linha, cada um pelo valor dado (compra de 1 unidade, sem cotação). */
-  function portfolio(items: [string, AssetClass, number][]): AllocationCheck[] {
+  function portfolio(items: [string, AssetClass, number][], savings = 0): AllocationCheck[] {
     const assets = items.map(([ticker, assetClass, value]) => asset(ticker, assetClass, [buy("2026-01-01", 1, value)]));
-    return getAllocationChecks(summarizeAssets(assets, new Map()));
+    return getAllocationChecks(summarizeAssets(assets, new Map()), savings);
   }
   const byId = (checks: AllocationCheck[], id: AllocationCheck["id"]) => {
     const check = checks.find((item) => item.id === id);
@@ -149,8 +149,52 @@ describe("limites da carteira", () => {
     return check;
   };
 
-  it("sem ativos não há o que medir", () => {
+  it("sem ativos não há o que medir, nem com dinheiro guardado", () => {
     expect(portfolio([])).toEqual([]);
+    expect(portfolio([], 1000)).toEqual([]);
+  });
+
+  it("diz quanto falta: tirar do que passou ou aportar em outro lugar, e comprar para chegar ao piso", () => {
+    // Ações 400 de 1000: o teto de 30% são 300, então passou 100. Aportando Z fora: 400 / (1000 + Z) = 0,3 → Z ≈ 333,33.
+    const checks = portfolio([
+      ["PETR4", "stock", 400],
+      ["IVVB11", "etf", 600],
+    ]);
+    expect(byId(checks, "stock").fix).toEqual({ move: 100, contribute: 333.33 });
+    // O piso: internacionais 0 de 1000, precisa de 100 (trazendo de fora) ou X com (0 + X) / (1000 + X) = 0,1 → 111,11.
+    const low = portfolio([["PETR4", "stock", 300], ["MXRF11", "fii", 700]]);
+    expect(byId(low, "international").fix).toEqual({ move: 100, contribute: 111.11 });
+    // Quem cumpre não tem o que ajustar.
+    expect(byId(checks, "international").fix).toBeNull();
+    expect(byId(checks, "fii").fix).toBeNull();
+  });
+
+  it("nos limites por ativo, o ajuste é do maior que passou", () => {
+    const checks = portfolio([
+      ["PETR4", "stock", 150],
+      ["VALE3", "stock", 120],
+      ["IVVB11", "etf", 730],
+    ]);
+    // PETR4 pesa 150 de 1000: o teto de 10% são 100, passou 50. Aportando: 150 / 0,1 − 1000 = 500.
+    expect(byId(checks, "single-stock").fix).toEqual({ move: 50, contribute: 500 });
+    expect(byId(checks, "single-fii").fix).toBeNull();
+  });
+
+  it("o guardado a CDI entra na base de todos os percentuais, sem pertencer a nenhuma classe", () => {
+    // Só com os ativos (1000): ações a 40%, acima do teto. Com 1000 guardados a base vai a 2000 e ficam em 20%.
+    const items: [string, AssetClass, number][] = [
+      ["PETR4", "stock", 400],
+      ["IVVB11", "etf", 600],
+    ];
+    expect(byId(portfolio(items), "stock").isOk).toBe(false);
+    const withSavings = portfolio(items, 1000);
+    expect(byId(withSavings, "stock").share).toBeCloseTo(0.2);
+    expect(byId(withSavings, "stock").isOk).toBe(true);
+    // O piso dos internacionais mede o ETF sobre a base maior: 600 de 2000 = 30%.
+    expect(byId(withSavings, "international").share).toBeCloseTo(0.3);
+    // A fatia de cada ação também: 400 de 2000 = 20%, ainda acima de 10%.
+    expect(byId(withSavings, "single-stock").share).toBeCloseTo(0.2);
+    expect(byId(withSavings, "single-stock").isOk).toBe(false);
   });
 
   it("ações e FIIs somam por categoria, com teto de 30% cada", () => {

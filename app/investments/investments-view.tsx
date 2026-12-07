@@ -273,6 +273,7 @@ export function InvestmentsView() {
           <>
             <AssetsCard
               summary={market}
+              savings={data.savingsToday}
               quotes={{
                 result: quotes.data,
                 isLoading: quotes.isLoading,
