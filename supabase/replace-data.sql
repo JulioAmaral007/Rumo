@@ -86,12 +86,14 @@ begin
   if jsonb_typeof(assets) = 'array' then
     delete from public.assets where user_id = owner;
 
-    insert into public.assets (id, user_id, asset_class, ticker, operations, manual_price, manual_dividends)
+    insert into public.assets (id, user_id, asset_class, ticker, international_kind, operations, manual_price, manual_dividends)
     select
       (item ->> 'id')::uuid,
       owner,
       item ->> 'assetClass',
       item ->> 'ticker',
+      -- Backup de antes do tipo não traz a chave: fica nulo.
+      item ->> 'internationalKind',
       item -> 'operations',
       -- `null` do JSON vira nulo do banco.
       nullif(item -> 'manualPrice', 'null'::jsonb),

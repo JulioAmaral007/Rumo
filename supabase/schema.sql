@@ -151,6 +151,8 @@ create table public.assets (
   asset_class text not null check (asset_class in ('stock', 'fii', 'etf', 'treasury', 'crypto', 'international')),
   -- O código na B3; no Tesouro, o nome do título.
   ticker text not null check (char_length(ticker) <= 60 and btrim(ticker) <> ''),
+  -- Só nos internacionais: ação, ETF ou BDR. Nulo nos demais (e nos cadastrados antes de existir).
+  international_kind text check (international_kind in ('stock', 'etf', 'bdr')),
   -- Compras e vendas: [{ id, date, type, quantity, price }]. O formato de cada uma é conferido pelo app.
   operations jsonb not null
     check (case when jsonb_typeof(operations) = 'array' then jsonb_array_length(operations) > 0 else false end),
