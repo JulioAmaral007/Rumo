@@ -11,6 +11,8 @@ interface SegmentedControlProps<T extends string | number> {
   "aria-label": string;
   /** As opções dividem a largura toda, em partes iguais (formulários). */
   stretch?: boolean;
+  /** Muitas opções numa linha só: texto e folgas menores, para caberem em painel estreito (implica `stretch`). */
+  compact?: boolean;
 }
 
 /** Põe a pílula sob o botão marcado. Sem `animate`, ela vai direto (primeira medida, janela mudando de tamanho). */
@@ -38,6 +40,7 @@ export function SegmentedControl<T extends string | number>({
   value,
   onChange,
   stretch = false,
+  compact = false,
   ...props
 }: SegmentedControlProps<T>) {
   const groupRef = useRef<HTMLDivElement>(null);
@@ -71,7 +74,7 @@ export function SegmentedControl<T extends string | number>({
       data-pill-group
       role="radiogroup"
       aria-label={props["aria-label"]}
-      className="relative flex gap-1 rounded-full border border-line p-[3px]"
+      className={cn("relative flex rounded-full border border-line p-[3px]", compact ? "w-full gap-0.5" : "gap-1")}
     >
       <span
         ref={pillRef}
@@ -92,6 +95,7 @@ export function SegmentedControl<T extends string | number>({
             className={cn(
               "relative flex h-9 min-w-11 cursor-pointer items-center justify-center rounded-full px-3.5 text-[13px] font-medium transition-colors duration-[420ms] active:scale-[0.97]",
               stretch && "min-h-9 flex-1 px-3 py-1",
+              compact && "min-w-0 flex-1 px-1 text-[12px]",
               selected ? "text-ink" : "text-muted hover:text-ink"
             )}
           >

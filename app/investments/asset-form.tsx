@@ -59,8 +59,8 @@ export function AssetForm({ month, onClose }: AssetFormProps) {
 
   return (
     <div className="flex flex-1 flex-col gap-4">
-      <div className="self-start">
-        <SegmentedControl aria-label="Categoria" options={CLASS_OPTIONS} value={category} onChange={setCategory} />
+      <div>
+        <SegmentedControl compact aria-label="Categoria" options={CLASS_OPTIONS} value={category} onChange={setCategory} />
       </div>
       {category === RESERVE ? (
         <InvestmentForm month={month} onClose={onClose} />
