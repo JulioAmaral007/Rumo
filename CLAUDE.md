@@ -180,6 +180,11 @@ types, `rows.ts` and `replace_data` (`supabase/replace-data.sql`). The names bel
   - The hero's total (`investments-hero.tsx`, assets + savings of the **calendar** month), its rulers, "Ativos" and
     "Quanto cada ativo andou" show **today**, whatever month is selected (no price history is fetched). "Proventos"
     follows the selected month: it and the 11 before it.
+  - Inside "Proventos", `passive-coverage.tsx` shows how much of the selected month's **fixed** expenses the dividends
+    cover (`getPassiveCoverage` in `overview.service.ts`, computed, never stored): the average received per month
+    (gross, only what was already paid) from the first month with a dividend within the 12 shown, not a fixed ÷12, so
+    a recent start isn't diluted. It can pass 100% (the bar stops there, the number doesn't) and warns under 3
+    months. It needs dividends: on the free brapi plan they exist only if typed by hand.
 - `workout` — `{ logs, measures }` (`types/workout.ts`, tables `workout_logs` and `body_measures`).
   - `logs[exerciseId][date] = { kg, reps }` (at least one of the two). The exercise id is `<session>-<key>`
     (`pe-extensora`), the same as the old app, so its history lands in the right place; renaming a key in
@@ -209,7 +214,8 @@ Computed, never stored (`services/overview.service.ts`, types in `types/overview
   "Sobrou" = entrou − the month's expenses. Unlogged workdays count as zero in "Entrou" and the card warns about them.
 - `reserve-card.tsx` ("Reserva"): months of **fixed** expenses the savings (`rumo:investments`, estimated for the selected
   month) cover. Assets enter **at cost** (average price), not at quote, so the dashboard never calls brapi; the headline
-  counts only the savings. The 3 and 6 month marks are a reference, not a stored goal (goals stay removed).
+  counts only the savings. The 3, 6 and 12 month marks are a reference, not a stored goal (goals stay removed): 3–6
+  is what is usually said for steady income and 6–12 for variable income, which is the owner's (paid by the hour).
 - `training-card.tsx` ("Treino e trabalho"): last 12 **complete weeks** (Mon–Sun) with ≥3 logged work days and from the
   first workout log on, hours worked vs days trained. Needs 6 such weeks; splits at the median (raised until each side
   has ≥2 weeks) and compares the average hours. Weeks, not months, so there is something to compare in the first weeks;
@@ -308,10 +314,16 @@ Hand-built with HTML/CSS/SVG (no chart library). Designed **for the phone first*
   Sits in the right stack, under "Quanto cada ativo andou".
 - **Portfolio limits** (`allocation-limits.tsx`, inside "Ativos", `getAllocationChecks`; owner's own rules, fixed in
   `ALLOCATION_LIMITS`, not a setting): stocks ≤ 30%, FIIs ≤ 30%, international ≥ 10% (ETFs count as international here, owner's request 2026-12-07), each single stock ≤ 10%, each
-  single FII ≤ 10%, crypto (all coins together) ≤ 5%. Shares are of the **assets' value** (the CDI savings are
-  out, like the note below); a cap with none of that class counts as met, the international floor does not. Each row
-  says its state in words (colour only reinforces) and names the single assets over the cap. Changing a limit means
-  changing that table and its tests.
+  single FII ≤ 10%, crypto (all coins together) ≤ 5%. Shares are of the **whole net worth** (owner's request, 2026-12-07): the assets'
+  value (Treasury included) **plus the CDI savings of the calendar month** (`savings` argument of
+  `getAllocationChecks`; the savings belong to no class, they only enlarge the base). Without any open position there
+  is nothing to measure, savings alone don't show the limits. The concentration note below still uses the assets only.
+  A cap with none of that class counts as met, the international floor does not. Each row
+  says its state in words (colour only reinforces) and names the single assets over the cap. A row outside its limit
+  also says how much is missing, in reais, two ways (`AllocationCheck.fix`): **move** (take it out of what passed the
+  cap, or bring it from other investments to reach the floor; the base doesn't change) or **contribute** (only buying:
+  in other investments for a cap, in the class itself for the floor; the base grows). In the per-asset rows it is for
+  the biggest one, named. Changing a limit means changing that table and its tests.
 - Concentration note (`ConcentrationNote` in `assets-card.tsx`, `getConcentration`): a quiet line when one non-Treasury
   position is 30% or more of the assets' value, and only with 4+ positions (3 equal ones are already 33% each).
 - `performance-card.tsx` ("Quanto cada ativo andou"): one row per priced asset, from the average price (the zero
