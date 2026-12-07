@@ -398,7 +398,7 @@ Axis/month labels come from `chart-parts.tsx` (a year only goes under a named mo
 - **Sizes**: card padding 20px on phones to 28px (hero up to 52px), radius 24px, card title 15px, body 13–15px,
   headline numbers 23–68px, nothing under 10px. Buttons are 44px pills; visual controls may be smaller, but extend
   their touch area (see `ToggleCheck`). Inputs stay at 16px (smaller makes iOS zoom).
-- **Cards float** (owner's request, 2026-12-07; they used to be flat, no shadow): 1px `border-line` plus a soft wide shadow (`--elev-float`, deeper on hover, in the three token blocks) and a slow 4px bob (`card-float` in `globals.css`, on the `translate` property so the entrance's `transform` is untouched; three rhythms and phases by `nth-child`; paused on hover, focus and touch so charts read by dragging don't sway). Under `prefers-reduced-motion` only the shadow stays. `CardHeader` is an icon + muted title with an optional `aside`
+- **Cards are flat**: 1px `border-line`, no shadow, no idle motion. A floating look (soft shadow plus a slow 4px bob on `translate`) was tried on 2026-12-07 and removed at the owner's request: the bob made the text look blurry (subpixel positions). Don't bring it back. `CardHeader` is an icon + muted title with an optional `aside`
   ("de novembro") and actions.
 - Font: **Geist** only. `.display` for big numbers and titles, `.money` for amounts in rows, `.eyebrow` for small
   uppercase labels. Headline amounts use `components/ui/big-money.tsx` (small "R$" and cents).

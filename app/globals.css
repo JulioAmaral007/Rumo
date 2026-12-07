@@ -55,10 +55,6 @@
   --glass-shade: rgb(14 74 67 / 0.18);
 
   --elev-pop: 0 24px 60px -20px rgb(14 74 67 / 0.3);
-
-  /* Cards que flutuam: sombra larga e suave, mais funda quando o ponteiro está em cima. */
-  --elev-float: 0 1px 2px rgb(14 74 67 / 0.05), 0 18px 36px -20px rgb(14 74 67 / 0.28);
-  --elev-float-hover: 0 2px 4px rgb(14 74 67 / 0.06), 0 28px 52px -22px rgb(14 74 67 / 0.4);
 }
 
 /*
@@ -104,8 +100,6 @@
     --glass-shade: rgb(0 0 0 / 0.55);
 
     --elev-pop: 0 0 0 1px rgb(255 255 255 / 0.08), 0 28px 70px -20px rgb(0 0 0 / 0.9);
-    --elev-float: 0 20px 44px -22px rgb(0 0 0 / 0.75);
-    --elev-float-hover: 0 30px 60px -24px rgb(0 0 0 / 0.9);
   }
 }
 
@@ -145,8 +139,6 @@
   --glass-shade: rgb(0 0 0 / 0.55);
 
   --elev-pop: 0 0 0 1px rgb(255 255 255 / 0.08), 0 28px 70px -20px rgb(0 0 0 / 0.9);
-  --elev-float: 0 20px 44px -22px rgb(0 0 0 / 0.75);
-  --elev-float-hover: 0 30px 60px -24px rgb(0 0 0 / 0.9);
 }
 
 @theme inline {
@@ -377,57 +369,6 @@
 :root[data-nav="soft"] [data-slot="card"].animate-rise,
 :root[data-nav="soft"] li.animate-fade {
   animation: none;
-}
-
-/*
- * Cards que parecem flutuar: sombra suave e um balanço lento, quase imperceptível, com ritmos e fases diferentes
- * para não se mexerem juntos. Usa a propriedade `translate` (livre do `transform` da entrada, que continua a mesma).
- * Pausa com o ponteiro ou o dedo em cima, para não balançar sob um gráfico que se lê arrastando. Sem movimento quando
- * o sistema pede menos animação: aí fica só a sombra.
- */
-[data-slot="card"] {
-  box-shadow: var(--elev-float);
-  transition: box-shadow 0.22s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-[data-slot="card"]:hover {
-  box-shadow: var(--elev-float-hover);
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  [data-slot="card"].animate-rise,
-  :root[data-nav="soft"] [data-slot="card"].animate-rise {
-    animation: rise-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) backwards,
-      card-float var(--float-duration, 8s) ease-in-out var(--float-delay, 0s) infinite;
-  }
-
-  :root[data-nav="soft"] [data-slot="card"].animate-rise {
-    animation: card-float var(--float-duration, 8s) ease-in-out var(--float-delay, 0s) infinite;
-  }
-
-  [data-slot="card"]:nth-child(3n + 2) {
-    --float-duration: 9.5s;
-    --float-delay: -3s;
-  }
-
-  [data-slot="card"]:nth-child(3n) {
-    --float-duration: 7s;
-    --float-delay: -5.5s;
-  }
-
-  [data-slot="card"]:is(:hover, :focus-within, :active) {
-    animation-play-state: paused;
-  }
-}
-
-@keyframes card-float {
-  0%,
-  100% {
-    translate: 0 0;
-  }
-  50% {
-    translate: 0 -4px;
-  }
 }
 
 @keyframes fade-in {
