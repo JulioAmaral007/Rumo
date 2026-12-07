@@ -61,7 +61,7 @@ function GainTrack({ assets, savings, scale }: WealthRulerProps & { scale: numbe
 
       <ul className={legendClass}>
         {savings > 0 && (
-          <LegendItem dot="bg-slice-rest" label="Guardado a CDI" value={formatCurrencyBRL(savings)} note="estimado hoje" />
+          <LegendItem dot="bg-slice-rest" label="Reserva de emergência" value={formatCurrencyBRL(savings)} note="a CDI, estimado hoje" />
         )}
         <LegendItem dot="bg-ink" label="Pago pelos ativos" value={formatCurrencyBRL(invested)} note="pelo preço médio" />
         <LegendItem
@@ -94,9 +94,9 @@ export function WealthRuler({ assets, savings }: WealthRulerProps) {
       ? [
           {
             id: "savings",
-            label: "Guardado a CDI",
+            label: "Reserva de emergência",
             color: "bg-slice-rest",
-            name: "Guardado",
+            name: "Reserva",
             text: "text-on-lime",
             value: savings,
           },

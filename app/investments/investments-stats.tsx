@@ -33,7 +33,7 @@ export function InvestmentsStats(props: InvestmentsStatsProps) {
       <dl className="grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-[repeat(auto-fit,minmax(150px,1fr))]">
         {hasSavings && (
           <>
-            <Stat icon={Landmark} label="Guardado no mês">
+            <Stat icon={Landmark} label="Reserva no mês">
               <BigMoney value={saved} />
             </Stat>
             <Stat icon={TrendingUp} label="Rende, bruto">
