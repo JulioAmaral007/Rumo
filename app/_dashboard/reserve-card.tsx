@@ -11,8 +11,11 @@ import { LegendItem } from "./month-ruler";
 
 const monthsFormat = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1 });
 
-/** Marcas de referência da régua: o que se costuma recomendar. Não são metas guardadas. */
-const MARKS = [3, 6];
+/**
+ * Marcas de referência da régua: o que se costuma recomendar (3 a 6 meses com renda estável, 6 a 12 com renda
+ * variável, como a de quem ganha por hora). Não são metas guardadas.
+ */
+const MARKS = [3, 6, 12];
 
 interface ReserveCardProps {
   reserve: Reserve;
@@ -79,8 +82,8 @@ function ReserveBody({
   commitmentMonths,
   commitmentMonthly,
 }: ReserveBodyProps) {
-  // A régua vai até a marca de 6 meses ou até o que há, com uma folga à direita.
-  const domain = Math.max(7, Math.ceil(withAssetsMonths) + 1);
+  // A régua vai até a última marca ou até o que há, com uma folga à direita.
+  const domain = Math.max(MARKS[MARKS.length - 1] + 1, Math.ceil(withAssetsMonths) + 1);
   const assetsMonths = withAssetsMonths - savedMonths;
 
   return (
@@ -145,8 +148,9 @@ function ReserveBody({
         )}
       </ul>
       <p className="mt-4 text-[12.5px] text-faint">
-        As marcas de 3 e 6 meses são só uma referência comum, não uma meta. Ações e fundos oscilam e podem não estar
-        disponíveis na hora de uma emergência: por isso o número principal conta só o guardado.
+        As marcas de 3, 6 e 12 meses são só uma referência comum, não uma meta: com renda estável costuma-se falar em
+        3 a 6 meses, e com renda variável, como a de quem ganha por hora, em 6 a 12. Ações e fundos oscilam e podem não
+        estar disponíveis na hora de uma emergência: por isso o número principal conta só o guardado.
       </p>
     </>
   );
