@@ -389,7 +389,7 @@ Axis/month labels come from `chart-parts.tsx` (a year only goes under a named mo
 
 - **URLs are always in English** (owner's request): routes, query parameters and route handlers. The UI copy stays pt-BR.
 - Path alias `@/*` → repo root.
-- Keep the `actions / services / repositories / types / schemas` split.
+- Keep the `actions / services / repositories / types / schemas` split. The rules by area (layers, data layer, database, UI, security, TypeScript) live in `.claude/rules/` and load by path; `eslint.config.mjs` enforces the layer boundaries.
 - `eslint.config.mjs` enforces: no `any`, no `enum`, no non-null `!`, no `React.FC`, consistent type imports. Fix the
   code, not the rule.
 - Validation is zod-first; form schemas (masked strings) are separate from the numeric schemas.
