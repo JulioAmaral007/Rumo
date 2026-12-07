@@ -4,14 +4,14 @@ import { addDaysToDate } from "@/lib/month";
 import { EMPTY_INCOME } from "@/schemas/income.schema";
 import { EMPTY_PORTFOLIO } from "@/schemas/investment.schema";
 import { EMPTY_WORKOUT } from "@/schemas/workout.schema";
-import type { Asset } from "@/types/asset";
+import type { Asset, DividendSummary } from "@/types/asset";
 import type { Expense } from "@/types/expense";
 import type { Income } from "@/types/income";
 import type { Workout } from "@/types/workout";
 
 import { getCycleEarnings } from "./income.service";
 import { summarizeMonth } from "./expense.service";
-import { getMonthClose, getReserve, getTrainingLink } from "./overview.service";
+import { getMonthClose, getPassiveCoverage, getReserve, getTrainingLink } from "./overview.service";
 
 const TODAY = "2026-12-05";
 
@@ -113,6 +113,36 @@ describe("getReserve", () => {
     const reserve = getReserve(EMPTY_PORTFOLIO, [], summarizeMonth([], "2026-12"), "2026-12");
     expect(reserve.savedMonths).toBeNull();
     expect(reserve.hasAnything).toBe(false);
+  });
+});
+
+describe("getPassiveCoverage", () => {
+  const months = ["2026-01", "2026-02", "2026-03", "2026-04", "2026-05", "2026-06", "2026-07", "2026-08", "2026-09", "2026-10", "2026-11", "2026-12"];
+  const dividends = (received: Record<string, number>): DividendSummary => ({
+    month: "2026-12",
+    payments: [],
+    received: 0,
+    upcoming: 0,
+    history: months.map((month) => ({ month, received: received[month] ?? 0, upcoming: 0 })),
+    historyReceived: Object.values(received).reduce((total, value) => total + value, 0),
+    announced: 0,
+  });
+
+  it("averages from the first month with a dividend, not over a fixed 12", () => {
+    // Recebeu em out (100) e dez (200): 3 meses contados (out, nov, dez), média 100; fixos de 400 → 25%.
+    const coverage = getPassiveCoverage(dividends({ "2026-10": 100, "2026-12": 200 }), 400);
+    expect(coverage.monthsCounted).toBe(3);
+    expect(coverage.monthlyAverage).toBe(100);
+    expect(coverage.share).toBe(0.25);
+  });
+
+  it("can pass 100% of the fixed expenses", () => {
+    expect(getPassiveCoverage(dividends({ "2026-12": 500 }), 400).share).toBe(1.25);
+  });
+
+  it("has no share without dividends or without fixed expenses", () => {
+    expect(getPassiveCoverage(dividends({}), 400)).toEqual({ monthlyAverage: 0, monthsCounted: 0, fixedMonthly: 400, share: null });
+    expect(getPassiveCoverage(dividends({ "2026-12": 500 }), 0).share).toBeNull();
   });
 });
 

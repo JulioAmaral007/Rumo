@@ -12,11 +12,13 @@ import { cn, formatCurrencyBRL } from "@/lib/utils";
 import * as chartService from "@/services/chart.service";
 import type { Asset, DividendMonth, DividendPayment, DividendSummary } from "@/types/asset";
 import type { DividendsResult } from "@/types/market";
+import type { PassiveCoverage as PassiveCoverageData } from "@/types/overview";
 
 import { AxisTicks, GridLines, MonthAxis, monthColumns } from "../_dashboard/chart-parts";
 import { useScrub } from "../_dashboard/use-scrub";
 import { describeDividendProblems, formatQuantity, formatRate } from "./asset-format";
 import { DividendForm } from "./lazy-forms";
+import { PassiveCoverage } from "./passive-coverage";
 
 export interface DividendsStatus {
   result: DividendsResult | null;
@@ -168,13 +170,15 @@ function Notice({ status }: { status: DividendsStatus }) {
 
 interface DividendsCardProps {
   summary: DividendSummary;
+  /** Quanto dos gastos fixos do mês os proventos cobrem. */
+  coverage: PassiveCoverageData;
   assets: Asset[];
   status: DividendsStatus;
   className?: string;
 }
 
 /** Dividendos, JCP e rendimentos do mês escolhido no topo e dos 11 anteriores. */
-export function DividendsCard({ summary, assets, status, className }: DividendsCardProps) {
+export function DividendsCard({ summary, coverage, assets, status, className }: DividendsCardProps) {
   const [isAdding, setIsAdding] = useState(false);
   const { month, payments, history, historyReceived, announced } = summary;
   const hasHistory = history.some((item) => item.received + item.upcoming > 0);
@@ -205,6 +209,7 @@ export function DividendsCard({ summary, assets, status, className }: DividendsC
             )}
             .
           </p>
+          <PassiveCoverage coverage={coverage} />
         </>
       ) : (
         <div className="flex flex-1 items-center justify-center rounded-[20px] border border-dashed border-ink/20 px-4 py-10 text-center">

@@ -1,11 +1,18 @@
 /** Leituras que cruzam as áreas do app (renda, gastos, guardado, treino). Tudo é calculado, nada é gravado. */
 import { addDaysToDate } from "@/lib/month";
 import { round2 } from "@/lib/utils";
-import type { Asset } from "@/types/asset";
+import type { Asset, DividendSummary } from "@/types/asset";
 import type { MonthSummary } from "@/types/expense";
 import type { CycleEarnings, Income } from "@/types/income";
 import type { Portfolio } from "@/types/investment";
-import type { MonthClose, Reserve, TrainingComparison, TrainingLink, TrainingWeek } from "@/types/overview";
+import type {
+  MonthClose,
+  PassiveCoverage,
+  Reserve,
+  TrainingComparison,
+  TrainingLink,
+  TrainingWeek,
+} from "@/types/overview";
 import type { MonthKey } from "@/types/month";
 import type { Workout } from "@/types/workout";
 
@@ -70,6 +77,29 @@ export function getReserve(portfolio: Portfolio, assets: Asset[], summary: Month
     withAssetsMonths: monthsOf(saved + assetsAtCost, fixedMonthly),
     commitmentMonths: monthsOf(saved, commitmentMonthly),
     hasAnything: saved > 0 || assetsAtCost > 0,
+  };
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Proventos e gastos fixos
+
+/**
+ * Quanto dos gastos fixos do mês os proventos já pagos cobrem. A média parte do primeiro mês com provento nos 12
+ * últimos, e não de 12 fixos: quem começou há 4 meses não deve ver a média diluída por meses em que nem tinha ativo.
+ * Só o recebido conta (o anunciado ainda pode mudar) e o valor é bruto, como no card de proventos.
+ */
+export function getPassiveCoverage(dividends: DividendSummary, fixedMonthly: number): PassiveCoverage {
+  const firstIndex = dividends.history.findIndex((item) => item.received > 0);
+  if (firstIndex === -1) return { monthlyAverage: 0, monthsCounted: 0, fixedMonthly, share: null };
+
+  const monthsCounted = dividends.history.length - firstIndex;
+  const received = dividends.history.slice(firstIndex).reduce((total, item) => total + item.received, 0);
+  const monthlyAverage = round2(received / monthsCounted);
+  return {
+    monthlyAverage,
+    monthsCounted,
+    fixedMonthly,
+    share: fixedMonthly > 0 ? monthlyAverage / fixedMonthly : null,
   };
 }
 

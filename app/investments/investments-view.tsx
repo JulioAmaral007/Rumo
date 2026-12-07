@@ -9,9 +9,12 @@ import { Sheet } from "@/components/ui/sheet";
 import { BOARD_CLASS, getBoardStyle, type BoardLayouts } from "@/lib/board";
 import { currentMonthKey, todayDateValue } from "@/lib/month";
 import * as assetService from "@/services/asset.service";
+import * as expenseService from "@/services/expense.service";
 import * as incomeService from "@/services/income.service";
 import * as investmentService from "@/services/investment.service";
+import * as overviewService from "@/services/overview.service";
 import type { Asset } from "@/types/asset";
+import type { Expense } from "@/types/expense";
 import type { DividendClass, DividendsResult, QuotesResult } from "@/types/market";
 
 import { DataStatus } from "../_dashboard/data-status";
@@ -34,6 +37,7 @@ import { YieldCard } from "./yield-card";
 const YIELD_MONTHS = 12;
 
 const NO_ASSETS: Asset[] = [];
+const NO_EXPENSES: Expense[] = [];
 
 /**
  * A disposição dos cards em cada tamanho de tela (ver `lib/board.ts` e o `BOARD` do painel). Quando não há ativos, o
@@ -149,6 +153,12 @@ export function InvestmentsView() {
     [assets, dividends.data, today]
   );
   const dividendSummary = useMemo(() => assetService.summarizeDividends(payments, month), [payments, month]);
+  const expenses = stored?.expenses ?? NO_EXPENSES;
+  const coverage = useMemo(
+    () =>
+      overviewService.getPassiveCoverage(dividendSummary, expenseService.summarizeMonth(expenses, month).fixedTotal),
+    [dividendSummary, expenses, month]
+  );
   const contributions = useMemo(() => assetService.summarizeContributions(assets, month), [assets, month]);
 
   // O botão "Novo" do cabeçalho e a barra do celular (no layout). Os atalhos só aparecem quando os cards para onde
@@ -238,6 +248,7 @@ export function InvestmentsView() {
             {hasAssets ? (
               <DividendsCard
                 summary={dividendSummary}
+                coverage={coverage}
                 assets={assets}
                 status={{
                   result: dividends.data,

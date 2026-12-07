@@ -42,6 +42,18 @@ export interface Reserve {
   hasAnything: boolean;
 }
 
+/** Quanto dos gastos fixos os proventos recebidos cobrem. */
+export interface PassiveCoverage {
+  /** Média mensal recebida (bruta), contando desde o primeiro mês com provento nos 12 até o escolhido. */
+  monthlyAverage: number;
+  /** Quantos meses entram na média; 0 sem nenhum provento recebido. */
+  monthsCounted: number;
+  /** Os gastos fixos do mês escolhido. */
+  fixedMonthly: number;
+  /** `monthlyAverage / fixedMonthly` (1 = cobre tudo); `null` sem gastos fixos ou sem provento. */
+  share: number | null;
+}
+
 /** Uma semana completa (segunda a domingo) com treino e trabalho. */
 export interface TrainingWeek {
   /** A segunda-feira ("YYYY-MM-DD"). */
