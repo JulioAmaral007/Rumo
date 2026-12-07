@@ -38,7 +38,7 @@ it only PETR4, VALE3, MGLU3 and ITUB4 are quoted. Run `supabase/add-brapi-budget
 without it brapi is never called. In Supabase, run `supabase/schema.sql` and then
 `supabase/replace-data.sql` in the SQL Editor, keep the Email provider on and create the user in the dashboard, already
 confirmed. A database created before crypto needs `supabase/add-crypto.sql`, and one created before international assets needs
-`supabase/add-international.sql` (each widens the `asset_class` check) **before** the new version is used to add one. A database created before the assets needs `supabase/add-assets.sql` and then `replace-data.sql` again:
+`supabase/add-international.sql` (each widens the `asset_class` check) **before** the new version is used to add one. A database created before the international kind (stock/ETF/BDR) needs `supabase/add-international-kind.sql` **before** the new version opens (without the column the assets don't load or save), and then `replace-data.sql` again. A database created before the assets needs `supabase/add-assets.sql` and then `replace-data.sql` again:
 without the table the data doesn't load. The same goes for the workout tables: a database created before them needs
 `supabase/add-workout.sql` **before** the new version opens, and then `replace-data.sql` again. `supabase/clear-before-december.sql` is a one-off clean-up (hours up to 25/11,
 old expenses) for starting fresh in December 2026; it destroys data, so back up first.
@@ -163,7 +163,11 @@ types, `rows.ts` and `replace_data` (`supabase/replace-data.sql`). The names bel
   manualPrice, manualDividends }`. For Tesouro, `ticker` is the bond's name; for crypto (owner's request, 2026-12-07) it is
   the coin's symbol (BTC, `CRYPTO_PATTERN`), quantities may be fractions and the price is in BRL per unit. `international`
   (owner's request, 2026-12-07: ETFs, stocks and BDRs abroad, needed for the 10% floor below) takes the exchange's code
-  (VOO, AAPL, BRK.B; `INTERNATIONAL_PATTERN`); its price is typed in BRL, already converted. The ticker rule of each
+  (VOO, AAPL, BRK.B; `INTERNATIONAL_PATTERN`); its price is typed in BRL, already converted. `internationalKind` (`stock | etf | bdr`, owner's request 2026-12-07) is a
+  label only, set in a select under "Exterior" in the add form and shown as "Internacionais · ETF" in the asset's panel;
+  the class, the cards' grouping and the limits don't use it (null on older ones, and on every other class). The add form
+  keeps "ETF" as a category for B3 ETFs (quoted by brapi, grouped as "ETFs"); a foreign ETF goes in "Exterior" with
+  kind ETF (typed price). Both count as international in the limits. The ticker rule of each
   class is `getTickerRule` in `schemas/asset.schema.ts`.
   - `operations` are dated buys and sells. Position, average price (a sale removes cost at the average) and the
     quantity on any date are computed (`services/asset.service.ts`); selling more than held on that date is refused.
@@ -303,7 +307,7 @@ Hand-built with HTML/CSS/SVG (no chart library). Designed **for the phone first*
   operation, how many months had a purchase and the streak (`summarizeContributions`). Sells show only in the readout.
   Sits in the right stack, under "Quanto cada ativo andou".
 - **Portfolio limits** (`allocation-limits.tsx`, inside "Ativos", `getAllocationChecks`; owner's own rules, fixed in
-  `ALLOCATION_LIMITS`, not a setting): stocks ≤ 30%, FIIs ≤ 30%, international ≥ 10%, each single stock ≤ 10%, each
+  `ALLOCATION_LIMITS`, not a setting): stocks ≤ 30%, FIIs ≤ 30%, international ≥ 10% (ETFs count as international here, owner's request 2026-12-07), each single stock ≤ 10%, each
   single FII ≤ 10%, crypto (all coins together) ≤ 5%. Shares are of the **assets' value** (the CDI savings are
   out, like the note below); a cap with none of that class counts as met, the international floor does not. Each row
   says its state in words (colour only reinforces) and names the single assets over the cap. Changing a limit means
