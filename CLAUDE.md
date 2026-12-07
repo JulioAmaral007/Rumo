@@ -37,7 +37,8 @@ them `proxy.ts` throws on every page. `BRAPI_API_KEY` (server only, never `NEXT_
 it only PETR4, VALE3, MGLU3 and ITUB4 are quoted. Run `supabase/add-brapi-budget.sql` too (new and existing databases):
 without it brapi is never called. In Supabase, run `supabase/schema.sql` and then
 `supabase/replace-data.sql` in the SQL Editor, keep the Email provider on and create the user in the dashboard, already
-confirmed. A database created before the assets needs `supabase/add-assets.sql` and then `replace-data.sql` again:
+confirmed. A database created before crypto needs `supabase/add-crypto.sql` (widens the `asset_class` check) **before** the new
+version is used to add one. A database created before the assets needs `supabase/add-assets.sql` and then `replace-data.sql` again:
 without the table the data doesn't load. The same goes for the workout tables: a database created before them needs
 `supabase/add-workout.sql` **before** the new version opens, and then `replace-data.sql` again. `supabase/clear-before-december.sql` is a one-off clean-up (hours up to 25/11,
 old expenses) for starting fresh in December 2026; it destroys data, so back up first.
@@ -158,12 +159,13 @@ types, `rows.ts` and `replace_data` (`supabase/replace-data.sql`). The names bel
     `yield-card.tsx` ("Rendimento": 12 months from the selected one, columns of the yield added up so far — balances
     from zero would all look alike — split into what stays with the user and the income tax on top). The rate is edited
     in Configurações.
-- `assets` — `Asset[]` (`types/asset.ts`): `{ assetClass: stock | fii | etf | treasury, ticker, operations,
-  manualPrice, manualDividends }`. For Tesouro, `ticker` is the bond's name.
+- `assets` — `Asset[]` (`types/asset.ts`): `{ assetClass: stock | fii | etf | treasury | crypto, ticker, operations,
+  manualPrice, manualDividends }`. For Tesouro, `ticker` is the bond's name; for crypto (owner's request, 2026-12-07) it is
+  the coin's symbol (BTC, `CRYPTO_PATTERN`), quantities may be fractions and the price is in BRL per unit.
   - `operations` are dated buys and sells. Position, average price (a sale removes cost at the average) and the
     quantity on any date are computed (`services/asset.service.ts`); selling more than held on that date is refused.
     Splits aren't modelled.
-  - Price: brapi quote → `manualPrice` → average price ("sem preço atual", no gain shown). Tesouro is never quoted.
+  - Price: brapi quote → `manualPrice` → average price ("sem preço atual", no gain shown). Tesouro and crypto are never quoted (`isManualClass`: no brapi call, no dividends; the price is typed).
     The panel shows the manual price field only when there is no quote.
   - Dividends are **never stored** when they come from brapi: rate × quantity held on the record date (data-com),
     gross; amortisation is left out. `manualDividends[month]` is the asset's typed total, and replaces brapi's for
@@ -286,7 +288,7 @@ Hand-built with HTML/CSS/SVG (no chart library). Designed **for the phone first*
 
 `/investments` (owner's request: the dashboard's pattern, with creative charts):
 
-- `wealth-ruler.tsx` (hero): "a régua do patrimônio", one bar with `--slice-1..4` per class and `--slice-rest` for
+- `wealth-ruler.tsx` (hero): "a régua do patrimônio", one bar with `--slice-1..5` per class (5 = crypto, a muted gold) and `--slice-rest` for
   savings (text on slice 1 is `text-on-slice-1`, on the others `text-on-lime`). Under it, on the **same scale**, what
   the assets cost against what they are worth: a gain extends the bar in lime; a loss is hatched amber inside it.
 - `work-money-card.tsx` ("Seu dinheiro trabalhando"): the selected month's yield (net, estimated) plus dividends
