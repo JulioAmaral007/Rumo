@@ -14,8 +14,10 @@ import { Select } from "@/components/ui/select";
 import { todayDateValue } from "@/lib/month";
 import { ASSET_CLASSES, INTERNATIONAL_KINDS, getTickerRule } from "@/schemas/asset.schema";
 import type { AssetClass, InternationalKind } from "@/types/asset";
+import type { MonthKey } from "@/types/month";
 
 import { CLASS_INFO, INTERNATIONAL_KIND_INFO } from "./asset-format";
+import { InvestmentForm } from "./investment-form";
 import { OperationFields, operationFieldsSchema, toOperationInput } from "./operation-fields";
 
 const PLACEHOLDERS: Record<Exclude<AssetClass, "international">, string> = {
@@ -28,7 +30,14 @@ const PLACEHOLDERS: Record<Exclude<AssetClass, "international">, string> = {
 
 // "ETF" é o da B3 (com cotação da brapi); o do exterior entra em "Exterior", com o tipo ETF. Os dois contam como
 // internacionais nos limites da carteira.
-const CLASS_OPTIONS = ASSET_CLASSES.map((value) => ({ value, label: CLASS_INFO[value].short }));
+// A reserva de emergência (dinheiro guardado a CDI) não é um ativo com código: escolhê-la troca os campos.
+const RESERVE = "reserve";
+type Category = AssetClass | typeof RESERVE;
+
+const CLASS_OPTIONS: { value: Category; label: string }[] = [
+  ...ASSET_CLASSES.map((value) => ({ value, label: CLASS_INFO[value].short })),
+  { value: RESERVE, label: "Reserva" },
+];
 
 const KIND_OPTIONS = INTERNATIONAL_KINDS.map((value) => ({ value, label: INTERNATIONAL_KIND_INFO[value].label }));
 
@@ -38,9 +47,36 @@ const formSchema = operationFieldsSchema.extend({
 
 type FormValues = z.infer<typeof formSchema>;
 
+interface AssetFormProps {
+  /** O mês do calendário: a reserva de emergência começa a render nele. */
+  month: MonthKey;
+  onClose: () => void;
+}
+
 /** Um ativo novo entra com a primeira compra. Um código já cadastrado ganha mais uma. */
-export function AssetForm({ onClose }: { onClose: () => void }) {
-  const [assetClass, setAssetClass] = useState<AssetClass>("stock");
+export function AssetForm({ month, onClose }: AssetFormProps) {
+  const [category, setCategory] = useState<Category>("stock");
+
+  return (
+    <div className="flex flex-1 flex-col gap-4">
+      <div className="self-start">
+        <SegmentedControl aria-label="Categoria" options={CLASS_OPTIONS} value={category} onChange={setCategory} />
+      </div>
+      {category === RESERVE ? (
+        <InvestmentForm month={month} onClose={onClose} />
+      ) : (
+        <AssetFields assetClass={category} onClose={onClose} />
+      )}
+    </div>
+  );
+}
+
+interface AssetFieldsProps {
+  assetClass: AssetClass;
+  onClose: () => void;
+}
+
+function AssetFields({ assetClass, onClose }: AssetFieldsProps) {
   const [internationalKind, setInternationalKind] = useState<InternationalKind>("etf");
   const [error, setError] = useState<string | undefined>();
   const isTreasury = assetClass === "treasury";
@@ -75,9 +111,6 @@ export function AssetForm({ onClose }: { onClose: () => void }) {
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-1 flex-col gap-4">
-      <div className="self-start">
-        <SegmentedControl aria-label="Categoria" options={CLASS_OPTIONS} value={assetClass} onChange={setAssetClass} />
-      </div>
       {isInternational && (
         <FormField label="Tipo do ativo" htmlFor="asset-kind">
           <Select

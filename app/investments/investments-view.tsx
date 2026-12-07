@@ -25,7 +25,6 @@ import { useStoredData } from "../_dashboard/use-stored-data";
 import { AssetsCard } from "./assets-card";
 import { ContributionsCard } from "./contributions-card";
 import { DividendsCard } from "./dividends-card";
-import { InvestmentsCard } from "./investments-card";
 import { InvestmentsHero } from "./investments-hero";
 import { InvestmentsStats } from "./investments-stats";
 import { AssetForm, preloadInvestmentForms } from "./lazy-forms";
@@ -49,42 +48,43 @@ const NO_EXPENSES: Expense[] = [];
  * - ultrawide: o resumo vira uma coluna fixa à esquerda e os cards se espalham ao lado dele.
  */
 const BOARD: BoardLayouts = {
-  phone: ["hero", "stats", "work", "div", "assets", "perf", "contrib", "saved", "yield"],
-  tablet: ["hero:2", "stats:2", "work div", "assets perf", "assets contrib", "saved yield"],
+  phone: ["hero", "stats", "work", "div", "assets", "perf", "contrib", "yield"],
+  tablet: ["hero:2", "stats:2", "work div", "assets perf", "assets contrib", "yield:2"],
   laptop: [
     "hero:12",
     "stats:12",
     "work:5 div:7",
     "assets:5 perf:7",
     "assets:5 contrib:7",
-    "saved:5 yield:7",
+    "assets:5 yield:7",
   ],
   wide: [
     "hero:12",
     "stats:12",
     "work:4 div:8",
     "assets:4 perf:4 contrib:4",
-    "assets:4 saved:4 yield:4",
+    "assets:4 yield:8",
   ],
   ultra: [
     "hero:5 stats:7",
     "hero:5 work:3 div:4",
-    "assets:3 perf:5 saved:4",
-    "assets:3 contrib:4 yield:5",
+    "assets:3 perf:5 contrib:4",
+    "assets:3 yield:9",
   ],
 };
 
-/** Os atalhos da barra do celular. Sem ativos não há card de proventos: o atalho leva aos ativos. */
-function dockShortcuts(dividends: string): DockShortcuts {
+/**
+ * Os atalhos da barra do celular. Sem ativos não há card de proventos, e sem dinheiro guardado não há rendimento
+ * ao lado dos ativos: o atalho leva a um card que existe.
+ */
+function dockShortcuts(dividends: string, yieldTarget: string): DockShortcuts {
   return [
     { icon: ChartPie, label: "Resumo", target: "resumo" },
     { icon: Coins, label: "Proventos", target: dividends },
     { icon: Briefcase, label: "Ativos", target: "ativos" },
-    { icon: Landmark, label: "Guardado", target: "guardado" },
+    { icon: Landmark, label: "Rendimento", target: yieldTarget },
   ];
 }
-const DOCK = dockShortcuts("proventos");
-const DOCK_WITHOUT_DIVIDENDS = dockShortcuts("ativos");
 
 /** Os códigos de uma classe, sempre na mesma ordem: a URL só muda quando a carteira muda. */
 function tickersOf(assets: Asset[], assetClass: DividendClass): string {
@@ -134,11 +134,11 @@ export function InvestmentsView() {
     return {
       rates: { cdiRate: portfolio.cdiRate, cdiPercent: portfolio.cdiPercent },
       invested: investmentService.summarizePortfolio(portfolio, month),
-      // No patrimônio de hoje vale o mês do calendário, não o que está na tela.
-      savingsToday: investmentService.summarizePortfolio(portfolio, today.slice(0, 7)).total,
+      // A reserva na lista de ativos e no patrimônio é a de hoje: vale o mês do calendário, não o que está na tela.
+      reserveToday: investmentService.summarizePortfolio(portfolio, currentMonth),
       projection: investmentService.getProjection(portfolio, month, YIELD_MONTHS),
     };
-  }, [portfolio, month, today]);
+  }, [portfolio, month, currentMonth]);
 
   const market = useMemo(
     () =>
@@ -166,16 +166,17 @@ export function InvestmentsView() {
   const openAssetForm = useCallback(() => setIsAddingAsset(true), []);
   const isReady = stored !== null && data !== null;
   const hasAssets = assets.length > 0;
+  const hasSavings = data !== null && data.invested.firstMonth !== null;
   const chrome = useMemo<PageChrome | null>(
     () =>
       isReady
         ? {
             addLabel: "Novo ativo",
             onAdd: openAssetForm,
-            shortcuts: showRest ? (hasAssets ? DOCK : DOCK_WITHOUT_DIVIDENDS) : null,
+            shortcuts: showRest ? dockShortcuts(hasAssets ? "proventos" : "ativos", hasSavings ? "rendimento" : "ativos") : null,
           }
         : null,
-    [isReady, hasAssets, showRest, openAssetForm]
+    [isReady, hasAssets, hasSavings, showRest, openAssetForm]
   );
   usePageChrome(chrome);
 
@@ -183,7 +184,6 @@ export function InvestmentsView() {
     return <DataStatus status={state.status === "loading" ? "loading" : "error"} />;
   }
 
-  const hasSavings = data.invested.firstMonth !== null;
   const hasAny = hasSavings || hasAssets;
   const monthDividends = dividendSummary.received + dividendSummary.upcoming;
   // Os cards que existem agora: a disposição de cada tamanho de tela se refaz sem os que faltam.
@@ -195,7 +195,6 @@ export function InvestmentsView() {
   }
   if (showRest) {
     present.add("assets");
-    present.add("saved");
     if (hasAssets) {
       present.add("perf");
       present.add("contrib");
@@ -217,7 +216,7 @@ export function InvestmentsView() {
           currentMonth={currentMonth}
           onMonthChange={setMonth}
           assets={market}
-          savings={data.savingsToday}
+          savings={data.reserveToday.total}
           passive={work}
           isFirstUse={!hasAny}
           isLoadingQuotes={quotes.isLoading && !quotes.data}
@@ -273,7 +272,7 @@ export function InvestmentsView() {
           <>
             <AssetsCard
               summary={market}
-              savings={data.savingsToday}
+              reserve={data.reserveToday}
               quotes={{
                 result: quotes.data,
                 isLoading: quotes.isLoading,
@@ -283,8 +282,6 @@ export function InvestmentsView() {
               onAdd={openAssetForm}
               className="min-w-0 [grid-area:assets]"
             />
-            {/* A `key` fecha o painel aberto ao trocar de mês: ele se refere ao mês anterior. */}
-            <InvestmentsCard key={month} summary={data.invested} className="min-w-0 [grid-area:saved]" />
 
             {hasAssets && (
               <>
@@ -306,7 +303,7 @@ export function InvestmentsView() {
 
       {isAddingAsset && (
         <Sheet title="Novo ativo" onClose={() => setIsAddingAsset(false)}>
-          <AssetForm onClose={() => setIsAddingAsset(false)} />
+          <AssetForm month={currentMonth} onClose={() => setIsAddingAsset(false)} />
         </Sheet>
       )}
     </>

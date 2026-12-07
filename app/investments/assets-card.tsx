@@ -9,6 +9,7 @@ import { Sheet } from "@/components/ui/sheet";
 import { cn, formatCurrencyBRL } from "@/lib/utils";
 import { CONCENTRATION_SHARE, getConcentration } from "@/services/asset.service";
 import type { AssetGroup, AssetPosition, AssetSummary } from "@/types/asset";
+import type { PortfolioSummary } from "@/types/investment";
 import type { QuotesResult } from "@/types/market";
 
 import { AllocationLimits } from "./allocation-limits";
@@ -22,6 +23,7 @@ import {
   formatShare,
   formatSigned,
 } from "./asset-format";
+import { ReserveGroup } from "./reserve-group";
 
 export interface QuotesStatus {
   result: QuotesResult | null;
@@ -164,19 +166,19 @@ function Group({ group, onOpen }: { group: AssetGroup; onOpen: (id: string) => v
 
 interface AssetsCardProps {
   summary: AssetSummary;
-  /** O guardado a CDI de hoje: entra na base dos limites da carteira. */
-  savings: number;
+  /** A reserva de emergência (guardado a CDI) de hoje: é uma classe da lista e entra na base dos limites. */
+  reserve: PortfolioSummary;
   quotes: QuotesStatus;
   /** Abre o formulário de ativo novo, que é da página. */
   onAdd: () => void;
   className?: string;
 }
 
-/** Ações, FIIs, ETFs, Tesouro, cripto e internacionais como estão hoje, com os limites da carteira. */
-export function AssetsCard({ summary, savings, quotes, onAdd, className }: AssetsCardProps) {
+/** Ações, FIIs, ETFs, Tesouro, cripto, internacionais e a reserva de emergência como estão hoje, com os limites. */
+export function AssetsCard({ summary, reserve, quotes, onAdd, className }: AssetsCardProps) {
   const [openId, setOpenId] = useState<string | null>(null);
   const { groups, closed } = summary;
-  const isFirstUse = groups.length === 0 && closed.length === 0;
+  const isFirstUse = groups.length === 0 && closed.length === 0 && reserve.firstMonth === null;
   const close = () => setOpenId(null);
 
   // O painel acompanha o que é gravado: o ativo é procurado de novo a cada desenho.
@@ -190,8 +192,8 @@ export function AssetsCard({ summary, savings, quotes, onAdd, className }: Asset
       {isFirstUse ? (
         <div className="flex flex-1 flex-col items-center justify-center gap-3.5 rounded-[20px] border border-dashed border-ink/20 px-4 py-10 text-center">
           <p className="max-w-sm text-[13px] text-muted">
-            Cadastre suas ações, fundos imobiliários, ETFs e títulos do Tesouro para ver quanto valem hoje e quanto
-            pagaram de proventos.
+            Cadastre suas ações, fundos imobiliários, ETFs, títulos do Tesouro e a reserva de emergência para ver quanto
+            valem hoje e quanto pagaram de proventos.
           </p>
           <Button onClick={onAdd}>
             <Plus className="h-[18px] w-[18px]" /> Adicionar um ativo
@@ -203,7 +205,8 @@ export function AssetsCard({ summary, savings, quotes, onAdd, className }: Asset
           {groups.map((group) => (
             <Group key={group.assetClass} group={group} onOpen={setOpenId} />
           ))}
-          <AllocationLimits summary={summary} savings={savings} />
+          <ReserveGroup reserve={reserve} />
+          <AllocationLimits summary={summary} savings={reserve.total} />
           <ConcentrationNote summary={summary} />
           {closed.length > 0 && (
             <section className="mt-5 first:mt-0">
