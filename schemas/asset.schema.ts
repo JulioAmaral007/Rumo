@@ -5,6 +5,9 @@ import { isDateValue, isMonthKey } from "@/lib/month";
 
 export const ASSET_CLASSES = ["stock", "fii", "etf", "treasury", "crypto", "international"] as const;
 
+/** O que é um ativo da classe "internacional": ação ou ETF do exterior, ou um BDR. Só rótulo: a classe não muda. */
+export const INTERNATIONAL_KINDS = ["stock", "etf", "bdr"] as const;
+
 /** Ações, FIIs e ETFs da B3: quatro letras ou números e um ou dois dígitos (PETR4, MXRF11, B5P211). */
 export const TICKER_PATTERN = /^[A-Z0-9]{4}\d{1,2}$/;
 
@@ -37,6 +40,7 @@ export const isManualClass = (assetClass: (typeof ASSET_CLASSES)[number]) =>
   assetClass === "treasury" || assetClass === "crypto" || assetClass === "international";
 
 const assetClassSchema = z.enum(ASSET_CLASSES);
+const internationalKindSchema = z.enum(INTERNATIONAL_KINDS);
 const monthKeySchema = z.string().refine(isMonthKey, "Mês inválido");
 const dateSchema = z.string().refine(isDateValue, "Data inválida");
 const nameSchema = z.string().trim().min(1, "Informe o código ou o nome").max(60, "Use no máximo 60 caracteres");
@@ -57,6 +61,8 @@ export const assetSchema = z.object({
   assetClass: assetClassSchema,
   /** O código na B3; no Tesouro, o nome do título; em cripto, a sigla (BTC); no exterior, o código de lá. */
   ticker: nameSchema,
+  /** Só nos internacionais; `null` nos demais e nos cadastrados antes de existir. O default deixa o backup antigo valer. */
+  internationalKind: internationalKindSchema.nullable().default(null),
   operations: z.array(operationSchema).min(1, "Ativo sem operações"),
   /** Preço digitado, para o que não tem cotação (Tesouro, cripto, exterior) ou enquanto ela não vem. */
   manualPrice: z.object({ price: priceSchema, date: dateSchema }).nullable(),
@@ -71,10 +77,18 @@ export const operationInputSchema = operationSchema.omit({ id: true });
 export type OperationInput = z.infer<typeof operationInputSchema>;
 
 export const assetInputSchema = z
-  .object({ assetClass: assetClassSchema, ticker: nameSchema, operation: operationInputSchema })
-  .transform((input) =>
-    input.assetClass === "treasury" ? input : { ...input, ticker: input.ticker.toUpperCase() }
-  )
+  .object({
+    assetClass: assetClassSchema,
+    ticker: nameSchema,
+    internationalKind: internationalKindSchema.nullable().default(null),
+    operation: operationInputSchema,
+  })
+  .transform((input) => ({
+    ...input,
+    ticker: input.assetClass === "treasury" ? input.ticker : input.ticker.toUpperCase(),
+    // O tipo só existe nos internacionais.
+    internationalKind: input.assetClass === "international" ? input.internationalKind : null,
+  }))
   .superRefine((input, context) => {
     const rule = getTickerRule(input.assetClass);
     if (!rule || rule.pattern.test(input.ticker)) return;

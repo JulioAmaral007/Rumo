@@ -5,7 +5,7 @@ import type { AllocationCheck, Asset, AssetClass, AssetPosition, AssetSummary } 
 import type { Quote } from "@/types/market";
 
 function asset(ticker: string, assetClass: AssetClass, operations: Asset["operations"]): Asset {
-  return { id: ticker, assetClass, ticker, operations, manualPrice: null, manualDividends: {} };
+  return { id: ticker, assetClass, ticker, internationalKind: null, operations, manualPrice: null, manualDividends: {} };
 }
 
 const buy = (date: string, quantity: number, price: number): Asset["operations"][number] => ({
@@ -174,19 +174,24 @@ describe("limites da carteira", () => {
     expect(byId(checks, "stock").isOk).toBe(true);
   });
 
-  it("internacionais precisam de pelo menos 10%", () => {
+  it("internacionais precisam de pelo menos 10%, e ETF conta como internacional", () => {
     const low = portfolio([
       ["VOO", "international", 50],
-      ["IVVB11", "etf", 950],
+      ["IVVB11", "etf", 40],
+      ["PETR4", "stock", 910],
     ]);
+    expect(byId(low, "international").share).toBeCloseTo(0.09);
     expect(byId(low, "international").isOk).toBe(false);
     const enough = portfolio([
-      ["VOO", "international", 100],
-      ["IVVB11", "etf", 900],
+      ["VOO", "international", 50],
+      ["IVVB11", "etf", 50],
+      ["PETR4", "stock", 900],
     ]);
     expect(byId(enough, "international").isOk).toBe(true);
+    // Só ETF já cumpre o piso.
+    expect(byId(portfolio([["IVVB11", "etf", 100]]), "international").isOk).toBe(true);
     // Sem nenhum, o piso não é cumprido.
-    expect(byId(portfolio([["IVVB11", "etf", 100]]), "international").isOk).toBe(false);
+    expect(byId(portfolio([["PETR4", "stock", 100]]), "international").isOk).toBe(false);
   });
 
   it("aponta cada ação e cada FII acima de 10%, do maior para o menor", () => {

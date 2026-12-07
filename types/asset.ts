@@ -1,10 +1,12 @@
 import type { z } from "zod";
 
-import type { ASSET_CLASSES, assetSchema } from "@/schemas/asset.schema";
+import type { ASSET_CLASSES, INTERNATIONAL_KINDS, assetSchema } from "@/schemas/asset.schema";
 import type { Quote } from "@/types/market";
 import type { MonthKey } from "@/types/month";
 
 export type AssetClass = (typeof ASSET_CLASSES)[number];
+
+export type InternationalKind = (typeof INTERNATIONAL_KINDS)[number];
 
 export type Asset = z.infer<typeof assetSchema>;
 

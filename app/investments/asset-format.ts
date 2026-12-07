@@ -1,6 +1,6 @@
 /** Nomes, cores e textos que os cards de ativos dividem. */
 import { formatCurrencyBRL } from "@/lib/utils";
-import type { AssetClass } from "@/types/asset";
+import type { Asset, AssetClass, InternationalKind } from "@/types/asset";
 import type { DividendProblem, MarketProblem } from "@/types/market";
 
 interface ClassInfo {
@@ -21,7 +21,20 @@ export const CLASS_INFO: Record<AssetClass, ClassInfo> = {
   international: { label: "Internacionais", short: "Exterior", color: "bg-slice-6" },
 };
 
-const quantityFormat = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 6 });
+/** O tipo de um ativo do exterior: o nome na lista e o exemplo de código. */
+export const INTERNATIONAL_KIND_INFO: Record<InternationalKind, { label: string; example: string }> = {
+  stock: { label: "Ação", example: "Ex.: AAPL" },
+  etf: { label: "ETF", example: "Ex.: VOO" },
+  bdr: { label: "BDR", example: "Ex.: AAPL34" },
+};
+
+/** "Internacionais" ou, quando o tipo é conhecido, "Internacionais · ETF". */
+export function describeAssetClass(asset: Pick<Asset, "assetClass" | "internationalKind">): string {
+  const { label } = CLASS_INFO[asset.assetClass];
+  return asset.internationalKind ? `${label} · ${INTERNATIONAL_KIND_INFO[asset.internationalKind].label}` : label;
+}
+
+const quantityFormat =new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 6 });
 export const formatQuantity = (quantity: number) => quantityFormat.format(quantity);
 
 /** Aceita "1.000", "0,35" e "0.35". */

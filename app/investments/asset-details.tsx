@@ -23,7 +23,7 @@ import { formatCurrencyBRL, parseCurrencyInput } from "@/lib/utils";
 import type { Asset, AssetPosition, Operation } from "@/types/asset";
 
 import { showRemovalToast } from "../_dashboard/removal-toast";
-import { CLASS_INFO, formatChange, formatQuantity, formatReference, formatSigned } from "./asset-format";
+import { describeAssetClass, formatChange, formatQuantity, formatReference, formatSigned } from "./asset-format";
 import {
   OperationFields,
   operationFieldsSchema,
@@ -252,7 +252,7 @@ export function AssetDetails({ asset, position, onDelete }: AssetDetailsProps) {
 
   return (
     <div className="flex flex-col gap-5">
-      <p className="-mt-3 text-[13px] text-muted">{CLASS_INFO[asset.assetClass].label}</p>
+      <p className="-mt-3 text-[13px] text-muted">{describeAssetClass(asset)}</p>
       {position ? (
         <PositionSummary position={position} />
       ) : (

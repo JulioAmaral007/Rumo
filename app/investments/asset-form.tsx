@@ -10,23 +10,27 @@ import { FormField } from "@/components/forms/form-field";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { SegmentedControl } from "@/components/ui/segmented-control";
+import { Select } from "@/components/ui/select";
 import { todayDateValue } from "@/lib/month";
-import { ASSET_CLASSES, getTickerRule } from "@/schemas/asset.schema";
-import type { AssetClass } from "@/types/asset";
+import { ASSET_CLASSES, INTERNATIONAL_KINDS, getTickerRule } from "@/schemas/asset.schema";
+import type { AssetClass, InternationalKind } from "@/types/asset";
 
-import { CLASS_INFO } from "./asset-format";
+import { CLASS_INFO, INTERNATIONAL_KIND_INFO } from "./asset-format";
 import { OperationFields, operationFieldsSchema, toOperationInput } from "./operation-fields";
 
-const PLACEHOLDERS: Record<AssetClass, string> = {
+const PLACEHOLDERS: Record<Exclude<AssetClass, "international">, string> = {
   stock: "Ex.: PETR4",
   fii: "Ex.: MXRF11",
   etf: "Ex.: BOVA11",
   treasury: "Ex.: Tesouro IPCA+ 2035",
   crypto: "Ex.: BTC",
-  international: "Ex.: VOO",
 };
 
+// "ETF" é o da B3 (com cotação da brapi); o do exterior entra em "Exterior", com o tipo ETF. Os dois contam como
+// internacionais nos limites da carteira.
 const CLASS_OPTIONS = ASSET_CLASSES.map((value) => ({ value, label: CLASS_INFO[value].short }));
+
+const KIND_OPTIONS = INTERNATIONAL_KINDS.map((value) => ({ value, label: INTERNATIONAL_KIND_INFO[value].label }));
 
 const formSchema = operationFieldsSchema.extend({
   ticker: z.string().trim().min(1, "Informe o código ou o nome").max(60, "Use no máximo 60 caracteres"),
@@ -37,6 +41,7 @@ type FormValues = z.infer<typeof formSchema>;
 /** Um ativo novo entra com a primeira compra. Um código já cadastrado ganha mais uma. */
 export function AssetForm({ onClose }: { onClose: () => void }) {
   const [assetClass, setAssetClass] = useState<AssetClass>("stock");
+  const [internationalKind, setInternationalKind] = useState<InternationalKind>("etf");
   const [error, setError] = useState<string | undefined>();
   const isTreasury = assetClass === "treasury";
   const isCrypto = assetClass === "crypto";
@@ -58,6 +63,7 @@ export function AssetForm({ onClose }: { onClose: () => void }) {
     const result = await addAssetAction({
       assetClass,
       ticker: data.ticker,
+      internationalKind: isInternational ? internationalKind : null,
       operation: toOperationInput(data, "buy"),
     });
     if (result.error) {
@@ -72,6 +78,16 @@ export function AssetForm({ onClose }: { onClose: () => void }) {
       <div className="self-start">
         <SegmentedControl aria-label="Categoria" options={CLASS_OPTIONS} value={assetClass} onChange={setAssetClass} />
       </div>
+      {isInternational && (
+        <FormField label="Tipo do ativo" htmlFor="asset-kind">
+          <Select
+            id="asset-kind"
+            value={internationalKind}
+            options={KIND_OPTIONS}
+            onChange={(value) => setInternationalKind(value as InternationalKind)}
+          />
+        </FormField>
+      )}
       <FormField
         label={isTreasury ? "Nome do título" : isCrypto ? "Sigla da moeda" : isInternational ? "Código do ativo" : "Código na B3"}
         htmlFor="asset-ticker"
@@ -83,7 +99,7 @@ export function AssetForm({ onClose }: { onClose: () => void }) {
           autoComplete="off"
           autoCapitalize={isTreasury ? "sentences" : "characters"}
           spellCheck={false}
-          placeholder={PLACEHOLDERS[assetClass]}
+          placeholder={isInternational ? INTERNATIONAL_KIND_INFO[internationalKind].example : PLACEHOLDERS[assetClass]}
           className={isTreasury ? undefined : "uppercase placeholder:normal-case"}
           {...register("ticker")}
         />
@@ -101,7 +117,7 @@ export function AssetForm({ onClose }: { onClose: () => void }) {
           : isCrypto
             ? "Cripto não tem cotação automática no app: informe o preço pago por unidade em reais e atualize o preço atual quando quiser, tocando no ativo. Aceita frações, como 0,0025."
             : isInternational
-              ? "Ativo do exterior (ETF, ação, BDR) não tem cotação automática no app: informe o preço por unidade em reais, já convertido, e atualize quando quiser, tocando no ativo."
+              ? "Ativo do exterior (ação, ETF ou BDR) não tem cotação automática no app: informe o preço por unidade em reais, já convertido, e atualize quando quiser, tocando no ativo."
             : "Registre a compra com a data certa: é a quantidade que você tinha na data-com que define cada provento."}
       </p>
       {error && (

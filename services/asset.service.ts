@@ -278,7 +278,7 @@ export const ALLOCATION_LIMITS = {
 
 /**
  * Cada limite com onde a carteira está hoje. Sem ativos, não há o que medir. Um teto sem nenhum ativo da classe está
- * cumprido (0%); o piso dos internacionais, não.
+ * cumprido (0%); o piso dos internacionais, não. Os ETFs entram na conta dos internacionais.
  */
 export function getAllocationChecks(summary: AssetSummary): AllocationCheck[] {
   if (summary.value <= 0) return [];
@@ -312,7 +312,8 @@ export function getAllocationChecks(summary: AssetSummary): AllocationCheck[] {
     return check;
   };
 
-  const international = classShare("international");
+  // Pedido do dono: para o piso, ETF conta como internacional (a classe "ETF" segue separada no resto do app).
+  const international = classShare("international") + classShare("etf");
 
   return [
     maxOfClass("stock", "Ações", ALLOCATION_LIMITS.stock),
@@ -352,7 +353,7 @@ async function saveOperations(asset: Asset, operations: Operation[]): Promise<vo
 }
 
 /** Um código que já está na carteira ganha a operação, em vez de virar outro ativo. */
-export async function addAsset({ assetClass, ticker, operation }: AssetInput): Promise<void> {
+export async function addAsset({ assetClass, ticker, internationalKind, operation }: AssetInput): Promise<void> {
   const same = assetRepository
     .readAssets()
     .find((item) => item.ticker.toLocaleLowerCase() === ticker.toLocaleLowerCase());
@@ -365,6 +366,7 @@ export async function addAsset({ assetClass, ticker, operation }: AssetInput): P
     id: crypto.randomUUID(),
     assetClass,
     ticker,
+    internationalKind,
     operations: [],
     manualPrice: null,
     manualDividends: {},

@@ -54,6 +54,7 @@ export interface AssetRow {
   id: string;
   asset_class: Asset["assetClass"];
   ticker: string;
+  international_kind: Asset["internationalKind"];
   operations: Asset["operations"];
   manual_price: Asset["manualPrice"];
   manual_dividends: Asset["manualDividends"];
@@ -140,6 +141,7 @@ export function toAssets(rows: AssetRow[]): Asset[] {
       id: row.id,
       assetClass: row.asset_class,
       ticker: row.ticker,
+      internationalKind: row.international_kind,
       operations: row.operations,
       manualPrice: row.manual_price,
       manualDividends: row.manual_dividends,
@@ -152,6 +154,7 @@ export function fromAsset(asset: Asset): AssetRow {
     id: asset.id,
     asset_class: asset.assetClass,
     ticker: asset.ticker,
+    international_kind: asset.internationalKind,
     operations: asset.operations,
     manual_price: asset.manualPrice,
     manual_dividends: asset.manualDividends,

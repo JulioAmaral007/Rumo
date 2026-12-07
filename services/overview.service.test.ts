@@ -72,6 +72,7 @@ describe("getReserve", () => {
     id: "a1",
     assetClass: "stock",
     ticker: "PETR4",
+    internationalKind: null,
     operations: [{ id: "o1", date: "2026-11-10", type: "buy", quantity: 10, price: 30 }],
     manualPrice: null,
     manualDividends: {},
