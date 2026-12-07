@@ -1,8 +1,11 @@
+"use client";
+
+import { memo } from "react";
 import { CircleCheck, ShieldAlert, TriangleAlert } from "lucide-react";
 
+import { Card, CardHeader } from "@/components/ui/card";
 import { cn, formatCurrencyBRL } from "@/lib/utils";
-import { getAllocationChecks } from "@/services/asset.service";
-import type { AllocationCheck, AllocationFix, AssetSummary } from "@/types/asset";
+import type { AllocationCheck, AllocationFix } from "@/types/asset";
 
 import { formatShareExact } from "./asset-format";
 
@@ -31,7 +34,7 @@ function LimitRow({ check }: { check: AllocationCheck }) {
   const Icon = isOk ? CircleCheck : TriangleAlert;
 
   return (
-    <li className="border-t border-line px-2 py-3">
+    <li className="border-t border-line py-3 first:border-t-0 first:pt-0">
       <div className="flex items-baseline gap-3">
         <span className="min-w-0 flex-1 truncate text-[15px] font-medium text-ink">{label}</span>
         <span className="money flex-none text-[15px] font-semibold text-ink">{formatShareExact(share)}</span>
@@ -66,29 +69,35 @@ function LimitRow({ check }: { check: AllocationCheck }) {
   );
 }
 
+interface LimitsCardProps {
+  /** Já calculados pela página, sobre o patrimônio de hoje (ativos mais o guardado a CDI). */
+  checks: AllocationCheck[];
+  className?: string;
+}
+
 /**
  * Os limites pessoais da carteira (teto de ações e de FIIs, piso de internacionais, teto por ativo e de cripto),
- * cada um com onde a carteira está hoje, sobre o patrimônio (ativos mais o guardado a CDI).
+ * cada um com onde a carteira está hoje.
  */
-export function AllocationLimits({ summary, savings }: { summary: AssetSummary; savings: number }) {
-  const checks = getAllocationChecks(summary, savings);
-  if (checks.length === 0) return null;
+export const LimitsCard = memo(function LimitsCard({ checks, className }: LimitsCardProps) {
   const outside = checks.filter((check) => !check.isOk).length;
 
   return (
-    <section aria-labelledby="allocation-title" className="mt-6">
-      <h3 id="allocation-title" className="flex items-center gap-2.5 px-2 pb-2">
-        <ShieldAlert className="h-4 w-4 flex-none text-muted" aria-hidden />
-        <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-muted">Limites da carteira</span>
-        <span className={cn("flex-none text-[13px] font-semibold", outside > 0 ? "text-bad" : "text-good")}>
-          {outside === 0 ? "todos dentro" : outside === 1 ? "1 fora do limite" : `${outside} fora do limite`}
-        </span>
-      </h3>
+    <Card id="limites" className={cn("@container", className)}>
+      <CardHeader
+        icon={ShieldAlert}
+        title="Limites da carteira"
+        aside={
+          <span className={cn("font-semibold", outside > 0 ? "text-bad" : "text-good")}>
+            {outside === 0 ? "todos dentro" : outside === 1 ? "1 fora do limite" : `${outside} fora do limite`}
+          </span>
+        }
+      />
       <ul>
         {checks.map((check) => (
           <LimitRow key={check.id} check={check} />
         ))}
       </ul>
-    </section>
+    </Card>
   );
-}
+});

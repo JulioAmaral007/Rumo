@@ -12,7 +12,6 @@ import type { AssetGroup, AssetPosition, AssetSummary } from "@/types/asset";
 import type { PortfolioSummary } from "@/types/investment";
 import type { QuotesResult } from "@/types/market";
 
-import { AllocationLimits } from "./allocation-limits";
 import { AssetDetails } from "./lazy-forms";
 import {
   CLASS_INFO,
@@ -166,7 +165,7 @@ function Group({ group, onOpen }: { group: AssetGroup; onOpen: (id: string) => v
 
 interface AssetsCardProps {
   summary: AssetSummary;
-  /** A reserva de emergência (guardado a CDI) de hoje: é uma classe da lista e entra na base dos limites. */
+  /** A reserva de emergência (guardado a CDI) de hoje: é uma classe da lista. */
   reserve: PortfolioSummary;
   quotes: QuotesStatus;
   /** Abre o formulário de ativo novo, que é da página. */
@@ -174,7 +173,7 @@ interface AssetsCardProps {
   className?: string;
 }
 
-/** Ações, FIIs, ETFs, Tesouro, cripto, internacionais e a reserva de emergência como estão hoje, com os limites. */
+/** Ações, FIIs, ETFs, Tesouro, cripto, internacionais e a reserva de emergência como estão hoje. */
 export function AssetsCard({ summary, reserve, quotes, onAdd, className }: AssetsCardProps) {
   const [openId, setOpenId] = useState<string | null>(null);
   const { groups, closed } = summary;
@@ -206,7 +205,6 @@ export function AssetsCard({ summary, reserve, quotes, onAdd, className }: Asset
             <Group key={group.assetClass} group={group} onOpen={setOpenId} />
           ))}
           <ReserveGroup reserve={reserve} />
-          <AllocationLimits summary={summary} savings={reserve.total} />
           <ConcentrationNote summary={summary} />
           {closed.length > 0 && (
             <section className="mt-5 first:mt-0">

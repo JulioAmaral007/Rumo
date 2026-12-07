@@ -6,7 +6,7 @@ import { Briefcase, ChartPie, Coins, Landmark } from "lucide-react";
 import type { DockShortcuts } from "@/components/layout/mobile-dock";
 import { usePageChrome, type PageChrome } from "@/components/layout/page-chrome";
 import { Sheet } from "@/components/ui/sheet";
-import { BOARD_CLASS, getBoardStyle, type BoardLayouts } from "@/lib/board";
+import { BOARD_CLASS, MASONRY_CLASS, getBoardStyle, type BoardLayouts } from "@/lib/board";
 import { currentMonthKey, todayDateValue } from "@/lib/month";
 import * as assetService from "@/services/asset.service";
 import * as expenseService from "@/services/expense.service";
@@ -28,6 +28,7 @@ import { DividendsCard } from "./dividends-card";
 import { InvestmentsHero } from "./investments-hero";
 import { InvestmentsStats } from "./investments-stats";
 import { AssetForm, preloadInvestmentForms } from "./lazy-forms";
+import { LimitsCard } from "./limits-card";
 import { PerformanceCard } from "./performance-card";
 import { useMarketData } from "./use-market-data";
 import { WorkMoneyCard } from "./work-money-card";
@@ -39,38 +40,20 @@ const NO_ASSETS: Asset[] = [];
 const NO_EXPENSES: Expense[] = [];
 
 /**
- * A disposição dos cards em cada tamanho de tela (ver `lib/board.ts` e o `BOARD` do painel). Quando não há ativos, o
- * rendimento ocupa o lugar dos proventos (`div`) e o resto se refaz sem o que falta.
- * - celular: uma coluna.
- * - tablet: duas colunas, com a lista de ativos alta ao lado do desempenho e dos aportes.
- * - notebook: 5 + 7, como o painel.
- * - tela larga: três faixas; os ativos ficam altos na esquerda.
- * - ultrawide: o resumo vira uma coluna fixa à esquerda e os cards se espalham ao lado dele.
+ * A disposição em cada tamanho de tela (ver `lib/board.ts` e o `BOARD` do painel). O topo (resumo, estatísticas,
+ * trabalho e proventos) é a grade de áreas; o corpo (`body`: ativos, limites, desempenho, aportes e rendimento) é uma
+ * área de largura total com colunas que se equilibram (`MASONRY_CLASS`): a lista de ativos cresce com a carteira, e
+ * linhas esticariam os cards com vão por dentro ou deixariam buracos entre eles. Quando não há ativos, o rendimento
+ * ocupa o lugar dos proventos (`div`) e o resto se refaz sem o que falta.
+ * - colunas do corpo: 1 no celular, 2 no tablet e no notebook, 3 na tela larga, 4 na ultrawide.
+ * - ultrawide: o resumo vira uma coluna fixa à esquerda do topo.
  */
 const BOARD: BoardLayouts = {
-  phone: ["hero", "stats", "work", "div", "assets", "perf", "contrib", "yield"],
-  tablet: ["hero:2", "stats:2", "work div", "assets perf", "assets contrib", "yield:2"],
-  laptop: [
-    "hero:12",
-    "stats:12",
-    "work:5 div:7",
-    "assets:5 perf:7",
-    "assets:5 contrib:7",
-    "assets:5 yield:7",
-  ],
-  wide: [
-    "hero:12",
-    "stats:12",
-    "work:4 div:8",
-    "assets:4 perf:4 contrib:4",
-    "assets:4 yield:8",
-  ],
-  ultra: [
-    "hero:5 stats:7",
-    "hero:5 work:3 div:4",
-    "assets:3 perf:5 contrib:4",
-    "assets:3 yield:9",
-  ],
+  phone: ["hero", "stats", "work", "div", "body"],
+  tablet: ["hero:2", "stats:2", "work div", "body:2"],
+  laptop: ["hero:12", "stats:12", "work:5 div:7", "body:12"],
+  wide: ["hero:12", "stats:12", "work:4 div:8", "body:12"],
+  ultra: ["hero:5 stats:7", "hero:5 work:3 div:4", "body:12"],
 };
 
 /**
@@ -159,6 +142,9 @@ export function InvestmentsView() {
       overviewService.getPassiveCoverage(dividendSummary, expenseService.summarizeMonth(expenses, month).fixedTotal),
     [dividendSummary, expenses, month]
   );
+  // Os limites medem o patrimônio todo: os ativos de hoje mais o guardado a CDI do mês do calendário.
+  const savingsToday = data?.reserveToday.total ?? 0;
+  const limits = useMemo(() => assetService.getAllocationChecks(market, savingsToday), [market, savingsToday]);
   const contributions = useMemo(() => assetService.summarizeContributions(assets, month), [assets, month]);
 
   // O botão "Novo" do cabeçalho e a barra do celular (no layout). Os atalhos só aparecem quando os cards para onde
@@ -193,14 +179,7 @@ export function InvestmentsView() {
     present.add("work");
     present.add("div");
   }
-  if (showRest) {
-    present.add("assets");
-    if (hasAssets) {
-      present.add("perf");
-      present.add("contrib");
-      if (hasSavings) present.add("yield");
-    }
-  }
+  if (showRest) present.add("body");
   const workDays = incomeService.countWorkDays(month);
   const work = investmentService.getWorkEquivalent(
     { netYield: data.invested.netMonthYield, dividends: monthDividends },
@@ -269,7 +248,7 @@ export function InvestmentsView() {
         )}
 
         {showRest && (
-          <>
+          <div className={MASONRY_CLASS} style={{ gridArea: "body" }}>
             <AssetsCard
               summary={market}
               reserve={data.reserveToday}
@@ -280,24 +259,19 @@ export function InvestmentsView() {
                 onReload: quotes.reload,
               }}
               onAdd={openAssetForm}
-              className="min-w-0 [grid-area:assets]"
             />
 
             {hasAssets && (
               <>
-                <PerformanceCard summary={market} className="min-w-0 [grid-area:perf]" />
-                <ContributionsCard summary={contributions} className="min-w-0 [grid-area:contrib]" />
+                {limits.length > 0 && <LimitsCard checks={limits} />}
+                <PerformanceCard summary={market} />
+                <ContributionsCard summary={contributions} />
                 {hasSavings && (
-                  <YieldCard
-                    summary={data.invested}
-                    projection={data.projection}
-                    cdiRate={data.rates.cdiRate}
-                    className="min-w-0 [grid-area:yield]"
-                  />
+                  <YieldCard summary={data.invested} projection={data.projection} cdiRate={data.rates.cdiRate} />
                 )}
               </>
             )}
-          </>
+          </div>
         )}
       </div>
 

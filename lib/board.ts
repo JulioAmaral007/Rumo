@@ -26,6 +26,20 @@ export const BOARD_CLASS =
   "2xl:gap-6 2xl:[grid-template-areas:var(--board-wide)] " +
   "ultra:gap-7 ultra:[grid-template-areas:var(--board-ultra)]";
 
+/**
+ * O corpo de uma página com cards de alturas muito diferentes (`/investments`): em vez de linhas, colunas que o
+ * navegador equilibra sozinho. Cada card tem a altura do próprio conteúdo e fica logo abaixo do anterior, sem vão
+ * dentro nem entre os cards. A área ocupa a largura toda e o número de colunas acompanha os mesmos cortes da grade.
+ */
+export const MASONRY_CLASS =
+  "min-w-0 columns-1 gap-3 sm:columns-2 sm:gap-5 2xl:columns-3 2xl:gap-6 ultra:columns-4 ultra:gap-7 " +
+  "[&>*]:mb-3 [&>*]:break-inside-avoid sm:[&>*]:mb-5 2xl:[&>*]:mb-6 ultra:[&>*]:mb-7";
+
+/** Igual, com 3 colunas também na ultrawide: o corpo fica ao lado do resumo, que ocupa a coluna da esquerda. */
+export const MASONRY_BESIDE_CLASS =
+  "min-w-0 columns-1 gap-3 sm:columns-2 sm:gap-5 2xl:columns-3 2xl:gap-6 ultra:gap-7 " +
+  "[&>*]:mb-3 [&>*]:break-inside-avoid sm:[&>*]:mb-5 2xl:[&>*]:mb-6 ultra:[&>*]:mb-7";
+
 type Grid = string[][];
 
 function parseRow(row: string): string[] {
