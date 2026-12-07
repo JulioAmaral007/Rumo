@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { getConcentration, summarizeContributions } from "@/services/asset.service";
+import { getConcentration, summarizeAssets, summarizeContributions } from "@/services/asset.service";
 import type { Asset, AssetClass, AssetPosition, AssetSummary } from "@/types/asset";
+import type { Quote } from "@/types/market";
 
 function asset(ticker: string, assetClass: AssetClass, operations: Asset["operations"]): Asset {
   return { id: ticker, assetClass, ticker, operations, manualPrice: null, manualDividends: {} };
@@ -114,5 +115,24 @@ describe("concentração", () => {
       ])
     );
     expect(result).toBeNull();
+  });
+});
+
+describe("criptoativos", () => {
+  const quote: Quote = { symbol: "BTC", name: null, price: 1, changePercent: null, time: null };
+
+  it("valem o preço digitado, sem usar cotação de ação com o mesmo código", () => {
+    const bitcoin = { ...asset("BTC", "crypto", [buy("2026-12-01", 0.0025, 500_000)]), manualPrice: { price: 520_000, date: "2026-12-07" } };
+    const summary = summarizeAssets([bitcoin], new Map([["BTC", quote]]));
+    expect(summary.value).toBe(1300);
+    expect(summary.invested).toBe(1250);
+    expect(summary.groups[0]?.assetClass).toBe("crypto");
+    expect(summary.groups[0]?.positions[0]?.priceSource).toBe("manual");
+  });
+
+  it("sem preço digitado, fica ao custo", () => {
+    const summary = summarizeAssets([asset("BTC", "crypto", [buy("2026-12-01", 0.0025, 500_000)])], new Map());
+    expect(summary.value).toBe(1250);
+    expect(summary.atCost).toBe(1);
   });
 });

@@ -1,12 +1,19 @@
-/** Ativos de mercado: ações, FIIs, ETFs e Tesouro Direto, com as compras e vendas de cada um. */
+/** Ativos de mercado: ações, FIIs, ETFs, Tesouro Direto e criptoativos, com as compras e vendas de cada um. */
 import { z } from "zod";
 
 import { isDateValue, isMonthKey } from "@/lib/month";
 
-export const ASSET_CLASSES = ["stock", "fii", "etf", "treasury"] as const;
+export const ASSET_CLASSES = ["stock", "fii", "etf", "treasury", "crypto"] as const;
 
 /** Ações, FIIs e ETFs da B3: quatro letras ou números e um ou dois dígitos (PETR4, MXRF11, B5P211). */
 export const TICKER_PATTERN = /^[A-Z0-9]{4}\d{1,2}$/;
+
+/** Criptoativos: a sigla da moeda, como BTC, ETH ou USDT. */
+export const CRYPTO_PATTERN = /^[A-Z0-9]{2,10}$/;
+
+/** Quem não é da B3 não tem cotação no app: o preço é digitado. */
+export const isManualClass = (assetClass: (typeof ASSET_CLASSES)[number]) =>
+  assetClass === "treasury" || assetClass === "crypto";
 
 const assetClassSchema = z.enum(ASSET_CLASSES);
 const monthKeySchema = z.string().refine(isMonthKey, "Mês inválido");
@@ -27,10 +34,10 @@ const operationSchema = z.object({
 export const assetSchema = z.object({
   id: z.string(),
   assetClass: assetClassSchema,
-  /** O código na B3; no Tesouro, o nome do título. */
+  /** O código na B3; no Tesouro, o nome do título; em cripto, a sigla (BTC). */
   ticker: nameSchema,
   operations: z.array(operationSchema).min(1, "Ativo sem operações"),
-  /** Preço digitado, para o que não tem cotação (Tesouro) ou enquanto ela não vem. */
+  /** Preço digitado, para o que não tem cotação (Tesouro, cripto) ou enquanto ela não vem. */
   manualPrice: z.object({ price: priceSchema, date: dateSchema }).nullable(),
   /** Proventos anotados à mão: o total do ativo no mês, no lugar do que a brapi informar. */
   manualDividends: z.record(monthKeySchema, z.number().positive()),
@@ -47,8 +54,15 @@ export const assetInputSchema = z
   .transform((input) =>
     input.assetClass === "treasury" ? input : { ...input, ticker: input.ticker.toUpperCase() }
   )
-  .refine((input) => input.assetClass === "treasury" || TICKER_PATTERN.test(input.ticker), {
-    message: "Use o código da B3, como PETR4 ou MXRF11",
+  .superRefine((input, context) => {
+    if (input.assetClass === "treasury") return;
+    const isCrypto = input.assetClass === "crypto";
+    if ((isCrypto ? CRYPTO_PATTERN : TICKER_PATTERN).test(input.ticker)) return;
+    context.addIssue({
+      code: "custom",
+      path: ["ticker"],
+      message: isCrypto ? "Use a sigla da moeda, como BTC ou ETH" : "Use o código da B3, como PETR4 ou MXRF11",
+    });
   });
 
 export type AssetInput = z.infer<typeof assetInputSchema>;

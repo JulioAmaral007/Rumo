@@ -17,6 +17,7 @@ export const CLASS_INFO: Record<AssetClass, ClassInfo> = {
   fii: { label: "Fundos imobiliários", short: "FII", color: "bg-slice-2" },
   etf: { label: "ETFs", short: "ETF", color: "bg-slice-3" },
   treasury: { label: "Tesouro Direto", short: "Tesouro", color: "bg-slice-4" },
+  crypto: { label: "Criptoativos", short: "Cripto", color: "bg-slice-5" },
 };
 
 const quantityFormat = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 6 });

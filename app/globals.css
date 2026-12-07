@@ -30,6 +30,8 @@
   --slice-2: #4dba8c;
   --slice-3: #a3f26b;
   --slice-4: #cfe9b5;
+  /* Cripto: um dourado fosco, fora da família dos verdes (o texto sobre ele é `on-lime`). */
+  --slice-5: #d9b45a;
   --slice-rest: #b3bfb7;
 
   --good: #18793a;
@@ -157,6 +159,7 @@
   --color-slice-2: var(--slice-2);
   --color-slice-3: var(--slice-3);
   --color-slice-4: var(--slice-4);
+  --color-slice-5: var(--slice-5);
   --color-slice-rest: var(--slice-rest);
   --color-good: var(--good);
   --color-bad: var(--bad);

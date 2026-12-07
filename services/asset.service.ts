@@ -2,7 +2,13 @@
 import { monthName, monthsBetween, shiftMonth } from "@/lib/month";
 import { round2 } from "@/lib/utils";
 import * as assetRepository from "@/repositories/asset.repository";
-import { ASSET_CLASSES, type AssetInput, type ManualDividendInput, type OperationInput } from "@/schemas/asset.schema";
+import {
+  ASSET_CLASSES,
+  isManualClass,
+  type AssetInput,
+  type ManualDividendInput,
+  type OperationInput,
+} from "@/schemas/asset.schema";
 import type {
   Asset,
   AssetPosition,
@@ -58,7 +64,7 @@ function getPosition(asset: Asset, quote: Quote | undefined): AssetPosition | nu
   if (quantity === 0) return null;
 
   const averagePrice = cost / quantity;
-  const quoted = asset.assetClass !== "treasury" && quote?.price ? quote : null;
+  const quoted = !isManualClass(asset.assetClass) && quote?.price ? quote : null;
   const price = quoted?.price ?? asset.manualPrice?.price ?? averagePrice;
   const priceSource = quoted ? "quote" : asset.manualPrice ? "manual" : "cost";
   const invested = round2(cost);
@@ -124,7 +130,7 @@ export function getDividendPayments(assets: Asset[], events: DividendEvent[], to
   return assets.flatMap((asset) => {
     const fetched = events.flatMap((event): DividendPayment[] => {
       const { symbol, label, rate, recordDate, paymentDate } = event;
-      if (asset.assetClass === "treasury" || symbol !== asset.ticker || recordDate === null) return [];
+      if (isManualClass(asset.assetClass) || symbol !== asset.ticker || recordDate === null) return [];
       const { quantity } = getHolding(asset.operations, recordDate);
       const month = paymentDate?.slice(0, 7) ?? null;
       if (quantity === 0 || (month !== null && asset.manualDividends[month] !== undefined)) return [];
@@ -240,7 +246,7 @@ const CONCENTRATION_MIN_POSITIONS = 4;
 
 /**
  * O maior ativo de renda variável, se pesa demais. O Tesouro fica de fora do aviso: concentrar num título do
- * governo não é o risco que se quer apontar (ele entra no total da carteira).
+ * governo não é o risco que se quer apontar (ele entra no total da carteira). Cripto entra: é renda variável.
  */
 export function getConcentration(summary: AssetSummary): Concentration | null {
   const positions = summary.groups.flatMap((group) => group.positions);
