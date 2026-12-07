@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { todayDateValue } from "@/lib/month";
-import { ASSET_CLASSES, CRYPTO_PATTERN, TICKER_PATTERN } from "@/schemas/asset.schema";
+import { ASSET_CLASSES, getTickerRule } from "@/schemas/asset.schema";
 import type { AssetClass } from "@/types/asset";
 
 import { CLASS_INFO } from "./asset-format";
@@ -23,6 +23,7 @@ const PLACEHOLDERS: Record<AssetClass, string> = {
   etf: "Ex.: BOVA11",
   treasury: "Ex.: Tesouro IPCA+ 2035",
   crypto: "Ex.: BTC",
+  international: "Ex.: VOO",
 };
 
 const CLASS_OPTIONS = ASSET_CLASSES.map((value) => ({ value, label: CLASS_INFO[value].short }));
@@ -39,6 +40,7 @@ export function AssetForm({ onClose }: { onClose: () => void }) {
   const [error, setError] = useState<string | undefined>();
   const isTreasury = assetClass === "treasury";
   const isCrypto = assetClass === "crypto";
+  const isInternational = assetClass === "international";
   const { register, control, handleSubmit, formState, setError: setFieldError } = useForm<FormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: { ticker: "", date: todayDateValue(), quantity: "", price: "" },
@@ -48,11 +50,9 @@ export function AssetForm({ onClose }: { onClose: () => void }) {
   const date = useController({ control, name: "date" });
 
   async function onSubmit(data: FormValues) {
-    const pattern = isCrypto ? CRYPTO_PATTERN : TICKER_PATTERN;
-    if (!isTreasury && !pattern.test(data.ticker.toUpperCase())) {
-      setFieldError("ticker", {
-        message: isCrypto ? "Use a sigla da moeda, como BTC ou ETH" : "Use o código da B3, como PETR4 ou MXRF11",
-      });
+    const rule = getTickerRule(assetClass);
+    if (rule && !rule.pattern.test(data.ticker.toUpperCase())) {
+      setFieldError("ticker", { message: rule.message });
       return;
     }
     const result = await addAssetAction({
@@ -73,7 +73,7 @@ export function AssetForm({ onClose }: { onClose: () => void }) {
         <SegmentedControl aria-label="Categoria" options={CLASS_OPTIONS} value={assetClass} onChange={setAssetClass} />
       </div>
       <FormField
-        label={isTreasury ? "Nome do título" : isCrypto ? "Sigla da moeda" : "Código na B3"}
+        label={isTreasury ? "Nome do título" : isCrypto ? "Sigla da moeda" : isInternational ? "Código do ativo" : "Código na B3"}
         htmlFor="asset-ticker"
         error={formState.errors.ticker?.message}
       >
@@ -100,6 +100,8 @@ export function AssetForm({ onClose }: { onClose: () => void }) {
           ? "O Tesouro não tem cotação automática no app: atualize o preço do título quando quiser, tocando nele."
           : isCrypto
             ? "Cripto não tem cotação automática no app: informe o preço pago por unidade em reais e atualize o preço atual quando quiser, tocando no ativo. Aceita frações, como 0,0025."
+            : isInternational
+              ? "Ativo do exterior (ETF, ação, BDR) não tem cotação automática no app: informe o preço por unidade em reais, já convertido, e atualize quando quiser, tocando no ativo."
             : "Registre a compra com a data certa: é a quantidade que você tinha na data-com que define cada provento."}
       </p>
       {error && (

@@ -11,6 +11,7 @@ const SEGMENT: Record<AssetClass, { name: string; text: string }> = {
   etf: { name: "ETFs", text: "text-on-lime" },
   treasury: { name: "Tesouro", text: "text-on-lime" },
   crypto: { name: "Cripto", text: "text-on-lime" },
+  international: { name: "Exterior", text: "text-on-lime" },
 };
 
 interface WealthRulerProps {

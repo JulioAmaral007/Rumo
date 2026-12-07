@@ -179,6 +179,7 @@ function ManualPriceForm({ asset }: { asset: Asset }) {
   const [error, setError] = useState<string | undefined>();
   const isTreasury = asset.assetClass === "treasury";
   const isCrypto = asset.assetClass === "crypto";
+  const isInternational = asset.assetClass === "international";
 
   async function save(price: number | null) {
     const result = await setManualPriceAction(asset.id, price, todayDateValue());
@@ -198,7 +199,7 @@ function ManualPriceForm({ asset }: { asset: Asset }) {
       className="flex flex-col gap-3 border-t border-line pt-4"
     >
       <FormField
-        label={isTreasury ? "Preço atual do título" : isCrypto ? "Preço atual por unidade" : "Preço digitado"}
+        label={isTreasury ? "Preço atual do título" : isCrypto || isInternational ? "Preço atual por unidade" : "Preço digitado"}
         htmlFor="manual-price"
         error={error}
       >
@@ -209,6 +210,8 @@ function ManualPriceForm({ asset }: { asset: Asset }) {
           ? "O preço de venda de um título, como aparece no Tesouro Direto ou na corretora."
           : isCrypto
             ? "Quanto vale uma unidade (1 BTC, por exemplo) em reais, como aparece na corretora."
+            : isInternational
+              ? "Quanto vale uma unidade em reais, já convertida do dólar, como aparece na corretora."
             : "Só vale quando a brapi não traz a cotação deste código."}
       </p>
       <div className="flex flex-wrap gap-2.5">

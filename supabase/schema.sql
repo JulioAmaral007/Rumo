@@ -5,7 +5,7 @@
 --   rumo:expenses    → expenses
 --   rumo:income      → user_settings (valor da hora e jornada) + work_days (cada dia lançado)
 --   rumo:investments → user_settings (CDI e percentual) + investments
---   rumo:assets      → assets (ações, FIIs, ETFs, Tesouro Direto e criptoativos)
+--   rumo:assets      → assets (ações, FIIs, ETFs, Tesouro Direto, criptoativos e internacionais)
 --   treino           → workout_logs (cargas) + body_measures (medidas do corpo)
 --
 -- Meses são "YYYY-MM", como no app. Dinheiro é numeric com 2 casas.
@@ -148,7 +148,7 @@ create index investments_user_id_idx on public.investments (user_id);
 create table public.assets (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
-  asset_class text not null check (asset_class in ('stock', 'fii', 'etf', 'treasury', 'crypto')),
+  asset_class text not null check (asset_class in ('stock', 'fii', 'etf', 'treasury', 'crypto', 'international')),
   -- O código na B3; no Tesouro, o nome do título.
   ticker text not null check (char_length(ticker) <= 60 and btrim(ticker) <> ''),
   -- Compras e vendas: [{ id, date, type, quantity, price }]. O formato de cada uma é conferido pelo app.
