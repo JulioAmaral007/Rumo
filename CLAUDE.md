@@ -155,8 +155,12 @@ types, `rows.ts` and `replace_data` (`supabase/replace-data.sql`). The names bel
     recalculates every month.
   - Net values use the regressive income tax table, counted from the item's first month; IOF is ignored. They are not
     part of income, balances or "Quanto dá pra juntar".
-  - Cards, only on `/investments` (`app/investments/`): `investments-card.tsx` ("Guardado") and
-    `yield-card.tsx` ("Rendimento": 12 months from the selected one, columns of the yield added up so far — balances
+  - **The savings are the "Reserva de emergência" class of the "Ativos" card** (owner's request, 2026-12-07; there is no
+    "Guardado" card any more): `reserve-group.tsx` lists the items of the **calendar month** (like the rest of "Ativos",
+    which is "hoje") with their monthly yield, and a tap opens the edit form. A new value is added from "Novo ativo",
+    category **Reserva** (`asset-form.tsx` swaps its fields for `investment-form.tsx`, starting in the calendar month).
+    It is still `rumo:investments`, not a row in `assets`: no ticker, no operations, no quote.
+  - Cards, only on `/investments` (`app/investments/`): `yield-card.tsx` ("Rendimento": 12 months from the selected one, columns of the yield added up so far — balances
     from zero would all look alike — split into what stays with the user and the income tax on top). The rate is edited
     in Configurações.
 - `assets` — `Asset[]` (`types/asset.ts`): `{ assetClass: stock | fii | etf | treasury | crypto | international, ticker, operations,
@@ -355,7 +359,7 @@ Axis/month labels come from `chart-parts.tsx` (a year only goes under a named mo
   (<640, one column, order of use), tablet (640–1023, 2 columns), laptop (1024–1535), wide (`2xl`, 1536–2199) and
   ultrawide (`ultra`, 2200+, `--breakpoint-ultra` in `globals.css`; the hero becomes a left column and the cards spread
   in four lanes beside it). Dashboard cards: `hero stats close cal acc exp top fc ins sav res trn`; `/investments`:
-  `hero stats work div assets perf contrib saved yield`; `/workout`: `hero stats session loads measures history posture
+  `hero stats work div assets perf contrib yield`; `/workout`: `hero stats session loads measures history posture
   guide`. A new card needs a name in every size of its page's `BOARD` and a line in the view's `present` set (inside
   `showRest` if it is below the top row). The stats strip (earned, days, average, plan, open days) is hidden when the
   cycle is unknown; when workdays already past have no entry, "Sem lançamento" adds an amber "N já passou · lançar"
@@ -378,7 +382,8 @@ Axis/month labels come from `chart-parts.tsx` (a year only goes under a named mo
   dashboard's (Mês · Hoje · + · Gastos · Futuro) scrolls to `mes`, `gastos`, `futuro`; "Hoje" (target `ganhos`)
   goes to the calendar with today's form open and the cursor in the hours, switching to today's pay month if needed
   (`openDay` in `dashboard.tsx`; the focus waits for the calendar of that month, which is remounted by `key={month}`); investments'
-  (Resumo · Proventos · + · Ativos · Guardado) to `resumo`, `proventos`, `ativos`, `guardado`; workout's
+  (Resumo · Proventos · + · Ativos · Rendimento) to `resumo`, `proventos`, `ativos`, `rendimento` (a target that
+  doesn't exist yet falls back to `ativos`); workout's
   (Resumo · Treino · + · Evolução · Sistema) to `resumo`, `treino`, `evolucao`, `guia`. `main` and the toaster leave room for it. It uses `.glass` (iOS-style
   translucent blur, `--glass-*` tokens; solid with reduced transparency or without `backdrop-filter`) — the owner asked
   for it.
@@ -387,8 +392,8 @@ Axis/month labels come from `chart-parts.tsx` (a year only goes under a named mo
   `showRest` block.
 - `/investments` and `/workout` use the same board (see above); hero and `investments-stats.tsx` across at laptop and wide
   (the strip drops the numbers of what the user doesn't have). Without assets "Rendimento" takes the place of
-  "Proventos" (`div`) and the cards that need assets disappear; with nothing at all, only the hero and "Ativos" +
-  "Guardado". "Novo ativo" is in the header and in the dock.
+  "Proventos" (`div`) and the cards that need assets disappear; with nothing at all, only the hero and "Ativos".
+  "Novo ativo" is in the header and in the dock.
 - Page width: none. `main` only has side padding (`clamp(16px, 2vw, 48px)`), so the cards use the whole window; what keeps
   them from getting too wide is the board adding columns (wide, ultrawide), not a `max-width`.
 - **Sizes**: card padding 20px on phones to 28px (hero up to 52px), radius 24px, card title 15px, body 13–15px,
