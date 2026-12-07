@@ -6,7 +6,7 @@ import { ChartColumn, Clock, ListChecks, Wallet } from "lucide-react";
 import type { DockShortcuts } from "@/components/layout/mobile-dock";
 import { usePageChrome, type PageChrome } from "@/components/layout/page-chrome";
 import { Sheet } from "@/components/ui/sheet";
-import { BOARD_CLASS, getBoardStyle, type BoardLayouts } from "@/lib/board";
+import { BOARD_CLASS, MASONRY_BESIDE_CLASS, getBoardStyle, type BoardLayouts } from "@/lib/board";
 import { currentMonthKey, monthsBetween, shiftMonth, todayDateValue } from "@/lib/month";
 import type { MonthKey } from "@/types/month";
 import * as chartService from "@/services/chart.service";
@@ -62,57 +62,22 @@ function dockShortcuts(future: string, onToday: () => void): DockShortcuts {
 }
 
 /**
- * A disposição dos cards em cada tamanho de tela (`lib/board.ts`): cada linha é `card:colunas`; um nome repetido nas
- * linhas de baixo é um card alto. O que não existe (sem gastos, sem parcelas, mês aberto) some e os vizinhos ocupam o lugar.
- * - celular: uma coluna, na ordem de uso (resumo, lançar o dia, gastos, futuro).
- * - tablet: duas colunas; o calendário e o salário abrem, a lista de gastos corre ao lado da previsão.
- * - notebook: 5 + 7; a lista de gastos e o ranking à esquerda, os gráficos à direita.
- * - tela larga: 4 + 8; as parcelas e o que dá pra juntar dividem a linha embaixo da previsão.
- * - ultrawide: o resumo vira uma coluna fixa à esquerda e os cards se espalham em quatro faixas ao lado dele.
+ * A disposição em cada tamanho de tela (`lib/board.ts`). O topo (resumo, números e fechamento do mês) é a grade de
+ * áreas; o corpo (`body`: calendário, salário, gastos, ranking, previsão, parcelas, o que dá pra juntar, reserva e
+ * treino) é uma área com colunas que se equilibram (`MASONRY_CLASS`): cada card tem a altura do próprio conteúdo e fica
+ * logo abaixo do anterior, sem vão dentro nem entre eles. A ordem dos cards no código é a do celular, de cima para baixo.
+ * - colunas do corpo: 1 no celular, 2 no tablet e no notebook, 3 na tela larga.
+ * - ultrawide: o resumo vira uma coluna à esquerda, com o corpo (3 colunas) ao lado.
+ * O que não existe (mês aberto, sem gastos) some e a grade se refaz.
  */
 const BOARD: BoardLayouts = {
-  phone: ["hero", "stats", "close", "cal", "acc", "exp", "top", "fc", "ins", "sav", "res", "trn"],
-  tablet: [
-    "hero:2",
-    "stats:2",
-    "close:2",
-    "cal acc",
-    "exp fc",
-    "exp ins",
-    "top sav",
-    "res sav",
-    "trn:2",
-  ],
-  laptop: [
-    "hero:12",
-    "stats:12",
-    "close:12",
-    "cal:5 acc:7",
-    "exp:5 fc:7",
-    "exp:5 ins:7",
-    "top:5 sav:7",
-    "res:5 sav:7",
-    "trn:12",
-  ],
-  wide: [
-    "hero:12",
-    "stats:12",
-    "close:12",
-    "cal:4 acc:8",
-    "exp:4 fc:8",
-    "exp:4 ins:4 sav:4",
-    "top:4 ins:4 sav:4",
-    "res:4 trn:8",
-  ],
-  ultra: [
-    "hero:5 stats:7",
-    "hero:5 close:7",
-    "hero:5 cal:3 acc:4",
-    "exp:3 fc:5 ins:4",
-    "exp:3 sav:5 top:4",
-    "res:4 trn:8",
-  ],
+  phone: ["hero", "stats", "close", "body"],
+  tablet: ["hero:2", "stats:2", "close:2", "body:2"],
+  laptop: ["hero:12", "stats:12", "close:12", "body:12"],
+  wide: ["hero:12", "stats:12", "close:12", "body:12"],
+  ultra: ["hero:5 stats:7", "hero:5 close:7", "hero:5 body:7"],
 };
+
 
 /** A linha das parcelas vai até a última delas, dentro destes limites. */
 const MIN_TIMELINE_MONTHS = 6;
@@ -230,27 +195,16 @@ export function Dashboard() {
   const hasRanking = data.summary.total > 0;
   const hasInstallments = hasExpenses && data.insights.nextRelief !== null;
   // Os cards que existem agora: a disposição de cada tamanho de tela se refaz sem os que faltam.
-  const present = new Set(["hero", "cal", "acc"]);
+  const present = new Set(["hero", "body"]);
   if (!data.earnings.isUnknown) present.add("stats");
   if (data.close) present.add("close");
-  if (showRest) {
-    present.add("exp");
-    present.add("res");
-    present.add("trn");
-    if (hasRanking) present.add("top");
-    if (hasExpenses) {
-      present.add("fc");
-      present.add("sav");
-    }
-    if (hasInstallments) present.add("ins");
-  }
 
   return (
     <>
       <StickyMonth month={month} onMonthChange={setMonth} />
       {/*
-        Sem moldura e sem colunas fixas: `BOARD` desenha uma disposição por tamanho de tela e cada card diz só o nome
-        da sua área. A ordem do celular também vem de lá.
+        Sem moldura: `BOARD` desenha o topo por tamanho de tela (cada card diz só o nome da sua área) e o corpo é uma
+        área só, de colunas equilibradas.
       */}
       <div className={BOARD_CLASS} style={getBoardStyle(BOARD, present)}>
         <Hero
@@ -262,7 +216,7 @@ export function Dashboard() {
           currentMonth={currentMonth}
           today={todayDate}
           onMonthChange={setMonth}
-          className="min-w-0 [grid-area:hero]"
+          className="min-w-0 [grid-area:hero] ultra:self-start"
         />
         {/* Num mês passado sem lançamento não há o que contar. */}
         {!data.earnings.isUnknown && (
@@ -275,67 +229,65 @@ export function Dashboard() {
         )}
         {/* Num mês que já fechou, o resultado vem logo depois dos números: é o que se abre o mês passado para ver. */}
         {data.close && <Close close={data.close} work={data.work} className="min-w-0 [grid-area:close]" />}
-        {/* O lançamento diário é a ação mais frequente: no celular vem logo após o resumo do mês e seus números. */}
-        <Calendar
-          key={month}
-          earnings={data.earnings}
-          hourlyRate={data.work.hourlyRate}
-          hoursPerDay={data.work.hoursPerDay}
-          today={todayDate}
-          selectedDate={selectedDate}
-          onSelectDate={setPickedDate}
-          className="min-w-0 [grid-area:cal]"
-        />
-        <Accumulated
-          earnings={data.earnings}
-          summary={data.summary}
-          dailyPlan={data.dailyPlan}
-          today={todayDate}
-          selectedDate={selectedDate}
-          onSelectDate={setPickedDate}
-          className="min-w-0 [grid-area:acc]"
-        />
+        {/* O corpo: colunas que se equilibram. O lançamento diário é a ação mais frequente: no celular vem logo após o resumo do mês e seus números. */}
+        <div className={MASONRY_BESIDE_CLASS} style={{ gridArea: "body" }}>
+          <Calendar
+            key={month}
+            earnings={data.earnings}
+            hourlyRate={data.work.hourlyRate}
+            hoursPerDay={data.work.hoursPerDay}
+            today={todayDate}
+            selectedDate={selectedDate}
+            onSelectDate={setPickedDate}
+          />
+          <Accumulated
+            earnings={data.earnings}
+            summary={data.summary}
+            dailyPlan={data.dailyPlan}
+            today={todayDate}
+            selectedDate={selectedDate}
+            onSelectDate={setPickedDate}
+          />
 
-        {showRest && (
-          <>
-            {/* `key` fecha edições abertas ao trocar de mês: elas se referem ao mês anterior. */}
-            <div className="flex min-w-0 flex-col [grid-area:exp]">
-              <MonthExpenses
-                key={month}
-                summary={data.summary}
-                onAddExpense={openForm}
-                isFirstUse={!hasExpenses}
-              />
-            </div>
-            {hasRanking && <TopExpenses summary={data.summary} className="min-w-0 [grid-area:top]" />}
-
-            {hasExpenses && (
-              <>
-                <Forecast
-                  forecast={data.forecast}
-                  balances={data.balances}
-                  range={range}
-                  onRangeChange={setRange}
-                  className="min-w-0 [grid-area:fc]"
+          {showRest && (
+            <>
+              {/* `key` fecha edições abertas ao trocar de mês: elas se referem ao mês anterior. */}
+              <div className="min-w-0">
+                <MonthExpenses
+                  key={month}
+                  summary={data.summary}
+                  onAddExpense={openForm}
+                  isFirstUse={!hasExpenses}
                 />
-                {hasInstallments && (
-                  <Installments
-                    insights={data.insights}
-                    rows={data.timeline}
-                    count={data.timelineCount}
-                    month={month}
-                    className="min-w-0 [grid-area:ins]"
-                  />
-                )}
-                <Savings balances={data.balances} className="min-w-0 [grid-area:sav]" />
-              </>
-            )}
+              </div>
+              {hasRanking && <TopExpenses summary={data.summary} />}
 
-            {/* Cruzam áreas: o guardado contra os gastos fixos, e o treino contra as horas trabalhadas. */}
-            <Reserve reserve={data.reserve} month={month} className="min-w-0 [grid-area:res]" />
-            <Training link={data.trainingLink} className="min-w-0 [grid-area:trn]" />
-          </>
-        )}
+              {hasExpenses && (
+                <>
+                  <Forecast
+                    forecast={data.forecast}
+                    balances={data.balances}
+                    range={range}
+                    onRangeChange={setRange}
+                  />
+                  {hasInstallments && (
+                    <Installments
+                      insights={data.insights}
+                      rows={data.timeline}
+                      count={data.timelineCount}
+                      month={month}
+                    />
+                  )}
+                  <Savings balances={data.balances} />
+                </>
+              )}
+
+              {/* Cruzam áreas: o guardado contra os gastos fixos, e o treino contra as horas trabalhadas. */}
+              <Reserve reserve={data.reserve} month={month} />
+              <Training link={data.trainingLink} />
+            </>
+          )}
+        </div>
       </div>
 
       {isAdding && (
