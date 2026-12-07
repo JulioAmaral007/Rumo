@@ -54,13 +54,14 @@ export default function RootLayout({
           eles. Cada página registra a própria ação de adicionar e os atalhos com `usePageChrome`.
         */}
         <PageChromeProvider>
-          {/* A moldura em volta da página; no celular ela some, para os cards aproveitarem a largura. */}
-          <div className="sm:px-[clamp(8px,1vw,16px)] sm:py-[clamp(8px,2vw,24px)]">
-            <main className="mx-auto min-h-screen max-w-[1600px] overflow-x-clip px-3 pb-24 sm:min-h-[calc(100vh-48px)] sm:rounded-[36px] sm:border sm:border-line sm:bg-shell lg:max-w-[min(1600px,94vw)] sm:px-[clamp(16px,1.6vw,24px)] sm:pb-[clamp(16px,3vw,36px)]">
-              <AppHeader />
-              {children}
-            </main>
-          </div>
+          {/*
+            Sem moldura atrás dos cards (pedido do dono): os cards ficam direto sobre o fundo e usam a largura toda da
+            janela. Quem decide quantas colunas cabem é a grade de cada página (`lib/board.ts`), não um limite de largura.
+          */}
+          <main className="min-h-screen overflow-x-clip px-3 pb-24 sm:px-[clamp(16px,2vw,48px)] sm:pb-[clamp(16px,3vw,40px)]">
+            <AppHeader />
+            {children}
+          </main>
           <AppDock />
         </PageChromeProvider>
         <Toaster />
