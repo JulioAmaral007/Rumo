@@ -15,7 +15,7 @@ O design completo (grid, tamanhos, movimento, gráficos, cores dos dados) está 
 - Um componente, uma responsabilidade. Hook só de interface (`use-*.ts` ao lado do componente). Sem acesso ao Supabase em componente nem em hook.
 - A view calcula tudo em **um** `useMemo` e passa por props. Card não lê storage nem relógio ao renderizar.
 - Card é `memo`. O que ele recebe tem que ser estável: dado memoizado, `useCallback`, **sem objeto ou função inline**.
-- Card novo abaixo da primeira linha vai dentro do bloco `showRest` (primeiro paint do celular). Todo filho direto de uma pilha tem `order-*`.
+- Card novo abaixo da primeira linha vai dentro do bloco `showRest` (primeiro paint do celular). Todo card da página tem `[grid-area:nome]` e o nome entra no `BOARD` de cada tamanho de tela (`lib/board.ts`), nunca `order-*` nem `col-span-*`.
 - Formulário e painel pesado carregam sob demanda (`lazy-forms.tsx`). Formulário abre em `Sheet`, não em `<dialog>`, para não cobrir os toasts.
 - Mês selecionado só muda pelo seletor do hero (e `sticky-month`). Não crie setas, botões "abrir mês" nem mês clicável em outro lugar.
 - Configuração nova vai em `app/_settings/settings-panel.tsx`, nunca solta numa página.

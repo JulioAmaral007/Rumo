@@ -270,7 +270,7 @@ Hand-built with HTML/CSS/SVG (no chart library). Designed **for the phone first*
   earned and expected, over horizontal bands for what the salary covers (fixed → installments → singles) with the
   month's expenses as a goal line.
 
-`/workout` (same grid and cards; no month selector, the page is about today and the week):
+`/workout` (same board and cards; no month selector, the page is about today and the week):
 
 - `workout-hero.tsx`: the session's name big, the week strip (five training days, today dotted, trained days
   checked; tapping one switches the session on screen) and "a régua da sessão" (one segment per exercise sized by its
@@ -326,16 +326,25 @@ Axis/month labels come from `chart-parts.tsx` (a year only goes under a named mo
 
 ## Layout and visual design
 
-- The look follows the owner's design file (`Rumo.html`, green version): white or near-black green surfaces inside a
-  rounded page frame (`shell`, hidden on phones), a lime accent for primary actions, large rounded cards, pill
+- The look follows the owner's design file (`Rumo.html`, green version): white or near-black green surfaces straight on the page
+  background (no frame behind the cards: removed at the owner's request, 2026-12-07), a lime accent for primary actions, large rounded cards, pill
   controls, big tight numbers. The design defaults to light; the theme button only toggles light and dark (owner's request: no "system" option), starting from the system's theme until a choice is stored.
-- **Grid**: in `dashboard.tsx`, 12 columns: the hero and `stats-strip.tsx` (earned, days, average, plan, open days — hidden
-  when the cycle is unknown; when workdays already past have no entry, "Sem lançamento" adds an amber "N já passou · lançar"
-  that opens the oldest one's form) across, calendar (5) + salary (7), then two **independent column
-  stacks** (5 + 7); the last card of each stack stretches so the bottoms align. From `xl`, installments and savings
-  share a row. On phones the stacks dissolve (`contents`) and `order-*` sets the sequence. Every direct child of a
-  stack needs an `order-*` (wrappers too, or they jump to the top). When adding a card, check 1920, 1440, 1100, 390 and
-  360 px.
+- **Board** (owner's request, 2026-12-07: no frame behind the cards, the whole window used, a different arrangement
+  per screen size): each page is one grid of **named areas** (`lib/board.ts`: `BOARD_CLASS` + `getBoardStyle`). A page
+  has a `BOARD` constant with one list of rows per size, written as `"card:columns"` (12 columns from `lg`, 2 on tablet,
+  1 on phone; a name repeated in the rows below is a tall card), and every card carries `[grid-area:name]`: no
+  `order-*`, no column stacks, no `col-span-*`. The view passes the set of cards that exist now and the board redoes
+  each size without the missing ones (a row of only missing cards goes away, the space of a missing card goes to a
+  neighbour as long as every area stays a rectangle, otherwise the cards stack in one column). The sizes: phone
+  (<640, one column, order of use), tablet (640–1023, 2 columns), laptop (1024–1535), wide (`2xl`, 1536–2199) and
+  ultrawide (`ultra`, 2200+, `--breakpoint-ultra` in `globals.css`; the hero becomes a left column and the cards spread
+  in four lanes beside it). Dashboard cards: `hero stats close cal acc exp top fc ins sav res trn`; `/investments`:
+  `hero stats work div assets perf contrib saved yield`; `/workout`: `hero stats session loads measures history posture
+  guide`. A new card needs a name in every size of its page's `BOARD` and a line in the view's `present` set (inside
+  `showRest` if it is below the top row). The stats strip (earned, days, average, plan, open days) is hidden when the
+  cycle is unknown; when workdays already past have no entry, "Sem lançamento" adds an amber "N já passou · lançar"
+  that opens the oldest one's form. Rows stretch to the tallest card, so pair cards of similar height (or let a tall one
+  span rows beside two short ones). When changing a board, check 2560, 1920, 1440, 1100, 820, 390 and 360 px.
 - **Shared chrome lives in `app/layout.tsx`, mounted once** (owner's request: what is the same on every page is not
   drawn again per page). The header (`components/layout/header.tsx`, `AppHeader`; hidden on `/login`) and the phone
   dock (`components/layout/mobile-dock.tsx`, `AppDock`) stay mounted across navigations. A page tells them its add
@@ -357,16 +366,15 @@ Axis/month labels come from `chart-parts.tsx` (a year only goes under a named mo
   (Resumo · Treino · + · Evolução · Sistema) to `resumo`, `treino`, `evolucao`, `guia`. `main` and the toaster leave room for it. It uses `.glass` (iOS-style
   translucent blur, `--glass-*` tokens; solid with reduced transparency or without `backdrop-filter`) — the owner asked
   for it.
-- **First paint on the phone**: only the hero, stats, calendar and salary render at first; the two stacks and the dock follow right
+- **First paint on the phone**: only the hero, stats, calendar and salary render at first; the other cards and the dock follow right
   after it (`use-after-first-paint.ts`, ~25% lower LCP on a throttled phone). New cards below the top row go inside that
   `showRest` block.
-- `/investments` uses the same grid: hero and `investments-stats.tsx` across (the strip drops the numbers of what the
-  user doesn't have), "Seu dinheiro trabalhando" (5) + "Proventos" (7, or "Rendimento" without assets), then stacks
-  "Ativos" + "Guardado" (5) and "Quanto cada ativo andou" + "Aportes" + "Rendimento" (7). Without assets the right stack is gone
-  and "Ativos" and "Guardado" share the row; with nothing at all, only the hero and those two. Same phone rules:
-  `order-*`, `showRest` below the top row. "Novo ativo" is in the header and in the dock.
-- Wide page: `max-w-[1600px]`, and at most 94% of the window from `lg` (`app/layout.tsx`). The design file is narrower;
-  the owner asked to use more of the sides by widening the cards only, and then found 1840px too wide.
+- `/investments` and `/workout` use the same board (see above); hero and `investments-stats.tsx` across at laptop and wide
+  (the strip drops the numbers of what the user doesn't have). Without assets "Rendimento" takes the place of
+  "Proventos" (`div`) and the cards that need assets disappear; with nothing at all, only the hero and "Ativos" +
+  "Guardado". "Novo ativo" is in the header and in the dock.
+- Page width: none. `main` only has side padding (`clamp(16px, 2vw, 48px)`), so the cards use the whole window; what keeps
+  them from getting too wide is the board adding columns (wide, ultrawide), not a `max-width`.
 - **Sizes**: card padding 20px on phones to 28px (hero up to 52px), radius 24px, card title 15px, body 13–15px,
   headline numbers 23–68px, nothing under 10px. Buttons are 44px pills; visual controls may be smaller, but extend
   their touch area (see `ToggleCheck`). Inputs stay at 16px (smaller makes iOS zoom).
