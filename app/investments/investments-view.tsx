@@ -6,8 +6,8 @@ import { Briefcase, ChartPie, Coins, Landmark } from "lucide-react";
 import type { DockShortcuts } from "@/components/layout/mobile-dock";
 import { usePageChrome, type PageChrome } from "@/components/layout/page-chrome";
 import { Sheet } from "@/components/ui/sheet";
+import { BOARD_CLASS, getBoardStyle, type BoardLayouts } from "@/lib/board";
 import { currentMonthKey, todayDateValue } from "@/lib/month";
-import { cn } from "@/lib/utils";
 import * as assetService from "@/services/asset.service";
 import * as incomeService from "@/services/income.service";
 import * as investmentService from "@/services/investment.service";
@@ -34,6 +34,41 @@ import { YieldCard } from "./yield-card";
 const YIELD_MONTHS = 12;
 
 const NO_ASSETS: Asset[] = [];
+
+/**
+ * A disposição dos cards em cada tamanho de tela (ver `lib/board.ts` e o `BOARD` do painel). Quando não há ativos, o
+ * rendimento ocupa o lugar dos proventos (`div`) e o resto se refaz sem o que falta.
+ * - celular: uma coluna.
+ * - tablet: duas colunas, com a lista de ativos alta ao lado do desempenho e dos aportes.
+ * - notebook: 5 + 7, como o painel.
+ * - tela larga: três faixas; os ativos ficam altos na esquerda.
+ * - ultrawide: o resumo vira uma coluna fixa à esquerda e os cards se espalham ao lado dele.
+ */
+const BOARD: BoardLayouts = {
+  phone: ["hero", "stats", "work", "div", "assets", "perf", "contrib", "saved", "yield"],
+  tablet: ["hero:2", "stats:2", "work div", "assets perf", "assets contrib", "saved yield"],
+  laptop: [
+    "hero:12",
+    "stats:12",
+    "work:5 div:7",
+    "assets:5 perf:7",
+    "assets:5 contrib:7",
+    "saved:5 yield:7",
+  ],
+  wide: [
+    "hero:12",
+    "stats:12",
+    "work:4 div:8",
+    "assets:4 perf:4 contrib:4",
+    "assets:4 saved:4 yield:4",
+  ],
+  ultra: [
+    "hero:5 stats:7",
+    "hero:5 work:3 div:4",
+    "assets:3 perf:5 saved:4",
+    "assets:3 contrib:4 yield:5",
+  ],
+};
 
 /** Os atalhos da barra do celular. Sem ativos não há card de proventos: o atalho leva aos ativos. */
 function dockShortcuts(dividends: string): DockShortcuts {
@@ -141,6 +176,22 @@ export function InvestmentsView() {
   const hasSavings = data.invested.firstMonth !== null;
   const hasAny = hasSavings || hasAssets;
   const monthDividends = dividendSummary.received + dividendSummary.upcoming;
+  // Os cards que existem agora: a disposição de cada tamanho de tela se refaz sem os que faltam.
+  const present = new Set(["hero"]);
+  if (hasAny) {
+    present.add("stats");
+    present.add("work");
+    present.add("div");
+  }
+  if (showRest) {
+    present.add("assets");
+    present.add("saved");
+    if (hasAssets) {
+      present.add("perf");
+      present.add("contrib");
+      if (hasSavings) present.add("yield");
+    }
+  }
   const workDays = incomeService.countWorkDays(month);
   const work = investmentService.getWorkEquivalent(
     { netYield: data.invested.netMonthYield, dividends: monthDividends },
@@ -149,12 +200,8 @@ export function InvestmentsView() {
   return (
     <>
       <StickyMonth month={month} onMonthChange={setMonth} />
-      {/*
-        A mesma grade do painel: o resumo e a faixa de números ocupam a largura toda, o dinheiro trabalhando divide a
-        linha seguinte com os proventos (ou o rendimento); depois há duas colunas independentes, com o último card de
-        cada uma esticando até o fim. No celular as colunas se desfazem (`contents`) e a ordem vem de `order-*`.
-      */}
-      <div className="grid grid-cols-1 gap-3 sm:gap-5 lg:grid-cols-12">
+      {/* A mesma prancha do painel: uma disposição por tamanho de tela, cada card só diz o nome da sua área. */}
+      <div className={BOARD_CLASS} style={getBoardStyle(BOARD, present)}>
         <InvestmentsHero
           month={month}
           currentMonth={currentMonth}
@@ -164,7 +211,7 @@ export function InvestmentsView() {
           passive={work}
           isFirstUse={!hasAny}
           isLoadingQuotes={quotes.isLoading && !quotes.data}
-          className="order-1 min-w-0 lg:col-span-12"
+          className="min-w-0 [grid-area:hero]"
         />
 
         {hasAny && (
@@ -178,14 +225,14 @@ export function InvestmentsView() {
               yearDividends={dividendSummary.historyReceived}
               passive={work.amount}
               workDays={workDays}
-              className="order-1 min-w-0 lg:col-span-12"
+              className="min-w-0 [grid-area:stats]"
             />
             <WorkMoneyCard
               month={month}
               work={work}
               workDays={workDays}
               income={stored.income}
-              className="order-2 min-w-0 lg:col-span-5"
+              className="min-w-0 [grid-area:work]"
             />
             {/* Ao lado: os proventos ou, só com dinheiro guardado, o rendimento. */}
             {hasAssets ? (
@@ -198,14 +245,14 @@ export function InvestmentsView() {
                   failed: dividends.failed,
                   onReload: dividends.reload,
                 }}
-                className="order-3 min-w-0 lg:col-span-7"
+                className="min-w-0 [grid-area:div]"
               />
             ) : (
               <YieldCard
                 summary={data.invested}
                 projection={data.projection}
                 cdiRate={data.rates.cdiRate}
-                className="order-3 min-w-0 lg:col-span-7"
+                className="min-w-0 [grid-area:div]"
               />
             )}
           </>
@@ -213,48 +260,33 @@ export function InvestmentsView() {
 
         {showRest && (
           <>
-            {/* Sem ativos não há a coluna da direita: os dois cards dividem a linha. */}
-            <div
-              className={cn(
-                "contents lg:order-4 lg:flex lg:min-w-0 lg:gap-5",
-                hasAssets ? "lg:col-span-5 lg:flex-col" : "lg:col-span-12"
-              )}
-            >
-              <AssetsCard
-                summary={market}
-                quotes={{
-                  result: quotes.data,
-                  isLoading: quotes.isLoading,
-                  failed: quotes.failed,
-                  onReload: quotes.reload,
-                }}
-                onAdd={openAssetForm}
-                className={cn("order-4 min-w-0", !hasAssets && "lg:flex-[5]")}
-              />
-              {/* A `key` fecha o painel aberto ao trocar de mês: ele se refere ao mês anterior. */}
-              <InvestmentsCard
-                key={month}
-                summary={data.invested}
-                className={cn("order-7 min-w-0", hasAssets ? "lg:flex-1" : "lg:flex-[7]")}
-              />
-            </div>
+            <AssetsCard
+              summary={market}
+              quotes={{
+                result: quotes.data,
+                isLoading: quotes.isLoading,
+                failed: quotes.failed,
+                onReload: quotes.reload,
+              }}
+              onAdd={openAssetForm}
+              className="min-w-0 [grid-area:assets]"
+            />
+            {/* A `key` fecha o painel aberto ao trocar de mês: ele se refere ao mês anterior. */}
+            <InvestmentsCard key={month} summary={data.invested} className="min-w-0 [grid-area:saved]" />
 
             {hasAssets && (
-              <div className="contents lg:order-5 lg:col-span-7 lg:flex lg:min-w-0 lg:flex-col lg:gap-5">
-                <PerformanceCard summary={market} className="order-5 min-w-0" />
-                <ContributionsCard
-                  summary={contributions}
-                  className={cn("order-6 min-w-0", !hasSavings && "lg:flex-1")}
-                />
+              <>
+                <PerformanceCard summary={market} className="min-w-0 [grid-area:perf]" />
+                <ContributionsCard summary={contributions} className="min-w-0 [grid-area:contrib]" />
                 {hasSavings && (
                   <YieldCard
                     summary={data.invested}
                     projection={data.projection}
                     cdiRate={data.rates.cdiRate}
-                    className="order-8 min-w-0 lg:flex-1"
+                    className="min-w-0 [grid-area:yield]"
                   />
                 )}
-              </div>
+              </>
             )}
           </>
         )}
