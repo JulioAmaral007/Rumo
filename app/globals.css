@@ -188,6 +188,9 @@
 
 /* Todas as transições do app: um pouco mais longas e com a saída suave (rápido no começo, assenta no fim). */
 @theme {
+  /* Ultrawide (a partir de 2200px): as páginas passam a usar mais colunas (`lib/board.ts`). */
+  --breakpoint-ultra: 137.5rem;
+
   --default-transition-duration: 220ms;
   --default-transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
 }
