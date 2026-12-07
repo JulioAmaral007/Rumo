@@ -111,6 +111,21 @@ export interface ContributionSummary {
   streak: number;
 }
 
+/** Um limite da carteira: o que se mede, o teto ou piso e onde a carteira está. */
+export interface AllocationCheck {
+  id: "stock" | "fii" | "international" | "single-stock" | "single-fii" | "crypto";
+  label: string;
+  /** `max`: não passar do limite; `min`: não ficar abaixo. */
+  kind: "max" | "min";
+  /** Fração do valor dos ativos (0,3 = 30%). */
+  limit: number;
+  /** Onde a carteira está. Nos limites por ativo, a fatia do maior deles. */
+  share: number;
+  isOk: boolean;
+  /** Nos limites por ativo, quem passou (do maior para o menor); vazio nos demais. */
+  offenders: { ticker: string; share: number }[];
+}
+
 /** O ativo que pesa demais na carteira. */
 export interface Concentration {
   ticker: string;

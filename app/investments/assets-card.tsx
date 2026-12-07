@@ -11,6 +11,7 @@ import { CONCENTRATION_SHARE, getConcentration } from "@/services/asset.service"
 import type { AssetGroup, AssetPosition, AssetSummary } from "@/types/asset";
 import type { QuotesResult } from "@/types/market";
 
+import { AllocationLimits } from "./allocation-limits";
 import { AssetDetails } from "./lazy-forms";
 import {
   CLASS_INFO,
@@ -169,7 +170,7 @@ interface AssetsCardProps {
   className?: string;
 }
 
-/** Ações, FIIs, ETFs e Tesouro como estão hoje. */
+/** Ações, FIIs, ETFs, Tesouro, cripto e internacionais como estão hoje, com os limites da carteira. */
 export function AssetsCard({ summary, quotes, onAdd, className }: AssetsCardProps) {
   const [openId, setOpenId] = useState<string | null>(null);
   const { groups, closed } = summary;
@@ -200,6 +201,7 @@ export function AssetsCard({ summary, quotes, onAdd, className }: AssetsCardProp
           {groups.map((group) => (
             <Group key={group.assetClass} group={group} onOpen={setOpenId} />
           ))}
+          <AllocationLimits summary={summary} />
           <ConcentrationNote summary={summary} />
           {closed.length > 0 && (
             <section className="mt-5 first:mt-0">

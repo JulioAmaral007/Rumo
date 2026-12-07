@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { getConcentration, summarizeAssets, summarizeContributions } from "@/services/asset.service";
-import type { Asset, AssetClass, AssetPosition, AssetSummary } from "@/types/asset";
+import { getAllocationChecks, getConcentration, summarizeAssets, summarizeContributions } from "@/services/asset.service";
+import type { AllocationCheck, Asset, AssetClass, AssetPosition, AssetSummary } from "@/types/asset";
 import type { Quote } from "@/types/market";
 
 function asset(ticker: string, assetClass: AssetClass, operations: Asset["operations"]): Asset {
@@ -134,5 +134,98 @@ describe("criptoativos", () => {
     const summary = summarizeAssets([asset("BTC", "crypto", [buy("2026-12-01", 0.0025, 500_000)])], new Map());
     expect(summary.value).toBe(1250);
     expect(summary.atCost).toBe(1);
+  });
+});
+
+describe("limites da carteira", () => {
+  /** Uma carteira com um ativo por linha, cada um pelo valor dado (compra de 1 unidade, sem cotação). */
+  function portfolio(items: [string, AssetClass, number][]): AllocationCheck[] {
+    const assets = items.map(([ticker, assetClass, value]) => asset(ticker, assetClass, [buy("2026-01-01", 1, value)]));
+    return getAllocationChecks(summarizeAssets(assets, new Map()));
+  }
+  const byId = (checks: AllocationCheck[], id: AllocationCheck["id"]) => {
+    const check = checks.find((item) => item.id === id);
+    if (!check) throw new Error(`sem o limite ${id}`);
+    return check;
+  };
+
+  it("sem ativos não há o que medir", () => {
+    expect(portfolio([])).toEqual([]);
+  });
+
+  it("ações e FIIs somam por categoria, com teto de 30% cada", () => {
+    const checks = portfolio([
+      ["PETR4", "stock", 200],
+      ["VALE3", "stock", 150],
+      ["MXRF11", "fii", 250],
+      ["IVVB11", "etf", 400],
+    ]);
+    expect(byId(checks, "stock").share).toBeCloseTo(0.35);
+    expect(byId(checks, "stock").isOk).toBe(false);
+    expect(byId(checks, "fii").share).toBeCloseTo(0.25);
+    expect(byId(checks, "fii").isOk).toBe(true);
+  });
+
+  it("exatamente no teto está dentro", () => {
+    const checks = portfolio([
+      ["PETR4", "stock", 300],
+      ["IVVB11", "etf", 700],
+    ]);
+    expect(byId(checks, "stock").isOk).toBe(true);
+  });
+
+  it("internacionais precisam de pelo menos 10%", () => {
+    const low = portfolio([
+      ["VOO", "international", 50],
+      ["IVVB11", "etf", 950],
+    ]);
+    expect(byId(low, "international").isOk).toBe(false);
+    const enough = portfolio([
+      ["VOO", "international", 100],
+      ["IVVB11", "etf", 900],
+    ]);
+    expect(byId(enough, "international").isOk).toBe(true);
+    // Sem nenhum, o piso não é cumprido.
+    expect(byId(portfolio([["IVVB11", "etf", 100]]), "international").isOk).toBe(false);
+  });
+
+  it("aponta cada ação e cada FII acima de 10%, do maior para o menor", () => {
+    const checks = portfolio([
+      ["PETR4", "stock", 150],
+      ["VALE3", "stock", 120],
+      ["ITUB4", "stock", 50],
+      ["MXRF11", "fii", 50],
+      ["IVVB11", "etf", 630],
+    ]);
+    const stock = byId(checks, "single-stock");
+    expect(stock.isOk).toBe(false);
+    expect(stock.offenders.map((item) => item.ticker)).toEqual(["PETR4", "VALE3"]);
+    expect(byId(checks, "single-fii").isOk).toBe(true);
+    expect(byId(checks, "single-fii").share).toBeCloseTo(0.05);
+  });
+
+  it("o teto por ativo não vale para ETF nem Tesouro", () => {
+    const checks = portfolio([
+      ["IVVB11", "etf", 500],
+      ["Selic 2029", "treasury", 500],
+    ]);
+    expect(byId(checks, "single-stock").isOk).toBe(true);
+    expect(byId(checks, "single-fii").isOk).toBe(true);
+  });
+
+  it("todas as criptos somadas não passam de 5%", () => {
+    const over = portfolio([
+      ["BTC", "crypto", 30],
+      ["ETH", "crypto", 30],
+      ["IVVB11", "etf", 940],
+    ]);
+    expect(byId(over, "crypto").share).toBeCloseTo(0.06);
+    expect(byId(over, "crypto").isOk).toBe(false);
+    const within = portfolio([
+      ["BTC", "crypto", 50],
+      ["IVVB11", "etf", 950],
+    ]);
+    expect(byId(within, "crypto").isOk).toBe(true);
+    expect(byId(portfolio([["IVVB11", "etf", 100]]), "crypto").share).toBe(0);
   });
 });

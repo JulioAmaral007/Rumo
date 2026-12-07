@@ -52,6 +52,10 @@ const changeFormat = new Intl.NumberFormat("pt-BR", {
 /** De uma fração: 0,109 → "+10,9%". */
 export const formatChange = (share: number) => changeFormat.format(share);
 
+const exactShareFormat = new Intl.NumberFormat("pt-BR", { style: "percent", maximumFractionDigits: 1 });
+/** Uma fatia com uma casa quando precisa: 4,6% não pode virar "5%" ao lado de um limite de 5%. */
+export const formatShareExact = (share: number) => exactShareFormat.format(share);
+
 /** O ganho sempre com sinal: a cor não carrega o sentido sozinha. */
 export function formatSigned(value: number): string {
   return `${value > 0 ? "+" : ""}${formatCurrencyBRL(value)}`;

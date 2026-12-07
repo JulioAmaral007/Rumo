@@ -10,7 +10,9 @@ import {
   type OperationInput,
 } from "@/schemas/asset.schema";
 import type {
+  AllocationCheck,
   Asset,
+  AssetClass,
   AssetPosition,
   AssetSummary,
   Concentration,
@@ -259,6 +261,75 @@ export function getConcentration(summary: AssetSummary): Concentration | null {
 
   const share = top.value / summary.value;
   return share >= CONCENTRATION_SHARE ? { ticker: top.asset.ticker, share, value: top.value } : null;
+}
+
+/**
+ * Os limites da carteira, definidos pelo dono (a base é o valor dos ativos; o guardado a CDI fica de fora). São
+ * regras pessoais fixas, não configuração: mudar um limite é mudar esta tabela.
+ */
+export const ALLOCATION_LIMITS = {
+  stock: 0.3,
+  fii: 0.3,
+  international: 0.1,
+  singleStock: 0.1,
+  singleFii: 0.1,
+  crypto: 0.05,
+} as const;
+
+/**
+ * Cada limite com onde a carteira está hoje. Sem ativos, não há o que medir. Um teto sem nenhum ativo da classe está
+ * cumprido (0%); o piso dos internacionais, não.
+ */
+export function getAllocationChecks(summary: AssetSummary): AllocationCheck[] {
+  if (summary.value <= 0) return [];
+
+  const shareOf = (value: number) => value / summary.value;
+  const positions = summary.groups.flatMap((group) => group.positions);
+  const classShare = (assetClass: AssetClass) =>
+    shareOf(sum(positions.filter((position) => position.asset.assetClass === assetClass), (item) => item.value));
+
+  const maxOfClass = (id: "stock" | "fii" | "crypto", label: string, limit: number): AllocationCheck => {
+    const share = classShare(id);
+    return { id, label, kind: "max", limit, share, isOk: share <= limit, offenders: [] };
+  };
+
+  // Um teto por ativo: quem passou aparece pelo nome; sem ativos da classe, a maior fatia é 0.
+  const singleMax = (id: "single-stock" | "single-fii", assetClass: AssetClass, label: string, limit: number) => {
+    const shares = positions
+      .filter((position) => position.asset.assetClass === assetClass)
+      .map((position) => ({ ticker: position.asset.ticker, share: shareOf(position.value) }))
+      .sort((a, b) => b.share - a.share);
+    const offenders = shares.filter((item) => item.share > limit);
+    const check: AllocationCheck = {
+      id,
+      label,
+      kind: "max",
+      limit,
+      share: shares[0]?.share ?? 0,
+      isOk: offenders.length === 0,
+      offenders,
+    };
+    return check;
+  };
+
+  const international = classShare("international");
+
+  return [
+    maxOfClass("stock", "Ações", ALLOCATION_LIMITS.stock),
+    maxOfClass("fii", "Fundos imobiliários", ALLOCATION_LIMITS.fii),
+    {
+      id: "international",
+      label: "Internacionais",
+      kind: "min",
+      limit: ALLOCATION_LIMITS.international,
+      share: international,
+      isOk: international >= ALLOCATION_LIMITS.international,
+      offenders: [],
+    },
+    singleMax("single-stock", "stock", "Cada ação", ALLOCATION_LIMITS.singleStock),
+    singleMax("single-fii", "fii", "Cada FII", ALLOCATION_LIMITS.singleFii),
+    maxOfClass("crypto", "Criptoativos", ALLOCATION_LIMITS.crypto),
+  ];
 }
 
 // ---------------------------------------------------------------------------------------------------------------
