@@ -316,7 +316,7 @@ Hand-built with HTML/CSS/SVG (no chart library). Designed **for the phone first*
   don't count, only the balance is typed there), 12 months up to the selected one, with the average since the first
   operation, how many months had a purchase and the streak (`summarizeContributions`). Sells show only in the readout.
   Sits in the right stack, under "Quanto cada ativo andou".
-- **Portfolio limits** (`allocation-limits.tsx`, inside "Ativos", `getAllocationChecks`; owner's own rules, fixed in
+- **Portfolio limits** (`limits-card.tsx`, its own card "Limites da carteira" under "Ativos" in the right stack, owner's request 2026-12-07; `getAllocationChecks`, computed in the view; owner's own rules, fixed in
   `ALLOCATION_LIMITS`, not a setting): stocks ≤ 30%, FIIs ≤ 30%, international ≥ 10% (ETFs count as international here, owner's request 2026-12-07), each single stock ≤ 10%, each
   single FII ≤ 10%, crypto (all coins together) ≤ 5%. Shares are of the **whole net worth** (owner's request, 2026-12-07): the assets'
   value (Treasury included) **plus the CDI savings of the calendar month** (`savings` argument of
@@ -358,13 +358,12 @@ Axis/month labels come from `chart-parts.tsx` (a year only goes under a named mo
   neighbour as long as every area stays a rectangle, otherwise the cards stack in one column). The sizes: phone
   (<640, one column, order of use), tablet (640–1023, 2 columns), laptop (1024–1535), wide (`2xl`, 1536–2199) and
   ultrawide (`ultra`, 2200+, `--breakpoint-ultra` in `globals.css`; the hero becomes a left column and the cards spread
-  in four lanes beside it). Dashboard cards: `hero stats close cal acc exp top fc ins sav res trn`; `/investments`:
-  `hero stats work div assets perf contrib yield`; `/workout`: `hero stats session loads measures history posture
-  guide`. A new card needs a name in every size of its page's `BOARD` and a line in the view's `present` set (inside
-  `showRest` if it is below the top row). The stats strip (earned, days, average, plan, open days) is hidden when the
+  in four lanes beside it). Dashboard areas: `hero stats close body`; `/investments`:
+  `hero stats work div body`; `/workout`: `hero stats body`. A new top-row card needs a name in every size of its page's `BOARD` and a line in the view's `present` set; a new body card just goes inside the `body` div (inside
+  `showRest` if it is below the first ones), in phone order. The stats strip (earned, days, average, plan, open days) is hidden when the
   cycle is unknown; when workdays already past have no entry, "Sem lançamento" adds an amber "N já passou · lançar"
   that opens the oldest one's form. Rows stretch to the tallest card, so pair cards of similar height (or let a tall one
-  span rows beside two short ones). When changing a board, check 2560, 1920, 1440, 1100, 820, 390 and 360 px.
+  span rows beside two short ones). The exception, on all three pages, is the **body**: one area, `body`, made of **balanced CSS columns** (`MASONRY_CLASS` / `MASONRY_BESIDE_CLASS` in `lib/board.ts`: 1 on phone, 2 on tablet and laptop, 3 wide, 4 ultrawide on `/investments` and 3 on the others, which have the hero as a left column at ultrawide), so each card has the height of its own content and sits right under the previous one, with no empty gap inside or between cards (owner's request, 2026-12-07). Cards in the body carry no `grid-area`; order is DOM order (the phone order), filled column by column. Dashboard: `hero stats close body` (calendar, salary, expenses, top, forecast, installments, savings, reserve, training); `/workout`: `hero stats body` (session, loads, measures, history, posture, guide). Side effect: a card that changes height (accordion, expense list) can move cards between columns. When changing a board, check 2560, 1920, 1440, 1100, 820, 390 and 360 px.
 - **Shared chrome lives in `app/layout.tsx`, mounted once** (owner's request: what is the same on every page is not
   drawn again per page). The header (`components/layout/header.tsx`, `AppHeader`; hidden on `/login`) and the phone
   dock (`components/layout/mobile-dock.tsx`, `AppDock`) stay mounted across navigations. A page tells them its add
@@ -399,7 +398,7 @@ Axis/month labels come from `chart-parts.tsx` (a year only goes under a named mo
 - **Sizes**: card padding 20px on phones to 28px (hero up to 52px), radius 24px, card title 15px, body 13–15px,
   headline numbers 23–68px, nothing under 10px. Buttons are 44px pills; visual controls may be smaller, but extend
   their touch area (see `ToggleCheck`). Inputs stay at 16px (smaller makes iOS zoom).
-- **Cards are flat**: 1px `border-line`, no shadow. `CardHeader` is an icon + muted title with an optional `aside`
+- **Cards float** (owner's request, 2026-12-07; they used to be flat, no shadow): 1px `border-line` plus a soft wide shadow (`--elev-float`, deeper on hover, in the three token blocks) and a slow 4px bob (`card-float` in `globals.css`, on the `translate` property so the entrance's `transform` is untouched; three rhythms and phases by `nth-child`; paused on hover, focus and touch so charts read by dragging don't sway). Under `prefers-reduced-motion` only the shadow stays. `CardHeader` is an icon + muted title with an optional `aside`
   ("de novembro") and actions.
 - Font: **Geist** only. `.display` for big numbers and titles, `.money` for amounts in rows, `.eyebrow` for small
   uppercase labels. Headline amounts use `components/ui/big-money.tsx` (small "R$" and cents).
