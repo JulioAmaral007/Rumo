@@ -23,12 +23,18 @@ export function TopExpensesCard({ summary, className }: { summary: MonthSummary;
   return (
     <Card className={cn("flex flex-col", className)}>
       <CardHeader
+        variant="panel"
         icon={ChartPie}
         title="Onde pesa"
-        aside={
-          items.length > HIGHLIGHT
-            ? `os ${HIGHLIGHT} maiores somam ${percent.format(topShare)} do mês`
-            : `em ${monthName(summary.month)}`
+        subtitle={
+          items.length > HIGHLIGHT ? (
+            <>
+              Os {HIGHLIGHT} maiores gastos somam{" "}
+              <strong className="font-semibold text-ink">{percent.format(topShare)} do mês</strong>.
+            </>
+          ) : (
+            `Em ${monthName(summary.month)}.`
+          )
         }
       />
 

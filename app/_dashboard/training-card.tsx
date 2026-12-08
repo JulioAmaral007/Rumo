@@ -92,7 +92,7 @@ export function TrainingCard({ link, className }: TrainingCardProps) {
 
   return (
     <Card className={cn("flex flex-col", className)}>
-      <CardHeader icon={Dumbbell} title="Treino e trabalho" aside="semanas completas, de segunda a domingo" />
+      <CardHeader variant="panel" icon={Dumbbell} title="Treino e trabalho" aside="semanas completas, de segunda a domingo" />
 
       {!hasWorkout ? (
         <Empty>

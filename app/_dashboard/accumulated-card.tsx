@@ -1,6 +1,6 @@
 "use client";
 
-import { CircleCheck, TrendingUp } from "lucide-react";
+import { CircleCheck, TrendingUp, TriangleAlert } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { BigMoney } from "@/components/ui/big-money";
@@ -26,6 +26,8 @@ interface AccumulatedCardProps {
   today: string;
   selectedDate: string;
   onSelectDate: (date: string) => void;
+  /** Abre o formulário de um dia que ficou sem lançamento. */
+  onLogDay: (date: string) => void;
   className?: string;
 }
 
@@ -310,13 +312,6 @@ function ForecastVerdict({ month, forecast, expenses }: { month: MonthKey; forec
   );
 }
 
-/** Quantos dias o previsto ainda está supondo e, no ciclo em andamento, quantos deles já passaram. */
-function describeOpenDays(open: number, past: number): string {
-  const counted = open === 1 ? "1 dia útil sem lançamento conta" : `${open} dias úteis sem lançamento contam`;
-  const passed = past > 0 && past < open ? ` (${past} já ${past === 1 ? "passou" : "passaram"})` : "";
-  return `${counted} no previsto${passed}.`;
-}
-
 function LegendKey({ keyClassName, label }: { keyClassName: string; label: string }) {
   return (
     <li className="flex items-center gap-2">
@@ -325,20 +320,48 @@ function LegendKey({ keyClassName, label }: { keyClassName: string; label: strin
   );
 }
 
-/** O salário previsto do ciclo e o ganho aumentando dia a dia, contra os gastos do mês. */
+interface TileProps {
+  label: string;
+  value: string;
+  detail: string;
+  children?: React.ReactNode;
+}
+
+/** Um número do ciclo: o rótulo, o valor e o que o explica. */
+function Tile({ label, value, detail, children }: TileProps) {
+  return (
+    <div className="flex min-w-0 flex-col gap-1 bg-surface px-4 py-3.5">
+      <dt className="text-[13px] text-muted">{label}</dt>
+      <dd className="display text-[20px] leading-tight text-ink">{value}</dd>
+      <dd className="text-[12px] text-muted">{detail}</dd>
+      {children}
+    </div>
+  );
+}
+
+/**
+ * O salário do ciclo: o previsto, os quatro números que o formam (ganho, média, o que falta lançar e o plano) e a
+ * resposta a "já paguei o mês?", ao lado do ganho subindo dia a dia contra os gastos.
+ */
 export function AccumulatedCard(props: AccumulatedCardProps) {
-  const { earnings, summary, dailyPlan, today, className } = props;
-  const { month, start, end, total, forecast, plan, openDays, pendingDays, isUnknown } = earnings;
+  const { earnings, summary, dailyPlan, today, onLogDay, className } = props;
+  const { month, days, start, end, total, forecast, plan, average, workedDays, openDays, pendingDays, isUnknown } = earnings;
   const isInProgress = start <= today && today <= end;
   const goal = incomeService.getEarningsGoal(earnings, summary.total);
   // Quanto o que foi lançado puxou o previsto para cima ou para baixo.
   const change = round2(forecast - plan);
-  const aside = `${monthName(month)} · quanto já cobriu das contas`;
+  const toLog = round2(Math.max(forecast - total, 0));
+  const workDays = days.filter((day) => day.planned > 0).length;
+  // O dia mais antigo que já passou sem lançamento: é por ele que se começa.
+  const firstPending =
+    pendingDays > 0 ? days.find((day) => day.amount === null && day.planned > 0 && day.date < today) : undefined;
+  const showVerdict = summary.total > 0 && !goal.coveredOn;
+  const showGoal = total > 0 && (goal.coveredOn !== null || goal.remaining !== 0);
 
   if (isUnknown) {
     return (
       <Card className={cn("flex flex-col", className)}>
-        <CardHeader icon={TrendingUp} title="Salário" aside={aside} />
+        <CardHeader variant="panel" icon={TrendingUp} title="Salário do ciclo" />
         <div className="flex flex-1 items-center justify-center rounded-[20px] border border-dashed border-ink/20 px-4 py-10 text-center">
           <p className="max-w-sm text-[13px] text-muted">
             <span className="mb-1 block text-[15px] font-semibold text-ink">Sem salário lançado</span>
@@ -350,41 +373,84 @@ export function AccumulatedCard(props: AccumulatedCardProps) {
   }
 
   return (
-    <Card className={cn("flex flex-col", className)}>
-      <CardHeader icon={TrendingUp} title="Salário" aside={aside} />
+    <Card className={cn("@container flex flex-col", className)}>
+      <CardHeader variant="panel" icon={TrendingUp} title="Salário do ciclo" />
 
-      <p className="text-[13px] text-muted">Salário previsto</p>
-      <div className="mt-0.5 flex flex-wrap items-center gap-x-3.5 gap-y-2">
-        <p className="display text-[clamp(36px,4.6vw,54px)] leading-none text-ink">
-          <BigMoney value={forecast} />
-        </p>
-        {change !== 0 && (
-          <Badge tone={change > 0 ? "good" : "bad"}>
-            {change > 0 ? "+" : "−"}
-            {formatCurrencyBRL(Math.abs(change))} que o plano
-          </Badge>
-        )}
+      <div className="grid gap-x-10 gap-y-8 @4xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+        <div className="flex min-w-0 flex-col gap-5">
+          <div>
+            <p className="text-[13px] text-muted">Salário previsto</p>
+            <div className="mt-1 flex flex-wrap items-center gap-x-3.5 gap-y-2">
+              <p className="display text-[clamp(34px,4vw,40px)] leading-none text-ink">
+                <BigMoney value={forecast} />
+              </p>
+              {change !== 0 && (
+                <Badge tone={change > 0 ? "good" : "bad"}>
+                  {change > 0 ? "+" : "−"}
+                  {formatCurrencyBRL(Math.abs(change))} que o plano
+                </Badge>
+              )}
+            </div>
+            <p className="mt-2.5 text-[14px] text-muted">
+              {openDays > 0
+                ? `Previsto: o que já foi ganho mais ${formatCurrencyBRL(dailyPlan)} por dia útil ainda sem lançamento.`
+                : "Todos os dias úteis do ciclo estão lançados."}
+            </p>
+          </div>
+
+          <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-[16px] border border-line bg-line">
+            <Tile
+              label="Já ganho"
+              value={formatCurrencyBRL(total)}
+              detail={`em ${workedDays} ${workedDays === 1 ? "dia trabalhado" : "dias trabalhados"}`}
+            />
+            <Tile
+              label="Média por dia"
+              value={workedDays > 0 ? formatCurrencyBRL(average) : "—"}
+              detail={`plano: ${formatCurrencyBRL(dailyPlan)}`}
+            />
+            <Tile label="A lançar" value={formatCurrencyBRL(toLog)} detail={`${openDays} ${openDays === 1 ? "dia útil" : "dias úteis"}`}>
+              {/* Os dias que já passaram sem lançamento são os que se esquecem: ficam à vista, com o caminho até eles. */}
+              {firstPending && (
+                <button
+                  type="button"
+                  onClick={() => onLogDay(firstPending.date)}
+                  className="relative mt-0.5 flex cursor-pointer items-center gap-1.5 text-left text-[12px] font-medium leading-tight text-bad after:absolute after:-inset-x-1 after:-inset-y-2.5 hover:underline"
+                >
+                  <TriangleAlert className="h-3.5 w-3.5 flex-none" aria-hidden />
+                  {pendingDays} {pendingDays === 1 ? "já passou" : "já passaram"} · lançar
+                </button>
+              )}
+            </Tile>
+            <Tile
+              label="Plano do ciclo"
+              value={formatCurrencyBRL(plan)}
+              detail={`${workDays} dias úteis × ${formatCurrencyBRL(dailyPlan)}`}
+            />
+          </dl>
+
+          {(showVerdict || showGoal) && (
+            <div className="flex flex-col gap-2 rounded-[16px] bg-sunken p-4">
+              {showVerdict && <ForecastVerdict month={month} forecast={forecast} expenses={summary.total} />}
+              {showGoal && <GoalMessage month={month} goal={goal} isCurrent={isInProgress} />}
+            </div>
+          )}
+        </div>
+
+        <div className="flex min-w-0 flex-col">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
+            <h3 className="text-[15px] font-semibold text-ink">Quanto o salário já cobriu das contas</h3>
+            <ul className="flex flex-wrap gap-x-4 gap-y-1.5 text-[12.5px] text-muted">
+              <LegendKey keyClassName="h-[3px] w-3 rounded-sm bg-surplus" label="Já ganho" />
+              <LegendKey keyClassName="w-4 border-t-2 border-dashed border-faint" label="Previsto" />
+              {coverageBands(summary).map((band) => (
+                <LegendKey key={band.key} keyClassName={cn("h-3 w-3 rounded-[3px]", band.edge)} label={band.label} />
+              ))}
+            </ul>
+          </div>
+          <AccumulatedChart {...props} />
+        </div>
       </div>
-      <p className="mt-3 max-w-[62ch] text-[13px] text-muted">
-        Plano: {formatCurrencyBRL(plan)}, com {formatCurrencyBRL(dailyPlan)} por dia útil.
-        {openDays > 0 && ` ${describeOpenDays(openDays, pendingDays)}`}
-      </p>
-
-      <div className="mt-3 flex flex-col gap-1">
-        {summary.total > 0 && !goal.coveredOn && (
-          <ForecastVerdict month={month} forecast={forecast} expenses={summary.total} />
-        )}
-        {total > 0 && <GoalMessage month={month} goal={goal} isCurrent={isInProgress} />}
-      </div>
-
-      <ul className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-[12.5px] text-muted">
-        <LegendKey keyClassName="h-[3px] w-3 rounded-sm bg-surplus" label="Já ganho" />
-        <LegendKey keyClassName="w-4 border-t-2 border-dashed border-faint" label="Previsto" />
-        {coverageBands(summary).map((band) => (
-          <LegendKey key={band.key} keyClassName={cn("h-3 w-3 rounded-[3px]", band.edge)} label={band.label} />
-        ))}
-      </ul>
-      <AccumulatedChart {...props} />
     </Card>
   );
 }

@@ -2,10 +2,8 @@ import Link from "next/link";
 import { LifeBuoy } from "lucide-react";
 
 import { Card, CardHeader } from "@/components/ui/card";
-import { monthName } from "@/lib/month";
 import { cn, formatCurrencyBRL } from "@/lib/utils";
 import type { Reserve } from "@/types/overview";
-import type { MonthKey } from "@/types/month";
 
 import { LegendItem } from "./month-ruler";
 
@@ -19,7 +17,6 @@ const MARKS = [3, 6, 12];
 
 interface ReserveCardProps {
   reserve: Reserve;
-  month: MonthKey;
   className?: string;
 }
 
@@ -34,12 +31,21 @@ function Empty({ children }: { children: React.ReactNode }) {
 }
 
 /** Quantos meses de gastos fixos o que está guardado sustenta: a reserva de emergência, sem cadastro de meta. */
-export function ReserveCard({ reserve, month, className }: ReserveCardProps) {
+export function ReserveCard({ reserve, className }: ReserveCardProps) {
   const { saved, assetsAtCost, fixedMonthly, savedMonths, withAssetsMonths, commitmentMonths, commitmentMonthly } = reserve;
 
   return (
     <Card className={cn("flex flex-col", className)}>
-      <CardHeader icon={LifeBuoy} title="Reserva" aside={`guardado em ${monthName(month)}`} />
+      <CardHeader
+        variant="panel"
+        icon={LifeBuoy}
+        title="Reserva"
+        aside={
+          <Link href="/investments" className="font-medium text-ink underline-offset-2 hover:underline">
+            Ver investimentos
+          </Link>
+        }
+      />
 
       {!reserve.hasAnything ? (
         <Empty>

@@ -3,43 +3,27 @@
 import { ArrowDownRight, ArrowUpRight } from "lucide-react";
 
 import { BigMoney } from "@/components/ui/big-money";
-import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { dayMonthLabel, getDueDate, monthName, shiftMonth } from "@/lib/month";
+import { monthName, shiftMonth } from "@/lib/month";
 import { cn, formatCurrencyBRL, round2 } from "@/lib/utils";
 import type { MonthSummary } from "@/types/expense";
-import type { CycleEarnings, MonthBalance } from "@/types/income";
+import type { MonthBalance } from "@/types/income";
 import type { MonthKey } from "@/types/month";
 
 import { HERO_GLOW } from "./hero-glow";
-import { IncomeTrack, MonthRuler } from "./month-ruler";
-import { MonthSwitcher } from "./month-switcher";
+import { MonthRuler } from "./month-ruler";
 
 interface MonthHeroProps {
   summary: MonthSummary;
   /** Total do mês anterior, para a variação. */
   previousTotal: number;
   balance: MonthBalance;
-  /** O ciclo que forma o salário do mês na tela. */
-  earnings: CycleEarnings;
-  /** Quanto vale um dia normal de trabalho. */
-  dailyPlan: number;
   /** O mês do calendário em que estamos. */
   currentMonth: MonthKey;
-  /** "YYYY-MM-DD" de hoje. */
-  today: string;
-  onMonthChange: (month: MonthKey) => void;
   className?: string;
 }
 
 const percent = new Intl.NumberFormat("pt-BR", { style: "percent", maximumFractionDigits: 0 });
-
-/** Quando vencem as contas do mês. */
-function describeDue(month: MonthKey, today: string): string {
-  const due = getDueDate(month);
-  if (due === today) return "Contas vencem hoje";
-  return `Contas ${due < today ? "venceram" : "vencem"} em ${dayMonthLabel(due)}`;
-}
 
 function Money({ value }: { value: number }) {
   return <span className="money whitespace-nowrap text-ink">{formatCurrencyBRL(value)}</span>;
@@ -91,7 +75,8 @@ function describeResult(total: number, balance: MonthBalance) {
   const { income, earned } = balance;
 
   if (income === null) {
-    return { label: "Gastos do mês", value: total, tone: "text-ink", detail: "Sem salário lançado neste mês." };
+    // A frase de cima já diz que não há salário lançado.
+    return { label: "Gastos do mês", value: total, tone: "text-ink", detail: "" };
   }
 
   const result = round2(income - total);
@@ -105,97 +90,55 @@ function describeResult(total: number, balance: MonthBalance) {
         : `O salário ${isLaunched ? "lançado" : "previsto"} não cobre as contas do mês.`;
 
   return {
-    label: covers ? (isLaunched ? "Sobra" : "Sobra prevista") : "Faltam",
+    label: covers ? (isLaunched ? "Sobra no mês" : "Sobra prevista no mês") : "Faltam no mês",
     value: Math.abs(result),
     tone: covers ? "text-ink" : "text-bad",
     detail,
   };
 }
 
-/** O mês escolhido: quanto custa, quanto se recebe e pra onde vai. */
-export function MonthHero(props: MonthHeroProps) {
-  const { summary, previousTotal, balance, earnings, dailyPlan, currentMonth, today, className } = props;
-  const { onMonthChange } = props;
+/** O resumo do mês escolhido: o que sobra, a frase que o explica e pra onde vai o salário. */
+export function MonthHero({ summary, previousTotal, balance, currentMonth, className }: MonthHeroProps) {
   const { month, total, fixedTotal, installmentTotal, singleTotal } = summary;
   const difference = previousTotal > 0 && total > 0 ? round2(total - previousTotal) : 0;
   const result = describeResult(total, balance);
   const { income } = balance;
-  const weekdays = earnings.days.filter((day) => day.planned > 0);
-  // A régua e a barra da renda dividem a escala: o maior entre gastos, salário e plano.
-  const scale = Math.max(total, income ?? 0, income === null ? 0 : earnings.plan);
+  // A régua usa a escala do maior entre os gastos e o salário.
+  const scale = Math.max(total, income ?? 0);
   const DifferenceIcon = difference < 0 ? ArrowDownRight : ArrowUpRight;
 
   return (
-    <Card id="mes" className={cn("relative overflow-hidden sm:p-8 xl:p-[52px]", className)} style={HERO_GLOW}>
-      <div className="flex flex-wrap items-end justify-between gap-x-14 gap-y-7">
-        <div className="min-w-0 flex-[1_1_480px]">
-          <p className="eyebrow flex flex-wrap gap-x-2.5">
-            <span>
-              Ciclo {dayMonthLabel(earnings.start)} → {dayMonthLabel(earnings.end)}
-            </span>
-            <span>· {describeDue(month, today)}</span>
-          </p>
+    <Card className={cn("relative flex flex-col gap-8 overflow-hidden sm:p-8", className)} style={HERO_GLOW}>
+      <div className="flex flex-col gap-3">
+        <p className="eyebrow text-[13px] font-semibold text-muted">{result.label}</p>
+        <p className={cn("display text-[clamp(52px,7vw,76px)] leading-none tracking-[-0.045em]", result.tone)}>
+          <BigMoney value={result.value} />
+        </p>
+        <p className="mt-1 max-w-[34em] text-[16px] leading-relaxed text-muted sm:text-[18px]">
+          <Headline total={total} balance={balance} isPast={month < currentMonth} /> {result.detail}
+        </p>
 
-          <MonthSwitcher month={month} onMonthChange={onMonthChange} className="mt-4" />
-
-          <p className="mt-5 max-w-[28em] text-[clamp(18px,2.4vw,27px)] font-medium leading-snug tracking-[-0.02em] text-muted">
-            <Headline total={total} balance={balance} isPast={month < currentMonth} />
-          </p>
-
-          {(month !== currentMonth || Math.abs(difference) >= 0.01) && (
-            <div className="mt-5 flex flex-wrap items-center gap-2.5">
-              {month !== currentMonth && (
-                <Button onClick={() => onMonthChange(currentMonth)}>Mês atual</Button>
-              )}
-              {Math.abs(difference) >= 0.01 && (
-                <span
-                  className={cn(
-                    "inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line px-4 py-2 text-[13px] font-medium sm:text-[14px]",
-                    difference < 0 ? "text-good" : "text-bad"
-                  )}
-                >
-                  <DifferenceIcon className="h-4 w-4 flex-none" aria-hidden />
-                  {formatCurrencyBRL(Math.abs(difference))} {difference > 0 ? "a mais" : "a menos"} que em{" "}
-                  {monthName(shiftMonth(month, -1))}
-                </span>
-              )}
-            </div>
-          )}
-        </div>
-
-        <div className="min-w-0 flex-[0_1_auto]">
-          <p className="eyebrow">{result.label}</p>
-          <p className={cn("display mt-1 text-[clamp(40px,5.6vw,68px)] leading-none tracking-[-0.045em]", result.tone)}>
-            <BigMoney value={result.value} />
-          </p>
-          <p className="mt-2 text-[14px] text-muted">{result.detail}</p>
-        </div>
+        {Math.abs(difference) >= 0.01 && (
+          <span
+            className={cn(
+              "inline-flex min-h-9 items-center gap-1.5 self-start rounded-full border border-line px-3.5 py-1.5 text-[13px] font-medium",
+              difference < 0 ? "text-good" : "text-bad"
+            )}
+          >
+            <DifferenceIcon className="h-3.5 w-3.5 flex-none" aria-hidden />
+            {formatCurrencyBRL(Math.abs(difference))} {difference > 0 ? "a mais" : "a menos"} que em{" "}
+            {monthName(shiftMonth(month, -1))}
+          </span>
+        )}
       </div>
 
-      <div className="mt-9 sm:mt-12">
-        <MonthRuler
-          fixed={fixedTotal}
-          installments={installmentTotal}
-          singles={singleTotal}
-          income={income}
-          scale={scale}
-        />
-      </div>
-
-      {income !== null && (
-        <div className="mt-7">
-          <IncomeTrack
-            income={income}
-            earned={earnings.total}
-            plan={earnings.plan}
-            workedDays={earnings.workedDays}
-            openDays={earnings.openDays}
-            workDays={weekdays.length}
-            dailyPlan={dailyPlan}
-            scale={scale}
-          />
-        </div>
-      )}
+      <MonthRuler
+        fixed={fixedTotal}
+        installments={installmentTotal}
+        singles={singleTotal}
+        income={income}
+        scale={scale}
+      />
     </Card>
   );
 }

@@ -84,7 +84,7 @@ export function InstallmentsCard(props: InstallmentsCardProps) {
 
   return (
     <Card id="parcelas" className={cn("flex flex-col", className)}>
-      <CardHeader icon={Clock} title="Quando as parcelas acabam" />
+      <CardHeader variant="panel" icon={Clock} title="Quando as parcelas acabam" />
 
       <dl className="grid grid-cols-[repeat(auto-fit,minmax(min(118px,100%),1fr))] gap-x-4 gap-y-3.5">
         <Stat

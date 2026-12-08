@@ -49,6 +49,7 @@ export function MonthCloseCard({ close, work, className }: MonthCloseCardProps) 
   return (
     <Card aria-label={`Fechamento de ${monthName(close.month)}`} className={className}>
       <CardHeader
+        variant="panel"
         icon={ClipboardCheck}
         title={`Fechamento de ${monthName(close.month)}`}
         aside={`ciclo de ${dayMonthLabel(close.start)} a ${dayMonthLabel(close.end)}`}

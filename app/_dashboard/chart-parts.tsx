@@ -18,14 +18,6 @@ export function formatTick(value: number): string {
   return Math.abs(value) >= 1000 ? `${axisNumber.format(value / 1000)} mil` : axisNumber.format(value);
 }
 
-const shortNumber = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 0 });
-const shortThousands = new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-
-/** O valor que cabe sobre uma coluna: "850" ou "3,4 mil". */
-export function formatShort(value: number): string {
-  return Math.abs(value) >= 1000 ? `${shortThousands.format(value / 1000)} mil` : shortNumber.format(value);
-}
-
 export function monthColumns(count: number): React.CSSProperties {
   return { gridTemplateColumns: `repeat(${count}, minmax(0, 1fr))` };
 }

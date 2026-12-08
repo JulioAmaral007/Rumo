@@ -1,30 +1,18 @@
 "use client";
 
-import { useState } from "react";
 import { CalendarDays, TriangleAlert } from "lucide-react";
-import { toast } from "sonner";
 
-import {
-  removeDailyEarningAction,
-  restoreDailyEarningAction,
-  setDailyHoursAction,
-} from "@/actions/income.actions";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { MAX_DAY_MINUTES, formatHours, parseHoursInput } from "@/lib/hours";
 import { WEEKDAY_NAMES, dayLabel, dayMonthLabel, monthName, shiftMonth, weekdayOfDate } from "@/lib/month";
 import { cn, formatCurrencyBRL, round2 } from "@/lib/utils";
 import * as incomeService from "@/services/income.service";
-import type { CycleEarnings, EarningDay, WorkedHours } from "@/types/income";
+import type { CycleEarnings, EarningDay } from "@/types/income";
+
+import { focusDayForm } from "./earning-form";
 
 interface EarningsCalendarProps {
   earnings: CycleEarnings;
-  /** É com ele que as horas lançadas viram o valor do dia. */
-  hourlyRate: number;
-  /** A jornada combinada, lançada de um toque pelo "Dia normal". */
-  hoursPerDay: number;
   /** "YYYY-MM-DD" de hoje. */
   today: string;
   selectedDate: string;
@@ -32,216 +20,7 @@ interface EarningsCalendarProps {
   className?: string;
 }
 
-const FORM_ID = "earning-form";
-const MORNING_ID = "earning-morning";
-const AFTERNOON_ID = "earning-afternoon";
-
 const cellNumber = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 0 });
-
-/**
- * Põe o cursor nas horas e rola até o formulário inteiro aparecer. O foco sozinho não basta: o
- * navegador não sabe da barra inferior do celular (a margem de rolagem do formulário dá o espaço dela).
- */
-export function focusDayForm() {
-  document.getElementById(MORNING_ID)?.focus({ preventScroll: true });
-  document.getElementById(FORM_ID)?.scrollIntoView({ block: "nearest", behavior: "smooth" });
-}
-
-interface HoursFieldProps {
-  id: string;
-  label: string;
-  value: string;
-  onChange: (value: string) => void;
-}
-
-function HoursField({ id, label, value, onChange }: HoursFieldProps) {
-  /** Ao sair do campo, o texto vira "4h30": dá para conferir como foi entendido. */
-  function handleBlur() {
-    const minutes = parseHoursInput(value);
-    if (value.trim() !== "" && minutes !== null) onChange(formatHours(minutes));
-  }
-
-  return (
-    <div className="min-w-0 flex-[1_1_96px]">
-      <label htmlFor={id} className="mb-1.5 block text-[13px] text-muted">
-        {label}
-      </label>
-      <Input
-        id={id}
-        inputMode="decimal"
-        autoComplete="off"
-        placeholder="0h"
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        onFocus={(event) => event.target.select()}
-        onBlur={handleBlur}
-        wrapperClassName="bg-surface"
-        className="money font-semibold"
-      />
-    </div>
-  );
-}
-
-interface EarningFormProps {
-  day: EarningDay;
-  today: string;
-  earnings: CycleEarnings;
-  hourlyRate: number;
-  hoursPerDay: number;
-}
-
-/** Um período sem horas fica em branco no campo. */
-function fieldValue(minutes: number | undefined): string {
-  return minutes ? formatHours(minutes) : "";
-}
-
-/** Lançamento do dia escolhido: as horas da manhã e da tarde; o valor é calculado. */
-function EarningForm({ day, today, earnings, hourlyRate, hoursPerDay }: EarningFormProps) {
-  const [morning, setMorning] = useState(fieldValue(day.hours?.morning));
-  const [afternoon, setAfternoon] = useState(fieldValue(day.hours?.afternoon));
-  const [error, setError] = useState<string | undefined>();
-  const { date, planned } = day;
-
-  const morningMinutes = parseHoursInput(morning);
-  const afternoonMinutes = parseHoursInput(afternoon);
-  const typed =
-    morningMinutes !== null && afternoonMinutes !== null
-      ? { morning: morningMinutes, afternoon: afternoonMinutes }
-      : null;
-  const typedTotal = typed ? typed.morning + typed.afternoon : 0;
-  const normalDay = incomeService.getNormalDayHours(hoursPerDay);
-  // Só em dia sem horas: num já lançado, um toque apagaria o que foi digitado.
-  const canFillNormal = day.amount === null || day.amount === 0;
-
-  /** Grava o dia e conta o que aconteceu com o previsto do mês. */
-  async function save(hours: WorkedHours) {
-    setError(undefined);
-    const result = await setDailyHoursAction({ date, ...hours }, today);
-    // Por aviso: o formulário é recriado assim que o dia muda na tela.
-    if (result.error) {
-      toast.error(result.error);
-      return;
-    }
-    const total = hours.morning + hours.afternoon;
-    const amount = incomeService.getHoursValue(hours, hourlyRate);
-    const forecast = round2(earnings.forecast - (day.amount ?? planned) + amount);
-    const change = round2(forecast - earnings.forecast);
-    // Num mês sem salário não havia previsto na tela para comparar.
-    const effect =
-      earnings.isUnknown || change === 0 ? "" : ` (${change > 0 ? "+" : "−"}${formatCurrencyBRL(Math.abs(change))})`;
-    const entry = total === 0 ? "Sem trabalho" : `${formatHours(total)} (${formatCurrencyBRL(amount)})`;
-    toast.success(
-      `${entry} em ${dayMonthLabel(date)} · previsto de ${monthName(earnings.month)}: ${formatCurrencyBRL(forecast)}${effect}.`
-    );
-  }
-
-  function handleSubmit(event: React.FormEvent) {
-    event.preventDefault();
-    if (!typed) {
-      setError("Não entendi as horas. Use 4, 4:30, 430 ou 4,5.");
-      return;
-    }
-    if (typedTotal === 0) {
-      setError("Informe as horas ou use “Não trabalhei”.");
-      return;
-    }
-    save(typed);
-  }
-
-  async function handleRemove() {
-    const { previous, error: removeError } = await removeDailyEarningAction(date);
-    if (previous === undefined) {
-      if (removeError) toast.error(removeError);
-      return;
-    }
-    toast(`Lançamento de ${dayMonthLabel(date)} apagado.`, {
-      action: {
-        label: "Desfazer",
-        onClick: async () => {
-          const undone = await restoreDailyEarningAction(date, previous);
-          if (undone.error) toast.error(undone.error);
-        },
-      },
-    });
-  }
-
-  /** A linha sob os campos: quanto as horas digitadas rendem ou, sem elas, a situação do dia. */
-  function describeDay() {
-    // Acima do limite não há valor a prometer: o dia não pode ser salvo.
-    if (typedTotal > MAX_DAY_MINUTES) return "Um dia tem no máximo 24 horas.";
-    if (typed && typedTotal > 0) {
-      return (
-        <>
-          {formatHours(typedTotal)} ={" "}
-          <span className="money text-[14px] font-semibold text-ink">
-            {formatCurrencyBRL(incomeService.getHoursValue(typed, hourlyRate))}
-          </span>
-        </>
-      );
-    }
-    if (day.amount === 0) return "Marcado como não trabalhado.";
-    if (day.amount !== null && !day.hours) {
-      return `Lançado em valor: ${formatCurrencyBRL(day.amount)}. Informe as horas para substituir.`;
-    }
-    if (earnings.isUnknown) return "Sem lançamento neste dia.";
-    return planned > 0
-      ? `Previsto para o dia: ${formatCurrencyBRL(planned)}`
-      : "Fim de semana: o que lançar entra como extra.";
-  }
-
-  return (
-    <form
-      id={FORM_ID}
-      onSubmit={handleSubmit}
-      noValidate
-      className="scroll-mb-24 rounded-[20px] bg-sunken p-4 sm:scroll-mb-4 sm:p-[18px]"
-    >
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2.5">
-        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-muted">
-          <span>
-            Horas trabalhadas · <span className="font-semibold text-ink">{dayLabel(date)}</span>
-          </span>
-          {date === today && <Badge className="h-5 px-2 text-[11px]">hoje</Badge>}
-        </p>
-        {/* Acima dos campos: continua à vista com o teclado do celular aberto. */}
-        {canFillNormal && (
-          <Button type="button" variant="outline" onClick={() => save(normalDay)} className="bg-surface">
-            Dia normal ({formatHours(normalDay.morning + normalDay.afternoon)})
-          </Button>
-        )}
-      </div>
-      <div className="flex flex-wrap items-end gap-2.5">
-        <HoursField id={MORNING_ID} label="Manhã" value={morning} onChange={setMorning} />
-        <HoursField id={AFTERNOON_ID} label="Tarde" value={afternoon} onChange={setAfternoon} />
-        <Button type="submit" size="lg" className="flex-[1_0_auto] sm:flex-none">
-          Salvar
-        </Button>
-      </div>
-      <p aria-live="polite" className="mt-3 text-[13px] text-muted">
-        {describeDay()}
-      </p>
-      {((day.amount !== 0 && planned > 0) || day.amount !== null) && (
-        <div className="-ml-3 mt-1 flex flex-wrap gap-x-1">
-          {day.amount !== 0 && planned > 0 && (
-            <Button type="button" variant="ghost" size="sm" onClick={() => save({ morning: 0, afternoon: 0 })}>
-              Não trabalhei
-            </Button>
-          )}
-          {day.amount !== null && (
-            <Button type="button" variant="ghost" size="sm" onClick={handleRemove}>
-              Apagar
-            </Button>
-          )}
-        </div>
-      )}
-      {error && (
-        <p role="alert" className="mt-2 text-[13px] text-bad">
-          {error}
-        </p>
-      )}
-    </form>
-  );
-}
 
 /** O texto de baixo da casa: o lançado, "folga" ou, apagado, o que está previsto. */
 function cellValue({ amount, planned }: EarningDay): string {
@@ -278,7 +57,7 @@ function PendingDaysNotice({ earnings, onLogDay }: { earnings: CycleEarnings; on
 
 /** Calendário do ciclo (26 a 25) do mês escolhido no topo: o ganho de cada dia, e por onde se lança. */
 export function EarningsCalendar(props: EarningsCalendarProps) {
-  const { earnings, hourlyRate, hoursPerDay, today, selectedDate, onSelectDate, className } = props;
+  const { earnings, today, selectedDate, onSelectDate, className } = props;
   const { month, days, start, end, isUnknown, openDays, pendingDays } = earnings;
   // Do dia 26 em diante, hoje já é do ciclo seguinte ao que está na tela.
   const todayPayMonth = incomeService.getPayMonth(today);
@@ -286,20 +65,23 @@ export function EarningsCalendar(props: EarningsCalendarProps) {
   // A casa cheia é um dia normal: dali para cima, o dia fica todo pintado.
   const full = Math.max(1, ...days.map((day) => day.planned));
   const leadingBlanks = weekdayOfDate(start);
-  const selected = days.find((day) => day.date === selectedDate);
+  const workdays = days.filter((day) => day.planned > 0);
+  const workdayCount = workdays.length;
+  const loggedCount = workdays.filter((day) => day.amount !== null).length;
 
   function pick(date: string) {
     onSelectDate(date);
-    // Depois de o formulário do dia aparecer, o cursor já vai para as horas.
+    // O formulário do dia é o cartão "Lançar hoje": depois de ele abrir, o cursor já vai para as horas.
     requestAnimationFrame(focusDayForm);
   }
 
   return (
     <Card id="ganhos" className={cn("flex flex-col", className)}>
       <CardHeader
+        variant="panel"
         icon={CalendarDays}
-        title="Ganhos"
-        aside={`salário de ${monthName(month)} · ${dayMonthLabel(start)} a ${dayMonthLabel(end)}`}
+        title="Ganhos por dia"
+        aside={`${dayMonthLabel(start)} a ${dayMonthLabel(end)}${isUnknown || workdayCount === 0 ? "" : ` · ${loggedCount} de ${workdayCount} dias úteis lançados`}`}
       />
 
       <div className="grid grid-cols-7 gap-1 sm:gap-1.5">
@@ -428,24 +210,6 @@ export function EarningsCalendar(props: EarningsCalendarProps) {
           topo.
         </p>
       )}
-
-      <div className="mt-auto pt-5">
-        {selected && selected.date <= today ? (
-          // A `key` recomeça o formulário ao trocar de dia ou quando o que está salvo muda.
-          <EarningForm
-            key={`${selected.date}:${selected.amount ?? ""}:${selected.hours?.morning}:${selected.hours?.afternoon}`}
-            day={selected}
-            today={today}
-            earnings={earnings}
-            hourlyRate={hourlyRate}
-            hoursPerDay={hoursPerDay}
-          />
-        ) : (
-          <p className="rounded-[20px] bg-sunken p-[18px] text-[13px] text-muted">
-            Os dias abrem para lançamento quando chegarem.
-          </p>
-        )}
-      </div>
     </Card>
   );
 }

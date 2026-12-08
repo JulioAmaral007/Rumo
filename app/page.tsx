@@ -4,6 +4,7 @@ import { preconnect } from "react-dom";
 import { getSupabaseEnv } from "@/lib/supabase/env";
 
 import { Dashboard } from "./_dashboard/dashboard";
+import { DashboardSkeleton } from "./_dashboard/dashboard-skeleton";
 
 export default function DashboardPage() {
   // Abre a conexão com o banco enquanto o JavaScript ainda baixa; a primeira consulta já a encontra pronta.
@@ -11,7 +12,7 @@ export default function DashboardPage() {
 
   return (
     // O cabeçalho vem do layout, já no HTML; o painel depende do mês na URL, lido no navegador.
-    <Suspense fallback={null}>
+    <Suspense fallback={<DashboardSkeleton />}>
       <Dashboard />
     </Suspense>
   );
