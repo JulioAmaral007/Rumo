@@ -6,12 +6,14 @@ import { cn } from "@/lib/utils";
 interface InputProps extends React.ComponentProps<"input"> {
   icon?: LucideIcon;
   prefix?: string;
+  /** Controle no fim do campo, como o botão de mostrar a senha. */
+  trailing?: React.ReactNode;
   /** Classes do contêiner (o campo visível); `className` vai para o <input>. */
   wrapperClassName?: string;
 }
 
 const Input = React.forwardRef<HTMLInputElement, InputProps>(
-  ({ className, wrapperClassName, type, icon: Icon, prefix, ...props }, ref) => {
+  ({ className, wrapperClassName, type, icon: Icon, prefix, trailing, ...props }, ref) => {
     return (
       <div
         className={cn(
@@ -32,6 +34,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
           )}
           {...props}
         />
+        {trailing}
       </div>
     );
   }

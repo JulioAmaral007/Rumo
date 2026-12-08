@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Loader2, Lock, Mail } from "lucide-react";
+import { Loader2, Mail } from "lucide-react";
 import { useForm } from "react-hook-form";
 
 import { signInAction } from "@/actions/auth.actions";
@@ -11,10 +11,15 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { signInSchema, type SignInInput } from "@/schemas/auth.schema";
 
+import { PasswordField } from "./password-field";
+
+const FORM_ERROR_ID = "sign-in-error";
+
 export function SignInForm() {
   const [error, setError] = useState<string | undefined>();
+  const [isWrongCredentials, setIsWrongCredentials] = useState(false);
   const [isLeaving, setIsLeaving] = useState(false);
-  const { register, handleSubmit, formState } = useForm<SignInInput>({
+  const { register, handleSubmit, setFocus, formState } = useForm<SignInInput>({
     resolver: zodResolver(signInSchema),
     defaultValues: { email: "", password: "" },
   });
@@ -22,9 +27,15 @@ export function SignInForm() {
 
   async function onSubmit(data: SignInInput) {
     setError(undefined);
+    setIsWrongCredentials(false);
     const result = await signInAction(data);
     if (result.error) {
       setError(result.error);
+      if (result.isWrongCredentials) {
+        setIsWrongCredentials(true);
+        // A senha volta selecionada: é só digitar por cima.
+        setFocus("password", { shouldSelect: true });
+      }
       return;
     }
     // O botão continua travado até o painel abrir. A carga completa faz o proxy ler a sessão nova.
@@ -44,14 +55,21 @@ export function SignInForm() {
           autoComplete="username"
           autoCapitalize="none"
           spellCheck={false}
+          aria-invalid={Boolean(formState.errors.email) || isWrongCredentials}
+          aria-describedby={
+            [formState.errors.email && "email-error", isWrongCredentials && FORM_ERROR_ID].filter(Boolean).join(" ") ||
+            undefined
+          }
           {...register("email")}
         />
       </FormField>
-      <FormField label="Senha" htmlFor="password" error={formState.errors.password?.message}>
-        <Input id="password" type="password" icon={Lock} autoComplete="current-password" {...register("password")} />
-      </FormField>
+      <PasswordField
+        error={formState.errors.password?.message}
+        rejectedById={isWrongCredentials ? FORM_ERROR_ID : undefined}
+        {...register("password")}
+      />
       {error && (
-        <p role="alert" className="text-[13px] text-bad">
+        <p id={FORM_ERROR_ID} role="alert" className="text-[13px] text-bad">
           {error}
         </p>
       )}

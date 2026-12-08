@@ -1,4 +1,4 @@
-import { isAuthApiError } from "@supabase/supabase-js";
+import { isAuthApiError, isAuthRetryableFetchError } from "@supabase/supabase-js";
 
 import type { SignInInput } from "@/schemas/auth.schema";
 import { createClient } from "@/lib/supabase/client";
@@ -12,13 +12,20 @@ const SIGN_IN_ERRORS: Record<string, string> = {
 };
 
 const SIGN_IN_FAILED = "Não foi possível entrar. Tente de novo.";
+const SIGN_IN_OFFLINE = "Sem conexão. Verifique a internet e tente de novo.";
 
 export async function signIn(credentials: SignInInput): Promise<void> {
   const { error } = await createClient().auth.signInWithPassword(credentials);
   if (error) throw error;
 }
 
+export function isWrongCredentialsError(error: unknown): boolean {
+  return isAuthApiError(error) && error.code === "invalid_credentials";
+}
+
 export function getSignInErrorMessage(error: unknown): string {
+  // Status 0: o pedido nem chegou a ter resposta. Os outros status são o servidor com problema.
+  if (isAuthRetryableFetchError(error) && error.status === 0) return SIGN_IN_OFFLINE;
   if (!isAuthApiError(error)) return SIGN_IN_FAILED;
   return SIGN_IN_ERRORS[error.code ?? ""] ?? SIGN_IN_FAILED;
 }
