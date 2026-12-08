@@ -291,11 +291,11 @@ export function ExpenseForm({ month, occurrence, onClose }: ExpenseFormProps) {
         {expense && (
           <div className="flex flex-wrap gap-2 border-t border-line pt-4">
             {month > expense.startMonth && (
-              <Button type="button" variant="danger" size="sm" onClick={handleStop}>
+              <Button type="button" variant="danger" onClick={handleStop}>
                 Remover a partir de {monthName(month)}
               </Button>
             )}
-            <Button type="button" variant="danger" size="sm" onClick={handleDeleteEverywhere}>
+            <Button type="button" variant="danger" onClick={handleDeleteEverywhere}>
               {expense.kind === "single" ? "Excluir gasto" : "Excluir de todos os meses"}
             </Button>
           </div>

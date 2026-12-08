@@ -265,7 +265,7 @@ export function AssetDetails({ asset, position, onDelete }: AssetDetailsProps) {
       {/* Quando há cotação, o preço digitado não é usado: o campo só aparece se fizer diferença. */}
       {position && (position.priceSource !== "quote" || asset.manualPrice) && <ManualPriceForm asset={asset} />}
       <div className="border-t border-line pt-4">
-        <Button variant="danger" size="sm" onClick={() => void handleDelete()}>
+        <Button variant="danger" onClick={() => void handleDelete()}>
           Excluir o ativo e o histórico
         </Button>
       </div>

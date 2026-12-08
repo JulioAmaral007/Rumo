@@ -107,7 +107,7 @@ export function InvestmentForm({ month, position, onClose }: InvestmentFormProps
       <div className="mt-auto flex flex-col gap-4">
         {investment && (
           <div className="border-t border-line pt-4">
-            <Button type="button" variant="danger" size="sm" onClick={handleDelete}>
+            <Button type="button" variant="danger" onClick={handleDelete}>
               Excluir de todos os meses
             </Button>
           </div>
