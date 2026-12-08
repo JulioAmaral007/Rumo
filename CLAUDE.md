@@ -320,6 +320,10 @@ Hand-built with HTML/CSS/SVG (no chart library). Designed **for the phone first*
   in its own tone, forest green in the light theme and pale mint in the dark one (`--cell-recovered`; text over it is `text-on-cell-recovered`), stacked right on the day's own fill, **no gap** between the two: owner's request, an exception to the 2px rule). Weekends have no normal day, so
   all of it is extra; days without an entry aren't "lost". `getRecovery` in `income.service.ts`, computed, never stored:
   the cell's number stays what was earned. Legend and the "Recuperado X de Y" line are in `calendar-legend.tsx`.
+  While something is still missing, the line under it says the **new hours per day** that recover it (owner's request,
+  2026-12-08; `getCatchUp`): the missing amount in hours at today's rate, split over the unlogged workdays from today to
+  the cycle's end, added to `hoursPerDay`, rounded up to the minute. Past unlogged days don't count. Nothing is shown
+  without a day left (closed cycle included); above 24h a day it says it can't all be recovered.
 - `earnings-calendar.tsx` ("Ganhos por dia") is a view of the cycle and the day picker (fill height = the day's amount, full from a
   normal day up, then in its own green, `--cell-full`, with `text-on-lime` — the owner's choice; faint numbers = planned value, dashed border = workday without entry; amber with a dot when that day has already passed). The day's hours are entered in `today-card.tsx` ("Lançar hoje", `earning-form.tsx`: the dark `--deep` card next to the
   hero; it is **the** day form, for today by default and for whatever day is picked in the calendar, then titled "Lançar
