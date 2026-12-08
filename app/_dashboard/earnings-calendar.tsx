@@ -14,6 +14,8 @@ import { focusDayForm } from "./earning-form";
 
 interface EarningsCalendarProps {
   earnings: CycleEarnings;
+  hourlyRate: number;
+  hoursPerDay: number;
   /** "YYYY-MM-DD" de hoje. */
   today: string;
   selectedDate: string;
@@ -62,9 +64,10 @@ function PendingDaysNotice({ earnings, onLogDay }: { earnings: CycleEarnings; on
 
 /** Calendário do ciclo (26 a 25) do mês escolhido no topo: o ganho de cada dia, e por onde se lança. */
 export function EarningsCalendar(props: EarningsCalendarProps) {
-  const { earnings, today, selectedDate, onSelectDate, className } = props;
+  const { earnings, hourlyRate, hoursPerDay, today, selectedDate, onSelectDate, className } = props;
   const { month, days, start, end, isUnknown, pendingDays } = earnings;
   const recovery = incomeService.getRecovery(days);
+  const catchUp = incomeService.getCatchUp(days, recovery, { hourlyRate, hoursPerDay }, today);
   // Do dia 26 em diante, hoje já é do ciclo seguinte ao que está na tela.
   const todayPayMonth = incomeService.getPayMonth(today);
   const isTodayNext = end < today && todayPayMonth === shiftMonth(month, 1);
@@ -194,7 +197,7 @@ export function EarningsCalendar(props: EarningsCalendarProps) {
       {isUnknown ? (
         <p className="mt-3.5 text-[13px] text-muted">Sem salário lançado neste mês. Toque num dia para lançar.</p>
       ) : (
-        <CalendarLegend earnings={earnings} recovery={recovery} />
+        <CalendarLegend earnings={earnings} recovery={recovery} catchUp={catchUp} hoursPerDay={hoursPerDay} />
       )}
 
       {!isUnknown && end < today && pendingDays > 0 && <PendingDaysNotice earnings={earnings} onLogDay={pick} />}

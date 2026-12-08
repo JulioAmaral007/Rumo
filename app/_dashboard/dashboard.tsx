@@ -254,6 +254,8 @@ export function Dashboard() {
           <Calendar
             key={month}
             earnings={data.earnings}
+            hourlyRate={data.work.hourlyRate}
+            hoursPerDay={data.work.hoursPerDay}
             today={todayDate}
             selectedDate={selectedDate}
             onSelectDate={setPickedDate}

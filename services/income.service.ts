@@ -4,6 +4,7 @@ import * as incomeRepository from "@/repositories/income.repository";
 import type { DailyHoursInput, WorkSettingsInput } from "@/schemas/income.schema";
 import type { ForecastMonth, MonthSummary } from "@/types/expense";
 import type {
+  CatchUp,
   CycleEarnings,
   CycleRecovery,
   DayEntry,
@@ -128,6 +129,27 @@ export function getRecovery(days: EarningDay[]): CycleRecovery {
   }
 
   return { byDate, lost, recovered: round2(extra - available), surplus: available };
+}
+
+/**
+ * Divide o que ainda falta recuperar pelos dias úteis que restam (hoje entra se não foi lançado). Dia que já
+ * passou sem lançamento não conta: não dá mais para fazer hora extra nele. `null` sem nada a recuperar ou sem
+ * dia sobrando.
+ */
+export function getCatchUp(
+  days: EarningDay[],
+  { lost, recovered }: CycleRecovery,
+  { hourlyRate, hoursPerDay }: Pick<Income, "hourlyRate" | "hoursPerDay">,
+  today: string
+): CatchUp | null {
+  const missing = round2(lost - recovered);
+  const remaining = days.filter((day) => day.date >= today && day.amount === null && day.planned > 0).length;
+  if (missing <= 0 || remaining === 0 || hourlyRate <= 0) return null;
+
+  // Arredonda para cima, no minuto: fazendo o que está escrito, a falta é coberta. O `round2` tira o erro de ponto
+  // flutuante, que viraria um minuto a mais.
+  const extraMinutes = Math.ceil(round2((missing / hourlyRate) * 60) / remaining);
+  return { days: remaining, minutesPerDay: Math.round(hoursPerDay * 60) + extraMinutes };
 }
 
 export function getEarningsGoal(earnings: CycleEarnings, expenses: number): EarningsGoal {

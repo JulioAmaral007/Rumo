@@ -1,9 +1,12 @@
+import { MAX_DAY_MINUTES, formatHours } from "@/lib/hours";
 import { formatCurrencyBRL, round2 } from "@/lib/utils";
-import type { CycleEarnings, CycleRecovery } from "@/types/income";
+import type { CatchUp, CycleEarnings, CycleRecovery } from "@/types/income";
 
 interface CalendarLegendProps {
   earnings: CycleEarnings;
   recovery: CycleRecovery;
+  catchUp: CatchUp | null;
+  hoursPerDay: number;
 }
 
 /** Diz em números se o excedente está dando conta dos dias que ficaram abaixo. */
@@ -15,8 +18,26 @@ function recoveryText({ lost, recovered, surplus }: CycleRecovery): string {
   return `Dias abaixo do normal recuperados: ${total}.${extra}`;
 }
 
+/** A nova jornada para repor o que falta, ao lado da combinada. */
+function CatchUpNote({ catchUp, hoursPerDay }: { catchUp: CatchUp; hoursPerDay: number }) {
+  const { days, minutesPerDay } = catchUp;
+  const where = days === 1 ? "no dia útil que resta" : `nos ${days} dias úteis que restam`;
+
+  if (minutesPerDay > MAX_DAY_MINUTES) {
+    return <p className="mt-1.5 text-[13px] text-muted">Não dá para recuperar tudo {where}.</p>;
+  }
+
+  return (
+    <p className="mt-1.5 text-[13px] text-muted">
+      Para recuperar, faça{" "}
+      <strong className="money font-semibold whitespace-nowrap text-ink">{formatHours(minutesPerDay)} por dia</strong>{" "}
+      {where} (o normal é {formatHours(Math.round(hoursPerDay * 60))}).
+    </p>
+  );
+}
+
 /** A legenda do calendário de ganhos e o balanço dos dias perdidos. */
-export function CalendarLegend({ earnings, recovery }: CalendarLegendProps) {
+export function CalendarLegend({ earnings, recovery, catchUp, hoursPerDay }: CalendarLegendProps) {
   const { openDays, pendingDays } = earnings;
 
   return (
@@ -56,6 +77,7 @@ export function CalendarLegend({ earnings, recovery }: CalendarLegendProps) {
       </ul>
 
       {recovery.lost > 0 && <p className="mt-2.5 text-[13px] text-ink">{recoveryText(recovery)}</p>}
+      {catchUp && <CatchUpNote catchUp={catchUp} hoursPerDay={hoursPerDay} />}
     </>
   );
 }

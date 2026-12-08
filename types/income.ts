@@ -102,6 +102,14 @@ export interface CycleRecovery {
   surplus: number;
 }
 
+/** A jornada que repõe, até o fim do ciclo, o que ainda falta dos dias abaixo do normal. */
+export interface CatchUp {
+  /** Dias úteis sem lançamento, de hoje até o fim do ciclo. */
+  days: number;
+  /** Quanto fazer em cada um deles, em minutos, já contando a jornada combinada. */
+  minutesPerDay: number;
+}
+
 /** O quanto os ganhos já cobrem os gastos do mês. */
 export interface EarningsGoal {
   remaining: number;

@@ -2,11 +2,17 @@ import { describe, expect, it } from "vitest";
 
 import type { Income } from "@/types/income";
 
-import { getCycleEarnings, getRecovery } from "./income.service";
+import { getCatchUp, getCycleEarnings, getRecovery } from "./income.service";
+
+const TODAY = "2026-12-08";
+const WORK = { hourlyRate: 24, hoursPerDay: 8 };
 
 // Ciclo de dezembro: começa na quinta, 26/11. Um dia normal vale R$ 192.
-const recoveryOf = (daily: Income["daily"]) =>
-  getRecovery(getCycleEarnings({ hourlyRate: 24, hoursPerDay: 8, daily, hours: {} }, "2026-12", "2026-12-08").days);
+const daysOf = (daily: Income["daily"]) =>
+  getCycleEarnings({ ...WORK, daily, hours: {} }, "2026-12", TODAY).days;
+const recoveryOf = (daily: Income["daily"]) => getRecovery(daysOf(daily));
+const catchUpOf = (daily: Income["daily"], today = TODAY) =>
+  getCatchUp(daysOf(daily), recoveryOf(daily), WORK, today);
 
 describe("recuperação dos dias abaixo do normal", () => {
   it("o excedente cobre do dia mais antigo para o mais novo", () => {
@@ -34,5 +40,22 @@ describe("recuperação dos dias abaixo do normal", () => {
       recovered: 100,
       surplus: 0,
     });
+  });
+});
+
+describe("jornada para recuperar", () => {
+  // De 08/12 a 25/12 há 14 dias úteis.
+  it("divide o que falta pelos dias úteis que restam, arredondando o minuto para cima", () => {
+    // Faltam R$ 96 (4h): 240 min ÷ 14 = 17,1 → 18 min a mais.
+    expect(catchUpOf({ "2026-11-26": 96 })).toEqual({ days: 14, minutesPerDay: 498 });
+  });
+
+  it("hoje sai da conta depois de lançado", () => {
+    expect(catchUpOf({ "2026-11-26": 96, [TODAY]: 192 })).toEqual({ days: 13, minutesPerDay: 499 });
+  });
+
+  it("não há o que mostrar sem falta ou sem dia sobrando", () => {
+    expect(catchUpOf({ "2026-11-26": 96, "2026-11-27": 288 })).toBeNull();
+    expect(catchUpOf({ "2026-11-26": 96 }, "2026-12-26")).toBeNull();
   });
 });
