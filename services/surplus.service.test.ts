@@ -36,7 +36,7 @@ describe("getSurplusPlan", () => {
 
     expect(plan?.stage).toBe("start");
     expect(amounts(plan)).toEqual({ reserve: 700, buffer: 150, plans: 50, free: 100 });
-    expect(plan?.monthsToTarget).toBe(9);
+    expect(plan?.monthsToGoal).toBe(5);
   });
 
   it("starts investing while the reserve is being completed", () => {
@@ -51,7 +51,17 @@ describe("getSurplusPlan", () => {
 
     expect(plan?.stage).toBe("ready");
     expect(amounts(plan)).toEqual({ invest: 500, buffer: 100, plans: 200, free: 200 });
-    expect(plan?.monthsToTarget).toBeNull();
+    expect(plan?.monthsToGoal).toBeNull();
+  });
+
+  it("shows the next reserve goal: 3, then 6, then 12 months", () => {
+    const goalOf = (saved: number) => planOf(1000, reserveOf(saved))?.reserveGoal;
+
+    expect(goalOf(2999)).toEqual({ months: 3, amount: 3000, isReached: false });
+    expect(goalOf(3000)).toEqual({ months: 6, amount: 6000, isReached: false });
+    expect(goalOf(6000)).toEqual({ months: 12, amount: 12000, isReached: false });
+    expect(goalOf(12000)).toEqual({ months: 12, amount: 12000, isReached: true });
+    expect(planOf(1000, reserveOf(500, 0))?.reserveGoal).toBeNull();
   });
 
   it("sends to investments what the reserve doesn't need", () => {

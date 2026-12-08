@@ -7,13 +7,23 @@
  */
 import { round2 } from "@/lib/utils";
 import type { MonthBalance } from "@/types/income";
-import type { MonthClose, Reserve, SurplusBucket, SurplusPlan, SurplusShare, SurplusStage } from "@/types/overview";
+import type {
+  MonthClose,
+  Reserve,
+  ReserveGoal,
+  SurplusBucket,
+  SurplusPlan,
+  SurplusShare,
+  SurplusStage,
+} from "@/types/overview";
 
 /** Quantos meses à frente são olhados para saber se a sobra de agora precisa cobrir algum. */
 export const SURPLUS_LOOKAHEAD_MONTHS = 6;
 
 /** Meses de gastos fixos da reserva cheia: o piso do que se costuma falar para renda variável (6 a 12). */
 export const RESERVE_TARGET_MONTHS = 6;
+/** As metas mostradas, uma de cada vez: os mesmos marcos do card "Reserva". Não mudam a divisão. */
+const RESERVE_GOAL_MONTHS = [3, RESERVE_TARGET_MONTHS, 12];
 /** Abaixo disso a reserva é a urgência: qualquer imprevisto vira dívida. */
 const STARTER_MONTHS = 1;
 
@@ -97,6 +107,14 @@ function capReserve(shares: SurplusShare[], missing: number, total: number): Sur
   return invest ? capped : [...capped, withAmount("invest", excess)];
 }
 
+function getReserveGoal({ saved, fixedMonthly }: Reserve): ReserveGoal | null {
+  if (fixedMonthly <= 0) return null;
+
+  const goals = RESERVE_GOAL_MONTHS.map((months) => ({ months, amount: round2(fixedMonthly * months) }));
+  const next = goals.find((goal) => saved < goal.amount);
+  return next ? { ...next, isReached: false } : { ...goals[goals.length - 1], isReached: true };
+}
+
 interface SurplusInput {
   balance: MonthBalance;
   /** Só existe num ciclo já fechado: aí vale o que de fato sobrou. */
@@ -116,12 +134,18 @@ export function getSurplusPlan({ balance, close, reserve, upcoming, hourlyRate }
   const held = Math.min(available, getUpcomingNeed(upcoming));
   const divisible = round2(available - held);
   const stage = getStage(reserve.savedMonths);
-  const reserveTarget = reserve.fixedMonthly > 0 ? round2(reserve.fixedMonthly * RESERVE_TARGET_MONTHS) : null;
-  const reserveMissing = reserveTarget === null ? null : round2(Math.max(0, reserveTarget - reserve.saved));
+  // Quanto a reserva ainda aceita até ficar cheia; `null` sem gastos fixos para medir.
+  const reserveMissing =
+    reserve.fixedMonthly > 0
+      ? round2(Math.max(0, reserve.fixedMonthly * RESERVE_TARGET_MONTHS - reserve.saved))
+      : null;
+  const reserveGoal = getReserveGoal(reserve);
 
   let shares = divisible > 0 ? split(divisible, SPLITS[stage]) : [];
   if (reserveMissing !== null) shares = capReserve(shares, reserveMissing, divisible);
   const toReserve = shares.find((share) => share.bucket === "reserve")?.amount ?? 0;
+
+  const goalMissing = reserveGoal ? round2(Math.max(0, reserveGoal.amount - reserve.saved)) : 0;
 
   const isForecast = !close && balance.income !== balance.earned;
 
@@ -137,9 +161,8 @@ export function getSurplusPlan({ balance, close, reserve, upcoming, hourlyRate }
     stage,
     shares,
     saved: reserve.saved,
-    reserveTarget,
-    reserveMissing,
-    monthsToTarget: toReserve > 0 && reserveMissing ? Math.ceil(reserveMissing / toReserve) : null,
+    reserveGoal,
+    monthsToGoal: toReserve > 0 && goalMissing > 0 ? Math.ceil(goalMissing / toReserve) : null,
     hoursToCover: !close && surplus < 0 && hourlyRate > 0 ? Math.ceil(-surplus / hourlyRate) : null,
   };
 }
