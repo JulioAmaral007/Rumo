@@ -66,13 +66,19 @@ export function setThemePreference(preference: ThemePreference): void {
 }
 
 export function onThemePreferenceChange(callback: () => void): () => void {
+  // Trocado em outra aba: as cores acompanham aqui, não só o nome do tema no menu.
+  const onStorage = (event: StorageEvent) => {
+    if (event.key !== null && event.key !== THEME_STORAGE_KEY) return;
+    document.documentElement.setAttribute("data-theme", getThemePreference());
+    callback();
+  };
   window.addEventListener(THEME_EVENT, callback);
-  window.addEventListener("storage", callback);
+  window.addEventListener("storage", onStorage);
   const media = window.matchMedia(DARK_QUERY);
   media.addEventListener("change", callback);
   return () => {
     window.removeEventListener(THEME_EVENT, callback);
-    window.removeEventListener("storage", callback);
+    window.removeEventListener("storage", onStorage);
     media.removeEventListener("change", callback);
   };
 }
