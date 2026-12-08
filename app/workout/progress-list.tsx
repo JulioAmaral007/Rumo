@@ -57,7 +57,7 @@ export function ProgressList({ items }: { items: ProgressItem[] }) {
                   isSelected ? "bg-lime-soft ring-1 ring-inset ring-lime-line" : "hover:bg-raised"
                 )}
               >
-                <span className="min-w-0 flex-1 truncate text-[14px] font-medium text-ink">{item.label}</span>
+                <span className="min-w-0 flex-1 break-words text-[14px] font-medium leading-tight text-ink">{item.label}</span>
                 <Sparkline series={item.series} className="hidden @[24rem]:block" />
                 <span className="flex-none text-right">
                   <span className="money block text-[13.5px] font-semibold text-ink">{item.latest}</span>

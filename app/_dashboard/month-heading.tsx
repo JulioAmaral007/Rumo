@@ -45,7 +45,7 @@ export function MonthHeading({ month, onMonthChange, earnings, currentMonth, tod
 
   return (
     <div id="mes" className={cn("flex scroll-mt-3 flex-wrap items-end justify-between gap-x-6 gap-y-4", className)}>
-      <div className="flex min-w-0 flex-col gap-1.5">
+      <div className="flex w-full min-w-0 flex-col gap-1.5 sm:w-auto">
         <p className="eyebrow text-[12px] font-semibold text-muted sm:text-[13px]">
           Ciclo {dayMonthLabel(start)} → {dayMonthLabel(end)} · {describeDue(month, today)}
         </p>

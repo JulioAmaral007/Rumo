@@ -22,7 +22,14 @@ export function MonthSwitcher({ month, onMonthChange, compact = false, className
   const { year } = parseMonthKey(month);
 
   return (
-    <div data-month-switcher className={cn("flex items-center gap-2 sm:gap-3", className)}>
+    // No celular o seletor fica no meio da tela; o teto de largura não deixa as setas irem para as bordas.
+    <div
+      data-month-switcher
+      className={cn(
+        "mx-auto flex w-full max-w-[20rem] items-center gap-2 sm:mx-0 sm:w-auto sm:max-w-none sm:gap-3",
+        className
+      )}
+    >
       <Button variant="outline" size="icon" onClick={() => onMonthChange(shiftMonth(month, -1))} aria-label="Mês anterior">
         <ChevronLeft className="h-5 w-5" />
       </Button>

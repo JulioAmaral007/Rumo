@@ -70,9 +70,9 @@ export function InvestmentsHeader({
 }: InvestmentsHeaderProps) {
   return (
     <div className={cn("flex flex-wrap items-end justify-between gap-x-6 gap-y-4", className)}>
-      <div className="min-w-0">
+      <div className="w-full min-w-0 sm:w-auto">
         <p className="eyebrow">Investimentos</p>
-        <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-3">
+        <div className="mt-2 flex flex-wrap items-center justify-center gap-x-4 gap-y-3 sm:justify-start">
           <MonthSwitcher month={month} onMonthChange={onMonthChange} compact />
           {month !== currentMonth && (
             <Button size="sm" onClick={() => onMonthChange(currentMonth)}>

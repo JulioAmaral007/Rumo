@@ -24,7 +24,8 @@ export function WeekCard({ today, weekDates, trainedDates, selectedWeekday, onSe
   const trained = weekDates.filter((date) => trainedDates.has(date)).length;
 
   return (
-    <Card className={cn("flex flex-col gap-5 border-deep bg-deep text-on-deep xl:p-8", className)}>
+    // A partir de 1024px o card é estreito: folga lateral menor, para "Empurrar" caber no dia.
+    <Card className={cn("flex flex-col gap-5 border-deep bg-deep text-on-deep lg:px-4 xl:px-6 xl:py-8", className)}>
       <div className="flex flex-col gap-2.5">
         <h2 className="eyebrow flex items-center gap-2 text-[13px] font-semibold text-lime">
           <CalendarCheck className="h-4 w-4 flex-none" strokeWidth={2} aria-hidden />
@@ -37,7 +38,7 @@ export function WeekCard({ today, weekDates, trainedDates, selectedWeekday, onSe
         <p className="text-[14px] text-on-deep-muted">Toque num dia para ver a sessão dele.</p>
       </div>
 
-      <div role="group" aria-label="Dias de treino da semana" className="grid grid-cols-5 gap-1.5 lg:gap-1 xl:gap-2">
+      <div role="group" aria-label="Dias de treino da semana" className="grid grid-cols-5 gap-1.5 lg:gap-1 xl:gap-1.5 2xl:gap-2">
         {WEEK_PLAN.map(({ weekday, label, session }) => {
           const date = weekDates[(weekday + 6) % 7];
           const isSelected = weekday === selectedWeekday;

@@ -45,7 +45,7 @@ function Tile({ fills }: { fills: Fill[] }) {
       {fills.map((fill) => (
         <span
           key={fill.key}
-          className={cn("absolute inset-x-0 motion-size", fill.color, fill.from > 0 && "border-b-2 border-deep")}
+          className={cn("absolute inset-x-0 motion-size", fill.color)}
           // Um pedaço pequeno ainda precisa aparecer.
           style={{ bottom: `${fill.from * 100}%`, height: `max(${fill.size * 100}%, 3px)` }}
         />
@@ -56,9 +56,9 @@ function Tile({ fills }: { fills: Fill[] }) {
 
 function SourceRow({ source, work }: { source: (typeof SOURCES)[number]; work: WorkAmount }) {
   return (
-    <li className="flex items-center gap-2.5 border-t border-deep-line py-3 text-[14px]">
+    <li className="flex items-center gap-2 border-t border-deep-line py-3 text-[14px]">
       <span className={cn("h-2.5 w-2.5 flex-none rounded-[3px]", source.dot)} aria-hidden />
-      <span className="min-w-0 flex-1 truncate">{source.label}</span>
+      <span className="min-w-0 flex-1 leading-tight">{source.label}</span>
       <strong className="money font-semibold">{formatCurrencyBRL(work.amount)}</strong>
       <span className="w-[3.25rem] text-right text-on-deep-muted">{formatDuration(work.minutes)}</span>
     </li>

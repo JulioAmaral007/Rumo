@@ -36,7 +36,7 @@ function LimitRow({ check, domain }: { check: AllocationCheck; domain: number })
   return (
     <li className="flex flex-col gap-2">
       <div className="flex items-baseline gap-2">
-        <span className="min-w-0 flex-1 truncate text-[14px] font-medium text-ink">{label}</span>
+        <span className="min-w-0 flex-1 text-[14px] font-medium leading-tight text-ink">{label}</span>
         <span className="money flex-none text-[14px] font-semibold text-ink">{formatShareExact(share)}</span>
         <span className="money w-[4.5rem] flex-none text-right text-[12px] text-muted">
           {kind === "max" ? "máx." : "mín."} {formatShareExact(limit)}

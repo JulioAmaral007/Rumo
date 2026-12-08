@@ -47,11 +47,12 @@ interface GroupHeadingProps {
 /** O cabeçalho de uma classe: cor, nome, fatia do patrimônio e quanto vale. */
 export function GroupHeading({ color, name, share, total }: GroupHeadingProps) {
   return (
-    <h3 className="flex items-center gap-2.5 px-2 pt-1 pb-1.5 text-[13px] font-semibold text-muted @3xl:px-3">
+    <h3 className="flex items-center gap-2 px-2 pt-1 pb-1.5 text-[13px] font-semibold text-muted @3xl:px-3">
       <span className={cn("h-2.5 w-2.5 flex-none rounded-[3px]", color)} aria-hidden />
-      <span className="min-w-0 flex-1 truncate">{name}</span>
+      {/* Quebra em vez de cortar: "Fundos imobiliários" não cabe numa linha em todo card. */}
+      <span className="min-w-0 flex-1 leading-tight">{name}</span>
       <span className="money flex-none font-medium">{formatShareExact(share)}</span>
-      <span className="money w-24 flex-none text-right text-ink">{formatCurrencyBRL(total)}</span>
+      <span className="money min-w-[5.5rem] flex-none text-right text-ink">{formatCurrencyBRL(total)}</span>
     </h3>
   );
 }

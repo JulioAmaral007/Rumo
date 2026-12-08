@@ -52,7 +52,8 @@ function CardHeader({
             className={cn(
               "flex items-center",
               isPanel
-                ? "gap-3 text-[18px] font-semibold tracking-[-0.01em] text-ink sm:text-[20px]"
+                ? // Entre 1024 e 1279px os cards vão de três em três: 17px para o título caber numa linha.
+                  "gap-3 text-[18px] font-semibold tracking-[-0.01em] text-ink sm:text-[20px] lg:text-[17px] xl:text-[20px]"
                 : "gap-2.5 text-[15px] font-medium text-muted"
             )}
           >
