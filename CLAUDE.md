@@ -71,6 +71,8 @@ old expenses) for starting fresh in December 2026; it destroys data, so back up 
 - The proxy only gates pages. The data is protected by **row level security** per user: the publishable key is public.
   Every new table needs RLS, a policy and a grant to `authenticated` only.
 - Don't suggest deleting the user to reset a password: it cascades to all their data.
+- The sign-in form has a show/hide button and a Caps Lock warning on the password (`password-field.tsx`). Wrong
+  credentials mark both fields and put the cursor back in the password, selected; no connection has its own message.
 - The login page covers the root frame (`fixed inset-0`): form on the left over a dot field, `login-showcase.tsx` (from
   `lg`) on the right, following the owner's reference screenshot.
 
@@ -234,6 +236,18 @@ Computed, never stored (`services/overview.service.ts`, types in `types/overview
   first workout log on, hours worked vs days trained. Needs 6 such weeks; splits at the median (raised until each side
   has ≥2 weeks) and compares the average hours. Weeks, not months, so there is something to compare in the first weeks;
   the card says it's an observation, not a cause.
+- `surplus-card.tsx` ("O que fazer com a sobra", owner's request, 2026-12-08; `services/surplus.service.ts`, only with
+  expenses and a known salary): a suggested split of the month's surplus (the hero's balance; in a closed cycle, what was
+  actually left). The percentages are **rules of thumb, not research findings** (the card says it's not advice), fixed in
+  `SPLITS`, by reserve stage (savings ÷ fixed expenses): under 1 month 70 reserve / 15 lean months / 5 year's costs /
+  10 free; 1 to 6 months 50 / 15 invest / 15 / 10 / 10; 6 or more 50 invest / 10 lean / 20 year / 20 free. Without fixed
+  expenses the middle one is used. The reserve never gets more than what is missing for 6 months (the rest goes to
+  invest). **Before the split**, it holds back what the next 6 months can't pay by themselves (the lowest point of their
+  running balance). While part of the salary is still expected it says how much is already left over. With a shortfall
+  there is no split: extra hours that cover it, and using the savings before the card's revolving credit. Not stored and
+  not a goal: the app doesn't track whether it was followed. It sits **beside "Próximos meses"** (owner's request,
+  2026-12-08): `forecast:6 surplus:6` (half each, owner's request) from `lg`, right after it below that. From `lg` it uses `contain: size` (minimum
+  40rem), so the row's height comes from the forecast, and its content scrolls under the title.
 
 ## brapi
 
@@ -293,7 +307,9 @@ Hand-built with HTML/CSS/SVG (no chart library). Designed **for the phone first*
   marks the income, hatched above it, and the legend says so. No y-axis: the surplus is written over each column when the
   card is wide enough. Dragging or hovering changes the headline to "até that month" and the box to that month's income,
   expenses and last installments (both texts share one grid cell, so the chart doesn't jump). Footer: legend and how the
-  income is counted. There is **no** table view or accumulated-area chart any more. A radar was **rejected by the
+  income is counted. A second pill switches to a **list** (`forecast-table.tsx`, brought back at the owner's request,
+  2026-12-08; amounts without "R$" so the columns fit half a row; from `lg` it scrolls inside the card). There is **no**
+  accumulated-area chart any more. A radar was **rejected by the
   user** — don't bring it back. The design prototype let a column change the month; that was **not** adopted.
 - `installments-card.tsx`: three numbers and one bar per open purchase up to its last month (window 6–24 months,
   independent of the forecast range).
@@ -356,12 +372,18 @@ design file for this page. No month selector, it is about today and the week):
   value (Treasury included) **plus the CDI savings of the calendar month** (`savings` argument of
   `getAllocationChecks`; the savings belong to no class, they only enlarge the base). Without any open position there
   is nothing to measure, savings alone don't show the limits. The concentration note below still uses the assets only.
-  A cap with none of that class counts as met, the international floor does not. Each row
-  says its state in words (colour only reinforces) and names the single assets over the cap. A row outside its limit
-  also says how much is missing, in reais, two ways (`AllocationCheck.fix`): **move** (take it out of what passed the
-  cap, or bring it from other investments to reach the floor; the base doesn't change) or **contribute** (only buying:
-  in other investments for a cap, in the class itself for the floor; the base grows). In the per-asset rows it is for
-  the biggest one, named. Changing a limit means changing that table and its tests.
+  A cap with none of that class counts as met, the international floor does not. A row outside its limit says so in
+  words (colour only reinforces), names the single assets over the cap and says how much is missing, in reais, two ways
+  (`AllocationCheck.fix`): **move** (take it out of what passed the cap, or bring it from other investments to reach the
+  floor; the base doesn't change) or **contribute** (only buying; the base grows). For a cap, the text only names
+  destinations without a cap (reserve, Treasury, international), so one fix doesn't break another limit; when
+  contributing to reserve or Treasury would push international below the floor (`reserveBreaksFloor`), it says to
+  contribute to international. In the per-asset rows the contribution is the biggest one's (it solves all) and the
+  amount to move is listed **for each** asset over the cap. Comparisons have a floating point tolerance, fix amounts
+  round **up** to the cent, and a share outside its limit is rounded away from it (`formatLimitShare`: never "30%" over
+  a 30% cap). The card warns about assets counted at average price and typed prices older than 30 days
+  (`getOutdatedPrices`), and shows "Conferindo preços" instead of the verdict during the first quote fetch. The bars'
+  scale never passes 100%. Changing a limit means changing that table and its tests.
 - Concentration note (`ConcentrationNote` in `assets-card.tsx`, `getConcentration`): a quiet line when one non-Treasury
   position is 30% or more of the assets' value, and only with 4+ positions (3 equal ones are already 33% each).
 
@@ -390,7 +412,7 @@ Axis/month labels come from `chart-parts.tsx` (a year only goes under a named mo
   (<640, one column, order of use), tablet (640–1023, 2 columns), laptop (1024–1535), and wide (`2xl`, 1536+). The
   dashboard is the exception (2026-12-08): it uses `LATE_TABLET_BOARD_CLASS`, one column up to 799px and two from 800px,
   because half a screen narrower than that cuts the calendar's day values and the expense names. There
-  is no ultrawide size: the content stops at 1440px. Dashboard areas: `hero today close salary calendar expenses weight installments reserve forecast training` (no balanced-columns body: the redesign of 2026-12-08 follows the owner's `Rumo — Painel` file, with the month title as a row above the board); `/investments`:
+  is no ultrawide size: the content stops at 1440px. Dashboard areas: `hero today close salary calendar expenses weight installments reserve training forecast surplus` (no balanced-columns body: the redesign of 2026-12-08 follows the owner's `Rumo — Painel` file, with the month title as a row above the board); `/investments`:
   `head hero work stats assets div limits contrib yield` (no balanced-columns body, see its section); `/workout`: `head hero week stats session loads measures history posture guide`. A new card needs a name in every size
   of its page's `BOARD` and a line in the view's `present` set (inside `showRest` if it is below the first ones). Rows
   stretch to the tallest card, so pair cards of similar height, or cap the long one and let its content scroll. The old
