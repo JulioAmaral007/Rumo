@@ -1,8 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Plus, type LucideIcon } from "lucide-react";
 
+import { PILL_OPTION, PILL_OPTION_IDLE, PILL_OPTION_SELECTED, PILL_THUMB, PILL_TRACK } from "@/components/ui/pill-styles";
+import { placePill } from "@/components/ui/place-pill";
 import { cn } from "@/lib/utils";
 
 import { usePageChromeValue } from "./page-chrome";
@@ -99,9 +101,9 @@ function DockButton({ icon: Icon, label, onClick, "aria-label": ariaLabel, isCur
       aria-label={ariaLabel}
       aria-current={isCurrent ? "location" : undefined}
       className={cn(
-        "flex h-12 min-w-0 flex-1 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-full text-[11px] font-medium text-ink transition-[background-color,transform] active:scale-95 active:bg-ink/10",
-        // O mesmo verde da pílula do menu de páginas.
-        isCurrent && "bg-lime-soft ring-1 ring-inset ring-lime-line"
+        PILL_OPTION,
+        "min-w-0 flex-1 flex-col gap-0.5 text-[11px] active:scale-[0.97]",
+        isCurrent ? PILL_OPTION_SELECTED : PILL_OPTION_IDLE
       )}
     >
       <Icon className="h-[18px] w-[18px]" />
@@ -114,16 +116,53 @@ function Shortcut({ icon, label, target, onSelect, isCurrent }: DockShortcut & {
   return <DockButton icon={icon} label={label} onClick={onSelect ?? (() => scrollTo(target))} isCurrent={isCurrent} />;
 }
 
+function findCurrent(nav: HTMLElement) {
+  return nav.querySelector<HTMLElement>('[aria-current="location"]');
+}
+
+/** A pílula escura da barra, que desliza até o atalho marcado como no menu de páginas. */
+function useDockPill(current: string | null) {
+  const navRef = useRef<HTMLElement>(null);
+  const pillRef = useRef<HTMLSpanElement>(null);
+
+  useLayoutEffect(() => {
+    const nav = navRef.current;
+    const pill = pillRef.current;
+    if (!nav || !pill) return;
+    // Se não havia pílula na tela, ela aparece já no lugar, em vez de deslizar vinda do canto.
+    placePill(pill, findCurrent(nav), pill.style.opacity === "1");
+  }, [current]);
+
+  // A barra muda de largura com a janela, e some a partir de 640px: ao voltar, a pílula é medida de novo.
+  useEffect(() => {
+    const nav = navRef.current;
+    if (!nav) return;
+    let width = nav.offsetWidth;
+    const observer = new ResizeObserver(() => {
+      if (nav.offsetWidth === width || !pillRef.current) return;
+      width = nav.offsetWidth;
+      placePill(pillRef.current, findCurrent(nav), false);
+    });
+    observer.observe(nav);
+    return () => observer.disconnect();
+  }, []);
+
+  return { navRef, pillRef };
+}
+
 /** Barra de atalhos no alcance do polegar (só no celular), com a ação de adicionar no meio. */
 function MobileDock({ shortcuts, addLabel, onAdd }: MobileDockProps) {
   const [first, second, third, fourth] = shortcuts;
   const current = useActiveSection(shortcuts.map((shortcut) => shortcut.target));
+  const { navRef, pillRef } = useDockPill(current);
 
   return (
     <nav
+      ref={navRef}
       aria-label="Atalhos"
-      className="glass fixed inset-x-3 bottom-3 z-30 flex items-center gap-1 rounded-full p-1.5 sm:hidden"
+      className={cn(PILL_TRACK, "fixed inset-x-3 bottom-3 z-30 shadow-pop sm:hidden")}
     >
+      <span ref={pillRef} aria-hidden className={PILL_THUMB} />
       <Shortcut {...first} isCurrent={current === first.target} />
       <Shortcut {...second} isCurrent={current === second.target} />
       {/* O texto é curto; o nome completo da ação vai no `aria-label`. */}

@@ -1,7 +1,7 @@
 /**
- * O padrão das pílulas de escolha (o menu de páginas e o `SegmentedControl`): trilho claro com contorno, opções de
- * 44px e a escolhida em tinta cheia. Mudou aqui, mudou em todas; a pílula desenhada antes de o JavaScript medir os
- * botões está em `globals.css` e precisa acompanhar.
+ * O padrão das pílulas de escolha (o menu de páginas, o `SegmentedControl` e a barra do celular): trilho claro com
+ * contorno, opções de 44px e a escolhida em tinta cheia. Mudou aqui, mudou em todas; a pílula desenhada antes de o
+ * JavaScript medir os botões está em `globals.css` e precisa acompanhar.
  */
 export const PILL_TRACK = "relative flex gap-1 rounded-full border border-line bg-surface p-1";
 

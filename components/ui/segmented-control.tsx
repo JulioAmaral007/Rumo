@@ -5,6 +5,7 @@ import { useEffect, useLayoutEffect, useRef } from "react";
 import { cn } from "@/lib/utils";
 
 import { PILL_OPTION, PILL_OPTION_IDLE, PILL_OPTION_SELECTED, PILL_THUMB, PILL_TRACK } from "./pill-styles";
+import { placePill } from "./place-pill";
 
 interface SegmentedControlProps<T extends string | number> {
   options: readonly { value: T; label: React.ReactNode; title?: string }[];
@@ -13,23 +14,12 @@ interface SegmentedControlProps<T extends string | number> {
   "aria-label": string;
   /** As opções dividem a largura toda, em partes iguais (formulários). */
   stretch?: boolean;
-  /** Muitas opções numa linha só: texto e folgas menores, para caberem em painel estreito (implica `stretch`). */
+  /** Muitas opções para uma linha: viram uma grade de quatro por linha, na largura toda (painel estreito). */
   compact?: boolean;
 }
 
-/** Põe a pílula sob o botão marcado. Sem `animate`, ela vai direto (primeira medida, janela mudando de tamanho). */
-function placePill(group: HTMLElement, pill: HTMLElement, animate: boolean) {
-  const selected = group.querySelector<HTMLElement>('[role="radio"][aria-checked="true"]');
-  if (!animate) pill.style.transition = "none";
-  pill.style.opacity = selected ? "1" : "0";
-  if (selected) {
-    pill.style.transform = `translateX(${selected.offsetLeft}px)`;
-    pill.style.width = `${selected.offsetWidth}px`;
-  }
-  if (!animate) {
-    void pill.offsetWidth; // fixa a posição antes de devolver a transição
-    pill.style.transition = "";
-  }
+function findSelected(group: HTMLElement) {
+  return group.querySelector<HTMLElement>('[role="radio"][aria-checked="true"]');
 }
 
 /**
@@ -52,7 +42,7 @@ export function SegmentedControl<T extends string | number>({
     const group = groupRef.current;
     const pill = pillRef.current;
     if (!group || !pill) return;
-    placePill(group, pill, group.dataset.ready !== undefined);
+    placePill(pill, findSelected(group), group.dataset.ready !== undefined);
     group.dataset.ready = "";
   }, [value, options]);
 
@@ -64,7 +54,7 @@ export function SegmentedControl<T extends string | number>({
     const observer = new ResizeObserver(() => {
       if (group.offsetWidth === width || !pillRef.current) return;
       width = group.offsetWidth;
-      placePill(group, pillRef.current, false);
+      placePill(pillRef.current, findSelected(group), false);
     });
     observer.observe(group);
     return () => observer.disconnect();
@@ -76,7 +66,8 @@ export function SegmentedControl<T extends string | number>({
       data-pill-group
       role="radiogroup"
       aria-label={props["aria-label"]}
-      className={cn(PILL_TRACK, compact && "w-full gap-0.5")}
+      // O raio da grade acompanha o da pílula (22px) mais a folga de 4px.
+      className={cn(PILL_TRACK, compact && "grid w-full grid-cols-4 rounded-[27px]")}
     >
       <span ref={pillRef} aria-hidden className={PILL_THUMB} />
       {options.map((option) => {
@@ -94,7 +85,7 @@ export function SegmentedControl<T extends string | number>({
               PILL_OPTION,
               "px-3.5 active:scale-[0.97]",
               stretch && "min-h-11 flex-1 px-3 py-1",
-              compact && "min-w-0 flex-1 px-1 text-[12px]",
+              compact && "min-w-0 px-1 text-[13px]",
               selected ? PILL_OPTION_SELECTED : PILL_OPTION_IDLE
             )}
           >

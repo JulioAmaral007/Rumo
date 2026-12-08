@@ -50,7 +50,7 @@ function RestTimer({ seconds, onStop }: RestTimerProps) {
   return (
     <div
       className={cn(
-        "glass fixed inset-x-3 bottom-[88px] z-40 overflow-hidden rounded-[24px] p-4 sm:inset-x-auto sm:bottom-6 sm:right-6 sm:w-[320px]",
+        "glass fixed inset-x-3 bottom-20 z-40 overflow-hidden rounded-[24px] p-4 sm:inset-x-auto sm:bottom-6 sm:right-6 sm:w-[320px]",
         isDone && "ring-2 ring-lime"
       )}
     >

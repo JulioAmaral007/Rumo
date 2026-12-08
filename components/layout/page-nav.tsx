@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ChartColumn, Dumbbell, LayoutDashboard } from "lucide-react";
 
 import { PILL_OPTION, PILL_OPTION_IDLE, PILL_OPTION_SELECTED, PILL_THUMB, PILL_TRACK } from "@/components/ui/pill-styles";
+import { placePill } from "@/components/ui/place-pill";
 import { currentMonthKey, todayDateValue } from "@/lib/month";
 import { cn } from "@/lib/utils";
 import type { MonthKey } from "@/types/month";
@@ -17,19 +18,8 @@ const PAGES = [
 
 export type PageId = (typeof PAGES)[number]["id"];
 
-/** Põe a pílula sob o botão de `page`. Sem `animate`, ela vai direto (primeira medida, janela mudando de tamanho). */
-function placePill(nav: HTMLElement, pill: HTMLElement, page: PageId | null, animate: boolean) {
-  const link = page ? nav.querySelector<HTMLElement>(`[data-page="${page}"]`) : null;
-  if (!animate) pill.style.transition = "none";
-  pill.style.opacity = link ? "1" : "0";
-  if (link) {
-    pill.style.transform = `translateX(${link.offsetLeft}px)`;
-    pill.style.width = `${link.offsetWidth}px`;
-  }
-  if (!animate) {
-    void pill.offsetWidth; // fixa a posição antes de devolver a transição
-    pill.style.transition = "";
-  }
+function findLink(nav: HTMLElement, page: PageId | null) {
+  return page ? nav.querySelector<HTMLElement>(`[data-page="${page}"]`) : null;
 }
 
 /** Daqui em diante, trocar de página não refaz a entrada dos cards: a tela só troca de conteúdo. */
@@ -62,7 +52,7 @@ export function PageNav({ current, month }: PageNavProps) {
     const pill = pillRef.current;
     if (!nav || !pill) return;
     // Antes da primeira medida, quem desenha a pílula é o próprio botão (ver `[data-page-nav]` em globals.css).
-    placePill(nav, pill, shown, nav.dataset.ready !== undefined);
+    placePill(pill, findLink(nav, shown), nav.dataset.ready !== undefined);
     nav.dataset.ready = "";
   }, [shown]);
 
@@ -74,7 +64,7 @@ export function PageNav({ current, month }: PageNavProps) {
     const observer = new ResizeObserver(() => {
       if (nav.offsetWidth === width || !pillRef.current) return;
       width = nav.offsetWidth;
-      placePill(nav, pillRef.current, shownRef.current, false);
+      placePill(pillRef.current, findLink(nav, shownRef.current), false);
     });
     observer.observe(nav);
     return () => observer.disconnect();
