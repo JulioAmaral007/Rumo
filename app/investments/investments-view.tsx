@@ -16,7 +16,7 @@ import * as investmentService from "@/services/investment.service";
 import * as overviewService from "@/services/overview.service";
 import type { Asset } from "@/types/asset";
 import type { Expense } from "@/types/expense";
-import type { DividendClass, DividendsResult, QuotesResult } from "@/types/market";
+import type { DividendsResult, QuotesResult } from "@/types/market";
 
 import { DataError } from "../_dashboard/data-status";
 import { StickyMonth } from "../_dashboard/sticky-month";
@@ -34,6 +34,7 @@ import { InvestmentsSkeleton } from "./investments-skeleton";
 import { InvestmentsStats } from "./investments-stats";
 import { AssetForm, preloadInvestmentForms } from "./lazy-forms";
 import { LimitsCard } from "./limits-card";
+import { quotesUrl, tickersOf } from "./market-urls";
 import { useMarketData } from "./use-market-data";
 import { WorkMoneyCard } from "./work-money-card";
 import { YieldCard } from "./yield-card";
@@ -57,22 +58,6 @@ function dockShortcuts(dividends: string, yieldTarget: string): DockShortcuts {
     { icon: Briefcase, label: "Ativos", target: "ativos" },
     { icon: Landmark, label: "Rendimento", target: yieldTarget },
   ];
-}
-
-/** Os códigos de uma classe, sempre na mesma ordem: a URL só muda quando a carteira muda. */
-function tickersOf(assets: Asset[], assetClass: DividendClass): string {
-  return assets
-    .filter((asset) => asset.assetClass === assetClass)
-    .map((asset) => asset.ticker)
-    .sort()
-    .join(",");
-}
-
-/** Só o que ainda está na carteira precisa de cotação. */
-function quotesUrl(assets: Asset[]): string | null {
-  const held = assets.filter((asset) => assetService.getHolding(asset.operations).quantity > 0);
-  const symbols = (["stock", "fii", "etf"] as const).map((item) => tickersOf(held, item)).filter(Boolean);
-  return symbols.length > 0 ? `/api/quotes?symbols=${symbols.join(",")}` : null;
 }
 
 /** O vendido também entra: pode ter proventos de quando estava na carteira. */

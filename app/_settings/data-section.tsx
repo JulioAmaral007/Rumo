@@ -8,19 +8,26 @@ import { exportBackupAction, importBackupAction } from "@/actions/backup.actions
 import { importLegacyWorkoutAction } from "@/actions/workout.actions";
 import { Button } from "@/components/ui/button";
 import { confirmAction } from "@/components/ui/confirm-dialog";
-import { toDateInputValue } from "@/lib/month";
+import { downloadFile } from "@/lib/download";
+import { todayDateValue } from "@/lib/month";
 import * as workoutService from "@/services/workout.service";
+import type { Asset } from "@/types/asset";
+import type { Portfolio } from "@/types/investment";
 import type { Workout } from "@/types/workout";
 
+import { InvestmentsExport } from "./investments-export";
+
 interface DataSectionProps {
+  assets: Asset[];
+  portfolio: Portfolio;
   workout: Workout;
 }
 
 /**
- * Os dados ficam na conta; aqui estão as cópias que são suas (backup em arquivo, registro de treino em texto) e as
- * entradas de fora (backup do Rumo, arquivo do app Treino antigo).
+ * Os dados ficam na conta; aqui estão as cópias que são suas (backup em arquivo, investimentos em planilha, registro de
+ * treino em texto) e as entradas de fora (backup do Rumo, arquivo do app Treino antigo).
  */
-export function DataSection({ workout }: DataSectionProps) {
+export function DataSection({ assets, portfolio, workout }: DataSectionProps) {
   const backupFileRef = useRef<HTMLInputElement>(null);
   const workoutFileRef = useRef<HTMLInputElement>(null);
   const [isImporting, setIsImporting] = useState(false);
@@ -29,12 +36,7 @@ export function DataSection({ workout }: DataSectionProps) {
   function handleExport() {
     try {
       const json = exportBackupAction();
-      const url = URL.createObjectURL(new Blob([json], { type: "application/json" }));
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = `rumo-backup-${toDateInputValue(new Date())}.json`;
-      link.click();
-      URL.revokeObjectURL(url);
+      downloadFile(json, `rumo-backup-${todayDateValue()}.json`, "application/json");
       toast.success("Backup baixado.");
     } catch {
       toast.error("Não foi possível gerar o backup. Tente de novo.");
@@ -118,6 +120,8 @@ export function DataSection({ workout }: DataSectionProps) {
           />
         </div>
       </div>
+
+      <InvestmentsExport assets={assets} portfolio={portfolio} />
 
       <div className="flex flex-col gap-3">
         <p className="text-[14px] text-muted">
