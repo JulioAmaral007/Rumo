@@ -76,8 +76,8 @@ function MeasuresCardView({ measures, onAdd, className }: MeasuresCardProps) {
   const items = useMemo(() => buildItems(measures), [measures]);
 
   return (
-    <Card id="medidas" className={cn("@container flex flex-col", className)}>
-      <CardHeader icon={Ruler} title="Medidas" aside="corpo · peso e cm">
+    <Card id="medidas" className={cn("@container flex flex-col lg:max-h-[48rem]", className)}>
+      <CardHeader variant="panel" icon={Ruler} title="Medidas" aside="corpo · peso e cm">
         <Button variant="outline" size="sm" onClick={onAdd}>
           <Plus className="h-4 w-4" /> Registrar
         </Button>

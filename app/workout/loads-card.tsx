@@ -41,8 +41,8 @@ function LoadsCardView({ logs, className }: { logs: Workout["logs"]; className?:
   const items = useMemo(() => buildItems(logs), [logs]);
 
   return (
-    <Card id="evolucao" className={cn("@container flex flex-col", className)}>
-      <CardHeader icon={TrendingUp} title="Cargas" aside="evolução por exercício" />
+    <Card id="evolucao" className={cn("@container flex flex-col lg:max-h-[48rem]", className)}>
+      <CardHeader variant="panel" icon={TrendingUp} title="Cargas" aside="evolução por exercício" />
 
       {items.length > 0 ? (
         <ProgressList items={items} />

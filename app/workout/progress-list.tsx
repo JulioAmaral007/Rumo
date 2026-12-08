@@ -29,14 +29,18 @@ export function ProgressList({ items }: { items: ProgressItem[] }) {
   const selected = items.find((item) => item.id === selectedId) ?? items[0];
 
   return (
-    <div>
+    // Num card com altura máxima, o gráfico fica e só a lista rola.
+    <div className="flex flex-col lg:min-h-0 lg:flex-1">
       {/* A `key` refaz o gráfico ao trocar de item: o dia lido num não vale para o outro. */}
       <ProgressChart key={selected.id} series={selected.series} />
 
       <p className="eyebrow mt-3 mb-1 text-[11px]" id={`${selected.id}-list-label`}>
         Toque para ver o gráfico
       </p>
-      <ul aria-labelledby={`${selected.id}-list-label`}>
+      <ul
+        aria-labelledby={`${selected.id}-list-label`}
+        className="scroll-pill lg:-mr-3 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-3"
+      >
         {items.map((item, index) => {
           const isSelected = item.id === selected.id;
           return (

@@ -15,11 +15,11 @@ function HistoryCardView({ workout, className }: { workout: Workout; className?:
   const days = workoutService.getHistory(workout, DAYS_SHOWN);
 
   return (
-    <Card id="registro" className={cn("flex flex-col", className)}>
-      <CardHeader icon={History} title="Registro" aside={`últimos ${DAYS_SHOWN} dias de treino`} />
+    <Card id="registro" className={cn("flex flex-col lg:h-[36rem]", className)}>
+      <CardHeader variant="panel" icon={History} title="Registro" aside={`últimos ${DAYS_SHOWN} dias de treino`} />
 
       {days.length > 0 ? (
-        <ul className="space-y-4">
+        <ul className="scroll-pill space-y-4 lg:-mr-3 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-3">
           {days.map(({ date, session, lines }) => (
             <li key={date}>
               <p className="eyebrow text-[11px]">

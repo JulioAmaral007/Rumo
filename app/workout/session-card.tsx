@@ -9,7 +9,7 @@ import { totalSets, type PlanAside, type PlanSession, exerciseIdOf } from "@/lib
 import * as workoutService from "@/services/workout.service";
 import type { Workout } from "@/types/workout";
 
-import { ExerciseRow } from "./exercise-row";
+import { EXERCISE_COLUMNS, ExerciseRow } from "./exercise-row";
 
 function Aside({ aside }: { aside: PlanAside }) {
   const isCaution = aside.tone === "caution";
@@ -55,15 +55,34 @@ interface SessionCardProps {
 function SessionCardView({ session, workout, today, onRest, className }: SessionCardProps) {
   return (
     <Card id="treino" className={cn("@container", className)}>
-      <CardHeader icon={Dumbbell} title={session.title} aside={`${session.days} · ${totalSets(session)} séries válidas`} />
+      <CardHeader
+        variant="panel"
+        icon={Dumbbell}
+        title="Exercícios"
+        aside={`${session.title} · ${session.days} · ${totalSets(session)} séries válidas`}
+      />
 
       {session.warmup && (
-        <p className="mb-5 rounded-[20px] bg-sunken px-[18px] py-3.5 text-[13px] text-muted">
+        <p className="mb-5 rounded-[14px] bg-sunken px-4 py-3.5 text-[13px] text-muted">
           <strong className="font-semibold text-ink">Aquecimento</strong> — {session.warmup}
         </p>
       )}
 
-      <ol>
+      {/* O recuo é o da bolinha do número, para os títulos caírem sobre as colunas. */}
+      <div
+        aria-hidden
+        className={cn(
+          "hidden border-b border-line py-2.5 pl-[52px] text-[12px] font-semibold uppercase tracking-[0.06em] text-muted @3xl:grid",
+          EXERCISE_COLUMNS
+        )}
+      >
+        <span>Exercício</span>
+        <span>Carga · kg</span>
+        <span>Repetições</span>
+        <span className="text-center">Descanso</span>
+      </div>
+
+      <ol className="@3xl:[&>li:first-child]:pt-5">
         {session.exercises.map((exercise, index) => (
           <ExerciseRow
             key={exercise.key}

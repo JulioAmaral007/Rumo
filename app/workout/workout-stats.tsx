@@ -1,47 +1,75 @@
-import { CalendarCheck, CircleCheck, History, ListChecks, Scale } from "lucide-react";
+import { History, ListChecks, Ruler, Scale } from "lucide-react";
 
-import { Card } from "@/components/ui/card";
+import { StatCard } from "@/components/ui/stat-card";
+import { formatDecimal } from "@/lib/decimal";
 import { dayMonthLabel } from "@/lib/month";
 import { cn } from "@/lib/utils";
+import { totalSets, type PlanSession } from "@/lib/workout/plan";
+import * as workoutService from "@/services/workout.service";
+import type { MeasureKey, Workout } from "@/types/workout";
 
-import { Stat } from "../_dashboard/stats-strip";
-import { formatKg } from "./format";
+import { formatDelta } from "./format";
 
 interface WorkoutStatsProps {
   today: string;
-  sets: number;
-  logged: number;
-  exercises: number;
-  /** Dias com treino registrado na semana de hoje. */
-  weekDays: number;
-  lastDate: string | null;
-  weight: number | null;
+  session: PlanSession;
+  workout: Workout;
   className?: string;
 }
 
-/** Os números da sessão e da semana, numa faixa só, como a do painel. */
-export function WorkoutStats({ today, sets, logged, exercises, weekDays, lastDate, weight, className }: WorkoutStatsProps) {
+/** Uma medida do corpo: a mais recente e quanto mudou desde a primeira. */
+function MeasureStat({
+  measures,
+  measure,
+  label,
+  unit,
+  icon,
+}: {
+  measures: Workout["measures"];
+  measure: MeasureKey;
+  label: string;
+  unit: "kg" | "cm";
+  icon: typeof Scale;
+}) {
+  const points = workoutService.getMeasureSeries(measures, measure);
+  const first = points[0];
+  const last = points.at(-1);
+
   return (
-    <Card aria-label="Números do treino" className={cn("py-5 sm:px-8", className)}>
-      <dl className="grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-[repeat(auto-fit,minmax(150px,1fr))]">
-        <Stat icon={ListChecks} label="Séries válidas">
-          {sets}
-        </Stat>
-        <Stat icon={CircleCheck} label="Registrados hoje">
-          {logged}
-          <span className="ml-1.5 text-[0.5em] font-medium tracking-normal text-faint">de {exercises}</span>
-        </Stat>
-        <Stat icon={CalendarCheck} label="Treinos na semana">
-          {weekDays}
-          <span className="ml-1.5 text-[0.5em] font-medium tracking-normal text-faint">de 5</span>
-        </Stat>
-        <Stat icon={History} label="Último treino">
-          {lastDate === null ? "—" : lastDate === today ? "Hoje" : dayMonthLabel(lastDate)}
-        </Stat>
-        <Stat icon={Scale} label="Peso">
-          {weight === null ? "—" : formatKg(weight)}
-        </Stat>
-      </dl>
-    </Card>
+    <StatCard label={label} icon={icon} value={last ? formatDecimal(last.value, 1) : "—"} unit={last ? unit : undefined}>
+      {!first || !last
+        ? "Registre nas medidas"
+        : points.length > 1
+          ? `${formatDelta(last.value - first.value)} ${unit} desde ${dayMonthLabel(first.date)}`
+          : `Registrado em ${dayMonthLabel(last.date)}`}
+    </StatCard>
+  );
+}
+
+/** Os quatro números, cada um num card: o tamanho da sessão, o último treino e o corpo. */
+export function WorkoutStats({ today, session, workout, className }: WorkoutStatsProps) {
+  const [last] = workoutService.getHistory(workout, 1);
+
+  return (
+    <section
+      aria-label="Números do treino"
+      className={cn(
+        "grid grid-cols-[repeat(auto-fit,minmax(min(100%,230px),1fr))] gap-3 max-lg:sm:grid-cols-2 sm:gap-4",
+        className
+      )}
+    >
+      <StatCard label="Séries válidas na sessão" icon={ListChecks} value={totalSets(session)}>
+        em {session.exercises.length} exercícios
+      </StatCard>
+      <StatCard
+        label="Último treino"
+        icon={History}
+        value={!last ? "—" : last.date === today ? "Hoje" : dayMonthLabel(last.date)}
+      >
+        {last ? last.session : "Nenhum registro ainda"}
+      </StatCard>
+      <MeasureStat measures={workout.measures} measure="weight" label="Peso" unit="kg" icon={Scale} />
+      <MeasureStat measures={workout.measures} measure="waist" label="Cintura" unit="cm" icon={Ruler} />
+    </section>
   );
 }

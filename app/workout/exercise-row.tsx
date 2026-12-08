@@ -30,6 +30,12 @@ interface ExerciseRowProps {
   onRest: (seconds: number) => void;
 }
 
+/**
+ * Num card largo (`@3xl`) o exercício vira linha de tabela: o que fazer, carga, repetições e descanso. A lista usa as
+ * mesmas colunas nos títulos.
+ */
+export const EXERCISE_COLUMNS = "@3xl:grid-cols-[minmax(0,1fr)_8rem_8rem_8.5rem] @3xl:gap-x-4";
+
 interface Draft {
   kg: string;
   reps: string;
@@ -99,33 +105,44 @@ function ExerciseRowView({ sessionId, exercise, index, lowerBody, log, today, on
           {isDone ? <Check className="h-4 w-4" strokeWidth={2.4} /> : String(index + 1).padStart(2, "0")}
         </span>
 
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-            <h3 className="text-[16px] font-semibold leading-snug text-ink">{exercise.name}</h3>
-            <Badge>{exercise.rir}</Badge>
-            {exercise.flag && (
-              <Badge tone="bad">
-                <TriangleAlert className="h-3.5 w-3.5" aria-hidden /> Pedir liberação
-              </Badge>
+        <div className={cn("min-w-0 flex-1 @3xl:grid @3xl:items-start", EXERCISE_COLUMNS)}>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+              <h3 className="text-[16px] font-semibold leading-snug text-ink">{exercise.name}</h3>
+              <Badge>{exercise.rir}</Badge>
+              {exercise.flag && (
+                <Badge tone="bad">
+                  <TriangleAlert className="h-3.5 w-3.5" aria-hidden /> Pedir liberação
+                </Badge>
+              )}
+            </div>
+
+            <p className="mt-1.5 flex items-baseline gap-x-2 text-[13px] text-muted">
+              <span className="display text-[26px] leading-none text-ink">{exercise.sets}</span> séries válidas
+              <span aria-hidden>·</span>
+              <span className="display text-[26px] leading-none text-ink">{exercise.reps}</span> reps
+            </p>
+
+            <p className={cn("mt-2.5 text-[13px]", exercise.warmup.none ? "text-faint" : "text-muted")}>
+              <span className="eyebrow mr-2">Aquec.</span>
+              {warmup}
+            </p>
+
+            {exercise.note && (
+              <p className={cn("mt-2 text-[13px]", exercise.flag ? "text-bad" : "text-muted")}>{exercise.note}</p>
+            )}
+
+            {previous && (
+              <p className="mt-2 text-[13px] text-muted">
+                anterior ·{" "}
+                <strong className="money font-semibold text-ink">{workoutService.describeEntry(previous.entry)}</strong> ·{" "}
+                {dayMonthLabel(previous.date)}
+              </p>
             )}
           </div>
 
-          <p className="mt-1.5 flex items-baseline gap-x-2 text-[13px] text-muted">
-            <span className="display text-[26px] leading-none text-ink">{exercise.sets}</span> séries válidas
-            <span aria-hidden>·</span>
-            <span className="display text-[26px] leading-none text-ink">{exercise.reps}</span> reps
-          </p>
-
-          <p className={cn("mt-2.5 text-[13px]", exercise.warmup.none ? "text-faint" : "text-muted")}>
-            <span className="eyebrow mr-2">Aquec.</span>
-            {warmup}
-          </p>
-
-          {exercise.note && (
-            <p className={cn("mt-2 text-[13px]", exercise.flag ? "text-bad" : "text-muted")}>{exercise.note}</p>
-          )}
-
-          <div className="mt-4 grid grid-cols-2 gap-2.5 @md:grid-cols-[8.5rem_8.5rem_auto] @md:items-end">
+          {/* Na tabela, os campos entram nas colunas dela e os rótulos ficam só para o leitor de tela. */}
+          <div className="mt-4 grid grid-cols-2 gap-2.5 @md:grid-cols-[8.5rem_8.5rem_auto] @md:items-end @3xl:contents @3xl:[&_label]:sr-only">
             <FormField label="Carga · kg" htmlFor={`kg-${id}`}>
               <Input
                 id={`kg-${id}`}
@@ -163,21 +180,13 @@ function ExerciseRowView({ sessionId, exercise, index, lowerBody, log, today, on
           </div>
 
           {error && (
-            <p role="alert" className="mt-2 text-[12.5px] text-bad">
+            <p role="alert" className="mt-2 text-[12.5px] text-bad @3xl:col-span-full">
               {error}
             </p>
           )}
 
-          {previous && (
-            <p className="mt-2.5 text-[13px] text-muted">
-              anterior ·{" "}
-              <strong className="money font-semibold text-ink">{workoutService.describeEntry(previous.entry)}</strong> ·{" "}
-              {dayMonthLabel(previous.date)}
-            </p>
-          )}
-
           {hint && (
-            <p className="mt-2.5 flex items-start gap-2 rounded-[14px] bg-lime-soft px-3.5 py-2.5 text-[13px] text-ink ring-1 ring-inset ring-lime-line">
+            <p className="mt-2.5 flex items-start gap-2 rounded-[14px] bg-lime-soft px-3.5 py-2.5 text-[13px] text-ink ring-1 ring-inset ring-lime-line @3xl:col-span-full">
               <ArrowUp className="mt-0.5 h-4 w-4 flex-none" aria-hidden />
               <span>
                 Topo da faixa: {hint.reps} reps com {formatKg(hint.kg)}. Se foi em todas as séries, no RIR certo, suba

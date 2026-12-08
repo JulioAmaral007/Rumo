@@ -65,10 +65,10 @@ const WEEKLY_SETS: [string, string][] = [
 
 export function GuideCard({ className }: { className?: string }) {
   return (
-    <Card id="guia" className={cn("@container", className)}>
-      <CardHeader icon={BookOpen} title="Sistema" aside="progressão · deload" />
+    <Card id="guia" className={cn("@container flex flex-col lg:h-[36rem]", className)}>
+      <CardHeader variant="panel" icon={BookOpen} title="Sistema" aside="progressão · deload" />
 
-      <div className="grid gap-3 @3xl:grid-cols-2">
+      <div className="scroll-pill grid content-start gap-3 lg:-mr-3 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-3 @3xl:grid-cols-2">
         <Section title="Semana e séries semanais">
           <Table head={["Dia", "Sessão"]} rows={WEEK} />
           <p>
@@ -197,7 +197,8 @@ export function GuideCard({ className }: { className?: string }) {
         </Section>
       </div>
 
-      <p className="mt-5 flex items-start gap-2.5 rounded-[20px] border border-bad/40 px-[18px] py-3.5 text-[13px] text-muted">
+      {/* O aviso fica fora da área que rola: tem que estar sempre à vista. */}
+      <p className="mt-5 flex items-start gap-2.5 rounded-[14px] border border-bad/40 px-4 py-3.5 text-[13px] text-muted">
         <TriangleAlert className="mt-0.5 h-4 w-4 flex-none text-bad" aria-hidden />
         <span>
           <strong className="font-semibold text-bad">Escoliose.</strong> Plano montado na configuração conservadora

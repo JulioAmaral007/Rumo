@@ -6,15 +6,16 @@ import { BookOpen, CalendarDays, Dumbbell, TrendingUp } from "lucide-react";
 import type { DockShortcuts } from "@/components/layout/mobile-dock";
 import { usePageChrome, type PageChrome } from "@/components/layout/page-chrome";
 import { Sheet } from "@/components/ui/sheet";
-import { BOARD_CLASS, MASONRY_BESIDE_CLASS, getBoardStyle, type BoardLayouts } from "@/lib/board";
+import { BOARD_CLASS, getBoardStyle } from "@/lib/board";
 import { todayDateValue, weekdayOfDate } from "@/lib/month";
-import { WEEK_PLAN, exerciseIdOf, getSession, totalSets } from "@/lib/workout/plan";
+import { WEEK_PLAN, exerciseIdOf, getSession } from "@/lib/workout/plan";
 import { EMPTY_WORKOUT } from "@/schemas/workout.schema";
 import * as workoutService from "@/services/workout.service";
 
-import { DataStatus } from "../_dashboard/data-status";
+import { DataError } from "../_dashboard/data-status";
 import { useAfterFirstPaint } from "../_dashboard/use-after-first-paint";
 import { useStoredData } from "../_dashboard/use-stored-data";
+import { WORKOUT_BOARD } from "./board-layout";
 import { GuideCard } from "./guide-card";
 import { HistoryCard } from "./history-card";
 import { MeasuresForm, preloadWorkoutForms } from "./lazy-forms";
@@ -23,25 +24,11 @@ import { MeasuresCard } from "./measures-card";
 import { PostureCard } from "./posture-card";
 import { RestTimer, type RestRequest } from "./rest-timer";
 import { SessionCard } from "./session-card";
+import { WeekCard } from "./week-card";
+import { WorkoutHeader } from "./workout-header";
 import { WorkoutHero } from "./workout-hero";
+import { WorkoutSkeleton } from "./workout-skeleton";
 import { WorkoutStats } from "./workout-stats";
-
-/**
- * A disposição em cada tamanho de tela (ver `lib/board.ts` e o `BOARD` do painel). O topo (resumo e números) é a grade
- * de áreas; o corpo (`body`: sessão, cargas, medidas, registro, lordose e sistema) é uma área com colunas que se
- * equilibram (`MASONRY_BESIDE_CLASS`): cada card tem a altura do próprio conteúdo e fica logo abaixo do anterior, sem vão
- * dentro nem entre eles. A ordem no código é a do celular: a sessão logo depois do resumo.
- * - colunas do corpo: 1 no celular, 2 no tablet e no notebook, 3 na tela larga.
- * - ultrawide: o resumo vira uma coluna à esquerda, com o corpo (3 colunas) ao lado.
- */
-const BOARD: BoardLayouts = {
-  phone: ["hero", "stats", "body"],
-  tablet: ["hero:2", "stats:2", "body:2"],
-  laptop: ["hero:12", "stats:12", "body:12"],
-  wide: ["hero:12", "stats:12", "body:12"],
-  ultra: ["hero:4 stats:8", "hero:4 body:8"],
-};
-
 
 /** Os atalhos da barra do celular, para os cards desta página. */
 const DOCK: DockShortcuts = [
@@ -96,51 +83,60 @@ export function WorkoutView() {
   );
   usePageChrome(chrome);
 
-  if (!stored) return <DataStatus status={state.status === "loading" ? "loading" : "error"} />;
+  if (!stored) return state.status === "error" ? <DataError /> : <WorkoutSkeleton />;
 
-  const lastDate = [...trainedDates].sort().at(-1) ?? null;
-  // Os cards que existem agora: a disposição de cada tamanho de tela se refaz sem os que faltam.
-  const present = new Set(["hero", "stats", "body"]);
+  // Os cards que existem agora: a disposição de cada tamanho de tela se refaz sem os que faltam (e sem os que só
+  // entram depois da primeira pintura).
+  const present = new Set(["head", "hero", "week", "stats", "session"]);
+  if (showRest) {
+    for (const name of ["loads", "measures", "history", "posture", "guide"]) present.add(name);
+  }
 
   return (
     <>
       {/* A mesma prancha das outras páginas: uma disposição por tamanho de tela, cada card só diz o nome da sua área. */}
-      <div className={BOARD_CLASS} style={getBoardStyle(BOARD, present)}>
+      <div className={BOARD_CLASS} style={getBoardStyle(WORKOUT_BOARD, present)}>
+        <WorkoutHeader
+          session={session}
+          today={today}
+          weekDays={weekDates.filter((date) => trainedDates.has(date)).length}
+          className="min-w-0 [grid-area:head]"
+        />
         <WorkoutHero
+          today={today}
+          selectedWeekday={selectedWeekday}
+          session={session}
+          loggedToday={loggedToday}
+          className="min-w-0 [grid-area:hero]"
+        />
+        <WeekCard
           today={today}
           weekDates={weekDates}
           trainedDates={trainedDates}
           selectedWeekday={selectedWeekday}
           onSelectWeekday={setSelectedWeekday}
+          className="min-w-0 [grid-area:week]"
+        />
+        <WorkoutStats today={today} session={session} workout={workout} className="min-w-0 [grid-area:stats]" />
+        {/* A `key` leva os campos de uma sessão para a outra zerados: o que se digita não vaza para o exercício vizinho. */}
+        <SessionCard
+          key={session.id}
           session={session}
-          loggedToday={loggedToday}
-          className="min-w-0 [grid-area:hero] ultra:self-start"
-        />
-        <WorkoutStats
+          workout={workout}
           today={today}
-          sets={totalSets(session)}
-          logged={loggedToday.filter(Boolean).length}
-          exercises={session.exercises.length}
-          weekDays={weekDates.filter((date) => trainedDates.has(date)).length}
-          lastDate={lastDate}
-          weight={workoutService.getLatestMeasure(workout.measures, "weight")?.value ?? null}
-          className="min-w-0 [grid-area:stats]"
+          onRest={startRest}
+          className="min-w-0 [grid-area:session]"
         />
 
-        <div className={MASONRY_BESIDE_CLASS} style={{ gridArea: "body" }}>
-          {/* A `key` leva os campos de uma sessão para a outra zerados: o que se digita não vaza para o exercício vizinho. */}
-          <SessionCard key={session.id} session={session} workout={workout} today={today} onRest={startRest} />
-
-          {showRest && (
-            <>
-              <LoadsCard logs={workout.logs} />
-              <MeasuresCard measures={workout.measures} onAdd={openMeasures} />
-              <HistoryCard workout={workout} />
-              <PostureCard />
-              <GuideCard />
-            </>
-          )}
-        </div>
+        {showRest && (
+          <>
+            <LoadsCard logs={workout.logs} className="min-w-0 [grid-area:loads]" />
+            <MeasuresCard measures={workout.measures} onAdd={openMeasures} className="min-w-0 [grid-area:measures]" />
+            <HistoryCard workout={workout} className="min-w-0 [grid-area:history]" />
+            <PostureCard className="min-w-0 [grid-area:posture]" />
+            <GuideCard className="min-w-0 [grid-area:guide]" />
+          </>
+        )}
       </div>
 
       {rest && <RestTimer key={rest.id} seconds={rest.seconds} onStop={stopRest} />}

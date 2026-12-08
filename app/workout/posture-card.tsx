@@ -45,22 +45,25 @@ function Group({ group }: { group: PostureGroup }) {
 
 export function PostureCard({ className }: { className?: string }) {
   return (
-    <Card id="postura" className={cn("@container", className)}>
+    <Card id="postura" className={cn("@container flex flex-col lg:h-[36rem]", className)}>
       <CardHeader
+        variant="panel"
         icon={PersonStanding}
         title="Lordose"
         aside="alongar o que encurta · fortalecer o que segura a pelve"
       />
 
-      <p className="mb-5 text-[13.5px] text-muted">{POSTURE_ROUTINE}</p>
+      <div className="scroll-pill lg:-mr-3 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-3">
+        <p className="mb-5 text-[13.5px] text-muted">{POSTURE_ROUTINE}</p>
 
-      <div className="grid gap-6 @3xl:grid-cols-2 @3xl:gap-8">
-        {POSTURE_GROUPS.map((group) => (
-          <Group key={group.id} group={group} />
-        ))}
+        <div className="grid gap-6 @3xl:grid-cols-2 @3xl:gap-8">
+          {POSTURE_GROUPS.map((group) => (
+            <Group key={group.id} group={group} />
+          ))}
+        </div>
       </div>
 
-      <p className="mt-5 flex items-start gap-2.5 rounded-[20px] border border-bad/40 px-[18px] py-3.5 text-[13px] text-muted">
+      <p className="mt-5 flex items-start gap-2.5 rounded-[14px] border border-bad/40 px-4 py-3.5 text-[13px] text-muted">
         <TriangleAlert className="mt-0.5 h-4 w-4 flex-none text-bad" aria-hidden />
         <span>
           <strong className="font-semibold text-bad">Confirme com seu fisioterapeuta.</strong> Com a escoliose, vale ele

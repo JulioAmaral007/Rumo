@@ -4,6 +4,7 @@ import { preconnect } from "react-dom";
 
 import { getSupabaseEnv } from "@/lib/supabase/env";
 
+import { WorkoutSkeleton } from "./workout-skeleton";
 import { WorkoutView } from "./workout-view";
 
 export const metadata: Metadata = {
@@ -16,7 +17,7 @@ export default function WorkoutPage() {
 
   return (
     // O cabeçalho vem do layout, já no HTML; a página só lê os dados no navegador.
-    <Suspense fallback={null}>
+    <Suspense fallback={<WorkoutSkeleton />}>
       <WorkoutView />
     </Suspense>
   );
