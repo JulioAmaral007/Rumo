@@ -27,7 +27,7 @@ export default function LoginPage() {
               <span className="display text-[28px] leading-none text-ink">rumo</span>
             </p>
             <h1 className="display mt-6 text-balance text-[clamp(28px,7vw,36px)] leading-[1.1] text-ink">
-              Boas-vindas ao Rumo
+              Bom te ver de novo
             </h1>
             <p className="mt-3 max-w-[36ch] text-balance text-[15px] text-muted">
               Lance as horas trabalhadas, acompanhe os gastos e veja se o mês fecha.

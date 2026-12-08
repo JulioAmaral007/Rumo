@@ -1,4 +1,4 @@
-import { CreditCard, Repeat, ShoppingBag, Wallet, type LucideIcon } from "lucide-react";
+import { ChartColumn, CreditCard, Dumbbell, Repeat, ShoppingBag, Wallet, type LucideIcon } from "lucide-react";
 
 import { Logo } from "@/components/layout/logo";
 import { cn } from "@/lib/utils";
@@ -6,12 +6,17 @@ import { cn } from "@/lib/utils";
 /** Diâmetros dos anéis, em px, todos com o mesmo centro da bússola. */
 const RINGS = [240, 380, 540, 720, 920, 1140];
 
-/** Cada etiqueta usa a cor que o painel dá àquele tipo de valor. */
+/**
+ * Os gastos e a sobra usam a cor que o painel dá a cada um; as outras páginas, a do texto. As posições deixam a
+ * bússola livre na menor largura em que o painel aparece (1024px).
+ */
 const TAGS: { label: string; icon: LucideIcon; color: string; position: string }[] = [
-  { label: "Fixos", icon: Repeat, color: "text-accent", position: "left-[16%] top-[16%]" },
-  { label: "Parcelas", icon: CreditCard, color: "text-parcel", position: "right-[10%] top-[28%]" },
-  { label: "Avulsos", icon: ShoppingBag, color: "text-single", position: "left-[7%] top-[62%]" },
-  { label: "Sobra", icon: Wallet, color: "text-good", position: "right-[8%] top-[72%]" },
+  { label: "Fixos", icon: Repeat, color: "text-accent", position: "left-[14%] top-[17%]" },
+  { label: "Investimentos", icon: ChartColumn, color: "text-ink", position: "right-[12%] top-[9%]" },
+  { label: "Parcelas", icon: CreditCard, color: "text-parcel", position: "right-[6%] top-[38%]" },
+  { label: "Avulsos", icon: ShoppingBag, color: "text-single", position: "left-[6%] top-[53%]" },
+  { label: "Sobra", icon: Wallet, color: "text-good", position: "right-[8%] top-[70%]" },
+  { label: "Treino", icon: Dumbbell, color: "text-ink", position: "left-[16%] top-[79%]" },
 ];
 
 /** Painel ao lado do login, só em telas largas: a bússola no centro e, em volta, o que o app acompanha. */
@@ -52,8 +57,8 @@ export function LoginShowcase({ className }: { className?: string }) {
         <p className="display mx-auto max-w-[20ch] text-balance text-[clamp(26px,2.4vw,36px)] leading-[1.1] text-ink">
           Veja <span className="text-good">pra onde vai o salário</span> antes de ele chegar
         </p>
-        <p className="mx-auto mt-3 max-w-[44ch] text-balance text-[15px] text-muted">
-          O que este mês custa, o que os próximos já têm comprometido e quanto sobra.
+        <p className="mx-auto mt-3 max-w-[46ch] text-balance text-[15px] text-muted">
+          O que este mês custa e quanto sobra, com os investimentos e os treinos no mesmo lugar.
         </p>
       </div>
     </aside>
