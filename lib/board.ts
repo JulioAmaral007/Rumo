@@ -20,11 +20,20 @@ export type BoardStyle = CSSProperties & Record<`--board-${BoardTier}`, string>;
  * O `gap` cresce com a tela. Os cortes: sm 640, lg 1024 e 2xl 1536. A largura para em 1440px (`app/layout.tsx`),
  * então não há uma disposição própria para telas maiores.
  */
-export const BOARD_CLASS =
-  "grid grid-cols-1 gap-3 [grid-template-areas:var(--board-phone)] " +
-  "sm:grid-cols-2 sm:gap-5 sm:[grid-template-areas:var(--board-tablet)] " +
+const PHONE_CLASS = "grid grid-cols-1 gap-3 [grid-template-areas:var(--board-phone)] sm:gap-5 ";
+const LARGE_CLASS =
   "lg:grid-cols-12 lg:[grid-template-areas:var(--board-laptop)] " +
   "2xl:gap-6 2xl:[grid-template-areas:var(--board-wide)]";
+
+export const BOARD_CLASS =
+  PHONE_CLASS + "sm:grid-cols-2 sm:[grid-template-areas:var(--board-tablet)] " + LARGE_CLASS;
+
+/**
+ * Como `BOARD_CLASS`, mas as duas colunas só começam em 800px. É a do painel: abaixo disso, meia tela não cabe os sete
+ * dias do calendário nem os nomes dos gastos. Em `rem`, como os outros cortes, para o Tailwind ordenar certo.
+ */
+export const LATE_TABLET_BOARD_CLASS =
+  PHONE_CLASS + "min-[50rem]:grid-cols-2 min-[50rem]:[grid-template-areas:var(--board-tablet)] " + LARGE_CLASS;
 
 type Grid = string[][];
 

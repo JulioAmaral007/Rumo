@@ -23,7 +23,8 @@ const rowGrid = "grid grid-cols-[10px_minmax(0,1fr)_auto_2.5rem] items-center ga
  */
 export function ExpenseBreakdown({ items }: { items: BreakdownItem[] }) {
   const [activeId, setActiveId] = useState<string | null>(null);
-  const [showOthers, setShowOthers] = useState(false);
+  // Começa aberto: o card tem a altura dos vizinhos e o espaço que sobra mostra o resto dos gastos.
+  const [showOthers, setShowOthers] = useState(true);
 
   // Com um só a mais, ele aparece pelo nome em vez de virar "Outros".
   const namedCount = items.length === COLORS.length + 1 ? items.length - 1 : COLORS.length;
@@ -49,7 +50,7 @@ export function ExpenseBreakdown({ items }: { items: BreakdownItem[] }) {
   }
 
   return (
-    <div>
+    <div className="flex flex-1 flex-col">
       {/* Os pedaços repetem a legenda de baixo, que é o caminho pelo teclado. */}
       <div
         className="flex h-14 gap-[3px] overflow-hidden rounded-[14px]"
@@ -81,12 +82,12 @@ export function ExpenseBreakdown({ items }: { items: BreakdownItem[] }) {
       </p>
 
       {/* A legenda traz todos os valores: nada depende de tocar nem só da cor. */}
-      <ul className="mt-2" onPointerLeave={clearOnMouseLeave}>
+      <ul className="mt-2 flex flex-1 flex-col" onPointerLeave={clearOnMouseLeave}>
         {slices.map((slice) => {
           const expands = slice.id === OTHERS_ID && rest.length > 1;
           const tag = slice.kind ? KIND_TAG[slice.kind] : null;
           return (
-            <li key={slice.id}>
+            <li key={slice.id} className={cn(expands && showOthers && "flex flex-1 flex-col")}>
               <button
                 type="button"
                 onClick={() => {
@@ -102,8 +103,9 @@ export function ExpenseBreakdown({ items }: { items: BreakdownItem[] }) {
                 )}
               >
                 <span className={cn("h-2.5 w-2.5 rounded-[3px]", slice.color)} />
-                <span className="flex min-w-0 items-center gap-1.5">
-                  <span className="truncate text-[14px] font-medium text-ink">{slice.name}</span>
+                {/* No card estreito, "parcela" e "avulso" descem para a linha de baixo em vez de cortar o nome. */}
+                <span className="flex min-w-0 flex-wrap items-center gap-x-1.5">
+                  <span className="max-w-full truncate text-[14px] font-medium text-ink">{slice.name}</span>
                   {tag && <span className="flex-none text-[12px] text-muted">{tag}</span>}
                   {expands && (
                     <ChevronDown
@@ -117,16 +119,25 @@ export function ExpenseBreakdown({ items }: { items: BreakdownItem[] }) {
                 <span className="text-right text-[12px] text-muted">{percent.format(slice.share)}</span>
               </button>
               {expands && showOthers && (
-                <ul className="mb-1">
-                  {rest.map((item) => (
-                    <li key={item.id} className={cn(rowGrid, "py-1.5 pr-2.5 pl-5 text-[13px] text-muted")}>
-                      <span className="h-2 w-2 rounded-full bg-slice-rest" />
-                      <span className="truncate">{item.name}</span>
-                      <span className="money text-right text-ink">{formatCurrencyBRL(item.amount)}</span>
-                      <span className="text-right text-[12px]">{percent.format(item.share)}</span>
-                    </li>
-                  ))}
-                </ul>
+                // A partir de 1024px a lista fica solta dentro do espaço que sobra: não estica o card e rola se
+                // não couber. Abaixo disso, entra toda na página.
+                <div className="lg:relative lg:min-h-24 lg:flex-1">
+                  <ul className="scroll-pill mb-1 lg:absolute lg:inset-0 lg:-mr-3 lg:mb-0 lg:overflow-y-auto lg:pr-3">
+                    {rest.map((item) => (
+                      <li key={item.id} className={cn(rowGrid, "py-1.5 pr-2.5 pl-2.5 text-[13px] text-muted")}>
+                        <span className="h-2 w-2 justify-self-center rounded-full bg-slice-rest" />
+                        <span className="flex min-w-0 items-center gap-x-1.5">
+                          <span className="truncate">{item.name}</span>
+                          {item.kind && KIND_TAG[item.kind] && (
+                            <span className="flex-none text-[12px]">{KIND_TAG[item.kind]}</span>
+                          )}
+                        </span>
+                        <span className="money text-right text-ink">{formatCurrencyBRL(item.amount)}</span>
+                        <span className="text-right text-[12px]">{percent.format(item.share)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               )}
             </li>
           );

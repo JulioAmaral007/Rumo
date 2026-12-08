@@ -6,7 +6,7 @@ import { ChartColumn, Clock, ListChecks, Wallet } from "lucide-react";
 import type { DockShortcuts } from "@/components/layout/mobile-dock";
 import { usePageChrome, type PageChrome } from "@/components/layout/page-chrome";
 import { Sheet } from "@/components/ui/sheet";
-import { BOARD_CLASS, getBoardStyle } from "@/lib/board";
+import { LATE_TABLET_BOARD_CLASS, getBoardStyle } from "@/lib/board";
 import { currentMonthKey, monthsBetween, shiftMonth, todayDateValue } from "@/lib/month";
 import type { MonthKey } from "@/types/month";
 import * as chartService from "@/services/chart.service";
@@ -205,7 +205,7 @@ export function Dashboard() {
           today={todayDate}
         />
         {/* Sem moldura: `BOARD` desenha cada tamanho de tela e cada card diz só o nome da sua área. */}
-        <div className={BOARD_CLASS} style={getBoardStyle(DASHBOARD_BOARD, present)}>
+        <div className={LATE_TABLET_BOARD_CLASS} style={getBoardStyle(DASHBOARD_BOARD, present)}>
           <Hero
             summary={data.summary}
             previousTotal={data.previousTotal}
@@ -240,8 +240,8 @@ export function Dashboard() {
             today={todayDate}
             selectedDate={selectedDate}
             onSelectDate={setPickedDate}
-            // O calendário tem altura própria: não estica até a da lista de contas ao lado.
-            className="min-w-0 self-start [grid-area:calendar]"
+            // A partir de 1024px os cards da linha têm a mesma altura; abaixo, o calendário fica com a dele.
+            className="min-w-0 self-start lg:self-stretch [grid-area:calendar]"
           />
 
           {showRest && (

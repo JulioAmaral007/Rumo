@@ -51,9 +51,10 @@ export function MonthExpensesCard({ summary, onAddExpense, isFirstUse, className
   const isEmpty = occurrences.length === 0;
 
   return (
-    // A altura máxima é a do calendário ao lado: uma lista longa não estica a linha nem deixa vãos nos vizinhos.
-    // Abaixo de 1024px não há limite: rolar dentro da rolagem da página atrapalha no toque.
-    <Card id="gastos" className={cn("@container flex flex-col lg:max-h-[32rem]", className)}>
+    // A partir de 1024px a lista não conta para a altura da linha (`contain: size`): o card fica do tamanho dos
+    // vizinhos. O mínimo é para ele não sumir se ficar sozinho na linha.
+    // Abaixo disso não há limite: rolar dentro da rolagem da página atrapalha no toque.
+    <Card id="gastos" className={cn("@container flex flex-col lg:min-h-[32rem] lg:[contain:size]", className)}>
       <CardHeader
         variant="panel"
         icon={ReceiptText}
@@ -79,7 +80,7 @@ export function MonthExpensesCard({ summary, onAddExpense, isFirstUse, className
         </div>
       )}
 
-      {/* Com o card na altura máxima, só a lista rola: o título e o andamento do mês ficam à vista. */}
+      {/* Quando a lista não cabe, só ela rola: o título e o andamento do mês ficam à vista. */}
       <div className="scroll-pill lg:-mr-3 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-3">
         <Group title="Fixos" dotClassName="bg-accent" total={summary.fixedTotal} occurrences={summary.fixed} />
         <Group

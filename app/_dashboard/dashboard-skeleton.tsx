@@ -9,7 +9,7 @@ import {
   SkeletonRows,
   SkeletonStatus,
 } from "@/components/ui/skeleton";
-import { BOARD_CLASS, getBoardStyle } from "@/lib/board";
+import { LATE_TABLET_BOARD_CLASS, getBoardStyle } from "@/lib/board";
 
 import { DASHBOARD_BOARD } from "./board-layout";
 
@@ -33,7 +33,7 @@ export function DashboardSkeleton() {
     <SkeletonStatus>
       <div className="flex flex-col gap-4 sm:gap-5 2xl:gap-6">
         <SkeletonPageHeading />
-        <div className={BOARD_CLASS} style={getBoardStyle(DASHBOARD_BOARD, PRESENT)}>
+        <div className={LATE_TABLET_BOARD_CLASS} style={getBoardStyle(DASHBOARD_BOARD, PRESENT)}>
           <SkeletonHero className="[grid-area:hero]" />
 
           <SkeletonCard className="gap-5 border-deep bg-deep sm:p-8 [grid-area:today]">
