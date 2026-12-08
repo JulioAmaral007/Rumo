@@ -1,17 +1,20 @@
 "use client";
 
 import { memo } from "react";
-import { CircleCheck, ShieldAlert, TriangleAlert } from "lucide-react";
+import { Check, ShieldAlert, TriangleAlert } from "lucide-react";
 
-import { Card, CardHeader } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { cn, formatCurrencyBRL } from "@/lib/utils";
 import type { AllocationCheck, AllocationFix } from "@/types/asset";
 
 import { formatShareExact } from "./asset-format";
+import { PanelHeader } from "./panel-header";
 
-/** O que a linha diz do estado: sempre em palavras, a cor só reforça. */
-function describeStatus({ kind, isOk }: AllocationCheck): string {
-  if (isOk) return kind === "max" ? "Dentro do limite" : "Acima do mínimo";
+/** A escala comum das barras vai pelo menos até aqui (0,4 = 40% do patrimônio), para os limites ficarem comparáveis. */
+const MIN_DOMAIN = 0.4;
+
+/** O que a linha diz do estado fora do limite, em palavras: a cor só reforça. */
+function describeStatus({ kind }: AllocationCheck): string {
   return kind === "max" ? "Acima do limite" : "Abaixo do mínimo";
 }
 
@@ -27,44 +30,42 @@ function describeFix({ kind, offenders }: AllocationCheck, { move, contribute }:
   return `${subject}aportar ${formatCurrencyBRL(contribute)} em outros investimentos, ou tirar ${formatCurrencyBRL(move)} daqui.`;
 }
 
-function LimitRow({ check }: { check: AllocationCheck }) {
+function LimitRow({ check, domain }: { check: AllocationCheck; domain: number }) {
   const { label, kind, limit, share, isOk, offenders, fix } = check;
-  // A trilha vai até o dobro do limite (ou até onde a carteira chegou, se passou disso): o traço fica sempre à vista.
-  const domain = Math.max(limit * 2, share * 1.05);
-  const Icon = isOk ? CircleCheck : TriangleAlert;
 
   return (
-    <li className="border-t border-line py-3 first:border-t-0 first:pt-0">
-      <div className="flex items-baseline gap-3">
-        <span className="min-w-0 flex-1 truncate text-[15px] font-medium text-ink">{label}</span>
-        <span className="money flex-none text-[15px] font-semibold text-ink">{formatShareExact(share)}</span>
-        <span className="money w-20 flex-none text-right text-[12px] text-muted">
+    <li className="flex flex-col gap-2">
+      <div className="flex items-baseline gap-2">
+        <span className="min-w-0 flex-1 truncate text-[14px] font-medium text-ink">{label}</span>
+        <span className="money flex-none text-[14px] font-semibold text-ink">{formatShareExact(share)}</span>
+        <span className="money w-[4.5rem] flex-none text-right text-[12px] text-muted">
           {kind === "max" ? "máx." : "mín."} {formatShareExact(limit)}
         </span>
       </div>
 
-      <div className="relative mt-2 h-4" aria-hidden>
-        <span className="absolute inset-x-0 top-1 h-2 rounded-full bg-sunken" />
+      <div className="relative h-2 rounded-full bg-sunken" aria-hidden>
         <span
-          className={cn("absolute top-1 left-0 h-2 min-w-1 rounded-full motion-size", isOk ? "bg-ink" : "bg-bad")}
+          className={cn("absolute inset-y-0 left-0 rounded-full motion-size", isOk ? "bg-slice-1" : "bg-bad")}
           style={{ width: `${Math.min(share / domain, 1) * 100}%` }}
         />
-        <span className="absolute inset-y-0 w-0.5 bg-faint" style={{ left: `${(limit / domain) * 100}%` }} />
+        <span
+          className="absolute -top-1 -bottom-1 w-0.5 rounded-[1px] bg-ink"
+          style={{ left: `calc(${(limit / domain) * 100}% - 1px)` }}
+        />
       </div>
 
-      <p className={cn("mt-1.5 flex items-start gap-1.5 text-[13px]", isOk ? "text-muted" : "text-bad")}>
-        <Icon className="mt-0.5 h-3.5 w-3.5 flex-none" aria-hidden />
-        <span>
-          {describeStatus(check)}
-          {offenders.length > 0 && (
-            <>
-              {": "}
-              {offenders.map((item) => `${item.ticker} ${formatShareExact(item.share)}`).join(", ")}
-            </>
-          )}
-        </span>
-      </p>
-      {fix && <p className="mt-1 pl-5 text-[13px] text-muted">{describeFix(check, fix)}</p>}
+      {!isOk && (
+        <div className="flex flex-col gap-1 text-[13px]">
+          <p className="flex items-start gap-1.5 text-bad">
+            <TriangleAlert className="mt-0.5 h-3.5 w-3.5 flex-none" aria-hidden />
+            <span>
+              {describeStatus(check)}
+              {offenders.length > 0 && `: ${offenders.map((item) => `${item.ticker} ${formatShareExact(item.share)}`).join(", ")}`}
+            </span>
+          </p>
+          {fix && <p className="pl-5 text-muted">{describeFix(check, fix)}</p>}
+        </div>
+      )}
     </li>
   );
 }
@@ -81,23 +82,33 @@ interface LimitsCardProps {
  */
 export const LimitsCard = memo(function LimitsCard({ checks, className }: LimitsCardProps) {
   const outside = checks.filter((check) => !check.isOk).length;
+  const domain = Math.max(MIN_DOMAIN, ...checks.map((check) => Math.max(check.share, check.limit) * 1.05));
 
   return (
-    <Card id="limites" className={cn("@container", className)}>
-      <CardHeader
-        icon={ShieldAlert}
-        title="Limites da carteira"
-        aside={
-          <span className={cn("font-semibold", outside > 0 ? "text-bad" : "text-good")}>
-            {outside === 0 ? "todos dentro" : outside === 1 ? "1 fora do limite" : `${outside} fora do limite`}
-          </span>
-        }
-      />
-      <ul>
+    <Card id="limites" className={cn("flex flex-col gap-[18px] sm:p-7", className)}>
+      <PanelHeader title="Limites da carteira" icon={ShieldAlert}>
+        <span
+          className={cn(
+            "flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-semibold",
+            outside > 0 ? "bg-bad/10 text-bad" : "bg-lime-soft text-good"
+          )}
+        >
+          {outside > 0 ? <TriangleAlert className="h-3.5 w-3.5" aria-hidden /> : <Check className="h-3.5 w-3.5" strokeWidth={2.4} aria-hidden />}
+          {outside === 0 ? "Todos dentro" : outside === 1 ? "1 fora do limite" : `${outside} fora do limite`}
+        </span>
+      </PanelHeader>
+
+      {/* Esticado até a altura dos vizinhos, o espaço que sobra se reparte entre os limites. */}
+      <ul className="flex flex-1 flex-col justify-between gap-4">
         {checks.map((check) => (
-          <LimitRow key={check.id} check={check} />
+          <LimitRow key={check.id} check={check} domain={domain} />
         ))}
       </ul>
+
+      <p className="text-[12px] leading-relaxed text-muted">
+        Barras na mesma escala, de 0 a {formatShareExact(domain)} do patrimônio. O traço escuro marca o
+        limite.
+      </p>
     </Card>
   );
 });

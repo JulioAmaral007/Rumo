@@ -6,8 +6,9 @@ import { Briefcase, ChartPie, Coins, Landmark } from "lucide-react";
 import type { DockShortcuts } from "@/components/layout/mobile-dock";
 import { usePageChrome, type PageChrome } from "@/components/layout/page-chrome";
 import { Sheet } from "@/components/ui/sheet";
-import { BOARD_CLASS, MASONRY_CLASS, getBoardStyle, type BoardLayouts } from "@/lib/board";
+import { BOARD_CLASS, getBoardStyle } from "@/lib/board";
 import { currentMonthKey, todayDateValue } from "@/lib/month";
+import { cn } from "@/lib/utils";
 import * as assetService from "@/services/asset.service";
 import * as expenseService from "@/services/expense.service";
 import * as incomeService from "@/services/income.service";
@@ -17,19 +18,22 @@ import type { Asset } from "@/types/asset";
 import type { Expense } from "@/types/expense";
 import type { DividendClass, DividendsResult, QuotesResult } from "@/types/market";
 
-import { DataStatus } from "../_dashboard/data-status";
+import { DataError } from "../_dashboard/data-status";
 import { StickyMonth } from "../_dashboard/sticky-month";
 import { useAfterFirstPaint } from "../_dashboard/use-after-first-paint";
 import { useSelectedMonth } from "../_dashboard/use-selected-month";
 import { useStoredData } from "../_dashboard/use-stored-data";
 import { AssetsCard } from "./assets-card";
+import { INVESTMENTS_BOARD } from "./board-layout";
 import { ContributionsCard } from "./contributions-card";
 import { DividendsCard } from "./dividends-card";
+import { latestQuoteReference } from "./asset-format";
+import { InvestmentsHeader } from "./investments-header";
 import { InvestmentsHero } from "./investments-hero";
+import { InvestmentsSkeleton } from "./investments-skeleton";
 import { InvestmentsStats } from "./investments-stats";
 import { AssetForm, preloadInvestmentForms } from "./lazy-forms";
 import { LimitsCard } from "./limits-card";
-import { PerformanceCard } from "./performance-card";
 import { useMarketData } from "./use-market-data";
 import { WorkMoneyCard } from "./work-money-card";
 import { YieldCard } from "./yield-card";
@@ -39,22 +43,8 @@ const YIELD_MONTHS = 12;
 const NO_ASSETS: Asset[] = [];
 const NO_EXPENSES: Expense[] = [];
 
-/**
- * A disposição em cada tamanho de tela (ver `lib/board.ts` e o `BOARD` do painel). O topo (resumo, estatísticas,
- * trabalho e proventos) é a grade de áreas; o corpo (`body`: ativos, limites, desempenho, aportes e rendimento) é uma
- * área de largura total com colunas que se equilibram (`MASONRY_CLASS`): a lista de ativos cresce com a carteira, e
- * linhas esticariam os cards com vão por dentro ou deixariam buracos entre eles. Quando não há ativos, o rendimento
- * ocupa o lugar dos proventos (`div`) e o resto se refaz sem o que falta.
- * - colunas do corpo: 1 no celular, 2 no tablet e no notebook, 3 na tela larga, 4 na ultrawide.
- * - ultrawide: o resumo vira uma coluna fixa à esquerda do topo.
- */
-const BOARD: BoardLayouts = {
-  phone: ["hero", "stats", "work", "div", "body"],
-  tablet: ["hero:2", "stats:2", "work div", "body:2"],
-  laptop: ["hero:12", "stats:12", "work:5 div:7", "body:12"],
-  wide: ["hero:12", "stats:12", "work:4 div:8", "body:12"],
-  ultra: ["hero:5 stats:7", "hero:5 work:3 div:4", "body:12"],
-};
+/** A base dos cards abaixo do topo: a altura é a do conteúdo, e cada um diz a partir de qual tela estica até a da linha. */
+const BELOW = "min-w-0 self-start";
 
 /**
  * Os atalhos da barra do celular. Sem ativos não há card de proventos, e sem dinheiro guardado não há rendimento
@@ -167,19 +157,27 @@ export function InvestmentsView() {
   usePageChrome(chrome);
 
   if (!stored || !data) {
-    return <DataStatus status={state.status === "loading" ? "loading" : "error"} />;
+    return state.status === "error" ? <DataError /> : <InvestmentsSkeleton />;
   }
 
   const hasAny = hasSavings || hasAssets;
   const monthDividends = dividendSummary.received + dividendSummary.upcoming;
+  const isLoadingQuotes = quotes.isLoading && !quotes.data;
   // Os cards que existem agora: a disposição de cada tamanho de tela se refaz sem os que faltam.
-  const present = new Set(["hero"]);
+  const present = new Set(["head", "hero"]);
   if (hasAny) {
     present.add("stats");
     present.add("work");
-    present.add("div");
   }
-  if (showRest) present.add("body");
+  if (showRest) {
+    present.add("assets");
+    if (hasAssets) {
+      present.add("div");
+      present.add("contrib");
+      if (limits.length > 0) present.add("limits");
+    }
+    if (hasSavings) present.add("yield");
+  }
   const workDays = incomeService.countWorkDays(month);
   const work = investmentService.getWorkEquivalent(
     { netYield: data.invested.netMonthYield, dividends: monthDividends },
@@ -189,66 +187,46 @@ export function InvestmentsView() {
     <>
       <StickyMonth month={month} onMonthChange={setMonth} />
       {/* A mesma prancha do painel: uma disposição por tamanho de tela, cada card só diz o nome da sua área. */}
-      <div className={BOARD_CLASS} style={getBoardStyle(BOARD, present)}>
-        <InvestmentsHero
+      <div className={BOARD_CLASS} style={getBoardStyle(INVESTMENTS_BOARD, present)}>
+        <InvestmentsHeader
           month={month}
           currentMonth={currentMonth}
           onMonthChange={setMonth}
+          reference={latestQuoteReference(market)}
+          usage={quotes.data?.usage ?? null}
+          isLoadingQuotes={isLoadingQuotes}
+          className="min-w-0 [grid-area:head]"
+        />
+        <InvestmentsHero
+          month={month}
+          currentMonth={currentMonth}
           assets={market}
           savings={data.reserveToday.total}
           passive={work}
           isFirstUse={!hasAny}
-          isLoadingQuotes={quotes.isLoading && !quotes.data}
           className="min-w-0 [grid-area:hero]"
         />
 
         {hasAny && (
           <>
+            <WorkMoneyCard work={work} workDays={workDays} income={stored.income} className="min-w-0 [grid-area:work]" />
             <InvestmentsStats
+              month={month}
               hasSavings={hasSavings}
               hasAssets={hasAssets}
-              saved={data.invested.total}
               monthYield={data.invested.monthYield}
-              monthDividends={monthDividends}
-              yearDividends={dividendSummary.historyReceived}
-              passive={work.amount}
               workDays={workDays}
+              assets={market}
+              isLoadingQuotes={isLoadingQuotes}
+              dividends={dividendSummary}
+              contributions={contributions}
               className="min-w-0 [grid-area:stats]"
             />
-            <WorkMoneyCard
-              month={month}
-              work={work}
-              workDays={workDays}
-              income={stored.income}
-              className="min-w-0 [grid-area:work]"
-            />
-            {/* Ao lado: os proventos ou, só com dinheiro guardado, o rendimento. */}
-            {hasAssets ? (
-              <DividendsCard
-                summary={dividendSummary}
-                coverage={coverage}
-                assets={assets}
-                status={{
-                  result: dividends.data,
-                  isLoading: dividends.isLoading,
-                  failed: dividends.failed,
-                  onReload: dividends.reload,
-                }}
-                className="min-w-0 [grid-area:div]"
-              />
-            ) : (
-              <YieldCard
-                summary={data.invested}
-                projection={data.projection}
-                cdiRate={data.rates.cdiRate}
-                className="min-w-0 [grid-area:div]"
-              />
-            )}
           </>
         )}
 
         {showRest && (
-          <div className={MASONRY_CLASS} style={{ gridArea: "body" }}>
+          <>
             <AssetsCard
               summary={market}
               reserve={data.reserveToday}
@@ -259,19 +237,39 @@ export function InvestmentsView() {
                 onReload: quotes.reload,
               }}
               onAdd={openAssetForm}
+              // Esticados até a mesma altura (no máximo a de cada card), ativos e proventos terminam juntos.
+              className={cn(BELOW, "lg:self-stretch [grid-area:assets]")}
             />
 
             {hasAssets && (
               <>
-                {limits.length > 0 && <LimitsCard checks={limits} />}
-                <PerformanceCard summary={market} />
-                <ContributionsCard summary={contributions} />
-                {hasSavings && (
-                  <YieldCard summary={data.invested} projection={data.projection} cdiRate={data.rates.cdiRate} />
+                <DividendsCard
+                  summary={dividendSummary}
+                  coverage={coverage}
+                  assets={assets}
+                  status={{
+                    result: dividends.data,
+                    isLoading: dividends.isLoading,
+                    failed: dividends.failed,
+                    onReload: dividends.reload,
+                  }}
+                  className={cn(BELOW, "lg:self-stretch [grid-area:div]")}
+                />
+                {/* Limites, aportes e a reserva em 12 meses terminam juntos: esticam até a altura do maior. */}
+                {limits.length > 0 && (
+                  <LimitsCard checks={limits} className={cn(BELOW, "lg:self-stretch [grid-area:limits]")} />
                 )}
+                <ContributionsCard summary={contributions} className={cn(BELOW, "sm:self-stretch [grid-area:contrib]")} />
               </>
             )}
-          </div>
+            {hasSavings && (
+              <YieldCard
+                projection={data.projection}
+                cdiRate={data.rates.cdiRate}
+                className={cn(BELOW, "sm:self-stretch [grid-area:yield]")}
+              />
+            )}
+          </>
         )}
       </div>
 

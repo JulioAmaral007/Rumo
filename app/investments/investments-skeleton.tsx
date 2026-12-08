@@ -1,0 +1,78 @@
+import {
+  Bone,
+  DeepBone,
+  SkeletonCard,
+  SkeletonColumns,
+  SkeletonHeading,
+  SkeletonHero,
+  SkeletonPageHeading,
+  SkeletonRows,
+  SkeletonStats,
+  SkeletonStatus,
+} from "@/components/ui/skeleton";
+import { BOARD_CLASS, getBoardStyle } from "@/lib/board";
+
+import { INVESTMENTS_BOARD } from "./board-layout";
+
+const PRESENT = new Set(["head", "hero", "work", "stats", "assets", "div", "limits", "contrib", "yield"]);
+
+/** O contorno de um dos três cards de baixo com barras. */
+function SkeletonChartCard({ className }: { className: string }) {
+  return (
+    <SkeletonCard className={className}>
+      <SkeletonHeading />
+      <Bone className="h-12 w-44 rounded-[12px]" />
+      <SkeletonColumns count={8} className="h-28" />
+      <SkeletonRows count={2} />
+    </SkeletonCard>
+  );
+}
+
+/** O contorno da página de investimentos enquanto os dados não chegam. */
+export function InvestmentsSkeleton() {
+  return (
+    <SkeletonStatus>
+      <div className={BOARD_CLASS} style={getBoardStyle(INVESTMENTS_BOARD, PRESENT)}>
+        <SkeletonPageHeading className="[grid-area:head]" />
+        <SkeletonHero className="[grid-area:hero]" />
+
+        <SkeletonCard className="gap-5 border-deep bg-deep sm:p-8 [grid-area:work]">
+          <DeepBone className="h-3.5 w-44" />
+          <DeepBone className="h-14 w-36 rounded-[12px]" />
+          <DeepBone className="h-4 w-full" />
+          <DeepBone className="h-10 w-full rounded-[6px]" />
+          <DeepBone className="h-4 w-full" />
+          <DeepBone className="h-4 w-full" />
+        </SkeletonCard>
+
+        <SkeletonStats className="[grid-area:stats]" />
+
+        <SkeletonCard className="[grid-area:assets]">
+          <SkeletonHeading />
+          <SkeletonRows count={8} />
+          <Bone className="h-[72px] w-full rounded-[14px]" />
+        </SkeletonCard>
+
+        <SkeletonCard className="[grid-area:div]">
+          <SkeletonHeading action />
+          <Bone className="h-12 w-40 rounded-[12px]" />
+          <SkeletonRows count={4} />
+          <SkeletonColumns count={12} className="h-20" />
+        </SkeletonCard>
+
+        <SkeletonCard className="[grid-area:limits]">
+          <SkeletonHeading action />
+          {Array.from({ length: 6 }, (_, index) => (
+            <div key={index} className="flex flex-col gap-2">
+              <Bone className="h-3.5 w-32" />
+              <Bone className="h-2 w-full" />
+            </div>
+          ))}
+        </SkeletonCard>
+
+        <SkeletonChartCard className="[grid-area:contrib]" />
+        <SkeletonChartCard className="[grid-area:yield]" />
+      </div>
+    </SkeletonStatus>
+  );
+}

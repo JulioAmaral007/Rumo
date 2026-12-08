@@ -4,6 +4,7 @@ import { preconnect } from "react-dom";
 
 import { getSupabaseEnv } from "@/lib/supabase/env";
 
+import { InvestmentsSkeleton } from "./investments-skeleton";
 import { InvestmentsView } from "./investments-view";
 
 export const metadata: Metadata = {
@@ -16,7 +17,7 @@ export default function InvestmentsPage() {
 
   return (
     // O mês vem da URL, lida no navegador; o cabeçalho vem do layout, já no HTML.
-    <Suspense fallback={null}>
+    <Suspense fallback={<InvestmentsSkeleton />}>
       <InvestmentsView />
     </Suspense>
   );

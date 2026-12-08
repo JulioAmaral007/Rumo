@@ -1,6 +1,6 @@
 /** Nomes, cores e textos que os cards de ativos dividem. */
 import { formatCurrencyBRL } from "@/lib/utils";
-import type { Asset, AssetClass, InternationalKind } from "@/types/asset";
+import type { Asset, AssetClass, AssetSummary, InternationalKind } from "@/types/asset";
 import type { DividendProblem, MarketProblem } from "@/types/market";
 
 interface ClassInfo {
@@ -82,6 +82,16 @@ const referenceFormat = new Intl.DateTimeFormat("pt-BR", {
   hour: "2-digit",
   minute: "2-digit",
 });
+
+/** A cotação mais recente da carteira, como "07/12, 18:00" (a data de referência mais nova); `null` sem nenhuma datada. */
+export function latestQuoteReference(summary: AssetSummary): string | null {
+  const times = summary.groups
+    .flatMap((group) => group.positions)
+    .flatMap((position) => (position.quote?.time ? [position.quote.time] : []))
+    .filter((time) => formatReference(time) !== null)
+    .sort();
+  return formatReference(times.at(-1) ?? null);
+}
 
 /** Data de referência de uma cotação: "29/11, 03:59". `null` se a brapi não informou uma data válida. */
 export function formatReference(time: string | null): string | null {

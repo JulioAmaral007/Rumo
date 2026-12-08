@@ -1,9 +1,6 @@
 "use client";
 
-import { ArrowDownRight, ArrowUpRight, Loader2 } from "lucide-react";
-
 import { BigMoney } from "@/components/ui/big-money";
-import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { monthName } from "@/lib/month";
 import { cn, formatCurrencyBRL, round2 } from "@/lib/utils";
@@ -12,15 +9,12 @@ import type { WorkEquivalent } from "@/types/investment";
 import type { MonthKey } from "@/types/month";
 
 import { HERO_GLOW } from "../_dashboard/hero-glow";
-import { MonthSwitcher } from "../_dashboard/month-switcher";
-import { formatChange, formatSigned } from "./asset-format";
 import { WealthRuler } from "./wealth-ruler";
 
 interface InvestmentsHeroProps {
   month: MonthKey;
   /** O mês do calendário, o padrão do app. */
   currentMonth: MonthKey;
-  onMonthChange: (month: MonthKey) => void;
   assets: AssetSummary;
   /** O dinheiro guardado a CDI, estimado no mês do calendário. */
   savings: number;
@@ -28,12 +22,11 @@ interface InvestmentsHeroProps {
   passive: WorkEquivalent;
   /** Ainda não há nada guardado nem ativo cadastrado. */
   isFirstUse: boolean;
-  isLoadingQuotes: boolean;
   className?: string;
 }
 
 function Money({ value }: { value: number }) {
-  return <span className="money whitespace-nowrap text-ink">{formatCurrencyBRL(value)}</span>;
+  return <strong className="money whitespace-nowrap font-semibold text-ink">{formatCurrencyBRL(value)}</strong>;
 }
 
 /** A frase que resume o mês: quanto o dinheiro rende nele e de onde vem. */
@@ -43,7 +36,7 @@ function Headline({ month, isPast, passive }: { month: MonthKey; isPast: boolean
 
   if (amount === 0) return <>Nenhum rendimento ou provento em {name}.</>;
 
-  const verb = isPast ? "rendeu" : "rende";
+  const verb = isPast ? "rendeu" : "deve render";
   if (dividends.amount === 0) {
     return (
       <>
@@ -60,80 +53,36 @@ function Headline({ month, isPast, passive }: { month: MonthKey; isPast: boolean
   }
   return (
     <>
-      Em {name}, seu dinheiro {verb} cerca de <Money value={amount} />: <Money value={netYield.amount} /> do guardado e{" "}
-      <Money value={dividends.amount} /> de proventos.
+      Em {name}, seu dinheiro {verb} cerca de <Money value={amount} />: <Money value={netYield.amount} /> da reserva, já
+      sem IR, e <Money value={dividends.amount} /> em proventos.
     </>
   );
 }
 
-/** Tudo o que há investido hoje, o que isso rende no mês escolhido e como se divide. */
-export function InvestmentsHero(props: InvestmentsHeroProps) {
-  const { month, currentMonth, onMonthChange, assets, savings, passive, className } = props;
+/** Tudo o que há investido hoje, o que isso rende no mês escolhido e onde está o dinheiro. */
+export function InvestmentsHero({ month, currentMonth, assets, savings, passive, isFirstUse, className }: InvestmentsHeroProps) {
   const total = round2(assets.value + savings);
-  const isDown = assets.gain < 0;
-  const Arrow = isDown ? ArrowDownRight : ArrowUpRight;
 
   return (
-    <Card id="resumo" className={cn("relative overflow-hidden sm:p-8 xl:p-[52px]", className)} style={HERO_GLOW}>
-      <div className="flex flex-wrap items-end justify-between gap-x-14 gap-y-7">
-        <div className="min-w-0 flex-[1_1_480px]">
-          {/* Só o patrimônio e os ativos não seguem o mês do seletor. */}
-          <p className="eyebrow flex flex-wrap gap-x-2.5">
-            <span>Patrimônio e ativos são de hoje</span>
-            <span>· o resto segue o mês</span>
-          </p>
-
-          <MonthSwitcher month={month} onMonthChange={onMonthChange} className="mt-4" />
-
-          <p className="mt-5 max-w-[28em] text-[clamp(18px,2.4vw,27px)] font-medium leading-snug tracking-[-0.02em] text-muted">
-            {props.isFirstUse ? (
-              <>Anote o que você tem guardado e os ativos que comprou para ver tudo num lugar só.</>
-            ) : (
-              <Headline month={month} isPast={month < currentMonth} passive={passive} />
-            )}
-          </p>
-
-          {month !== currentMonth && (
-            <div className="mt-5 flex flex-wrap items-center gap-2.5">
-              <Button onClick={() => onMonthChange(currentMonth)}>Mês atual</Button>
-            </div>
-          )}
-        </div>
-
-        <div className="min-w-0 flex-[0_1_auto]">
-          <p className="eyebrow">Patrimônio hoje</p>
-          <p className="display mt-1 text-[clamp(40px,5.6vw,68px)] leading-none tracking-[-0.045em] text-ink">
-            <BigMoney value={total} />
-          </p>
-          {props.isLoadingQuotes ? (
-            <p role="status" className="mt-2 flex items-center gap-2 text-[14px] text-muted">
-              <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> Buscando cotações…
-            </p>
-          ) : assets.invested > 0 ? (
-            <p
-              className={cn(
-                "mt-2 flex flex-wrap items-center gap-x-1.5 text-[14px] font-semibold",
-                isDown ? "text-bad" : "text-good"
-              )}
-            >
-              <Arrow className="h-4 w-4 flex-none" aria-hidden />
-              <span className="money">
-                {formatSigned(assets.gain)} ({formatChange(assets.gain / assets.invested)})
-              </span>
-              <span className="font-normal text-muted">nos ativos desde a compra</span>
-            </p>
+    <Card id="resumo" className={cn("relative flex flex-col gap-7 overflow-hidden sm:p-8", className)} style={HERO_GLOW}>
+      <div>
+        <p className="eyebrow">Patrimônio hoje</p>
+        <p className="display mt-3 text-[clamp(44px,7vw,76px)] leading-none tracking-[-0.045em] text-ink">
+          <BigMoney value={total} />
+        </p>
+        <p className="mt-4 max-w-[34em] text-[clamp(15px,1.5vw,18px)] leading-normal text-muted">
+          {isFirstUse ? (
+            <>Anote o que você tem guardado e os ativos que comprou para ver tudo num lugar só.</>
           ) : (
-            <p className="mt-2 text-[14px] text-muted">
-              {total > 0 ? "Só o dinheiro guardado, estimado hoje." : "Nada anotado ainda."}
-            </p>
+            <Headline month={month} isPast={month < currentMonth} passive={passive} />
           )}
-          {assets.atCost > 0 && !props.isLoadingQuotes && (
-            <p className="mt-1 max-w-sm text-[12px] text-faint">
-              {assets.atCost === 1 ? "1 ativo sem preço atual conta" : `${assets.atCost} ativos sem preço atual contam`}{" "}
-              pelo preço médio.
-            </p>
-          )}
-        </div>
+        </p>
+        {assets.atCost > 0 && (
+          <p className="mt-2 max-w-md text-[12px] text-faint">
+            {assets.atCost === 1 ? "1 ativo sem preço atual conta" : `${assets.atCost} ativos sem preço atual contam`}{" "}
+            pelo preço médio.
+          </p>
+        )}
       </div>
 
       {total > 0 && <WealthRuler assets={assets} savings={savings} />}

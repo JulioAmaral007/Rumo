@@ -1,69 +1,114 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
+import { ChevronDown, ChevronRight } from "lucide-react";
 
 import { Sheet } from "@/components/ui/sheet";
-import { monthShortLabel } from "@/lib/month";
-import { formatCurrencyBRL } from "@/lib/utils";
+import { monthName, monthShortLabel } from "@/lib/month";
+import { cn, formatCurrencyBRL } from "@/lib/utils";
 import type { PortfolioSummary, Position } from "@/types/investment";
-import type { MonthKey } from "@/types/month";
 
 import { InvestmentForm } from "./lazy-forms";
 
-function ReserveRow({ position, month }: { position: Position; month: MonthKey }) {
-  const [isEditing, setIsEditing] = useState(false);
-
+/** Um dos valores guardados, na lista que a faixa abre: tocar edita. */
+function ValueRow({ position, onEdit }: { position: Position; onEdit: () => void }) {
   return (
     <li className="border-t border-line">
       <button
         type="button"
-        onClick={() => setIsEditing(true)}
+        onClick={onEdit}
         title="Ver e editar"
-        className="flex min-h-14 w-full cursor-pointer items-center gap-3 rounded-[14px] px-2 py-2.5 text-left transition-colors hover:bg-sunken"
+        className="flex min-h-12 w-full cursor-pointer items-center gap-3 px-4 py-2.5 text-left transition-colors hover:bg-raised"
       >
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-[15px] font-medium text-ink">{position.investment.name}</span>
-          <span className="block text-[12px] text-good">+{formatCurrencyBRL(position.monthYield)} no mês</span>
+          <span className="block truncate text-[14px] font-medium text-ink">{position.investment.name}</span>
+          <span className="money block text-[12px] text-good">+{formatCurrencyBRL(position.monthYield)} no mês</span>
         </span>
-        <span className="money flex-none text-[15px] font-semibold text-ink">
-          {formatCurrencyBRL(position.balance)}
-        </span>
+        <span className="money flex-none text-[14px] font-semibold text-ink">{formatCurrencyBRL(position.balance)}</span>
+        <ChevronRight className="h-4 w-4 flex-none text-muted" aria-hidden />
         <span className="sr-only">, ver e editar</span>
       </button>
-      {isEditing && (
-        <Sheet title="Editar valor" onClose={() => setIsEditing(false)}>
-          <InvestmentForm key={month} month={month} position={position} onClose={() => setIsEditing(false)} />
-        </Sheet>
-      )}
     </li>
   );
 }
 
 /**
- * A classe "Reserva de emergência" do card de ativos: o dinheiro guardado a CDI do mês do calendário, com o que cada
- * valor rende nele. Um valor novo entra pelo "Novo ativo" (categoria Reserva).
+ * A "Reserva de emergência" do card de ativos: uma faixa só, com o total guardado a CDI no mês do calendário e o que ele
+ * rende nele. Tocar edita o valor ou, havendo mais de um, abre a lista deles. Um valor novo entra pelo "Novo ativo"
+ * (categoria Reserva).
  */
 export function ReserveGroup({ reserve }: { reserve: PortfolioSummary }) {
-  const { month, positions, firstMonth, total } = reserve;
+  const [isOpen, setIsOpen] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const listId = useId();
+  const { month, positions, firstMonth, total, monthYield } = reserve;
   if (firstMonth === null) return null;
 
+  const [first] = positions;
+  const hasList = positions.length > 1;
+  const editing = positions.find((position) => position.investment.id === editingId);
+  const Chevron = hasList ? ChevronDown : ChevronRight;
+
+  function handleClick() {
+    if (hasList) setIsOpen((open) => !open);
+    else if (first) setEditingId(first.investment.id);
+  }
+
   return (
-    <section className="mt-5 first:mt-0">
-      <h3 className="flex items-center gap-2.5 px-2 pb-2">
-        <span className="h-2.5 w-2.5 flex-none rounded-[3px] bg-slice-rest" aria-hidden />
-        <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-muted">Reserva de emergência</span>
-        <span className="money flex-none text-[13px] font-semibold text-ink">{formatCurrencyBRL(total)}</span>
+    <section className="flex-none overflow-hidden rounded-[14px] bg-sunken">
+      <h3>
+        <button
+          type="button"
+          onClick={handleClick}
+          disabled={!first}
+          aria-expanded={hasList ? isOpen : undefined}
+          aria-controls={hasList && isOpen ? listId : undefined}
+          className="flex w-full cursor-pointer flex-wrap items-center gap-x-4 gap-y-1.5 p-4 text-left transition-colors hover:bg-raised disabled:cursor-default disabled:hover:bg-transparent"
+        >
+          <span className="h-2.5 w-2.5 flex-none rounded-[3px] bg-slice-rest" aria-hidden />
+          <span className="min-w-0 flex-[1_1_10rem]">
+            <span className="block text-[15px] font-semibold text-ink">Reserva de emergência</span>
+            <span className="block text-[13px] font-normal text-muted">
+              {!first
+                ? `O primeiro valor entra em ${monthShortLabel(firstMonth)}.`
+                : hasList
+                  ? `Rende pelo CDI, estimado hoje · ${positions.length} valores`
+                  : "Rende pelo CDI, estimado hoje"}
+            </span>
+          </span>
+          {first && (
+            <>
+              <span className="money text-[14px] font-normal text-good">
+                +{formatCurrencyBRL(monthYield)} em {monthName(month)}
+              </span>
+              <span className="money ml-auto flex items-center gap-2 text-[15px] font-semibold text-ink">
+                {formatCurrencyBRL(total)}
+                <Chevron
+                  className={cn("h-4 w-4 flex-none text-muted transition-transform", hasList && isOpen && "rotate-180")}
+                  aria-hidden
+                />
+              </span>
+            </>
+          )}
+        </button>
       </h3>
-      {positions.length === 0 ? (
-        <p className="border-t border-line px-2 pt-3 text-[13px] text-muted">
-          O primeiro valor entra em {monthShortLabel(firstMonth)}.
-        </p>
-      ) : (
-        <ul>
+
+      {hasList && isOpen && (
+        <ul id={listId} className="scroll-pill lg:max-h-48 lg:overflow-y-auto">
           {positions.map((position) => (
-            <ReserveRow key={position.investment.id} position={position} month={month} />
+            <ValueRow
+              key={position.investment.id}
+              position={position}
+              onEdit={() => setEditingId(position.investment.id)}
+            />
           ))}
         </ul>
+      )}
+
+      {editing && (
+        <Sheet title="Editar valor" onClose={() => setEditingId(null)}>
+          <InvestmentForm key={month} month={month} position={editing} onClose={() => setEditingId(null)} />
+        </Sheet>
       )}
     </section>
   );
