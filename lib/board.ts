@@ -6,8 +6,8 @@ import type { CSSProperties } from "react";
  * de cada página, escrito como linhas de `nome:colunas`.
  */
 
-/** Os tamanhos de tela, do menor ao maior (os cortes estão em `BOARD_CLASS` e em `--breakpoint-ultra`). */
-export const BOARD_TIERS = ["phone", "tablet", "laptop", "wide", "ultra"] as const;
+/** Os tamanhos de tela, do menor ao maior (os cortes estão em `BOARD_CLASS`). */
+export const BOARD_TIERS = ["phone", "tablet", "laptop", "wide"] as const;
 export type BoardTier = (typeof BOARD_TIERS)[number];
 
 /** Cada tamanho é uma lista de linhas, como `"cal:5 acc:7"`. Sem `:n`, o card ocupa uma coluna. */
@@ -16,29 +16,15 @@ export type BoardLayouts = Record<BoardTier, readonly string[]>;
 export type BoardStyle = CSSProperties & Record<`--board-${BoardTier}`, string>;
 
 /**
- * Celular: 1 coluna. Tablet: 2. Notebook, tela larga e ultrawide: 12 (a matriz de cada um decide as larguras).
- * O `gap` cresce com a tela. Os cortes: sm 640, lg 1024, 2xl 1536 e ultra 2200 (`globals.css`).
+ * Celular: 1 coluna. Tablet: 2. Notebook e tela larga: 12 (a matriz de cada um decide as larguras).
+ * O `gap` cresce com a tela. Os cortes: sm 640, lg 1024 e 2xl 1536. A largura para em 1440px (`app/layout.tsx`),
+ * então não há uma disposição própria para telas maiores.
  */
 export const BOARD_CLASS =
   "grid grid-cols-1 gap-3 [grid-template-areas:var(--board-phone)] " +
   "sm:grid-cols-2 sm:gap-5 sm:[grid-template-areas:var(--board-tablet)] " +
   "lg:grid-cols-12 lg:[grid-template-areas:var(--board-laptop)] " +
-  "2xl:gap-6 2xl:[grid-template-areas:var(--board-wide)] " +
-  "ultra:gap-7 ultra:[grid-template-areas:var(--board-ultra)]";
-
-/**
- * O corpo de uma página com cards de alturas muito diferentes (`/investments`): em vez de linhas, colunas que o
- * navegador equilibra sozinho. Cada card tem a altura do próprio conteúdo e fica logo abaixo do anterior, sem vão
- * dentro nem entre os cards. A área ocupa a largura toda e o número de colunas acompanha os mesmos cortes da grade.
- */
-export const MASONRY_CLASS =
-  "min-w-0 columns-1 gap-3 sm:columns-2 sm:gap-5 2xl:columns-3 2xl:gap-6 ultra:columns-4 ultra:gap-7 " +
-  "[&>*]:mb-3 [&>*]:break-inside-avoid sm:[&>*]:mb-5 2xl:[&>*]:mb-6 ultra:[&>*]:mb-7";
-
-/** Igual, com 3 colunas também na ultrawide: o corpo fica ao lado do resumo, que ocupa a coluna da esquerda. */
-export const MASONRY_BESIDE_CLASS =
-  "min-w-0 columns-1 gap-3 sm:columns-2 sm:gap-5 2xl:columns-3 2xl:gap-6 ultra:gap-7 " +
-  "[&>*]:mb-3 [&>*]:break-inside-avoid sm:[&>*]:mb-5 2xl:[&>*]:mb-6 ultra:[&>*]:mb-7";
+  "2xl:gap-6 2xl:[grid-template-areas:var(--board-wide)]";
 
 type Grid = string[][];
 
@@ -146,6 +132,5 @@ export function getBoardStyle(layouts: BoardLayouts, present: ReadonlySet<string
     "--board-tablet": templateOf("tablet"),
     "--board-laptop": templateOf("laptop"),
     "--board-wide": templateOf("wide"),
-    "--board-ultra": templateOf("ultra"),
   };
 }

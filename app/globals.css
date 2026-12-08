@@ -48,6 +48,14 @@
   /* Calendário: o dia que chegou a um dia normal. */
   --cell-full: #6bd650;
 
+  /* O card escuro de destaque (/investments, "Seu dinheiro trabalhando"): fundo, texto, apoio, filetes e blocos. */
+  --deep: #0f3a2d;
+  --on-deep: #f1f5ec;
+  --on-deep-muted: #b5c8bc;
+  --deep-line: rgb(255 255 255 / 0.14);
+  --deep-empty: rgb(255 255 255 / 0.09);
+  --deep-fill: #e8f2dc;
+
   /* Vidro da barra do celular: fundo, contorno, brilho das bordas e sombra. */
   --glass-bg: rgb(255 255 255 / 0.42);
   --glass-line: rgb(14 74 67 / 0.1);
@@ -93,6 +101,12 @@
     /* O texto é claro no escuro: o preenchimento fica translúcido. */
     --cell-fill: rgb(163 242 107 / 0.36);
     --cell-full: #a3f26b;
+  --deep: #17332a;
+  --on-deep: #f1f5ec;
+  --on-deep-muted: #b5c8bc;
+  --deep-line: rgb(255 255 255 / 0.14);
+  --deep-empty: rgb(255 255 255 / 0.09);
+  --deep-fill: #e8f2dc;
 
     --glass-bg: rgb(29 48 41 / 0.42);
     --glass-line: rgb(255 255 255 / 0.12);
@@ -132,6 +146,12 @@
   /* O texto é claro no escuro: o preenchimento fica translúcido. */
   --cell-fill: rgb(163 242 107 / 0.36);
   --cell-full: #a3f26b;
+  --deep: #17332a;
+  --on-deep: #f1f5ec;
+  --on-deep-muted: #b5c8bc;
+  --deep-line: rgb(255 255 255 / 0.14);
+  --deep-empty: rgb(255 255 255 / 0.09);
+  --deep-fill: #e8f2dc;
 
   --glass-bg: rgb(29 48 41 / 0.42);
   --glass-line: rgb(255 255 255 / 0.12);
@@ -173,6 +193,12 @@
   --color-on-lime: var(--on-lime);
   --color-cell-fill: var(--cell-fill);
   --color-cell-full: var(--cell-full);
+  --color-deep: var(--deep);
+  --color-on-deep: var(--on-deep);
+  --color-on-deep-muted: var(--on-deep-muted);
+  --color-deep-line: var(--deep-line);
+  --color-deep-empty: var(--deep-empty);
+  --color-deep-fill: var(--deep-fill);
 
   --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
 
@@ -188,9 +214,6 @@
 
 /* Todas as transições do app: um pouco mais longas e com a saída suave (rápido no começo, assenta no fim). */
 @theme {
-  /* Ultrawide (a partir de 2200px): as páginas passam a usar mais colunas (`lib/board.ts`). */
-  --breakpoint-ultra: 137.5rem;
-
   --default-transition-duration: 220ms;
   --default-transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -355,14 +378,48 @@
 
 /* Até o JavaScript medir os botões do menu, o da página atual desenha a própria pílula (ver `PageNav`). */
 [data-page-nav]:not([data-ready]) [data-page][aria-current="page"] {
-  background-color: var(--lime-soft);
-  box-shadow: inset 0 0 0 1px var(--lime-line);
+  background-color: var(--ink);
 }
 
 /* O mesmo nos controles de opções (`SegmentedControl`): até a pílula ser medida, a opção marcada desenha a própria. */
 [data-pill-group]:not([data-ready]) [role="radio"][aria-checked="true"] {
-  background-color: var(--lime-soft);
-  box-shadow: inset 0 0 0 1px var(--lime-line);
+  background-color: var(--ink);
+}
+
+/*
+ * Barra de rolagem em pílula, para uma lista que rola dentro de um card (as contas do mês). No Chrome e no Safari,
+ * `scrollbar-width` e `scrollbar-color` (postos em tudo, acima) desligam os pseudo-elementos: aqui voltam a `auto`.
+ */
+@supports selector(::-webkit-scrollbar) {
+  .scroll-pill {
+    scrollbar-width: auto;
+    scrollbar-color: auto;
+  }
+
+  .scroll-pill::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  .scroll-pill::-webkit-scrollbar-track {
+    border-radius: 999px;
+    background: var(--raised);
+  }
+
+  .scroll-pill::-webkit-scrollbar-thumb {
+    border-radius: 999px;
+    background: var(--surplus);
+  }
+
+  .scroll-pill::-webkit-scrollbar-thumb:hover {
+    background: var(--ink);
+  }
+}
+
+/* Firefox: sem os pseudo-elementos, só as cores. */
+@supports not selector(::-webkit-scrollbar) {
+  .scroll-pill {
+    scrollbar-color: var(--surplus) var(--raised);
+  }
 }
 
 /* Depois da primeira troca de página, o conteúdo da nova só aparece, sem refazer a entrada (ver `PageNav`). */

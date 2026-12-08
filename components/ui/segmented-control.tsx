@@ -4,6 +4,8 @@ import { useEffect, useLayoutEffect, useRef } from "react";
 
 import { cn } from "@/lib/utils";
 
+import { PILL_OPTION, PILL_OPTION_IDLE, PILL_OPTION_SELECTED, PILL_THUMB, PILL_TRACK } from "./pill-styles";
+
 interface SegmentedControlProps<T extends string | number> {
   options: readonly { value: T; label: React.ReactNode; title?: string }[];
   value: T;
@@ -74,13 +76,9 @@ export function SegmentedControl<T extends string | number>({
       data-pill-group
       role="radiogroup"
       aria-label={props["aria-label"]}
-      className={cn("relative flex rounded-full border border-line p-[3px]", compact ? "w-full gap-0.5" : "gap-1")}
+      className={cn(PILL_TRACK, compact && "w-full gap-0.5")}
     >
-      <span
-        ref={pillRef}
-        aria-hidden
-        className="absolute inset-y-[3px] left-0 w-0 rounded-full bg-lime-soft ring-1 ring-inset ring-lime-line transition-[transform,width,opacity] duration-[420ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
-      />
+      <span ref={pillRef} aria-hidden className={PILL_THUMB} />
       {options.map((option) => {
         const selected = option.value === value;
         return (
@@ -93,10 +91,11 @@ export function SegmentedControl<T extends string | number>({
             title={option.title}
             onClick={() => onChange(option.value)}
             className={cn(
-              "relative flex h-9 min-w-11 cursor-pointer items-center justify-center rounded-full px-3.5 text-[13px] font-medium transition-colors duration-[420ms] active:scale-[0.97]",
-              stretch && "min-h-9 flex-1 px-3 py-1",
+              PILL_OPTION,
+              "px-3.5 active:scale-[0.97]",
+              stretch && "min-h-11 flex-1 px-3 py-1",
               compact && "min-w-0 flex-1 px-1 text-[12px]",
-              selected ? "text-ink" : "text-muted hover:text-ink"
+              selected ? PILL_OPTION_SELECTED : PILL_OPTION_IDLE
             )}
           >
             {option.label}

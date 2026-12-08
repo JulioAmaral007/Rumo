@@ -1,19 +1,9 @@
-import { Loader2 } from "lucide-react";
-
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { dataStore } from "@/repositories/data-store";
 
-/** O que a página mostra enquanto não há dados: carregando ou a falha, com nova tentativa. */
-export function DataStatus({ status }: { status: "loading" | "error" }) {
-  if (status === "loading") {
-    return (
-      <p role="status" className="flex items-center justify-center gap-2.5 py-16 text-[13px] text-muted">
-        <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> Carregando seus dados…
-      </p>
-    );
-  }
-
+/** A falha ao carregar os dados, com nova tentativa. Enquanto carregam, cada página mostra o próprio esqueleto. */
+export function DataError() {
   return (
     <Card role="alert">
       <h1 className="text-[17px] font-semibold text-ink">Não foi possível carregar seus dados</h1>
