@@ -13,6 +13,7 @@ import * as chartService from "@/services/chart.service";
 import * as expenseService from "@/services/expense.service";
 import * as incomeService from "@/services/income.service";
 import * as overviewService from "@/services/overview.service";
+import * as surplusService from "@/services/surplus.service";
 
 import { AccumulatedCard } from "./accumulated-card";
 import { DASHBOARD_BOARD } from "./board-layout";
@@ -29,6 +30,7 @@ import { MonthHeading } from "./month-heading";
 import { MonthHero } from "./month-hero";
 import { ReserveCard } from "./reserve-card";
 import { StickyMonth } from "./sticky-month";
+import { SurplusCard } from "./surplus-card";
 import { TodayCard } from "./today-card";
 import { TopExpensesCard } from "./top-expenses-card";
 import { TrainingCard } from "./training-card";
@@ -50,6 +52,7 @@ const Installments = memo(InstallmentsCard);
 const Close = memo(MonthCloseCard);
 const Reserve = memo(ReserveCard);
 const Training = memo(TrainingCard);
+const Surplus = memo(SurplusCard);
 
 /**
  * Os atalhos da barra do celular. "Hoje" leva ao cartão "Lançar hoje", já com o cursor nas horas: lançar as horas é o que
@@ -121,16 +124,28 @@ export function Dashboard() {
       Math.max(MIN_TIMELINE_MONTHS, insights.freeFrom ? monthsBetween(month, insights.freeFrom) : 0)
     );
     const earnings = incomeService.getCycleEarnings(income, month, todayDate);
+    const balance = incomeService.getBalance(income, summary, todayDate);
+    // Só um mês que já fechou tem fechamento; antes disso o card nem aparece.
+    const close = overviewService.getMonthClose(earnings, summary, todayDate);
+    const reserve = overviewService.getReserve(portfolio, assets, summary, month);
+    // A sugestão da sobra olha os meses seguintes por conta própria: não muda com o alcance escolhido na previsão.
+    const upcoming = expenseService.getForecast(expenses, shiftMonth(month, 1), surplusService.SURPLUS_LOOKAHEAD_MONTHS);
     return {
       hasExpenses: expenses.some((expense) => !expense.deletedAt),
       work: { hourlyRate: income.hourlyRate, hoursPerDay: income.hoursPerDay },
       dailyPlan: incomeService.getDailyPlan(income),
       summary,
-      balance: incomeService.getBalance(income, summary, todayDate),
+      balance,
       earnings,
-      // Só um mês que já fechou tem fechamento; antes disso o card nem aparece.
-      close: overviewService.getMonthClose(earnings, summary, todayDate),
-      reserve: overviewService.getReserve(portfolio, assets, summary, month),
+      close,
+      reserve,
+      surplus: surplusService.getSurplusPlan({
+        balance,
+        close,
+        reserve,
+        upcoming: incomeService.getBalances(income, upcoming, todayDate),
+        hourlyRate: income.hourlyRate,
+      }),
       trainingLink: overviewService.getTrainingLink(workout, income, todayDate),
       previousTotal: expenseService.summarizeMonth(expenses, shiftMonth(month, -1)).total,
       forecast,
@@ -188,6 +203,8 @@ export function Dashboard() {
     present.add("training");
     if (hasRanking) present.add("weight");
     if (hasExpenses) {
+      // Sem gastos a "sobra" seria o salário inteiro: não há o que sugerir ainda.
+      if (data.surplus) present.add("surplus");
       present.add("forecast");
       if (hasInstallments) present.add("installments");
     }
@@ -258,6 +275,7 @@ export function Dashboard() {
 
               {hasExpenses && (
                 <>
+                  {data.surplus && <Surplus plan={data.surplus} className="min-w-0 [grid-area:surplus]" />}
                   {hasInstallments && (
                     <Installments
                       insights={data.insights}

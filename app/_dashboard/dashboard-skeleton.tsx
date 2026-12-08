@@ -21,6 +21,7 @@ const PRESENT = new Set([
   "calendar",
   "expenses",
   "weight",
+  "surplus",
   "installments",
   "reserve",
   "forecast",
@@ -80,6 +81,13 @@ export function DashboardSkeleton() {
           <SkeletonCard className="[grid-area:weight]">
             <SkeletonHeading />
             <Bone className="h-14 w-full rounded-[14px]" />
+            <SkeletonRows count={5} />
+          </SkeletonCard>
+
+          <SkeletonCard className="[grid-area:surplus]">
+            <SkeletonHeading />
+            <Bone className="h-44 w-full rounded-[20px]" />
+            <Bone className="h-9 w-full rounded-[12px]" />
             <SkeletonRows count={5} />
           </SkeletonCard>
 

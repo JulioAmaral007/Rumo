@@ -42,6 +42,49 @@ export interface Reserve {
   hasAnything: boolean;
 }
 
+/** Em que ponto está a reserva: menos de 1 mês de fixos, de 1 a 6, ou 6 ou mais. */
+export type SurplusStage = "start" | "building" | "ready";
+
+/** Os destinos da sobra: reserva, folgas e meses fracos, investimento, gastos do ano e dinheiro livre. */
+export type SurplusBucket = "reserve" | "buffer" | "invest" | "plans" | "free";
+
+export interface SurplusShare {
+  bucket: SurplusBucket;
+  /** Parte do que há para dividir, de 0 a 100. */
+  percent: number;
+  amount: number;
+}
+
+/** A sugestão do que fazer com a sobra do mês. */
+export interface SurplusPlan {
+  month: MonthKey;
+  /** O que sobra no mês; negativo quando falta. */
+  surplus: number;
+  /** O ciclo já fechou: a sobra é a que de fato houve. */
+  isClosed: boolean;
+  /** Parte do salário ainda não entrou. */
+  isForecast: boolean;
+  /** O que já é sobra só com o que entrou; `null` quando não é previsão. */
+  secured: number | null;
+  /** Separado antes de dividir, para os meses seguintes que não fecham. */
+  held: number;
+  /** O primeiro desses meses. */
+  heldFor: MonthKey | null;
+  /** surplus − held, nunca negativo: o que as partes somam. */
+  divisible: number;
+  stage: SurplusStage;
+  shares: SurplusShare[];
+  /** O que há guardado hoje no mês escolhido. */
+  saved: number;
+  /** Seis meses de gastos fixos; `null` sem gastos fixos. */
+  reserveTarget: number | null;
+  reserveMissing: number | null;
+  /** Meses para encher a reserva guardando o sugerido, sem contar o rendimento. */
+  monthsToTarget: number | null;
+  /** Horas de trabalho que cobrem o que falta; só num ciclo aberto no vermelho. */
+  hoursToCover: number | null;
+}
+
 /** Quanto dos gastos fixos os proventos recebidos cobrem. */
 export interface PassiveCoverage {
   /** Média mensal recebida (bruta), contando desde o primeiro mês com provento nos 12 até o escolhido. */
