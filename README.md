@@ -51,7 +51,7 @@ Postgres), iguais em qualquer aparelho.
 
 - Previsão de 6, 12 ou 24 meses, em gráfico ou tabela, comparando gastos com a renda.
 - Quando cada parcelamento acaba, quanto falta pagar e a partir de quando não há mais parcelas.
-- Quanto dá para juntar com a sobra acumulada, considerando só o que está cadastrado.
+- A sobra ou a falta de cada mês, considerando só o que está cadastrado.
 
 ### Investimentos
 

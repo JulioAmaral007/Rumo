@@ -242,7 +242,9 @@ Computed, never stored (`services/overview.service.ts`, types in `types/overview
   `SPLITS`, by reserve stage (savings ÷ fixed expenses): under 1 month 70 reserve / 15 lean months / 5 year's costs /
   10 free; 1 to 6 months 50 / 15 invest / 15 / 10 / 10; 6 or more 50 invest / 10 lean / 20 year / 20 free. Without fixed
   expenses the middle one is used. The reserve never gets more than what is missing for 6 months (the rest goes to
-  invest). **Before the split**, it holds back what the next 6 months can't pay by themselves (the lowest point of their
+  invest). The card's text shows **one reserve goal at a time** (owner's request, 2026-12-08): 3 months of fixed expenses,
+  then 6, then 12 (`reserveGoal`), with the amount and the months to get there; this is only what is written, the split
+  and its 6-month cap don't change. **Before the split**, it holds back what the next 6 months can't pay by themselves (the lowest point of their
   running balance). While part of the salary is still expected it says how much is already left over. With a shortfall
   there is no split: extra hours that cover it, and using the savings before the card's revolving credit. Not stored and
   not a goal: the app doesn't track whether it was followed. It sits **beside "Próximos meses"** (owner's request,
@@ -299,14 +301,14 @@ Hand-built with HTML/CSS/SVG (no chart library). Designed **for the phone first*
   **open by default** (owner's request, 2026-12-08: the card has its neighbours' height); from `lg` its items fill the
   leftover height and scroll inside it, colours `--slice-1..4`, validated in that order and kept apart from the fixed/parcel/good/bad meanings). It
   replaced the donut in the owner's redesign; a treemap, ranked bars and a radar were rejected before.
-- "Próximos meses" (`forecast-section.tsx`, `forecast-headline.tsx`, `forecast-chart.tsx`) is **one card** that
+- "Próximos meses" (`forecast-section.tsx`, `forecast-chart.tsx`) is **one card** that
   replaced both the old forecast card and "Quanto dá pra juntar" (owner's request with a design picture, 2026-12-08;
-  drawn in the app's colours). Top: "Até <last month>, dá pra juntar R$ …" (the known balances added up) beside the
-  verdict (income covers the months or not, and the tightest one). Then one column per month (fixed, installments,
+  drawn in the app's colours). **Nothing above the chart** (owner's request, 2026-12-08): the "dá pra juntar" headline,
+  the verdict, the per-month readout box and the list's "Acumulado" column were removed; don't bring them back. The chart
+  is **read-only, with no drag or hover** (the exception to "drag to read"). One column per month (fixed, installments,
   singles, surplus) filling its slot; its top is the income. Only when expenses exceed it the column passes a tick that
   marks the income, hatched above it, and the legend says so. No y-axis: the surplus is written over each column when the
-  card is wide enough. Dragging or hovering changes the headline to "até that month" and the box to that month's income,
-  expenses and last installments (both texts share one grid cell, so the chart doesn't jump). Footer: legend and how the
+  card is wide enough; otherwise the numbers are only in the list. Footer: legend and how the
   income is counted. A second pill switches to a **list** (`forecast-table.tsx`, brought back at the owner's request,
   2026-12-08; amounts without "R$" so the columns fit half a row; from `lg` it scrolls inside the card). There is **no**
   accumulated-area chart any more. A radar was **rejected by the
