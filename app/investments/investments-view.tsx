@@ -120,6 +120,7 @@ export function InvestmentsView() {
   // Os limites medem o patrimônio todo: os ativos de hoje mais o guardado a CDI do mês do calendário.
   const savingsToday = data?.reserveToday.total ?? 0;
   const limits = useMemo(() => assetService.getAllocationChecks(market, savingsToday), [market, savingsToday]);
+  const outdatedPrices = useMemo(() => assetService.getOutdatedPrices(market, today), [market, today]);
   const contributions = useMemo(() => assetService.summarizeContributions(assets, month), [assets, month]);
 
   // O botão "Novo" do cabeçalho e a barra do celular (no layout). Os atalhos só aparecem quando os cards para onde
@@ -242,7 +243,12 @@ export function InvestmentsView() {
                 />
                 {/* Limites, aportes e a reserva em 12 meses terminam juntos: esticam até a altura do maior. */}
                 {limits.length > 0 && (
-                  <LimitsCard checks={limits} className={cn(BELOW, "lg:self-stretch [grid-area:limits]")} />
+                  <LimitsCard
+                    checks={limits}
+                    outdated={outdatedPrices}
+                    isLoadingQuotes={isLoadingQuotes}
+                    className={cn(BELOW, "lg:self-stretch [grid-area:limits]")}
+                  />
                 )}
                 <ContributionsCard summary={contributions} className={cn(BELOW, "sm:self-stretch [grid-area:contrib]")} />
               </>

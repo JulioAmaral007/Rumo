@@ -1,5 +1,5 @@
 /** Carteira de mercado: posição pelo preço médio, valor atual e proventos. */
-import { monthName, monthsBetween, shiftMonth } from "@/lib/month";
+import { addDaysToDate, monthName, monthsBetween, shiftMonth } from "@/lib/month";
 import { round2 } from "@/lib/utils";
 import * as assetRepository from "@/repositories/asset.repository";
 import {
@@ -22,6 +22,7 @@ import type {
   DividendSummary,
   Holding,
   Operation,
+  OutdatedPrices,
 } from "@/types/asset";
 import type { DividendEvent, Quote } from "@/types/market";
 import type { MonthKey } from "@/types/month";
@@ -277,6 +278,13 @@ export const ALLOCATION_LIMITS = {
   crypto: 0.05,
 } as const;
 
+/** Folga da comparação: exatamente 30%, em centavos, pode sair da divisão como 0,30000000000000004. */
+const SHARE_TOLERANCE = 1e-9;
+const isOver = (share: number, limit: number) => share > limit + SHARE_TOLERANCE;
+const isUnder = (share: number, limit: number) => share < limit - SHARE_TOLERANCE;
+/** O ajuste sobe para o centavo de cima: arredondado para baixo, segui-lo ainda deixaria a carteira fora. */
+const ceilCents = (value: number) => Math.ceil(value * 100 - 1e-6) / 100;
+
 /**
  * Cada limite com onde a carteira está hoje e quanto falta para cumpri-lo. Sem ativos, não há o que medir. Um teto sem
  * nenhum ativo da classe está cumprido (0%); o piso dos internacionais, não. Os ETFs entram na conta dos
@@ -292,23 +300,32 @@ export function getAllocationChecks(summary: AssetSummary, savings = 0): Allocat
   const classValue = (assetClass: AssetClass) =>
     sum(positions.filter((position) => position.asset.assetClass === assetClass), (item) => item.value);
 
+  // Pedido do dono: para o piso, ETF conta como internacional (a classe "ETF" segue separada no resto do app).
+  const internationalValue = classValue("international") + classValue("etf");
+  const international = shareOf(internationalValue);
+  const isInternationalOk = !isUnder(international, ALLOCATION_LIMITS.international);
+
   // Para voltar a um teto: tirar `value - limit * base` (a base fica), ou aportar `Z` em outro lugar até
-  // `value / (base + Z) = limit`.
-  const fixMax = (value: number, limit: number): AllocationFix => ({
-    move: round2(value - limit * base),
-    contribute: round2(value / limit - base),
-  });
+  // `value / (base + Z) = limit`. Reserva, Tesouro e internacionais não têm teto, mas um aporte nos dois primeiros
+  // dilui os internacionais, e pode deixá-los abaixo do piso.
+  const excess = (value: number, limit: number) => ceilCents(value - limit * base);
+  const fixMax = (value: number, limit: number, move = excess(value, limit)): AllocationFix => {
+    const contribute = ceilCents(value / limit - base);
+    const diluted = internationalValue / (base + contribute);
+    return { move, contribute, reserveBreaksFloor: isUnder(diluted, ALLOCATION_LIMITS.international) };
+  };
   // Para chegar a um piso: trazer `limit * base - value` de outro investimento, ou comprar `X` da classe até
   // `(value + X) / (base + X) = limit`.
   const fixMin = (value: number, limit: number): AllocationFix => ({
-    move: round2(limit * base - value),
-    contribute: round2((limit * base - value) / (1 - limit)),
+    move: ceilCents(limit * base - value),
+    contribute: ceilCents((limit * base - value) / (1 - limit)),
+    reserveBreaksFloor: false,
   });
 
   const maxOfClass = (id: "stock" | "fii" | "crypto", label: string, limit: number): AllocationCheck => {
     const value = classValue(id);
     const share = shareOf(value);
-    const isOk = share <= limit;
+    const isOk = !isOver(share, limit);
     return { id, label, kind: "max", limit, share, isOk, offenders: [], fix: isOk ? null : fixMax(value, limit) };
   };
 
@@ -318,7 +335,9 @@ export function getAllocationChecks(summary: AssetSummary, savings = 0): Allocat
       .filter((position) => position.asset.assetClass === assetClass)
       .map((position) => ({ ticker: position.asset.ticker, value: position.value, share: shareOf(position.value) }))
       .sort((a, b) => b.share - a.share);
-    const offenders = held.filter((item) => item.share > limit).map(({ ticker, share }) => ({ ticker, share }));
+    const offenders = held
+      .filter((item) => isOver(item.share, limit))
+      .map(({ ticker, value, share }) => ({ ticker, share, move: excess(value, limit) }));
     const biggest = held[0];
     const check: AllocationCheck = {
       id,
@@ -328,15 +347,14 @@ export function getAllocationChecks(summary: AssetSummary, savings = 0): Allocat
       share: biggest?.share ?? 0,
       isOk: offenders.length === 0,
       offenders,
-      fix: biggest && offenders.length > 0 ? fixMax(biggest.value, limit) : null,
+      // O aporte que resolve o maior resolve todos; já tirar é de cada um que passou.
+      fix:
+        biggest && offenders.length > 0
+          ? fixMax(biggest.value, limit, sum(offenders, (item) => item.move))
+          : null,
     };
     return check;
   };
-
-  // Pedido do dono: para o piso, ETF conta como internacional (a classe "ETF" segue separada no resto do app).
-  const internationalValue = classValue("international") + classValue("etf");
-  const international = shareOf(internationalValue);
-  const isInternationalOk = international >= ALLOCATION_LIMITS.international;
 
   return [
     maxOfClass("stock", "Ações", ALLOCATION_LIMITS.stock),
@@ -355,6 +373,21 @@ export function getAllocationChecks(summary: AssetSummary, savings = 0): Allocat
     singleMax("single-fii", "fii", "Cada FII", ALLOCATION_LIMITS.singleFii),
     maxOfClass("crypto", "Criptoativos", ALLOCATION_LIMITS.crypto),
   ];
+}
+
+/** Um preço digitado há mais tempo que isto é avisado junto dos limites. */
+export const STALE_PRICE_DAYS = 30;
+
+/** O que, na carteira, não está pelo preço de agora: os limites são medidos com esses valores mesmo assim. */
+export function getOutdatedPrices(summary: AssetSummary, today: string): OutdatedPrices {
+  const positions = summary.groups.flatMap((group) => group.positions);
+  const oldest = addDaysToDate(today, -STALE_PRICE_DAYS);
+  return {
+    atCost: positions.filter((item) => item.priceSource === "cost").map((item) => item.asset.ticker),
+    stale: positions
+      .filter((item) => item.priceSource === "manual" && item.asset.manualPrice && item.asset.manualPrice.date < oldest)
+      .map((item) => item.asset.ticker),
+  };
 }
 
 // ---------------------------------------------------------------------------------------------------------------

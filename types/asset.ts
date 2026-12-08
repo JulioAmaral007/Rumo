@@ -124,17 +124,30 @@ export interface AllocationCheck {
   /** Onde a carteira está. Nos limites por ativo, a fatia do maior deles. */
   share: number;
   isOk: boolean;
-  /** Nos limites por ativo, quem passou (do maior para o menor); vazio nos demais. */
-  offenders: { ticker: string; share: number }[];
-  /** O que falta para cumprir, em reais; `null` quando já cumpre. Nos limites por ativo, vale para o maior deles. */
+  /** Nos limites por ativo, quem passou (do maior para o menor), com o que tirar de cada um; vazio nos demais. */
+  offenders: { ticker: string; share: number; move: number }[];
+  /** O que falta para cumprir, em reais; `null` quando já cumpre. */
   fix: AllocationFix | null;
 }
 
 export interface AllocationFix {
-  /** Tirar do que passou do teto (`max`) ou trazer de outros investimentos (`min`): a base não muda. */
+  /**
+   * Tirar do que passou do teto (`max`; nos limites por ativo, a soma de todos que passaram) ou trazer de outros
+   * investimentos (`min`): a base não muda.
+   */
   move: number;
-  /** Só aportando: no `max`, em outros investimentos; no `min`, na própria classe. Aumenta a base. */
+  /** Só aportando: no `max`, fora do que passou; no `min`, na própria classe. Aumenta a base. */
   contribute: number;
+  /** No `max`: esse aporte, feito na reserva ou no Tesouro, deixaria os internacionais abaixo do piso. */
+  reserveBreaksFloor: boolean;
+}
+
+/** Os ativos que não estão pelo preço de agora, por código. */
+export interface OutdatedPrices {
+  /** Sem cotação nem preço digitado: contados pelo preço médio. */
+  atCost: string[];
+  /** Com preço digitado há muito tempo. */
+  stale: string[];
 }
 
 /** O ativo que pesa demais na carteira. */

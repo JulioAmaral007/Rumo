@@ -5,13 +5,16 @@ import { Check, ShieldAlert, TriangleAlert } from "lucide-react";
 
 import { Card } from "@/components/ui/card";
 import { cn, formatCurrencyBRL } from "@/lib/utils";
-import type { AllocationCheck, AllocationFix } from "@/types/asset";
+import { ALLOCATION_LIMITS, STALE_PRICE_DAYS } from "@/services/asset.service";
+import type { AllocationCheck, AllocationFix, OutdatedPrices } from "@/types/asset";
 
-import { formatShareExact } from "./asset-format";
+import { formatLimitShare, formatShareExact } from "./asset-format";
 import { PanelHeader } from "./panel-header";
 
 /** A escala comum das barras vai pelo menos até aqui (0,4 = 40% do patrimônio), para os limites ficarem comparáveis. */
 const MIN_DOMAIN = 0.4;
+
+const listFormat = new Intl.ListFormat("pt-BR", { type: "conjunction" });
 
 /** O que a linha diz do estado fora do limite, em palavras: a cor só reforça. */
 function describeStatus({ kind }: AllocationCheck): string {
@@ -19,15 +22,23 @@ function describeStatus({ kind }: AllocationCheck): string {
 }
 
 /**
- * O que falta, em reais, de dois jeitos: sem mexer no que se tem (mover) ou só aportando. Nos limites por ativo vale
- * para o maior deles, que vem nomeado.
+ * O que falta, em reais, de dois jeitos: só aportando ou mudando o dinheiro de lugar. Os destinos citados são os que
+ * não têm teto, para um ajuste não estourar outro limite. Nos limites por ativo, o que mover é dito de cada um.
  */
-function describeFix({ kind, offenders }: AllocationCheck, { move, contribute }: AllocationFix): string {
+function describeFix({ kind, offenders }: AllocationCheck, fix: AllocationFix): string {
+  const { move, contribute, reserveBreaksFloor } = fix;
   if (kind === "min") {
     return `Para chegar lá: comprar ${formatCurrencyBRL(contribute)} aqui, ou trazer ${formatCurrencyBRL(move)} de outros investimentos.`;
   }
-  const subject = offenders[0] ? `${offenders[0].ticker}: ` : "";
-  return `${subject}aportar ${formatCurrencyBRL(contribute)} em outros investimentos, ou tirar ${formatCurrencyBRL(move)} daqui.`;
+  const moved =
+    offenders.length > 0
+      ? listFormat.format(offenders.map((item) => `${formatCurrencyBRL(item.move)} de ${item.ticker}`))
+      : `${formatCurrencyBRL(move)} daqui`;
+  if (!reserveBreaksFloor) {
+    return `Aportar ${formatCurrencyBRL(contribute)} na reserva, no Tesouro ou em internacionais, ou mover ${moved} para um deles.`;
+  }
+  const floor = formatShareExact(ALLOCATION_LIMITS.international);
+  return `Aportar ${formatCurrencyBRL(contribute)} em internacionais, ou mover ${moved} para eles, a reserva ou o Tesouro. Aportado na reserva ou no Tesouro, deixaria os internacionais abaixo de ${floor}.`;
 }
 
 function LimitRow({ check, domain }: { check: AllocationCheck; domain: number }) {
@@ -37,7 +48,7 @@ function LimitRow({ check, domain }: { check: AllocationCheck; domain: number })
     <li className="flex flex-col gap-2">
       <div className="flex items-baseline gap-2">
         <span className="min-w-0 flex-1 text-[14px] font-medium leading-tight text-ink">{label}</span>
-        <span className="money flex-none text-[14px] font-semibold text-ink">{formatShareExact(share)}</span>
+        <span className="money flex-none text-[14px] font-semibold text-ink">{formatLimitShare(share, kind, isOk)}</span>
         <span className="money w-[4.5rem] flex-none text-right text-[12px] text-muted">
           {kind === "max" ? "máx." : "mín."} {formatShareExact(limit)}
         </span>
@@ -60,7 +71,8 @@ function LimitRow({ check, domain }: { check: AllocationCheck; domain: number })
             <TriangleAlert className="mt-0.5 h-3.5 w-3.5 flex-none" aria-hidden />
             <span>
               {describeStatus(check)}
-              {offenders.length > 0 && `: ${offenders.map((item) => `${item.ticker} ${formatShareExact(item.share)}`).join(", ")}`}
+              {offenders.length > 0 &&
+                `: ${offenders.map((item) => `${item.ticker} ${formatLimitShare(item.share, "max", false)}`).join(", ")}`}
             </span>
           </p>
           {fix && <p className="pl-5 text-muted">{describeFix(check, fix)}</p>}
@@ -70,9 +82,35 @@ function LimitRow({ check, domain }: { check: AllocationCheck; domain: number })
   );
 }
 
+/** Os limites são tão bons quanto os preços: o que não está atualizado é dito, com o nome. */
+function PriceNotice({ outdated, isLoading }: { outdated: OutdatedPrices; isLoading: boolean }) {
+  const { atCost, stale } = outdated;
+  const warnings = isLoading
+    ? ["Buscando as cotações: por enquanto, as fatias usam o preço digitado ou o preço médio."]
+    : [
+        atCost.length > 0 ? `Sem preço atual, contados pelo preço médio: ${listFormat.format(atCost)}.` : null,
+        stale.length > 0 ? `Preço digitado há mais de ${STALE_PRICE_DAYS} dias: ${listFormat.format(stale)}.` : null,
+      ].filter((warning): warning is string => warning !== null);
+  if (warnings.length === 0) return null;
+
+  return (
+    <div role="note" className="flex items-start gap-2 rounded-2xl bg-sunken px-4 py-3 text-[13px] text-muted">
+      <TriangleAlert className="mt-0.5 h-3.5 w-3.5 flex-none text-bad" aria-hidden />
+      <div className="flex min-w-0 flex-col gap-1">
+        {warnings.map((warning) => (
+          <p key={warning}>{warning}</p>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 interface LimitsCardProps {
   /** Já calculados pela página, sobre o patrimônio de hoje (ativos mais o guardado a CDI). */
   checks: AllocationCheck[];
+  outdated: OutdatedPrices;
+  /** Primeira busca das cotações em andamento: o veredito ainda pode mudar. */
+  isLoadingQuotes: boolean;
   className?: string;
 }
 
@@ -80,23 +118,30 @@ interface LimitsCardProps {
  * Os limites pessoais da carteira (teto de ações e de FIIs, piso de internacionais, teto por ativo e de cripto),
  * cada um com onde a carteira está hoje.
  */
-export const LimitsCard = memo(function LimitsCard({ checks, className }: LimitsCardProps) {
+export const LimitsCard = memo(function LimitsCard({ checks, outdated, isLoadingQuotes, className }: LimitsCardProps) {
   const outside = checks.filter((check) => !check.isOk).length;
-  const domain = Math.max(MIN_DOMAIN, ...checks.map((check) => Math.max(check.share, check.limit) * 1.05));
+  // A folga de 5% depois da maior barra não pode levar a escala além do patrimônio todo.
+  const domain = Math.min(1, Math.max(MIN_DOMAIN, ...checks.map((check) => Math.max(check.share, check.limit) * 1.05)));
 
   return (
     <Card id="limites" className={cn("flex flex-col gap-[18px] sm:p-7", className)}>
       <PanelHeader title="Limites da carteira" icon={ShieldAlert}>
-        <span
-          className={cn(
-            "flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-semibold",
-            outside > 0 ? "bg-bad/10 text-bad" : "bg-lime-soft text-good"
-          )}
-        >
-          {outside > 0 ? <TriangleAlert className="h-3.5 w-3.5" aria-hidden /> : <Check className="h-3.5 w-3.5" strokeWidth={2.4} aria-hidden />}
-          {outside === 0 ? "Todos dentro" : outside === 1 ? "1 fora do limite" : `${outside} fora do limite`}
-        </span>
+        {isLoadingQuotes ? (
+          <span className="rounded-full bg-sunken px-3 py-1.5 text-[13px] font-semibold text-muted">Conferindo preços</span>
+        ) : (
+          <span
+            className={cn(
+              "flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-semibold",
+              outside > 0 ? "bg-bad/10 text-bad" : "bg-lime-soft text-good"
+            )}
+          >
+            {outside > 0 ? <TriangleAlert className="h-3.5 w-3.5" aria-hidden /> : <Check className="h-3.5 w-3.5" strokeWidth={2.4} aria-hidden />}
+            {outside === 0 ? "Todos dentro" : outside === 1 ? "1 fora do limite" : `${outside} fora do limite`}
+          </span>
+        )}
       </PanelHeader>
+
+      <PriceNotice outdated={outdated} isLoading={isLoadingQuotes} />
 
       {/* Esticado até a altura dos vizinhos, o espaço que sobra se reparte entre os limites. */}
       <ul className="flex flex-1 flex-col justify-between gap-4">

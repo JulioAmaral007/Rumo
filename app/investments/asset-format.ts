@@ -69,6 +69,16 @@ const exactShareFormat = new Intl.NumberFormat("pt-BR", { style: "percent", maxi
 /** Uma fatia com uma casa quando precisa: 4,6% não pode virar "5%" ao lado de um limite de 5%. */
 export const formatShareExact = (share: number) => exactShareFormat.format(share);
 
+/**
+ * A fatia ao lado do seu limite. Fora dele, a casa arredonda para longe do limite: 30,04% não pode aparecer como "30%"
+ * num máximo de 30%, nem 9,96% como "10%" num mínimo de 10%.
+ */
+export function formatLimitShare(share: number, kind: "max" | "min", isOk: boolean): string {
+  if (isOk) return formatShareExact(share);
+  const perMille = kind === "max" ? Math.ceil(share * 1000 - 1e-6) : Math.floor(share * 1000 + 1e-6);
+  return formatShareExact(perMille / 1000);
+}
+
 /** O ganho sempre com sinal: a cor não carrega o sentido sozinha. */
 export function formatSigned(value: number): string {
   return `${value > 0 ? "+" : ""}${formatCurrencyBRL(value)}`;

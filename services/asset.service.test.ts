@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { getAllocationChecks, getConcentration, summarizeAssets, summarizeContributions } from "@/services/asset.service";
+import {
+  getAllocationChecks,
+  getConcentration,
+  getOutdatedPrices,
+  summarizeAssets,
+  summarizeContributions,
+} from "@/services/asset.service";
 import type { AllocationCheck, Asset, AssetClass, AssetPosition, AssetSummary } from "@/types/asset";
 import type { Quote } from "@/types/market";
 
@@ -137,6 +143,22 @@ describe("criptoativos", () => {
   });
 });
 
+describe("preços desatualizados", () => {
+  const typed = (ticker: string, date: string): Asset => ({
+    ...asset(ticker, "international", [buy("2026-01-01", 1, 100)]),
+    manualPrice: { price: 120, date },
+  });
+
+  it("separa o que está pelo preço médio do que foi digitado há mais de 30 dias", () => {
+    const summary = summarizeAssets(
+      [asset("BTC", "crypto", [buy("2026-01-01", 1, 100)]), typed("VOO", "2026-11-07"), typed("AAPL", "2026-11-08")],
+      new Map()
+    );
+    // 30 dias antes de 08/12 é 08/11: esse ainda vale.
+    expect(getOutdatedPrices(summary, "2026-12-08")).toEqual({ atCost: ["BTC"], stale: ["VOO"] });
+  });
+});
+
 describe("limites da carteira", () => {
   /** Uma carteira com um ativo por linha, cada um pelo valor dado (compra de 1 unidade, sem cotação). */
   function portfolio(items: [string, AssetClass, number][], savings = 0): AllocationCheck[] {
@@ -160,24 +182,49 @@ describe("limites da carteira", () => {
       ["PETR4", "stock", 400],
       ["IVVB11", "etf", 600],
     ]);
-    expect(byId(checks, "stock").fix).toEqual({ move: 100, contribute: 333.33 });
+    // O centavo sobe. Os ETFs (600) seguem acima de 10% mesmo se o aporte for na reserva.
+    expect(byId(checks, "stock").fix).toEqual({ move: 100, contribute: 333.34, reserveBreaksFloor: false });
     // O piso: internacionais 0 de 1000, precisa de 100 (trazendo de fora) ou X com (0 + X) / (1000 + X) = 0,1 → 111,11.
     const low = portfolio([["PETR4", "stock", 300], ["MXRF11", "fii", 700]]);
-    expect(byId(low, "international").fix).toEqual({ move: 100, contribute: 111.11 });
+    expect(byId(low, "international").fix).toEqual({ move: 100, contribute: 111.12, reserveBreaksFloor: false });
     // Quem cumpre não tem o que ajustar.
     expect(byId(checks, "international").fix).toBeNull();
     expect(byId(checks, "fii").fix).toBeNull();
   });
 
-  it("nos limites por ativo, o ajuste é do maior que passou", () => {
+  it("nos limites por ativo, o aporte é o do maior e o que tirar é de cada um que passou", () => {
     const checks = portfolio([
       ["PETR4", "stock", 150],
       ["VALE3", "stock", 120],
       ["IVVB11", "etf", 730],
     ]);
-    // PETR4 pesa 150 de 1000: o teto de 10% são 100, passou 50. Aportando: 150 / 0,1 − 1000 = 500.
-    expect(byId(checks, "single-stock").fix).toEqual({ move: 50, contribute: 500 });
+    // O teto de 10% são 100: PETR4 passou 50 e VALE3, 20. Aportando: 150 / 0,1 − 1000 = 500 resolve os dois.
+    expect(byId(checks, "single-stock").offenders.map((item) => item.move)).toEqual([50, 20]);
+    expect(byId(checks, "single-stock").fix).toEqual({ move: 70, contribute: 500, reserveBreaksFloor: false });
     expect(byId(checks, "single-fii").fix).toBeNull();
+  });
+
+  it("avisa quando o aporte na reserva ou no Tesouro derrubaria os internacionais abaixo do piso", () => {
+    // Ações 600 de 1000 pedem 1000 de aporte: os 150 de ETF cairiam de 15% para 7,5% da carteira.
+    const checks = portfolio([
+      ["PETR4", "stock", 600],
+      ["IVVB11", "etf", 150],
+      ["Selic 2029", "treasury", 250],
+    ]);
+    expect(byId(checks, "stock").fix?.reserveBreaksFloor).toBe(true);
+  });
+
+  it("um centavo acima do teto está fora, e seguir o ajuste devolve ao limite", () => {
+    // Base 1000,02: o teto são 300,006. O ajuste sobe para 100,00; 99,99 ainda deixaria fora.
+    const over = portfolio([["PETR4", "stock", 400], ["IVVB11", "etf", 600.02]]);
+    expect(byId(over, "stock").fix?.move).toBe(100);
+    const fixed = portfolio([["PETR4", "stock", 300], ["IVVB11", "etf", 700.02]]);
+    expect(byId(fixed, "stock").isOk).toBe(true);
+  });
+
+  it("a imprecisão da divisão não tira do limite quem está exatamente nele", () => {
+    // 1,23 é 30% de 4,10, mas a divisão em ponto flutuante passa de 0,3.
+    expect(byId(portfolio([["PETR4", "stock", 1.23], ["IVVB11", "etf", 2.87]]), "stock").isOk).toBe(true);
   });
 
   it("o guardado a CDI entra na base de todos os percentuais, sem pertencer a nenhuma classe", () => {
