@@ -9,6 +9,7 @@ import { cn, formatCurrencyBRL, round2 } from "@/lib/utils";
 import * as incomeService from "@/services/income.service";
 import type { CycleEarnings, EarningDay } from "@/types/income";
 
+import { CalendarLegend } from "./calendar-legend";
 import { focusDayForm } from "./earning-form";
 
 interface EarningsCalendarProps {
@@ -21,6 +22,10 @@ interface EarningsCalendarProps {
 }
 
 const cellNumber = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 0 });
+
+/** A que altura da casa (0 a 1, de baixo para cima) ficam o número do dia e o valor. */
+const NUMBER_HEIGHT = 0.8;
+const VALUE_HEIGHT = 0.22;
 
 /** O texto de baixo da casa: o lançado, "folga" ou, apagado, o que está previsto. */
 function cellValue({ amount, planned }: EarningDay): string {
@@ -58,7 +63,8 @@ function PendingDaysNotice({ earnings, onLogDay }: { earnings: CycleEarnings; on
 /** Calendário do ciclo (26 a 25) do mês escolhido no topo: o ganho de cada dia, e por onde se lança. */
 export function EarningsCalendar(props: EarningsCalendarProps) {
   const { earnings, today, selectedDate, onSelectDate, className } = props;
-  const { month, days, start, end, isUnknown, openDays, pendingDays } = earnings;
+  const { month, days, start, end, isUnknown, pendingDays } = earnings;
+  const recovery = incomeService.getRecovery(days);
   // Do dia 26 em diante, hoje já é do ciclo seguinte ao que está na tela.
   const todayPayMonth = incomeService.getPayMonth(today);
   const isTodayNext = end < today && todayPayMonth === shiftMonth(month, 1);
@@ -102,6 +108,12 @@ export function EarningsCalendar(props: EarningsCalendarProps) {
           const worked = day.amount !== null && day.amount > 0;
           const complete = worked && (day.amount ?? 0) >= full;
           const isOff = day.amount === 0;
+          // Quanto do que faltou neste dia o excedente de outros já cobre.
+          const recovered = recovery.byDate[day.date] ?? 0;
+          // O recuperado tem cor própria de texto: vale para o que cair sobre ele.
+          const earnedShare = (day.amount ?? 0) / full;
+          const isOnRecovered = (height: number) =>
+            recovered > 0 && earnedShare <= height && earnedShare + recovered / full >= height;
           // Dia útil sem lançamento: entra no previsto.
           const expected = day.amount === null && planned > 0;
           // Já passou e segue sem lançamento: pede atenção, ao contrário do que ainda vai chegar.
@@ -121,7 +133,7 @@ export function EarningsCalendar(props: EarningsCalendarProps) {
                   : day.amount === 0
                     ? "não trabalhou"
                     : formatCurrencyBRL(day.amount)
-              }`}
+              }${recovered > 0 ? `, ${formatCurrencyBRL(recovered)} recuperado com extra` : ""}`}
               className={cn(
                 "relative flex h-[52px] min-w-0 flex-col items-start justify-between overflow-hidden rounded-[12px] border border-transparent px-1 py-1.5 text-left transition-colors sm:h-[58px] sm:rounded-[14px] sm:px-2 sm:py-[7px]",
                 disabled ? "cursor-default" : "cursor-pointer hover:border-muted",
@@ -140,14 +152,25 @@ export function EarningsCalendar(props: EarningsCalendarProps) {
                   style={{ height: `${Math.min(100, ((day.amount ?? 0) / full) * 100)}%` }}
                 />
               )}
+              {recovered > 0 && (
+                <span
+                  aria-hidden
+                  className="motion-size absolute inset-x-0 bg-cell-recovered"
+                  style={{
+                    bottom: `${((day.amount ?? 0) / full) * 100}%`,
+                    height: `${Math.min(100, (recovered / full) * 100)}%`,
+                  }}
+                />
+              )}
               {/* O ponto repete o âmbar com uma forma. */}
               {late && <span aria-hidden className="absolute top-1 right-1 h-1.5 w-1.5 rounded-full bg-bad" />}
               <span
                 className={cn(
                   "relative whitespace-nowrap text-[10px] leading-none sm:text-[11px]",
-                  worked ? "text-ink" : isOff ? "text-muted" : "text-faint",
+                  worked || recovered > 0 ? "text-ink" : isOff ? "text-muted" : "text-faint",
                   isToday && "font-bold text-ink underline underline-offset-2",
-                  complete && "text-on-lime"
+                  complete && "text-on-lime",
+                  isOnRecovered(NUMBER_HEIGHT) && "text-on-cell-recovered"
                 )}
               >
                 {index === 0 || day.day === 1 ? dayMonthLabel(day.date) : day.day}
@@ -156,8 +179,9 @@ export function EarningsCalendar(props: EarningsCalendarProps) {
                 className={cn(
                   "money relative max-w-full truncate font-semibold leading-none",
                   isOff ? "text-[11px] sm:text-[12px]" : "text-[12px] sm:text-[13px]",
-                  worked ? "text-ink" : isOff ? "text-muted" : "text-faint",
-                  complete && "text-on-lime"
+                  worked || recovered > 0 ? "text-ink" : isOff ? "text-muted" : "text-faint",
+                  complete && "text-on-lime",
+                  isOnRecovered(VALUE_HEIGHT) && "text-on-cell-recovered"
                 )}
               >
                 {cellValue({ ...day, planned })}
@@ -170,36 +194,7 @@ export function EarningsCalendar(props: EarningsCalendarProps) {
       {isUnknown ? (
         <p className="mt-3.5 text-[13px] text-muted">Sem salário lançado neste mês. Toque num dia para lançar.</p>
       ) : (
-        <ul className="mt-3.5 flex flex-wrap gap-x-4 gap-y-2 text-[12.5px] text-muted">
-          <li className="flex items-center gap-2">
-            <span
-              className="h-3.5 w-3.5 flex-none rounded-[5px] border border-lime-line bg-cell-fill"
-              aria-hidden
-            />
-            Lançado (altura = valor do dia)
-          </li>
-          <li className="flex items-center gap-2">
-            <span className="h-3.5 w-3.5 flex-none rounded-[5px] border border-lime-line bg-cell-full" aria-hidden />
-            Dia completo
-          </li>
-          {pendingDays > 0 && (
-            <li className="flex items-center gap-2">
-              <span
-                className="relative h-3.5 w-3.5 flex-none rounded-[5px] border border-dashed border-bad/70 bg-bad/10"
-                aria-hidden
-              >
-                <span className="absolute top-0.5 right-0.5 h-1 w-1 rounded-full bg-bad" />
-              </span>
-              Já passou, sem lançamento
-            </li>
-          )}
-          {openDays > pendingDays && (
-            <li className="flex items-center gap-2">
-              <span className="h-3.5 w-3.5 flex-none rounded-[5px] border border-dashed border-ink/40" aria-hidden />
-              Previsto, dia útil a lançar
-            </li>
-          )}
-        </ul>
+        <CalendarLegend earnings={earnings} recovery={recovery} />
       )}
 
       {!isUnknown && end < today && pendingDays > 0 && <PendingDaysNotice earnings={earnings} onLogDay={pick} />}

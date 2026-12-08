@@ -90,6 +90,18 @@ export interface CycleEarnings extends PayCycle {
   isUnknown: boolean;
 }
 
+/** Quanto o que passou do dia normal já repôs dos dias que ficaram abaixo dele, no ciclo. */
+export interface CycleRecovery {
+  /** Quanto de excedente cobre cada dia que ficou abaixo, por data; sem a data = nada. */
+  byDate: Record<string, number>;
+  /** O que faltou, somando os dias lançados abaixo do dia normal. */
+  lost: number;
+  /** Quanto disso o excedente já cobriu. */
+  recovered: number;
+  /** Excedente que sobra depois de cobrir todos. */
+  surplus: number;
+}
+
 /** O quanto os ganhos já cobrem os gastos do mês. */
 export interface EarningsGoal {
   remaining: number;

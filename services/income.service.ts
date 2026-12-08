@@ -6,7 +6,9 @@ import type { ForecastMonth, MonthSummary } from "@/types/expense";
 import type {
   CoverageSummary,
   CycleEarnings,
+  CycleRecovery,
   DayEntry,
+  EarningDay,
   EarningsGoal,
   Income,
   MonthBalance,
@@ -104,6 +106,29 @@ export function getCycleEarnings(income: Income, month: MonthKey, today: string)
     pendingDays: open.filter((day) => day.date < today).length,
     isUnknown: month < currentMonthKey(today) && days.every((day) => day.amount === null),
   };
+}
+
+/**
+ * O que passou do dia normal repõe os dias que ficaram abaixo dele, do mais antigo para o mais novo,
+ * não importa se o extra veio antes ou depois. No fim de semana não há dia normal: tudo é extra.
+ * Dia sem lançamento não é perdido (ainda conta no previsto).
+ */
+export function getRecovery(days: EarningDay[]): CycleRecovery {
+  const extra = round2(days.reduce((sum, { amount, planned }) => sum + Math.max(0, (amount ?? 0) - planned), 0));
+  const byDate: Record<string, number> = {};
+  let available = extra;
+  let lost = 0;
+
+  for (const { date, amount, planned } of days) {
+    if (amount === null || amount >= planned) continue;
+    const shortfall = round2(planned - amount);
+    const covered = Math.min(shortfall, available);
+    lost = round2(lost + shortfall);
+    if (covered > 0) byDate[date] = covered;
+    available = round2(available - covered);
+  }
+
+  return { byDate, lost, recovered: round2(extra - available), surplus: available };
 }
 
 export function getEarningsGoal(earnings: CycleEarnings, expenses: number): EarningsGoal {

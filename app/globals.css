@@ -47,6 +47,9 @@
   --cell-fill: rgb(163 242 107 / 0.8);
   /* Calendário: o dia que chegou a um dia normal. */
   --cell-full: #6bd650;
+  /* Calendário: o que o excedente repôs num dia abaixo do normal (e o texto sobre ele). Floresta no claro, menta no escuro. */
+  --cell-recovered: #2f7d4f;
+  --on-cell-recovered: #ffffff;
 
   /* O card escuro de destaque (/investments, "Seu dinheiro trabalhando"): fundo, texto, apoio, filetes e blocos. */
   --deep: #0f3a2d;
@@ -101,6 +104,8 @@
     /* O texto é claro no escuro: o preenchimento fica translúcido. */
     --cell-fill: rgb(163 242 107 / 0.36);
     --cell-full: #a3f26b;
+    --cell-recovered: #c9f2d6;
+    --on-cell-recovered: #0b3a33;
   --deep: #17332a;
   --on-deep: #f1f5ec;
   --on-deep-muted: #b5c8bc;
@@ -146,6 +151,8 @@
   /* O texto é claro no escuro: o preenchimento fica translúcido. */
   --cell-fill: rgb(163 242 107 / 0.36);
   --cell-full: #a3f26b;
+  --cell-recovered: #c9f2d6;
+  --on-cell-recovered: #0b3a33;
   --deep: #17332a;
   --on-deep: #f1f5ec;
   --on-deep-muted: #b5c8bc;
@@ -193,6 +200,8 @@
   --color-on-lime: var(--on-lime);
   --color-cell-fill: var(--cell-fill);
   --color-cell-full: var(--cell-full);
+  --color-cell-recovered: var(--cell-recovered);
+  --color-on-cell-recovered: var(--on-cell-recovered);
   --color-deep: var(--deep);
   --color-on-deep: var(--on-deep);
   --color-on-deep-muted: var(--on-deep-muted);
