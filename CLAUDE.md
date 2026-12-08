@@ -58,9 +58,15 @@ old expenses) for starting fresh in December 2026; it destroys data, so back up 
 - **Configurações** (owner's request, 2026-12-05): the one place for what the user adjusts, in a side panel opened from
   the account menu (`app/_settings/`, lazy). It holds the hourly rate and hours per day (`work-settings-form.tsx`), the
   CDI rate and percentage (`yield-settings-form.tsx`) and "Seus dados" (`data-section.tsx`: download/import the backup,
-  copy the workout log, import the old Treino app's file). Those forms take `embedded` (no autofocus, no "Cancelar")
+  export the investments, copy the workout log, import the old Treino app's file). Those forms take `embedded` (no autofocus, no "Cancelar")
   and save without closing the panel. **These controls exist only there**: don't put a button for them back on a page.
   New settings go in `settings-panel.tsx`.
+  - **Investment export** (owner's request, 2026-12-08; `investments-export.tsx`, `investment-export.service.ts`,
+    `lib/csv.ts`): two CSV files for spreadsheets (`;`, decimal comma, BOM), export only, no import. "Exportar posição":
+    open positions plus the savings of the calendar month (estimated). It asks `/api/quotes` with the same URL as
+    `/investments` (`app/investments/market-urls.ts`), so the cache is shared; without a quote the typed or average
+    price is used, "Origem do preço" says which, and at average price the result is left empty. "Exportar operações":
+    every buy and sell, sold-out assets included. Dividends and the savings' informed values are only in the backup.
 - Clients: `lib/supabase/client.ts` (browser, also used by the data layer) and `server.ts` (route handlers).
 - The proxy only gates pages. The data is protected by **row level security** per user: the publishable key is public.
   Every new table needs RLS, a policy and a grant to `authenticated` only.
@@ -100,6 +106,8 @@ Component ("use client")
   repeated in a small pill at the top of the window **only while the page's month title is scrolled out of view**, so it is
   never on screen twice. `/investments` has its own hero with the same selector (`month-switcher.tsx`), and
   the header's page links (`components/layout/page-nav.tsx`, icons only below `md`) carry `?month` across.
+  On phones (below `sm`) the selector is centred on the screen, at most 20rem wide (owner's request, 2026-12-08); from
+  `sm` up it stays on the left.
 - **Bills are paid on the 10th of the following month** (credit card due date; `getDueDate`), but the app's "current
   month" is the **calendar month**: `currentMonthKey(today)` (`lib/month.ts`). It drives the default page, "Mês atual"
   and which months count as past. (Until 2026-12-04 it stayed on the previous month until the 10th; the owner asked
@@ -268,12 +276,14 @@ Hand-built with HTML/CSS/SVG (no chart library). Designed **for the phone first*
   expected / plan live in the salary card's numbers, not under the ruler.
 - `payment-trail.tsx` (top of the expenses card, "Contas de <mês>", in a sunken box before the list): one block per bill of the month, wider for bigger amounts on top of
   a 16px base (so small bills don't become dots), lime when paid (confetti when all are).
-- `month-expenses-card.tsx` has a maximum height from `lg` (32rem, about the calendar's; owner's request, 2026-12-08):
-  title and trail stay put and only the list scrolls, so a long list doesn't stretch the row and leave gaps beside it.
+- From `lg`, the calendar, the bills and "Onde pesa" have **the same height** (owner's request, 2026-12-08).
+  `month-expenses-card.tsx` uses `contain: size` there, so its list doesn't count for the row's height (minimum 32rem):
+  title and trail stay put and only the list scrolls. The calendar stretches too (`lg:self-stretch`).
   No limit below `lg` (a scroll inside the page's scroll is bad on touch). The list's scrollbar is `.scroll-pill`
   (`globals.css`: 6px pill, `surplus` thumb on a `raised` track); the rest of the app keeps the thin default.
-- `top-expenses-card.tsx`: a single segmented bar plus its legend list (`expense-breakdown.tsx`: 4 slices + expandable
-  "Outros", colours `--slice-1..4`, validated in that order and kept apart from the fixed/parcel/good/bad meanings). It
+- `top-expenses-card.tsx`: a single segmented bar plus its legend list (`expense-breakdown.tsx`: 4 slices + "Outros",
+  **open by default** (owner's request, 2026-12-08: the card has its neighbours' height); from `lg` its items fill the
+  leftover height and scroll inside it, colours `--slice-1..4`, validated in that order and kept apart from the fixed/parcel/good/bad meanings). It
   replaced the donut in the owner's redesign; a treemap, ranked bars and a radar were rejected before.
 - "Próximos meses" (`forecast-section.tsx`, `forecast-headline.tsx`, `forecast-chart.tsx`) is **one card** that
   replaced both the old forecast card and "Quanto dá pra juntar" (owner's request with a design picture, 2026-12-08;
@@ -287,6 +297,11 @@ Hand-built with HTML/CSS/SVG (no chart library). Designed **for the phone first*
   user** — don't bring it back. The design prototype let a column change the month; that was **not** adopted.
 - `installments-card.tsx`: three numbers and one bar per open purchase up to its last month (window 6–24 months,
   independent of the forecast range).
+- **Recovered days** (owner's request, 2026-12-08): in the calendar, what passes a normal day fills the logged days of
+  the same cycle that stayed below it (including "Não trabalhei"), oldest first, whether the extra came before or after,
+  in its own tone, forest green in the light theme and pale mint in the dark one (`--cell-recovered`; text over it is `text-on-cell-recovered`), stacked right on the day's own fill, **no gap** between the two: owner's request, an exception to the 2px rule). Weekends have no normal day, so
+  all of it is extra; days without an entry aren't "lost". `getRecovery` in `income.service.ts`, computed, never stored:
+  the cell's number stays what was earned. Legend and the "Recuperado X de Y" line are in `calendar-legend.tsx`.
 - `earnings-calendar.tsx` ("Ganhos por dia") is a view of the cycle and the day picker (fill height = the day's amount, full from a
   normal day up, then in its own green, `--cell-full`, with `text-on-lime` — the owner's choice; faint numbers = planned value, dashed border = workday without entry; amber with a dot when that day has already passed). The day's hours are entered in `today-card.tsx` ("Lançar hoje", `earning-form.tsx`: the dark `--deep` card next to the
   hero; it is **the** day form, for today by default and for whatever day is picked in the calendar, then titled "Lançar
@@ -331,7 +346,7 @@ design file for this page. No month selector, it is about today and the week):
 - **Layout** (`BOARD` in `investments-view.tsx`; areas `head hero work stats assets div limits contrib yield`): title and month, then the net worth card beside the dark "Seu dinheiro trabalhando" card, the four month numbers, "Ativos" beside "Proventos", and "Limites", "Aportes" and "Reserva em 12 meses" in a row of three. Laptop and wide are the same structure (8/4, 8/4, 4/4/4); tablet has two columns with "Ativos" full width; phone one column in order of use. "Limites", "Aportes" and "Reserva em 12 meses" stretch to the tallest of the three, with no scroll (owner's request, 2026-12-08; the limit rows spread out and the footnotes sit at the bottom). "Ativos" and "Proventos": from `lg` they stretch to the same height, up to 56rem, and scroll inside with `.scroll-pill` (owner's request, 2026-12-08; no limit below `lg`). In "Ativos" only the positions scroll (column titles stick; the reserve band and footnote stay); in "Proventos" the title and month total stay. The balanced-columns body (`MASONRY_CLASS`) is no longer used here, only on the dashboard and `/workout`. Without assets there is no `div`, `limits` or `contrib`; without savings no `yield`. Card titles are `panel-header.tsx` (20px, with the card's icon beside it, as before the redesign; the four month numbers keep their icons too).
 - `investments-header.tsx` (`head`): "Investimentos" eyebrow, the month selector (`MonthSwitcher compact`; still the only one besides `sticky-month`), "Mês atual" when away from it, and a pill with the newest quote's time and "N de M consultas hoje" (brapi usage). Warnings and "Tentar de novo" stay inside "Ativos".
 - `investments-hero.tsx` + `wealth-ruler.tsx` (`hero`): "Patrimônio hoje" (assets + savings of the calendar month), the month's yield sentence ("deve render" now/future, "rendeu" past) and "Onde está o dinheiro": one thin bar with `--slice-1..6` per class and `--slice-rest` for savings, a legend grid with value and share. The old "o que você pagou e o que vale" track and the gain line under the total are gone: that is now the "Ativos valem hoje" number.
-- `work-money-card.tsx` (`work`, "Seu dinheiro trabalhando"): the selected month's yield (net, estimated) plus dividends (gross) measured in the user's work, on the dark card (`--deep`, `--on-deep*`, `--deep-fill` tokens, in both themes). One thin block per weekday of that month's pay cycle in a single row, each a day of `hoursPerDay`, filled bottom-up (yield lime, then dividends `--deep-fill`). Past a whole month, the blocks keep only the proportion. Computed by `getWorkEquivalent`, never stored.
+- `work-money-card.tsx` (`work`, "Seu dinheiro trabalhando"): the selected month's yield (net, estimated) plus dividends (gross) measured in the user's work, on the dark card (`--deep`, `--on-deep*`, `--deep-fill` tokens, in both themes). One thin block per weekday of that month's pay cycle in a single row, each a day of `hoursPerDay`, filled bottom-up (yield lime, then dividends `--deep-fill`, with no gap between the two: owner's request, 2026-12-08). Past a whole month, the blocks keep only the proportion. Computed by `getWorkEquivalent`, never stored.
 - `investments-stats.tsx` (`stats`): four cards, each hidden when it has nothing: reserve yield in the month (gross, per business day), "Ativos valem hoje" (gain over cost, with sign and arrow), dividends of the month (received / to receive) and what was bought in the month (12-month total below).
 - `assets-card.tsx` + `asset-table.tsx` + `reserve-group.tsx` ("Ativos"): the position list is a **table** from a card width of `@3xl` (asset, quantity × average price, value, result with pill, and a −50% / 0 / +50% bar; the bar replaces the old "Quanto cada ativo andou" card), and the compact two-line row below that. Groups show their share of the **whole net worth**; the savings are **one band** under the list (total and the month's yield, as in the design; no share), which opens the edit form, or the list of values when there is more than one. The footnote carries the quotes' reference date and which prices were typed.
 - `dividends-card.tsx` (`div`, "Proventos"): the month's total with a received / to-receive bar, the payments (status pill: paid or "cai em dd/mm"; the record date is in the footnote when it is the same for all, otherwise on each row), "Últimos 12 meses" and the coverage box. `limits-card.tsx`, `contributions-card.tsx` and `yield-card.tsx` ("Reserva em 12 meses": what stays with the user plus the income tax on top) share the small bar chart `mini-bars.tsx`: no axis, drag or hover reads into a fixed line beside the title, columns are buttons.
@@ -372,12 +387,16 @@ Axis/month labels come from `chart-parts.tsx` (a year only goes under a named mo
   `order-*`, no column stacks, no `col-span-*`. The view passes the set of cards that exist now and the board redoes
   each size without the missing ones (a row of only missing cards goes away, the space of a missing card goes to a
   neighbour as long as every area stays a rectangle, otherwise the cards stack in one column). The sizes: phone
-  (<640, one column, order of use), tablet (640–1023, 2 columns), laptop (1024–1535), and wide (`2xl`, 1536+). There
+  (<640, one column, order of use), tablet (640–1023, 2 columns), laptop (1024–1535), and wide (`2xl`, 1536+). The
+  dashboard is the exception (2026-12-08): it uses `LATE_TABLET_BOARD_CLASS`, one column up to 799px and two from 800px,
+  because half a screen narrower than that cuts the calendar's day values and the expense names. There
   is no ultrawide size: the content stops at 1440px. Dashboard areas: `hero today close salary calendar expenses weight installments reserve forecast training` (no balanced-columns body: the redesign of 2026-12-08 follows the owner's `Rumo — Painel` file, with the month title as a row above the board); `/investments`:
   `head hero work stats assets div limits contrib yield` (no balanced-columns body, see its section); `/workout`: `head hero week stats session loads measures history posture guide`. A new card needs a name in every size
   of its page's `BOARD` and a line in the view's `present` set (inside `showRest` if it is below the first ones). Rows
   stretch to the tallest card, so pair cards of similar height, or cap the long one and let its content scroll. The old
-  balanced CSS columns are gone. When changing a board, check 1920, 1440, 1100, 820, 390 and 360 px.
+  balanced CSS columns are gone. When changing a board, check 1920, 1440, 1100, 1024, 820, 768, 640, 390 and 360 px
+  (the owner's smallest screen is 360px; narrower ones are not a target). Short labels wrap instead of being cut with
+  an ellipsis.
 - **Shared chrome lives in `app/layout.tsx`, mounted once** (owner's request: what is the same on every page is not
   drawn again per page). The header (`components/layout/header.tsx`, `AppHeader`; hidden on `/login`) and the phone
   dock (`components/layout/mobile-dock.tsx`, `AppDock`) stay mounted across navigations. A page tells them its add
@@ -397,9 +416,11 @@ Axis/month labels come from `chart-parts.tsx` (a year only goes under a named mo
   the dock's label. It is **always drawn**: with no page action registered (loading, first visit to a page) it is disabled
   but looks the same, so the header doesn't blink. There is no second header button: the old "Lançar hoje" one is not in the design, and the card of
   the same name is in the dashboard's first row.
-- **Pill choices** (page nav and `SegmentedControl`) share one look in `components/ui/pill-styles.ts`: a `bg-surface`
+- **Pill choices** (page nav, `SegmentedControl` and the phone dock; the thumb is placed by `place-pill.ts`) share one look in `components/ui/pill-styles.ts`: a `bg-surface`
   track with a border, 44px options, the chosen one a solid `ink` pill with `on-ink` text. Same letter weight chosen or
   not, so the width doesn't change and the pill slides instead of jumping. New pill selectors use `SegmentedControl`.
+  With `compact` (the seven categories of "Novo ativo") the options are a grid of four per row, and the thumb moves
+  between rows too (owner's request, 2026-12-08: in one row they didn't fit the side panel).
 - New expense, edit expense and Configurações open in a side panel (`components/ui/sheet.tsx`, full width on phones). It
   is not a modal `<dialog>` on purpose: that would cover the toasts.
 - On phones `mobile-dock.tsx` is a fixed bottom bar; each page registers four shortcuts and its add action. It marks the
@@ -410,9 +431,9 @@ Axis/month labels come from `chart-parts.tsx` (a year only goes under a named mo
   (`openDay` in `dashboard.tsx`; the focus waits for the month to be on screen); investments'
   (Resumo · Proventos · + · Ativos · Rendimento) to `resumo`, `proventos`, `ativos`, `rendimento` (a target that
   doesn't exist yet falls back to `ativos`); workout's
-  (Resumo · Treino · + · Evolução · Sistema) to `resumo`, `treino`, `evolucao`, `guia`. `main` and the toaster leave room for it. It uses `.glass` (iOS-style
-  translucent blur, `--glass-*` tokens; solid with reduced transparency or without `backdrop-filter`) — the owner asked
-  for it.
+  (Resumo · Treino · + · Evolução · Sistema) to `resumo`, `treino`, `evolucao`, `guia`. `main` and the toaster leave room for it. It looks like the header's pills
+  (owner's request, 2026-12-08; it replaced the translucent `.glass` bar): `pill-styles.ts` track plus `shadow-pop`, and
+  one `ink` pill that slides to the marked shortcut. `.glass` stays only on the sticky month and the rest timer.
 - **First paint on the phone**: only the hero, "Lançar hoje", calendar and salary render at first; the other cards and the dock follow right
   after it (`use-after-first-paint.ts`, ~25% lower LCP on a throttled phone). New cards below the top row go inside that
   `showRest` block.
@@ -423,7 +444,7 @@ Axis/month labels come from `chart-parts.tsx` (a year only goes under a named mo
 - Page width: **max 1440px**, centred (owner's request, 2026-12-08; it replaced "no limit"). The wrapper is inside
   `main` in `app/layout.tsx` and holds the header and the page; `main` keeps the side padding
   (`clamp(16px, 2vw, 48px)`). The sticky month, dock and side panel are fixed to the window and don't follow it.
-- **Sizes**: card padding 20px on phones to 28px (hero up to 52px), radius 24px, card title 15px (the dashboard's use `CardHeader variant="panel"`: 18–20px semibold in `text-ink`, icon kept, aside in `text-muted`; the other pages still use the default), body 13–15px,
+- **Sizes**: card padding 20px on phones to 28px (hero up to 52px), radius 24px, card title 15px (the dashboard's use `CardHeader variant="panel"`: 18–20px semibold in `text-ink` (17px from 1024 to 1279px, where cards go three per row), icon kept, aside in `text-muted`; the other pages still use the default), body 13–15px,
   headline numbers 23–68px, nothing under 10px. Buttons are 44px pills; visual controls may be smaller, but extend
   their touch area (see `ToggleCheck`). Inputs stay at 16px (smaller makes iOS zoom).
 - **Cards are flat**: 1px `border-line`, no shadow, no idle motion. A floating look (soft shadow plus a slow 4px bob on `translate`) was tried on 2026-12-07 and removed at the owner's request: the bob made the text look blurry (subpixel positions). Don't bring it back. `CardHeader` is an icon + muted title with an optional `aside`
