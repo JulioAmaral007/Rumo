@@ -1,16 +1,11 @@
-"use client";
-
 import { monthName, parseMonthKey } from "@/lib/month";
 import { cn, formatCurrencyBRL } from "@/lib/utils";
-import * as chartService from "@/services/chart.service";
 import * as incomeService from "@/services/income.service";
 import type { ForecastMonth } from "@/types/expense";
 import type { MonthBalance } from "@/types/income";
 import type { MonthKey } from "@/types/month";
 
 import { MonthAxis, monthColumns } from "./chart-parts";
-import { ForecastHeadline } from "./forecast-headline";
-import { useScrub } from "./use-scrub";
 
 interface ForecastChartProps {
   forecast: ForecastMonth[];
@@ -27,7 +22,7 @@ function longLabel(month: MonthKey): string {
   return `${name.charAt(0).toUpperCase()}${name.slice(1)} de ${parseMonthKey(month).year}`;
 }
 
-/** O valor sobre a coluna só aparece quando as colunas têm largura para ele; senão, fica no quadro de cima. */
+/** O valor sobre a coluna só aparece quando as colunas têm largura para ele; senão, fica só na lista. */
 function valueVisibility(count: number): { column: string; legend: string } {
   if (count <= 6) return { column: "block", legend: "inline" };
   if (count <= 12) return { column: "hidden @[33rem]:block", legend: "hidden @[33rem]:inline" };
@@ -57,7 +52,6 @@ interface ColumnProps {
   /** O maior valor da janela: a coluna cheia. */
   max: number;
   labelClassName: string;
-  dimmed: boolean;
 }
 
 /**
@@ -65,7 +59,7 @@ interface ColumnProps {
  * os gastos passam dela, a coluna sobe além: um traço mais largo que ela marca onde a renda acaba, e o que
  * passa fica hachurado em âmbar.
  */
-function Column({ item, balance: monthBalance, max, labelClassName, dimmed }: ColumnProps) {
+function Column({ item, balance: monthBalance, max, labelClassName }: ColumnProps) {
   const { income, balance } = monthBalance;
   const toPercent = (value: number) => (value / max) * 100;
   const top = toPercent(Math.max(item.total, income ?? 0));
@@ -93,7 +87,7 @@ function Column({ item, balance: monthBalance, max, labelClassName, dimmed }: Co
         </span>
       )}
       <span
-        className={cn("motion-size absolute inset-x-0 bottom-0 flex flex-col-reverse gap-0.5", dimmed && "opacity-50")}
+        className="motion-size absolute inset-x-0 bottom-0 flex flex-col-reverse gap-0.5"
         style={{ height: `${top}%` }}
       >
         {parts.map((part) => (
@@ -108,10 +102,7 @@ function Column({ item, balance: monthBalance, max, labelClassName, dimmed }: Co
       {income !== null && income < item.total && (
         <>
           <span
-            className={cn(
-              "hatch-over motion-size absolute inset-x-0 rounded-t-[6px] border-2 border-bad",
-              dimmed && "opacity-50"
-            )}
+            className="hatch-over motion-size absolute inset-x-0 rounded-t-[6px] border-2 border-bad"
             style={{ bottom: `${toPercent(income)}%`, height: `${toPercent(item.total - income)}%` }}
           />
           <span
@@ -136,51 +127,27 @@ function LegendKey({ keyClassName, children }: { keyClassName: string; children:
 
 /**
  * Quanto cada mês já tem comprometido contra a renda e quanto sobra dele, a partir do mês escolhido no topo (a
- * primeira coluna). Arrastar o dedo (ou passar o mouse) mostra os números no quadro de cima; o gráfico não troca o mês.
+ * primeira coluna). É só leitura: os números de cada mês ficam na lista.
  */
 export function ForecastChart({ forecast, balances, dailyPlan }: ForecastChartProps) {
   const count = forecast.length;
-  const scrub = useScrub(count);
-  const cumulative = chartService.getCumulative(balances);
-  const coverage = incomeService.summarizeCoverage(balances);
   const max = Math.max(1, ...forecast.map((item) => item.total), ...balances.map((item) => item.income ?? 0));
-  const warnings = new Set(coverage.shortMonths.map((item) => item.month));
+  const warnings = new Set(incomeService.getShortMonths(balances).map((item) => item.month));
   const hasSingles = forecast.some((item) => item.singleTotal > 0);
   const visibility = valueVisibility(count);
-  const until = cumulative[scrub.index ?? count - 1];
-  const pointed = scrub.index === null ? null : { item: forecast[scrub.index], balance: balances[scrub.index] };
 
   return (
     <div className="@container flex flex-1 flex-col [--chart-gutter:0px]">
-      {coverage.tightest && until ? (
-        <ForecastHeadline until={until} coverage={coverage} count={count} pointed={pointed} />
-      ) : (
-        <p className="text-[13px] text-muted">Nenhum salário lançado nos meses deste período.</p>
-      )}
-
-      <div
-        className="mt-5 grid min-h-56 flex-1 touch-pan-y select-none grid-rows-[minmax(0,1fr)]"
-        style={monthColumns(count)}
-        {...scrub.handlers}
-      >
+      <div className="mt-[100px] grid min-h-56 flex-1 grid-rows-[minmax(0,1fr)]" style={monthColumns(count)}>
         {forecast.map((item, index) => (
-          <button
+          <div
             key={item.month}
-            type="button"
-            onFocus={(event) => event.target.matches(":focus-visible") && scrub.setIndex(index)}
-            onBlur={() => scrub.setIndex(null)}
-            aria-current={index === 0 ? "date" : undefined}
+            role="img"
             aria-label={describeColumn(item, balances[index])}
             className={cn("flex h-full min-w-0 flex-col items-center", columnPadding(count))}
           >
-            <Column
-              item={item}
-              balance={balances[index]}
-              max={max}
-              labelClassName={visibility.column}
-              dimmed={scrub.index !== null && scrub.index !== index}
-            />
-          </button>
+            <Column item={item} balance={balances[index]} max={max} labelClassName={visibility.column} />
+          </div>
         ))}
       </div>
 

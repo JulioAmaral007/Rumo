@@ -29,7 +29,7 @@ const VIEW_OPTIONS = [
   { value: "table" as const, label: <Table2 className="h-4 w-4" />, title: "Ver lista" },
 ];
 
-/** Do mês escolhido no topo em diante: a renda cobre o que vem pela frente, e quanto dá para juntar? */
+/** Do mês escolhido no topo em diante: a renda cobre o que vem pela frente? */
 export function ForecastSection(props: ForecastSectionProps) {
   const { forecast, balances, range, onRangeChange, dailyPlan, className } = props;
   const [view, setView] = useState<"chart" | "table">("chart");
@@ -44,13 +44,7 @@ export function ForecastSection(props: ForecastSectionProps) {
       {view === "table" ? (
         <ForecastTable forecast={forecast} balances={balances} />
       ) : (
-        // A `key` zera a leitura do dedo quando o mês do topo ou o período mudam.
-        <ForecastChart
-          key={`${forecast[0]?.month}:${range}`}
-          forecast={forecast}
-          balances={balances}
-          dailyPlan={dailyPlan}
-        />
+        <ForecastChart forecast={forecast} balances={balances} dailyPlan={dailyPlan} />
       )}
     </Card>
   );

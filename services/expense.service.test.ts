@@ -14,7 +14,6 @@ import { restoreBackup, createBackup } from "./backup.service";
 import {
   getAxisScale,
   getBreakdown,
-  getCumulative,
   getDivergingScale,
   getInsights,
   getTimeline,
@@ -36,11 +35,11 @@ import {
   getEarningsGoal,
   getPayCycle,
   getPayMonth,
+  getShortMonths,
   removeDailyEarning,
   restoreDailyEarning,
   setDailyHours,
   setWorkSettings,
-  summarizeCoverage,
 } from "./income.service";
 import { readIncome } from "@/repositories/income.repository";
 import { setDailyHoursAction } from "@/actions/income.actions";
@@ -417,7 +416,7 @@ describe("salário previsto", () => {
   it("aponta os meses em que o previsto não cobre", async () => {
     await createExpense({ kind: "installment", month: "2026-12", name: "TV", amount: 3000, installments: 2, currentNumber: 1 });
     const balances = getBalances(readIncome(), getForecast(readAllExpenses(), "2026-11", 4), TODAY);
-    expect(summarizeCoverage(balances).shortMonths.map((item) => item.month)).toEqual(["2026-12", "2027-01"]);
+    expect(getShortMonths(balances).map((item) => item.month)).toEqual(["2026-12", "2027-01"]);
   });
 
   it("vai junto no backup", async () => {
@@ -445,24 +444,5 @@ describe("salário previsto", () => {
     expect(scale.min).toBeLessThanOrEqual(-300);
     expect(scale.max).toBeGreaterThanOrEqual(900);
     expect(getDivergingScale(100, 900).min).toBe(0);
-  });
-});
-
-describe("quanto dá pra juntar", () => {
-  it("soma sobras e faltas mês a mês, ignorando mês sem salário", () => {
-    const month = (key: string, balance: number | null) => ({
-      month: key,
-      income: null,
-      earned: 0,
-      expenses: 0,
-      balance,
-    });
-    const cumulative = getCumulative([
-      month("2026-11", null),
-      month("2026-12", 100.1),
-      month("2027-01", -250.3),
-      month("2027-02", 0.2),
-    ]);
-    expect(cumulative.map((item) => item.accumulated)).toEqual([0, 100.1, -150.2, -150]);
   });
 });

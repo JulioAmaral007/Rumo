@@ -2,7 +2,6 @@
 import { monthsBetween, shiftMonth } from "@/lib/month";
 import { round2 } from "@/lib/utils";
 import type { BreakdownItem, Expense, Insights, InstallmentExpense, MonthSummary, TimelineRow } from "@/types/expense";
-import type { CumulativeMonth, MonthBalance } from "@/types/income";
 import type { MonthKey } from "@/types/month";
 
 import { getLastMonth, getOpenInstallmentsTotal } from "./expense.service";
@@ -114,13 +113,4 @@ export function getDivergingScale(
     max: above * step,
     ticks: Array.from({ length: below + above + 1 }, (_, index) => (index - below) * step),
   };
-}
-
-/** Soma corrida das sobras e faltas; meses sem salário informado não mudam o acumulado. */
-export function getCumulative(balances: MonthBalance[]): CumulativeMonth[] {
-  let accumulated = 0;
-  return balances.map(({ month, balance }) => {
-    accumulated = round2(accumulated + (balance ?? 0));
-    return { month, balance, accumulated };
-  });
 }

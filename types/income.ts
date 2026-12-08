@@ -110,23 +110,3 @@ export interface EarningsGoal {
   /** Primeiro dia em que o acumulado alcançou os gastos. */
   coveredOn: string | null;
 }
-
-/** Um mês na linha do que dá para juntar. */
-export interface CumulativeMonth {
-  month: MonthKey;
-  /** Sobra (ou falta) só deste mês; `null` sem salário informado. */
-  balance: number | null;
-  /** Soma das sobras e faltas do começo da janela até este mês. */
-  accumulated: number;
-}
-
-export interface CoverageSummary {
-  /** Meses da janela em que dá para comparar. */
-  months: number;
-  /** Quantos deles a renda não cobre. */
-  shortMonths: MonthBalance[];
-  /** Soma das sobras e faltas da janela. */
-  accumulated: number;
-  /** O mês com menor sobra (ou maior falta). */
-  tightest: MonthBalance | null;
-}

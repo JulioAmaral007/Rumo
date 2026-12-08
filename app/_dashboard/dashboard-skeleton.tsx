@@ -106,10 +106,6 @@ export function DashboardSkeleton() {
 
           <SkeletonCard className="[grid-area:forecast]">
             <SkeletonHeading action />
-            <div className="flex flex-wrap items-end gap-6">
-              <Bone className="h-14 w-52 rounded-[12px]" />
-              <Bone className="h-14 min-w-56 flex-1 rounded-[14px]" />
-            </div>
             <SkeletonColumns count={12} className="h-52" />
           </SkeletonCard>
 

@@ -4,7 +4,6 @@ import * as incomeRepository from "@/repositories/income.repository";
 import type { DailyHoursInput, WorkSettingsInput } from "@/schemas/income.schema";
 import type { ForecastMonth, MonthSummary } from "@/types/expense";
 import type {
-  CoverageSummary,
   CycleEarnings,
   CycleRecovery,
   DayEntry,
@@ -165,17 +164,9 @@ export function getBalances(income: Income, forecast: ForecastMonth[], today: st
   return forecast.map((summary) => getBalance(income, summary, today));
 }
 
-/** A renda cobre os próximos meses? */
-export function summarizeCoverage(balances: MonthBalance[]): CoverageSummary {
-  const known = balances.filter((item) => item.balance !== null);
-  const byBalance = [...known].sort((a, b) => (a.balance ?? 0) - (b.balance ?? 0));
-
-  return {
-    months: known.length,
-    shortMonths: known.filter((item) => (item.balance ?? 0) < 0),
-    accumulated: round2(known.reduce((sum, item) => sum + (item.balance ?? 0), 0)),
-    tightest: byBalance[0] ?? null,
-  };
+/** Os meses que a renda não cobre; sem salário informado não dá para dizer. */
+export function getShortMonths(balances: MonthBalance[]): MonthBalance[] {
+  return balances.filter((item) => item.balance !== null && item.balance < 0);
 }
 
 // ---------------------------------------------------------------------------------------------------------------

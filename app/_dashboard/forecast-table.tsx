@@ -1,6 +1,5 @@
 import { monthShortLabel } from "@/lib/month";
 import { cn } from "@/lib/utils";
-import * as chartService from "@/services/chart.service";
 import type { ForecastMonth } from "@/types/expense";
 import type { MonthBalance } from "@/types/income";
 
@@ -24,7 +23,6 @@ const wideCell = "hidden pl-2.5 text-right text-muted @lg:table-cell";
 export function ForecastTable({ forecast, balances }: ForecastTableProps) {
   // A coluna só existe quando há avulsos na janela, e pede um card mais largo.
   const hasSingles = forecast.some((item) => item.singleTotal > 0);
-  const cumulative = chartService.getCumulative(balances);
 
   return (
     <div className="@container flex flex-1 flex-col">
@@ -45,8 +43,7 @@ export function ForecastTable({ forecast, balances }: ForecastTableProps) {
                 {hasSingles && <th className={cn(headCell, "hidden @3xl:table-cell")}>Avulsos</th>}
                 <th className={headCell}>Gastos</th>
                 <th className={cn(headCell, wideHead)}>Renda</th>
-                <th className={cn(headCell, "pr-2 @xl:pr-0")}>Sobra</th>
-                <th className={cn(headCell, "hidden pr-2 @xl:table-cell")}>Acumulado</th>
+                <th className={cn(headCell, "pr-2")}>Sobra</th>
               </tr>
             </thead>
             <tbody>
@@ -78,14 +75,11 @@ export function ForecastTable({ forecast, balances }: ForecastTableProps) {
                     <td className={wideCell}>{income === null ? "—" : amount.format(income)}</td>
                     <td
                       className={cn(
-                        "pr-2 pl-2.5 text-right font-semibold @xl:pr-0",
+                        "pr-2 pl-2.5 text-right font-semibold",
                         balance === null ? "text-muted" : balance >= 0 ? "text-good" : "text-bad"
                       )}
                     >
                       {balance === null ? "—" : amount.format(balance)}
-                    </td>
-                    <td className="hidden pr-2 pl-2.5 text-right text-muted @xl:table-cell">
-                      {amount.format(cumulative[index]?.accumulated ?? 0)}
                     </td>
                   </tr>
                 );
