@@ -27,37 +27,32 @@ function PageNavWithMonth({ current }: { current: PageId | null }) {
 }
 
 /**
- * Os botões de ação da página atual: a que ela mais repete (se tiver) e a de adicionar. No celular quem age é a barra
- * inferior. A ação rápida perde o texto abaixo de 1024px, para o cabeçalho caber.
+ * O botão de adicionar da página atual. No celular quem age é a barra inferior. Abaixo de 1024px o texto encurta para
+ * "Novo", para o cabeçalho caber; o `title` diz o que a página adiciona.
+ *
+ * Ele nunca sai da tela: na primeira visita a uma página há um instante sem ação registrada, e sumir e voltar fazia o
+ * cabeçalho piscar. Nesse instante fica desativado, com a mesma cara.
  */
-function PageActions() {
+function AddButton() {
   const chrome = usePageChromeValue();
-  if (!chrome) return null;
-  const quick = chrome.quickAction;
   return (
-    <>
-      {quick && (
-        <Button
-          variant="outline"
-          onClick={quick.onClick}
-          aria-label={quick.label}
-          title={quick.label}
-          className="hidden sm:inline-flex max-lg:w-11 max-lg:px-0"
-        >
-          <quick.icon className="h-[18px] w-[18px]" />
-          <span className="hidden lg:inline">{quick.label}</span>
-        </Button>
-      )}
-      <Button className="hidden sm:inline-flex" onClick={chrome.onAdd} aria-label={chrome.addLabel}>
-        <Plus className="h-[18px] w-[18px]" /> Novo
-      </Button>
-    </>
+    <Button
+      className="hidden px-5 font-semibold disabled:opacity-100 sm:inline-flex"
+      onClick={chrome?.onAdd}
+      disabled={!chrome}
+      title={chrome?.addLabel}
+    >
+      <Plus className="h-4 w-4" strokeWidth={2.2} />
+      <span>
+        Novo<span className="hidden lg:inline"> lançamento</span>
+      </span>
+    </Button>
   );
 }
 
 /**
- * Marca à esquerda; à direita, as páginas, a ação da página, o tema e a saída. Fica no layout raiz, montado uma vez:
- * trocar de página não o redesenha, e a pílula do menu desliza no mesmo elemento.
+ * Marca à esquerda, as páginas no meio e, à direita, adicionar e a conta. Fica no layout raiz, montado uma vez: trocar
+ * de página não o redesenha, e a pílula do menu desliza no mesmo elemento.
  */
 export function AppHeader() {
   const pathname = usePathname();
@@ -66,16 +61,16 @@ export function AppHeader() {
   const current = pageOf(pathname);
 
   return (
-    <header className="flex items-center justify-between gap-2 sm:gap-4 pb-4 pt-3.5 sm:pb-6 sm:pt-[clamp(16px,3vw,36px)]">
-      <Link href="/" className="flex flex-none items-center gap-2.5 rounded-md">
-        <Logo />
-        <span className="display text-[28px] leading-none text-ink">rumo</span>
+    <header className="flex items-center justify-between gap-2 pb-4 pt-3.5 sm:gap-4 sm:pb-6 sm:pt-5">
+      <Link href="/" aria-label="Rumo, início" className="flex min-h-11 flex-none items-center gap-2.5 rounded-md">
+        <Logo className="h-[30px] w-[30px]" />
+        <span className="text-[24px] font-bold leading-none tracking-[-0.03em] text-ink">rumo</span>
       </Link>
-      <div className="flex items-center gap-2 sm:gap-2.5">
-        <Suspense fallback={<PageNav current={current} />}>
-          <PageNavWithMonth current={current} />
-        </Suspense>
-        <PageActions />
+      <Suspense fallback={<PageNav current={current} />}>
+        <PageNavWithMonth current={current} />
+      </Suspense>
+      <div className="flex flex-none items-center gap-2.5">
+        <AddButton />
         <AccountMenu />
       </div>
     </header>

@@ -18,7 +18,7 @@ const SettingsPanel = dynamic(
 );
 
 const ROUND_BUTTON =
-  "flex h-11 w-11 flex-none cursor-pointer items-center justify-center rounded-full border border-line text-ink transition-colors hover:bg-raised";
+  "flex h-11 w-11 flex-none cursor-pointer items-center justify-center rounded-full border border-line bg-surface text-ink transition-colors hover:bg-raised";
 
 /**
  * Sai da conta depois de perguntar: um toque sem querer no canto do cabeçalho não pode deslogar. A saída é um POST

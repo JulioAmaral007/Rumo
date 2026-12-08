@@ -1,27 +1,17 @@
 "use client";
 
 import { createContext, use, useLayoutEffect, useState } from "react";
-import type { LucideIcon } from "lucide-react";
 
 import type { DockShortcuts } from "./mobile-dock";
-
-/** Uma segunda ação da página, ao lado de "Novo" no cabeçalho (ex.: lançar as horas de hoje). */
-export interface QuickAction {
-  label: string;
-  icon: LucideIcon;
-  onClick: () => void;
-}
 
 /**
  * O que a página põe na moldura do app. O cabeçalho e a barra do celular ficam no layout raiz e são montados uma vez:
  * trocar de página não os desenha de novo, só troca a ação de adicionar e os atalhos.
  */
 export interface PageChrome {
-  /** O nome da ação de adicionar ("Novo gasto"), para o leitor de tela. */
+  /** O que a ação de adicionar cria nesta página ("Novo gasto"): vai na dica do botão e na barra do celular. */
   addLabel: string;
   onAdd: () => void;
-  /** A ação que a pessoa mais repete na página, quando não é a de adicionar. Opcional. */
-  quickAction?: QuickAction;
   /** Os atalhos da barra do celular; `null` enquanto os cards para onde eles rolam não existem. */
   shortcuts: DockShortcuts | null;
 }

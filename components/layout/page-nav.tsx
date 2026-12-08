@@ -2,15 +2,16 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Dumbbell, Landmark, Wallet } from "lucide-react";
+import { ChartColumn, Dumbbell, LayoutDashboard } from "lucide-react";
 
+import { PILL_OPTION, PILL_OPTION_IDLE, PILL_OPTION_SELECTED, PILL_THUMB, PILL_TRACK } from "@/components/ui/pill-styles";
 import { currentMonthKey, todayDateValue } from "@/lib/month";
 import { cn } from "@/lib/utils";
 import type { MonthKey } from "@/types/month";
 
 const PAGES = [
-  { id: "dashboard", href: "/", label: "Painel", icon: Wallet },
-  { id: "investments", href: "/investments", label: "Investimentos", icon: Landmark },
+  { id: "dashboard", href: "/", label: "Painel", icon: LayoutDashboard },
+  { id: "investments", href: "/investments", label: "Investimentos", icon: ChartColumn },
   { id: "workout", href: "/workout", label: "Treino", icon: Dumbbell },
 ] as const;
 
@@ -95,14 +96,9 @@ export function PageNav({ current, month }: PageNavProps) {
       ref={navRef}
       data-page-nav
       aria-label="Páginas"
-      className="relative flex flex-none gap-1 rounded-full border border-line p-[3px]"
+      className={cn(PILL_TRACK, "flex-none")}
     >
-      <span
-        ref={pillRef}
-        data-pill
-        aria-hidden
-        className="absolute inset-y-[3px] left-0 w-0 rounded-full bg-lime-soft ring-1 ring-inset ring-lime-line transition-[transform,width,opacity] duration-[420ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
-      />
+      <span ref={pillRef} data-pill aria-hidden className={PILL_THUMB} />
       {PAGES.map(({ id, href, label, icon: Icon }) => (
         <Link
           key={id}
@@ -115,13 +111,12 @@ export function PageNav({ current, month }: PageNavProps) {
           aria-label={label}
           title={label}
           className={cn(
-            "relative flex h-9 min-w-11 items-center justify-center gap-2 rounded-full px-3 text-[13px] font-medium transition-colors duration-[420ms] md:px-3.5",
-            // A área de toque passa um pouco do botão desenhado, até os 44px.
-            "after:absolute after:inset-x-0 after:-inset-y-1",
-            id === shown ? "text-ink" : "text-muted hover:text-ink"
+            PILL_OPTION,
+            "px-3 md:px-3.5 lg:px-[18px]",
+            id === shown ? PILL_OPTION_SELECTED : PILL_OPTION_IDLE
           )}
         >
-          <Icon className="relative h-[18px] w-[18px] flex-none" aria-hidden />
+          <Icon className="relative h-4 w-4 flex-none" aria-hidden />
           <span className="relative hidden md:inline">{label}</span>
         </Link>
       ))}
