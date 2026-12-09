@@ -60,14 +60,13 @@ function remainingAfter(occurrence: Occurrence): number {
   return expense.installments - installmentNumber;
 }
 
-/** Ordem pelo valor da conta: a de cadastro, do mais caro ao mais barato ou o contrário. */
-export type AmountOrder = "default" | "desc" | "asc";
+/** Ordem pelo valor da conta: do mais caro ao mais barato ou o contrário. */
+export type AmountOrder = "desc" | "asc";
 
 /** Ordem das compras parceladas na linha do tempo. */
 export type TimelineOrder = "end" | "amount" | "remaining";
 
 export function sortByAmount(occurrences: Occurrence[], order: AmountOrder): Occurrence[] {
-  if (order === "default") return occurrences;
   const direction = order === "desc" ? -1 : 1;
   return [...occurrences].sort((a, b) => direction * (a.amount - b.amount));
 }

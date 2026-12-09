@@ -462,7 +462,6 @@ describe("ordem da lista de contas", () => {
   it("ordena pelo valor sem alterar a lista original", () => {
     expect(ids(sortByAmount(list, "desc"))).toEqual(["b", "c", "a"]);
     expect(ids(sortByAmount(list, "asc"))).toEqual(["a", "c", "b"]);
-    expect(ids(sortByAmount(list, "default"))).toEqual(["a", "b", "c"]);
     expect(ids(list)).toEqual(["a", "b", "c"]);
   });
 

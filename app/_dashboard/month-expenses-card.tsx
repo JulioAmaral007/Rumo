@@ -3,7 +3,6 @@
 import { useState } from "react";
 import {
   ArrowDownWideNarrow,
-  ArrowUpDown,
   ArrowUpNarrowWide,
   Plus,
   ReceiptText,
@@ -29,9 +28,8 @@ interface MonthExpensesCardProps {
   isFirstUse: boolean;
 }
 
-/** Ordem da lista: a de cadastro, do mais caro ao mais barato ou o contrário. Vale dentro de cada grupo. */
+/** Ordem da lista: do mais caro ao mais barato (a que começa selecionada) ou o contrário. Vale dentro de cada grupo. */
 const SORT_OPTIONS = [
-  { value: "default", label: "Ordem padrão", icon: ArrowUpDown },
   { value: "desc", label: "Maior valor primeiro", icon: ArrowDownWideNarrow },
   { value: "asc", label: "Menor valor primeiro", icon: ArrowUpNarrowWide },
 ] as const satisfies readonly { value: AmountOrder; label: string; icon: LucideIcon }[];
@@ -66,7 +64,7 @@ function Group({ title, dotClassName, total, occurrences }: GroupProps) {
 }
 
 export function MonthExpensesCard({ summary, onAddExpense, isFirstUse, className }: MonthExpensesCardProps) {
-  const [sortOrder, setSortOrder] = useState<AmountOrder>("default");
+  const [sortOrder, setSortOrder] = useState<AmountOrder>("desc");
   const occurrences = [...summary.fixed, ...summary.installments, ...summary.singles];
   const isEmpty = occurrences.length === 0;
 
