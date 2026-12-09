@@ -14,6 +14,8 @@
   --raised: #e8eee2;
   --ink: #0e4a43;
   --on-ink: #ffffff;
+  /* Destaque (ícone, marca) sobre `ink`: lima sobre o verde-escuro; no tema escuro `ink` é claro, então vai um verde fundo. */
+  --on-ink-accent: #a3f26b;
   --muted: #4f5f59;
   /* Texto secundário: ainda legível (acima de 4,5:1), pode levar informação. */
   --faint: #5f6e68;
@@ -84,6 +86,7 @@
     --raised: #1d3029;
     --ink: #e9f5ec;
     --on-ink: #06120e;
+    --on-ink-accent: #13682f;
     --muted: #a5bdb0;
     --faint: #8fa89b;
     --line: #223830;
@@ -131,6 +134,7 @@
   --raised: #1d3029;
   --ink: #e9f5ec;
   --on-ink: #06120e;
+  --on-ink-accent: #13682f;
   --muted: #a5bdb0;
   --faint: #8fa89b;
   --line: #223830;
@@ -176,6 +180,7 @@
   --color-raised: var(--raised);
   --color-ink: var(--ink);
   --color-on-ink: var(--on-ink);
+  --color-on-ink-accent: var(--on-ink-accent);
   --color-muted: var(--muted);
   --color-faint: var(--faint);
   --color-line: var(--line);
@@ -216,6 +221,8 @@
   --animate-pop: pop 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.4);
   --animate-sheet: sheet-in 0.34s cubic-bezier(0.22, 1, 0.36, 1) backwards;
   --animate-sheet-out: sheet-out 0.22s cubic-bezier(0.5, 0, 0.75, 0) both;
+  --animate-modal: modal-in 0.34s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  --animate-modal-out: modal-out 0.22s cubic-bezier(0.5, 0, 0.75, 0) both;
   --animate-fade: fade-in 0.3s ease-out backwards;
   --animate-fade-out: fade-out 0.22s ease-in both;
   --animate-rise: rise-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) backwards;
@@ -317,6 +324,11 @@
   /* O que passa da renda: listras âmbar por cima da cor do gasto, para a falta aparecer sem depender só da cor. */
   .hatch-over {
     background-image: repeating-linear-gradient(135deg, var(--bad) 0 4px, transparent 4px 8px);
+  }
+
+  /* O que ainda vai entrar: listras da cor do fundo por cima da cor da fatia, para a parte nova se separar da que já existe. */
+  .hatch-new {
+    background-image: repeating-linear-gradient(135deg, var(--surface) 0 3px, transparent 3px 7px);
   }
 
   /* Pontilhado discreto que sobe do rodapé na tela de login. */
@@ -424,6 +436,28 @@
   }
 }
 
+/*
+ * A mesma pílula dentro das janelas (`Sheet variant="modal"`): a janela tem cantos de 28px, então a barra não pode ir
+ * até as pontas nem encostar na borda. A trilha começa e termina 24px adentro, e uma borda transparente afasta a pílula
+ * da lateral (o que se vê tem 6px, como nos cards).
+ */
+@supports selector(::-webkit-scrollbar) {
+  .scroll-pill.scroll-pill-modal::-webkit-scrollbar {
+    width: 12px;
+  }
+
+  .scroll-pill.scroll-pill-modal::-webkit-scrollbar-track {
+    margin-block: 24px;
+    border: 3px solid transparent;
+    background-clip: padding-box;
+  }
+
+  .scroll-pill.scroll-pill-modal::-webkit-scrollbar-thumb {
+    border: 3px solid transparent;
+    background-clip: padding-box;
+  }
+}
+
 /* Firefox: sem os pseudo-elementos, só as cores. */
 @supports not selector(::-webkit-scrollbar) {
   .scroll-pill {
@@ -524,6 +558,29 @@
   }
   to {
     transform: translateX(40px);
+    opacity: 0;
+  }
+}
+
+/* O modal sobe do rodapé no celular (folha inferior) e, no desktop, assenta no centro: o mesmo movimento serve aos dois. */
+@keyframes modal-in {
+  from {
+    transform: translateY(28px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+@keyframes modal-out {
+  from {
+    transform: var(--drag-y, none);
+    opacity: 1;
+  }
+  to {
+    transform: translateY(28px);
     opacity: 0;
   }
 }
