@@ -32,7 +32,7 @@ export function SettingsPanel() {
       </p>
     );
   }
-  const { income, portfolio, assets, workout } = state.data;
+  const { income, portfolio, assets, expenses, workout } = state.data;
   // Cada formulário grava sozinho e a janela continua aberta: o aviso diz que foi salvo.
   const saved = () => toast.success("Configuração salva.");
 
@@ -58,7 +58,7 @@ export function SettingsPanel() {
         />
       </Section>
       <Section title="Seus dados">
-        <DataSection assets={assets} portfolio={portfolio} workout={workout} />
+        <DataSection assets={assets} expenses={expenses} portfolio={portfolio} workout={workout} />
       </Section>
     </div>
   );
