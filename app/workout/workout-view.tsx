@@ -90,6 +90,10 @@ export function WorkoutView() {
   const openMeasures = useCallback(() => setIsEditingMeasures(true), []);
   const closeMeasures = useCallback(() => setIsEditingMeasures(false), []);
   const isReady = stored !== null;
+  const measuresSubtitle =
+    Object.keys(workout.measures).length > 0
+      ? "Alimenta os cards de Peso, Cintura e Braço · coxa"
+      : "Primeira medição · alimenta os cards de Peso, Cintura e Braço · coxa";
   const chrome = useMemo<PageChrome | null>(
     () => (isReady ? { addLabel: "Registrar medidas", onAdd: openMeasures, shortcuts: showRest ? DOCK : null } : null),
     [isReady, showRest, openMeasures]
@@ -158,7 +162,7 @@ export function WorkoutView() {
       {rest && <RestTimer key={rest.id} seconds={rest.seconds} onStop={stopRest} />}
 
       {isEditingMeasures && (
-        <Sheet title="Medidas do corpo" onClose={closeMeasures}>
+        <Sheet variant="modal" title="Medidas do corpo" subtitle={measuresSubtitle} onClose={closeMeasures}>
           <MeasuresForm measures={workout.measures} today={today} onClose={closeMeasures} />
         </Sheet>
       )}
