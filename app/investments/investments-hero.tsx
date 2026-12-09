@@ -8,7 +8,6 @@ import type { AssetSummary } from "@/types/asset";
 import type { WorkEquivalent } from "@/types/investment";
 import type { MonthKey } from "@/types/month";
 
-import { HERO_GLOW } from "../_dashboard/hero-glow";
 import { WealthRuler } from "./wealth-ruler";
 
 interface InvestmentsHeroProps {
@@ -64,7 +63,7 @@ export function InvestmentsHero({ month, currentMonth, assets, savings, passive,
   const total = round2(assets.value + savings);
 
   return (
-    <Card id="resumo" className={cn("relative flex flex-col gap-7 overflow-hidden sm:p-8", className)} style={HERO_GLOW}>
+    <Card id="resumo" className={cn("relative flex flex-col gap-7 overflow-hidden hero-surface sm:p-8", className)}>
       <div>
         <p className="eyebrow">Patrimônio hoje</p>
         <p className="display mt-3 text-[clamp(44px,7vw,76px)] leading-none tracking-[-0.045em] text-ink">

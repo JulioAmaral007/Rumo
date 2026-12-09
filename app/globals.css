@@ -431,6 +431,33 @@
   }
 }
 
+/*
+ * Fundo do card que abre cada página: uma malha de brilhos (verde-limão no canto de cima, verde-azulado embaixo à
+ * esquerda, verde médio na base) sobre um degradê suave, com uma trama de pontos que some do canto para o centro.
+ * Parado (nada de movimento ocioso nos cards) e só em tokens, então vale nos dois temas. O brilho morre antes do
+ * texto: o contraste de `muted` sobre o ponto mais forte continua acima do mínimo.
+ */
+.hero-surface {
+  isolation: isolate;
+  background-image:
+    radial-gradient(62% 90% at 100% 0%, color-mix(in srgb, var(--lime) 40%, transparent), transparent 72%),
+    radial-gradient(56% 80% at 0% 100%, color-mix(in srgb, var(--slice-1) 20%, transparent), transparent 72%),
+    radial-gradient(42% 55% at 58% 118%, color-mix(in srgb, var(--parcel) 24%, transparent), transparent 72%),
+    linear-gradient(140deg, var(--surface) 30%, var(--sunken));
+}
+
+.hero-surface::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: radial-gradient(circle, color-mix(in srgb, var(--ink) 30%, transparent) 1px, transparent 1.6px);
+  background-size: 18px 18px;
+  -webkit-mask-image: radial-gradient(circle at 100% 0%, #000, transparent 52%);
+  mask-image: radial-gradient(circle at 100% 0%, #000, transparent 52%);
+}
+
 /* Depois da primeira troca de página, o conteúdo da nova só aparece, sem refazer a entrada (ver `PageNav`). */
 :root[data-nav="soft"] [data-slot="card"].animate-rise,
 :root[data-nav="soft"] li.animate-fade {

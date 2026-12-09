@@ -10,7 +10,6 @@ import type { MonthSummary } from "@/types/expense";
 import type { MonthBalance } from "@/types/income";
 import type { MonthKey } from "@/types/month";
 
-import { HERO_GLOW } from "./hero-glow";
 import { MonthRuler } from "./month-ruler";
 
 interface MonthHeroProps {
@@ -108,7 +107,7 @@ export function MonthHero({ summary, previousTotal, balance, currentMonth, class
   const DifferenceIcon = difference < 0 ? ArrowDownRight : ArrowUpRight;
 
   return (
-    <Card className={cn("relative flex flex-col gap-8 overflow-hidden sm:p-8", className)} style={HERO_GLOW}>
+    <Card className={cn("relative flex flex-col gap-8 overflow-hidden hero-surface sm:p-8", className)}>
       <div className="flex flex-col gap-3">
         <p className="eyebrow text-[13px] font-semibold text-muted">{result.label}</p>
         <p className={cn("display text-[clamp(52px,7vw,76px)] leading-none tracking-[-0.045em]", result.tone)}>
