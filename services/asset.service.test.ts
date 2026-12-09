@@ -7,6 +7,7 @@ import {
   getOutdatedPrices,
   previewOperation,
   previewWealth,
+  sortPositions,
   summarizeAssets,
   summarizeContributions,
 } from "@/services/asset.service";
@@ -425,5 +426,37 @@ describe("o que a brapi informa de um ativo no mês", () => {
     const bond = asset("Tesouro IPCA+ 2035", "treasury", [buy("2026-10-02", 1, 1000)]);
 
     expect(getFetchedDividend(bond, [{ ...event("2026-11-28", "2026-12-12"), symbol: bond.ticker }], "2026-12")).toBeNull();
+  });
+});
+
+describe("ordem das posições", () => {
+  function position(ticker: string, value: number, gainShare: number, priceSource: AssetPosition["priceSource"] = "quote"): AssetPosition {
+    return {
+      asset: asset(ticker, "stock", [buy("2026-01-01", 1, value)]),
+      quantity: 1,
+      averagePrice: value,
+      invested: value,
+      price: value,
+      priceSource,
+      quote: null,
+      value,
+      gain: 0,
+      gainShare,
+    };
+  }
+  const positions = [position("VALE3", 500, -0.1), position("BBAS3", 900, 0.2), position("ITUB4", 100, 0.5), position("WEGE3", 300, 0, "cost")];
+  const tickers = (items: AssetPosition[]) => items.map((item) => item.asset.ticker);
+
+  it("ordena por valor, do maior para o menor", () => {
+    expect(tickers(sortPositions(positions, "value"))).toEqual(["BBAS3", "VALE3", "WEGE3", "ITUB4"]);
+  });
+
+  it("ordena por resultado e deixa no fim quem não tem preço atual", () => {
+    expect(tickers(sortPositions(positions, "result"))).toEqual(["ITUB4", "BBAS3", "VALE3", "WEGE3"]);
+  });
+
+  it("ordena pelo código, em ordem alfabética, sem alterar a lista original", () => {
+    expect(tickers(sortPositions(positions, "name"))).toEqual(["BBAS3", "ITUB4", "VALE3", "WEGE3"]);
+    expect(tickers(positions)).toEqual(["VALE3", "BBAS3", "ITUB4", "WEGE3"]);
   });
 });

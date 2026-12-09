@@ -9,6 +9,7 @@ import type {
   InstallmentExpense,
   MonthSummary,
   Occurrence,
+  TimelineRow,
 } from "@/types/expense";
 import type { MonthKey } from "@/types/month";
 
@@ -35,7 +36,7 @@ function fixedAmountInMonth(expense: FixedExpense, month: MonthKey): number {
   return amountInMonth(expense, month) ?? 0;
 }
 
-export function getOccurrence(expense: Expense, month: MonthKey): Occurrence | null {
+function getOccurrence(expense: Expense, month: MonthKey): Occurrence | null {
   const lastMonth = getLastMonth(expense);
   if (expense.deletedAt || month < expense.startMonth || (lastMonth !== null && month > lastMonth)) return null;
 
@@ -53,10 +54,32 @@ function sumAmounts(occurrences: Occurrence[]): number {
 }
 
 /** Parcelas que faltam depois desta (a própria não conta). */
-export function remainingAfter(occurrence: Occurrence): number {
+function remainingAfter(occurrence: Occurrence): number {
   const { expense, installmentNumber } = occurrence;
   if (expense.kind !== "installment" || installmentNumber === null) return 0;
   return expense.installments - installmentNumber;
+}
+
+/** Ordem pelo valor da conta: a de cadastro, do mais caro ao mais barato ou o contrário. */
+export type AmountOrder = "default" | "desc" | "asc";
+
+/** Ordem das compras parceladas na linha do tempo. */
+export type TimelineOrder = "end" | "amount" | "remaining";
+
+export function sortByAmount(occurrences: Occurrence[], order: AmountOrder): Occurrence[] {
+  if (order === "default") return occurrences;
+  const direction = order === "desc" ? -1 : 1;
+  return [...occurrences].sort((a, b) => direction * (a.amount - b.amount));
+}
+
+/**
+ * As compras abertas na ordem escolhida: `end` é a da linha do tempo (quem acaba primeiro), `amount` a maior parcela
+ * primeiro e `remaining` quem ainda tem mais parcelas por pagar. O empate fica como estava.
+ */
+export function sortTimeline(rows: TimelineRow[], order: TimelineOrder): TimelineRow[] {
+  if (order === "end") return rows;
+  const read = (row: TimelineRow) => (order === "amount" ? row.amount : row.remaining);
+  return [...rows].sort((a, b) => read(b) - read(a));
 }
 
 export function summarizeMonth(expenses: Expense[], month: MonthKey): MonthSummary {
@@ -115,7 +138,7 @@ export function getOpenInstallmentsTotal(expenses: Expense[], from: MonthKey): n
   return round2(total);
 }
 
-export function applyFixedEdit(
+function applyFixedEdit(
   expense: FixedExpense,
   input: Extract<ExpenseEditInput, { kind: "fixed" }>
 ): FixedExpense {
@@ -126,7 +149,7 @@ export function applyFixedEdit(
   return { ...renamed, ...changeAmount(expense, input.month, input.amount, input.scope) };
 }
 
-export function applyInstallmentEdit(
+function applyInstallmentEdit(
   expense: InstallmentExpense,
   input: Extract<ExpenseEditInput, { kind: "installment" }>
 ): InstallmentExpense {

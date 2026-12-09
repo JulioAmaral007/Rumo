@@ -94,23 +94,3 @@ export function getAxisScale(maxValue: number, steps = 5): { max: number; ticks:
   const count = Math.max(1, Math.ceil(Math.max(maxValue, 1) / step));
   return { max: step * count, ticks: Array.from({ length: count + 1 }, (_, index) => index * step) };
 }
-
-/** Como `getAxisScale`, para valores dos dois lados do zero, com o mesmo passo em cima e embaixo. */
-export function getDivergingScale(
-  minValue: number,
-  maxValue: number,
-  steps = 4
-): { min: number; max: number; ticks: number[] } {
-  const low = Math.min(0, minValue);
-  const high = Math.max(0, maxValue);
-  const { ticks } = getAxisScale(Math.max(high - low, 1), steps);
-  const step = ticks[1] ?? 1;
-  const below = Math.ceil(-low / step);
-  const above = Math.max(below === 0 ? 1 : 0, Math.ceil(high / step));
-
-  return {
-    min: below === 0 ? 0 : -below * step,
-    max: above * step,
-    ticks: Array.from({ length: below + above + 1 }, (_, index) => (index - below) * step),
-  };
-}

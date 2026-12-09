@@ -1,6 +1,6 @@
 /** Carteira de mercado: posição pelo preço médio, valor atual e proventos. */
 import { addDaysToDate, monthName, monthsBetween, shiftMonth } from "@/lib/month";
-import { round2 } from "@/lib/utils";
+import { ceilCents, round2 } from "@/lib/utils";
 import * as assetRepository from "@/repositories/asset.repository";
 import {
   ASSET_CLASSES,
@@ -58,7 +58,7 @@ export function getHolding(operations: Operation[], until?: string): Holding {
 }
 
 /** `false` se em alguma data se vendeu mais do que se tinha. */
-export function isValidHistory(operations: Operation[]): boolean {
+function isValidHistory(operations: Operation[]): boolean {
   let quantity = 0;
   return sortOperations(operations).every((operation) => {
     quantity = roundQuantity(quantity + (operation.type === "buy" ? operation.quantity : -operation.quantity));
@@ -93,6 +93,21 @@ function getPosition(asset: Asset, quote: Quote | undefined): AssetPosition | nu
 }
 
 const sum = <T>(items: T[], read: (item: T) => number) => round2(items.reduce((total, item) => total + read(item), 0));
+
+/** Como as posições de uma classe são ordenadas: por valor, por resultado (%) ou pelo código. */
+export type PositionOrder = "value" | "result" | "name";
+
+/** Em `result`, quem não tem preço atual não tem resultado: vai para o fim, em vez de contar como 0%. */
+export function sortPositions(positions: AssetPosition[], order: PositionOrder): AssetPosition[] {
+  const byValue = (a: AssetPosition, b: AssetPosition) => b.value - a.value;
+  if (order === "name") return [...positions].sort((a, b) => a.asset.ticker.localeCompare(b.asset.ticker));
+  if (order === "value") return [...positions].sort(byValue);
+  const hasResult = (position: AssetPosition) => position.priceSource !== "cost";
+  return [...positions].sort((a, b) => {
+    if (hasResult(a) !== hasResult(b)) return hasResult(a) ? -1 : 1;
+    return b.gainShare - a.gainShare || byValue(a, b);
+  });
+}
 
 /** A carteira como está hoje, com os preços de `quotes` (por ticker). */
 export function summarizeAssets(assets: Asset[], quotes: ReadonlyMap<string, Quote>): AssetSummary {
@@ -346,8 +361,6 @@ const SHARE_TOLERANCE = 1e-9;
 const isOver = (share: number, limit: number) => share > limit + SHARE_TOLERANCE;
 const isUnder = (share: number, limit: number) => share < limit - SHARE_TOLERANCE;
 /** O ajuste sobe para o centavo de cima: arredondado para baixo, segui-lo ainda deixaria a carteira fora. */
-const ceilCents = (value: number) => Math.ceil(value * 100 - 1e-6) / 100;
-
 /**
  * Cada limite com onde a carteira está hoje e quanto falta para cumpri-lo. Sem ativos, não há o que medir. Um teto sem
  * nenhum ativo da classe está cumprido (0%); o piso dos internacionais, não. Os ETFs entram na conta dos

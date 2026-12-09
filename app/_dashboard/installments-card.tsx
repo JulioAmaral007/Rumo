@@ -2,13 +2,15 @@
 
 import { useState } from "react";
 
-import { Clock } from "lucide-react";
+import { CalendarClock, Clock, Hourglass, ArrowDownWideNarrow, type LucideIcon } from "lucide-react";
 
 import { BigMoney } from "@/components/ui/big-money";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
+import { SortButton } from "@/components/ui/sort-button";
 import { monthLabel, monthShortLabel, shiftMonth } from "@/lib/month";
 import { cn, formatCurrencyBRL } from "@/lib/utils";
+import { sortTimeline, type TimelineOrder } from "@/services/expense.service";
 import type { Insights, TimelineRow } from "@/types/expense";
 import type { MonthKey } from "@/types/month";
 
@@ -25,6 +27,12 @@ interface InstallmentsCardProps {
 }
 
 const ROW_LIMIT = 5;
+
+const ORDER_OPTIONS = [
+  { value: "end", label: "Acaba primeiro", icon: CalendarClock },
+  { value: "amount", label: "Maior parcela", icon: ArrowDownWideNarrow },
+  { value: "remaining", label: "Mais parcelas", icon: Hourglass },
+] as const satisfies readonly { value: TimelineOrder; label: string; icon: LucideIcon }[];
 
 function Stat({ label, value, detail }: { label: string; value: React.ReactNode; detail: string }) {
   return (
@@ -76,15 +84,20 @@ function Row({ row, count }: { row: TimelineRow; count: number }) {
 export function InstallmentsCard(props: InstallmentsCardProps) {
   const { insights, rows, count, month, className } = props;
   const [showAll, setShowAll] = useState(false);
+  const [order, setOrder] = useState<TimelineOrder>("end");
   const { openTotal, openCount, nextRelief, freeFrom } = insights;
   if (!nextRelief || !freeFrom) return null;
 
-  const shown = showAll ? rows : rows.slice(0, ROW_LIMIT);
+  // A ordem vem antes do corte: "Valor" mostra as cinco maiores, não as cinco primeiras reordenadas.
+  const ordered = sortTimeline(rows, order);
+  const shown = showAll ? ordered : ordered.slice(0, ROW_LIMIT);
   const months = Array.from({ length: count }, (_, index) => shiftMonth(month, index));
 
   return (
     <Card id="parcelas" className={cn("flex flex-col", className)}>
-      <CardHeader variant="panel" icon={Clock} title="Quando as parcelas acabam" />
+      <CardHeader variant="panel" icon={Clock} title="Quando as parcelas acabam">
+        {rows.length > 1 && <SortButton subject="compras parceladas" options={ORDER_OPTIONS} value={order} onChange={setOrder} />}
+      </CardHeader>
 
       <dl className="grid grid-cols-[repeat(auto-fit,minmax(min(118px,100%),1fr))] gap-x-4 gap-y-3.5">
         <Stat

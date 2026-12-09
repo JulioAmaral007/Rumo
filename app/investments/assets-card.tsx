@@ -1,13 +1,25 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowDownRight, ArrowUpRight, Briefcase, Plus, RotateCw, TriangleAlert } from "lucide-react";
+import {
+  ArrowDownAZ,
+  ArrowDownRight,
+  ArrowDownWideNarrow,
+  ArrowUpRight,
+  Briefcase,
+  Plus,
+  RotateCw,
+  TrendingUp,
+  TriangleAlert,
+  type LucideIcon,
+} from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { SortButton } from "@/components/ui/sort-button";
 import { Sheet } from "@/components/ui/sheet";
 import { cn, formatCurrencyBRL } from "@/lib/utils";
-import { CONCENTRATION_SHARE, getConcentration } from "@/services/asset.service";
+import { CONCENTRATION_SHARE, getConcentration, sortPositions, type PositionOrder } from "@/services/asset.service";
 import type { AssetGroup, AssetPosition, AssetSummary } from "@/types/asset";
 import type { PortfolioSummary, YieldPoint } from "@/types/investment";
 import type { QuotesResult } from "@/types/market";
@@ -28,7 +40,7 @@ import { ClassBadge } from "./class-badge";
 import { PanelHeader } from "./panel-header";
 import { ReserveGroup } from "./reserve-group";
 
-export interface QuotesStatus {
+interface QuotesStatus {
   result: QuotesResult | null;
   isLoading: boolean;
   /** A rota do app não respondeu. */
@@ -178,13 +190,26 @@ function PositionRow({ position, onOpen }: { position: AssetPosition; onOpen: ()
   );
 }
 
-function Group({ group, netWorth, onOpen }: { group: AssetGroup; netWorth: number; onOpen: (id: string) => void }) {
+const ORDER_OPTIONS = [
+  { value: "value", label: "Maior valor", icon: ArrowDownWideNarrow },
+  { value: "result", label: "Maior resultado", icon: TrendingUp },
+  { value: "name", label: "Nome (A–Z)", icon: ArrowDownAZ },
+] as const satisfies readonly { value: PositionOrder; label: string; icon: LucideIcon }[];
+
+interface GroupProps {
+  group: AssetGroup;
+  netWorth: number;
+  order: PositionOrder;
+  onOpen: (id: string) => void;
+}
+
+function Group({ group, netWorth, order, onOpen }: GroupProps) {
   const info = CLASS_INFO[group.assetClass];
   return (
     <section className="mt-3 first:mt-0">
       <GroupHeading icon={CLASS_ICONS[group.assetClass]} name={info.label} share={netWorth > 0 ? group.value / netWorth : 0} total={group.value} />
       <ul>
-        {group.positions.map((position) => (
+        {sortPositions(group.positions, order).map((position) => (
           <PositionRow key={position.asset.id} position={position} onOpen={() => onOpen(position.asset.id)} />
         ))}
       </ul>
@@ -225,6 +250,7 @@ interface AssetsCardProps {
 /** Ações, FIIs, ETFs, Tesouro, cripto, internacionais e a reserva de emergência como estão hoje. */
 export function AssetsCard({ summary, reserve, reserveProjection, quotes, onAdd, className }: AssetsCardProps) {
   const [openId, setOpenId] = useState<string | null>(null);
+  const [order, setOrder] = useState<PositionOrder>("value");
   const { groups, closed } = summary;
   const isFirstUse = groups.length === 0 && closed.length === 0 && reserve.firstMonth === null;
   const close = () => setOpenId(null);
@@ -255,7 +281,12 @@ export function AssetsCard({ summary, reserve, reserveProjection, quotes, onAdd,
             "hoje"
           )
         }
-      />
+      >
+        {/* Só vale a pena ordenar quando alguma classe tem mais de um ativo. */}
+        {groups.some((group) => group.positions.length > 1) && (
+          <SortButton subject="ativos" options={ORDER_OPTIONS} value={order} onChange={setOrder} />
+        )}
+      </PanelHeader>
 
       {isFirstUse ? (
         <div className="flex flex-1 flex-col items-center justify-center gap-3.5 rounded-[20px] border border-dashed border-ink/20 px-4 py-10 text-center">
@@ -280,7 +311,7 @@ export function AssetsCard({ summary, reserve, reserveProjection, quotes, onAdd,
                   </div>
                   <div className="pt-1">
                     {groups.map((group) => (
-                      <Group key={group.assetClass} group={group} netWorth={netWorth} onOpen={setOpenId} />
+                      <Group key={group.assetClass} group={group} netWorth={netWorth} order={order} onOpen={setOpenId} />
                     ))}
                   </div>
                 </div>

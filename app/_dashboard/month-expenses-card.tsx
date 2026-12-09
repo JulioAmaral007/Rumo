@@ -1,9 +1,21 @@
-import { Plus, ReceiptText } from "lucide-react";
+"use client";
+
+import { useState } from "react";
+import {
+  ArrowDownWideNarrow,
+  ArrowUpDown,
+  ArrowUpNarrowWide,
+  Plus,
+  ReceiptText,
+  type LucideIcon,
+} from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
+import { SortButton } from "@/components/ui/sort-button";
 import { monthName } from "@/lib/month";
 import { cn, formatCurrencyBRL } from "@/lib/utils";
+import { sortByAmount, type AmountOrder } from "@/services/expense.service";
 import type { MonthSummary, Occurrence } from "@/types/expense";
 
 import { ExpenseRow } from "./expense-row";
@@ -16,6 +28,13 @@ interface MonthExpensesCardProps {
   /** Ainda não há nenhum gasto cadastrado, em mês nenhum. */
   isFirstUse: boolean;
 }
+
+/** Ordem da lista: a de cadastro, do mais caro ao mais barato ou o contrário. Vale dentro de cada grupo. */
+const SORT_OPTIONS = [
+  { value: "default", label: "Ordem padrão", icon: ArrowUpDown },
+  { value: "desc", label: "Maior valor primeiro", icon: ArrowDownWideNarrow },
+  { value: "asc", label: "Menor valor primeiro", icon: ArrowUpNarrowWide },
+] as const satisfies readonly { value: AmountOrder; label: string; icon: LucideIcon }[];
 
 interface GroupProps {
   title: string;
@@ -47,6 +66,7 @@ function Group({ title, dotClassName, total, occurrences }: GroupProps) {
 }
 
 export function MonthExpensesCard({ summary, onAddExpense, isFirstUse, className }: MonthExpensesCardProps) {
+  const [sortOrder, setSortOrder] = useState<AmountOrder>("default");
   const occurrences = [...summary.fixed, ...summary.installments, ...summary.singles];
   const isEmpty = occurrences.length === 0;
 
@@ -67,7 +87,11 @@ export function MonthExpensesCard({ summary, onAddExpense, isFirstUse, className
               ? "Contas fixas, parceladas e avulsas"
               : undefined
         }
-      />
+      >
+        {!isFirstUse && !isEmpty && (
+          <SortButton subject="contas" options={SORT_OPTIONS} value={sortOrder} onChange={setSortOrder} />
+        )}
+      </CardHeader>
 
       {/* O andamento do mês vem antes da lista: é a primeira coisa que se confere. */}
       {!isEmpty && (
@@ -82,18 +106,18 @@ export function MonthExpensesCard({ summary, onAddExpense, isFirstUse, className
 
       {/* Quando a lista não cabe, só ela rola: o título e o andamento do mês ficam à vista. */}
       <div className="scroll-pill lg:-mr-3 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-3">
-        <Group title="Fixos" dotClassName="bg-accent" total={summary.fixedTotal} occurrences={summary.fixed} />
+        <Group title="Fixos" dotClassName="bg-accent" total={summary.fixedTotal} occurrences={sortByAmount(summary.fixed, sortOrder)} />
         <Group
           title="Parcelados"
           dotClassName="bg-parcel"
           total={summary.installmentTotal}
-          occurrences={summary.installments}
+          occurrences={sortByAmount(summary.installments, sortOrder)}
         />
         <Group
           title="Avulsos · só neste mês"
           dotClassName="bg-single"
           total={summary.singleTotal}
-          occurrences={summary.singles}
+          occurrences={sortByAmount(summary.singles, sortOrder)}
         />
 
         {isEmpty && (

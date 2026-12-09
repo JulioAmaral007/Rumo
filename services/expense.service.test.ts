@@ -4,6 +4,7 @@ import { currentMonthKey, getDueDate } from "@/lib/month";
 import { dataStore } from "@/repositories/data-store";
 import { readAllExpenses } from "@/repositories/expense.repository";
 import { toIncome } from "@/repositories/rows";
+import type { Occurrence, TimelineRow } from "@/types/expense";
 import type { BackupFile } from "@/schemas/backup.schema";
 import { EMPTY_INCOME } from "@/schemas/income.schema";
 import { EMPTY_PORTFOLIO } from "@/schemas/investment.schema";
@@ -11,19 +12,15 @@ import { EMPTY_WORKOUT } from "@/schemas/workout.schema";
 import type { AppData } from "@/types/app-data";
 
 import { restoreBackup, createBackup } from "./backup.service";
-import {
-  getAxisScale,
-  getBreakdown,
-  getDivergingScale,
-  getInsights,
-  getTimeline,
-} from "./chart.service";
+import { getAxisScale, getBreakdown, getInsights, getTimeline } from "./chart.service";
 import {
   createExpense,
   editExpense,
   getForecast,
   getOpenInstallmentsTotal,
   setPaid,
+  sortByAmount,
+  sortTimeline,
   stopExpense,
   summarizeMonth,
   undoRemoval,
@@ -438,11 +435,54 @@ describe("salário previsto", () => {
     expect(toIncome(null, days)).toEqual({ hourlyRate: 24, hoursPerDay: 8, daily: { "2026-11-26": 210 }, hours: {} });
   });
 
-  it("monta um eixo com o zero entre sobra e falta", () => {
-    const scale = getDivergingScale(-300, 900);
-    expect(scale.ticks).toContain(0);
-    expect(scale.min).toBeLessThanOrEqual(-300);
-    expect(scale.max).toBeGreaterThanOrEqual(900);
-    expect(getDivergingScale(100, 900).min).toBe(0);
+});
+
+describe("ordem da lista de contas", () => {
+  const occurrence = (id: string, amount: number, paid: boolean): Occurrence => ({
+    expense: {
+      id,
+      name: id,
+      kind: "single",
+      amount,
+      startMonth: "2026-12",
+      endMonth: null,
+      paidMonths: paid ? ["2026-12"] : [],
+      createdAt: "",
+      updatedAt: "",
+      deletedAt: null,
+    },
+    month: "2026-12",
+    amount,
+    paid,
+    installmentNumber: null,
+  });
+  const list = [occurrence("a", 50, true), occurrence("b", 2000, false), occurrence("c", 110, false)];
+  const ids = (items: Occurrence[]) => items.map((item) => item.expense.id);
+
+  it("ordena pelo valor sem alterar a lista original", () => {
+    expect(ids(sortByAmount(list, "desc"))).toEqual(["b", "c", "a"]);
+    expect(ids(sortByAmount(list, "asc"))).toEqual(["a", "c", "b"]);
+    expect(ids(sortByAmount(list, "default"))).toEqual(["a", "b", "c"]);
+    expect(ids(list)).toEqual(["a", "b", "c"]);
+  });
+
+  it("ordena as compras parceladas por término, maior parcela ou parcelas que faltam", () => {
+    const row = (id: string, amount: number, remaining: number): TimelineRow => ({
+      id,
+      name: id,
+      amount,
+      startIndex: 0,
+      endIndex: remaining - 1,
+      continues: false,
+      lastMonth: "2027-01",
+      remaining,
+      installments: 12,
+    });
+    const rows = [row("x", 100, 2), row("y", 300, 5), row("z", 200, 9)];
+    const names = (items: TimelineRow[]) => items.map((item) => item.id);
+    expect(names(sortTimeline(rows, "end"))).toEqual(["x", "y", "z"]);
+    expect(names(sortTimeline(rows, "amount"))).toEqual(["y", "z", "x"]);
+    expect(names(sortTimeline(rows, "remaining"))).toEqual(["z", "y", "x"]);
+    expect(names(rows)).toEqual(["x", "y", "z"]);
   });
 });
