@@ -1,75 +1,96 @@
-import { ArrowDownRight, ArrowUpRight, Briefcase, Coins, HandCoins, TrendingUp } from "lucide-react";
+import type { ReactNode } from "react";
+import { ArrowDownRight, ArrowUpRight, Briefcase, Scale } from "lucide-react";
 
 import { BigMoney } from "@/components/ui/big-money";
 import { StatCard } from "@/components/ui/stat-card";
-import { monthName } from "@/lib/month";
-import { cn, formatCurrencyBRL, round2 } from "@/lib/utils";
-import type { AssetSummary, ContributionSummary, DividendSummary } from "@/types/asset";
-import type { MonthKey } from "@/types/month";
+import { monthLabel } from "@/lib/month";
+import { cn, formatCurrencyBRL } from "@/lib/utils";
+import type { AssetSummary } from "@/types/asset";
+import type { AssetPerformance, TaxEstimate } from "@/types/portfolio-analysis";
 
-import { formatChange, formatSigned } from "./asset-format";
+import { formatChange, formatShareExact, formatSigned } from "./asset-format";
 
 interface InvestmentsStatsProps {
-  month: MonthKey;
-  /** Sem dinheiro guardado ou sem ativos, os números dele ficam de fora, em vez de zerados. */
-  hasSavings: boolean;
-  hasAssets: boolean;
-  /** O rendimento da reserva no mês, bruto. */
-  monthYield: number;
-  /** Os dias úteis do ciclo do mês. */
-  workDays: number;
   assets: AssetSummary;
+  performance: AssetPerformance;
+  tax: TaxEstimate;
   isLoadingQuotes: boolean;
-  dividends: DividendSummary;
-  contributions: ContributionSummary;
+  /** O card do próximo aporte, que fica no meio da faixa; `null` sem ele. */
+  next: ReactNode;
   className?: string;
 }
 
-/** Os quatro números do mês, cada um num card: o que rende, o que vale, o que paga e o que se aportou. */
-export function InvestmentsStats(props: InvestmentsStatsProps) {
-  const { month, hasSavings, hasAssets, monthYield, workDays, assets, isLoadingQuotes, dividends, contributions } = props;
-  const name = monthName(month);
+/** "3 meses" ou "45 dias": o prazo que o número cobre. */
+function describeSpan(days: number): string {
+  if (days < 60) return `${days} ${days === 1 ? "dia" : "dias"}`;
+  return `${Math.round(days / 30)} meses`;
+}
+
+/**
+ * A faixa de números: quanto os ativos valem (com o ganho de preço e o imposto estimado de uma venda total), o
+ * próximo aporte e como o dinheiro foi contra deixá-lo no CDI. O ganho aqui é só de preço: os proventos só entram se
+ * você os anotou, e a comparação com o CDI diz isso.
+ */
+export function InvestmentsStats({ assets, performance, tax, isLoadingQuotes, next, className }: InvestmentsStatsProps) {
+  const { difference, cdiGain, annualReturn, annualCdi, days, firstDate } = performance;
   const isDown = assets.gain < 0;
   const Arrow = isDown ? ArrowDownRight : ArrowUpRight;
-  const boughtNow = contributions.history.at(-1)?.bought ?? 0;
+  const loading = "Buscando cotações…";
+  const isAhead = difference >= 0;
 
   return (
     <section
-      aria-label="Números do mês"
-      className={cn("grid grid-cols-[repeat(auto-fit,minmax(min(100%,230px),1fr))] gap-3 max-lg:sm:grid-cols-2 sm:gap-4", props.className)}
+      aria-label="Números dos ativos"
+      className={cn("grid grid-cols-[repeat(auto-fit,minmax(min(100%,230px),1fr))] gap-3 max-lg:sm:grid-cols-2 sm:gap-4", className)}
     >
-      {hasSavings && (
-        <StatCard label="Rendimento da reserva no mês" icon={TrendingUp} value={<BigMoney value={monthYield} />} unit="bruto">
-          {workDays > 0 ? `Cerca de ${formatCurrencyBRL(round2(monthYield / workDays))} por dia útil` : "—"}
-        </StatCard>
-      )}
-      {hasAssets && (
-        <>
-          <StatCard label="Ativos valem hoje" icon={Briefcase} value={<BigMoney value={assets.value} />}>
-            {isLoadingQuotes ? (
-              "Buscando cotações…"
-            ) : assets.invested > 0 ? (
-              <span className={cn("flex items-start gap-1.5", isDown ? "text-bad" : "text-good")}>
-                <Arrow className="mt-0.5 h-3.5 w-3.5 flex-none" aria-hidden />
-                <span className="money">
-                  {formatSigned(assets.gain)} ({formatChange(assets.gain / assets.invested)}) sobre{" "}
-                  {formatCurrencyBRL(assets.invested)} pagos
-                </span>
+      <StatCard label="Ativos valem hoje" icon={Briefcase} value={<BigMoney value={assets.value} />}>
+        {isLoadingQuotes ? (
+          loading
+        ) : assets.invested > 0 ? (
+          <>
+            <span className={cn("flex items-start gap-1.5", isDown ? "text-bad" : "text-good")}>
+              <Arrow className="mt-0.5 h-3.5 w-3.5 flex-none" aria-hidden />
+              <span className="money">
+                {formatSigned(assets.gain)} ({formatChange(assets.gain / assets.invested)}) sobre{" "}
+                {formatCurrencyBRL(assets.invested)} pagos
               </span>
-            ) : (
-              "Nenhuma posição aberta"
-            )}
-          </StatCard>
-          <StatCard label={`Proventos em ${name}`} icon={Coins} value={<BigMoney value={round2(dividends.received + dividends.upcoming)} />}>
-            <span className="money">
-              {formatCurrencyBRL(dividends.received)} recebido · {formatCurrencyBRL(dividends.upcoming)} a receber
             </span>
-          </StatCard>
-          <StatCard label={`Aportado em ${name}`} icon={HandCoins} value={<BigMoney value={boughtNow} />}>
-            <span className="money">{formatCurrencyBRL(contributions.total)} nos últimos 12 meses</span>
-          </StatCard>
-        </>
-      )}
+            {tax.total > 0 && (
+              <span className="money mt-1 block">
+                Depois do IR, se vendesse tudo hoje: {formatSigned(assets.gain - tax.total)} (IR estimado de{" "}
+                {formatCurrencyBRL(tax.total)})
+              </span>
+            )}
+          </>
+        ) : (
+          "Nenhuma posição aberta"
+        )}
+      </StatCard>
+
+      {next}
+
+      <StatCard
+        label="Contra o CDI"
+        icon={Scale}
+        value={formatSigned(difference)}
+        unit={isAhead ? "à frente do CDI" : "atrás do CDI"}
+      >
+        {isLoadingQuotes ? (
+          loading
+        ) : firstDate === null ? (
+          "Sem compras para comparar."
+        ) : annualReturn !== null ? (
+          <span className="money">
+            Seu dinheiro rendeu {formatShareExact(annualReturn)} ao ano; o CDI, {formatShareExact(annualCdi)}. Conta os
+            proventos que você anotou.
+          </span>
+        ) : (
+          <span className="money">
+            Em {describeSpan(days)} (desde {monthLabel(firstDate.slice(0, 7))}), o mesmo dinheiro no CDI daria{" "}
+            {formatSigned(cdiGain)}. Prazo curto para anualizar. Conta os proventos que você anotou.
+          </span>
+        )}
+      </StatCard>
     </section>
   );
 }

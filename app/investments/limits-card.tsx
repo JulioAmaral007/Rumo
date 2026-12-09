@@ -7,6 +7,7 @@ import { Card } from "@/components/ui/card";
 import { cn, formatCurrencyBRL } from "@/lib/utils";
 import { ALLOCATION_LIMITS, STALE_PRICE_DAYS } from "@/services/asset.service";
 import type { AllocationCheck, AllocationFix, OutdatedPrices } from "@/types/asset";
+import type { ReserveCheck } from "@/types/overview";
 
 import { formatLimitShare, formatShareExact } from "./asset-format";
 import { PanelHeader } from "./panel-header";
@@ -82,6 +83,48 @@ function LimitRow({ check, domain }: { check: AllocationCheck; domain: number })
   );
 }
 
+const monthsFormat = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1 });
+
+/** O piso da reserva, em meses de gastos fixos: a escala é a dela, não a do patrimônio. */
+function ReserveRow({ check }: { check: ReserveCheck }) {
+  const { floorMonths, months, isOk, missing, fixedMonthly } = check;
+  const domain = Math.max(floorMonths * 1.25, months * 1.05);
+
+  return (
+    <li className="flex flex-col gap-2">
+      <div className="flex items-baseline gap-2">
+        <span className="min-w-0 flex-1 text-[14px] font-medium leading-tight text-ink">Reserva de emergência</span>
+        <span className="money flex-none text-[14px] font-semibold text-ink">{monthsFormat.format(months)} meses</span>
+        <span className="money w-[4.5rem] flex-none text-right text-[12px] text-muted">mín. {floorMonths} meses</span>
+      </div>
+
+      <div className="relative h-2 rounded-full bg-sunken" aria-hidden>
+        <span
+          className={cn("absolute inset-y-0 left-0 rounded-full motion-size", isOk ? "bg-slice-1" : "bg-bad")}
+          style={{ width: `${Math.min(months / domain, 1) * 100}%` }}
+        />
+        <span
+          className="absolute -top-1 -bottom-1 w-0.5 rounded-[1px] bg-ink"
+          style={{ left: `calc(${(floorMonths / domain) * 100}% - 1px)` }}
+        />
+      </div>
+
+      {!isOk && (
+        <div className="flex flex-col gap-1 text-[13px]">
+          <p className="flex items-start gap-1.5 text-bad">
+            <TriangleAlert className="mt-0.5 h-3.5 w-3.5 flex-none" aria-hidden />
+            <span>Abaixo do mínimo</span>
+          </p>
+          <p className="pl-5 text-muted">
+            Faltam {formatCurrencyBRL(missing)} guardados a CDI para {floorMonths} meses dos seus gastos fixos (
+            {formatCurrencyBRL(fixedMonthly)} por mês). Quem ganha por hora costuma precisar de 6 a 12.
+          </p>
+        </div>
+      )}
+    </li>
+  );
+}
+
 /** Os limites são tão bons quanto os preços: o que não está atualizado é dito, com o nome. */
 function PriceNotice({ outdated, isLoading }: { outdated: OutdatedPrices; isLoading: boolean }) {
   const { atCost, stale } = outdated;
@@ -108,6 +151,8 @@ function PriceNotice({ outdated, isLoading }: { outdated: OutdatedPrices; isLoad
 interface LimitsCardProps {
   /** Já calculados pela página, sobre o patrimônio de hoje (ativos mais o guardado a CDI). */
   checks: AllocationCheck[];
+  /** O piso da reserva em meses de gasto fixo; `null` sem gastos fixos. */
+  reserveCheck: ReserveCheck | null;
   outdated: OutdatedPrices;
   /** Primeira busca das cotações em andamento: o veredito ainda pode mudar. */
   isLoadingQuotes: boolean;
@@ -115,11 +160,11 @@ interface LimitsCardProps {
 }
 
 /**
- * Os limites pessoais da carteira (teto de ações e de FIIs, piso de internacionais, teto por ativo e de cripto),
- * cada um com onde a carteira está hoje.
+ * Os limites pessoais da carteira (piso da reserva, teto de ações e de FIIs, piso de internacionais, teto por ativo e
+ * de cripto), cada um com onde a carteira está hoje.
  */
-export const LimitsCard = memo(function LimitsCard({ checks, outdated, isLoadingQuotes, className }: LimitsCardProps) {
-  const outside = checks.filter((check) => !check.isOk).length;
+export const LimitsCard = memo(function LimitsCard({ checks, reserveCheck, outdated, isLoadingQuotes, className }: LimitsCardProps) {
+  const outside = checks.filter((check) => !check.isOk).length + (reserveCheck && !reserveCheck.isOk ? 1 : 0);
   // A folga de 5% depois da maior barra não pode levar a escala além do patrimônio todo.
   const domain = Math.min(1, Math.max(MIN_DOMAIN, ...checks.map((check) => Math.max(check.share, check.limit) * 1.05)));
 
@@ -145,14 +190,15 @@ export const LimitsCard = memo(function LimitsCard({ checks, outdated, isLoading
 
       {/* Esticado até a altura dos vizinhos, o espaço que sobra se reparte entre os limites. */}
       <ul className="flex flex-1 flex-col justify-between gap-4">
+        {reserveCheck && <ReserveRow check={reserveCheck} />}
         {checks.map((check) => (
           <LimitRow key={check.id} check={check} domain={domain} />
         ))}
       </ul>
 
       <p className="text-[12px] leading-relaxed text-muted">
-        Barras na mesma escala, de 0 a {formatShareExact(domain)} do patrimônio. O traço escuro marca o
-        limite.
+        Barras na mesma escala, de 0 a {formatShareExact(domain)} do patrimônio; a reserva tem a sua, em meses. O traço
+        escuro marca o limite.
       </p>
     </Card>
   );

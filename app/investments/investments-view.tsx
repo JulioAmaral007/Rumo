@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Briefcase, ChartPie, Coins, Landmark } from "lucide-react";
+import { Briefcase, ChartPie, Coins, TrendingUp } from "lucide-react";
 
 import type { DockShortcuts } from "@/components/layout/mobile-dock";
 import { usePageChrome, type PageChrome } from "@/components/layout/page-chrome";
@@ -10,10 +10,13 @@ import { BOARD_CLASS, getBoardStyle } from "@/lib/board";
 import { currentMonthKey, todayDateValue } from "@/lib/month";
 import { cn } from "@/lib/utils";
 import * as assetService from "@/services/asset.service";
+import * as performanceService from "@/services/asset-performance.service";
+import * as contributionPlanService from "@/services/contribution-plan.service";
 import * as expenseService from "@/services/expense.service";
 import * as incomeService from "@/services/income.service";
 import * as investmentService from "@/services/investment.service";
 import * as overviewService from "@/services/overview.service";
+import * as wealthService from "@/services/wealth-history.service";
 import type { Asset } from "@/types/asset";
 import type { Expense } from "@/types/expense";
 import type { DividendsResult, QuotesResult } from "@/types/market";
@@ -34,12 +37,14 @@ import { InvestmentsSkeleton } from "./investments-skeleton";
 import { InvestmentsStats } from "./investments-stats";
 import { AssetForm, preloadInvestmentForms } from "./lazy-forms";
 import { LimitsCard } from "./limits-card";
-import { quotesUrl, tickersOf } from "./market-urls";
+import { dividendsUrl, quotesUrl } from "./market-urls";
+import { NextContributionCard } from "./next-contribution-card";
 import { useMarketData } from "./use-market-data";
+import { WealthCard } from "./wealth-card";
 import { WorkMoneyCard } from "./work-money-card";
-import { YieldCard } from "./yield-card";
 
-const YIELD_MONTHS = 12;
+/** Quantos meses a reserva e a evolução olham. */
+const PROJECTION_MONTHS = 12;
 
 const NO_ASSETS: Asset[] = [];
 const NO_EXPENSES: Expense[] = [];
@@ -48,25 +53,16 @@ const NO_EXPENSES: Expense[] = [];
 const BELOW = "min-w-0 self-start";
 
 /**
- * Os atalhos da barra do celular. Sem ativos não há card de proventos, e sem dinheiro guardado não há rendimento
- * ao lado dos ativos: o atalho leva a um card que existe.
+ * Os atalhos da barra do celular. Sem ativos não há card de proventos, e sem nada guardado nem comprado não há
+ * evolução: o atalho leva a um card que existe.
  */
-function dockShortcuts(dividends: string, yieldTarget: string): DockShortcuts {
+function dockShortcuts(dividends: string, evolution: string): DockShortcuts {
   return [
     { icon: ChartPie, label: "Resumo", target: "resumo" },
     { icon: Coins, label: "Proventos", target: dividends },
     { icon: Briefcase, label: "Ativos", target: "ativos" },
-    { icon: Landmark, label: "Rendimento", target: yieldTarget },
+    { icon: TrendingUp, label: "Evolução", target: evolution },
   ];
-}
-
-/** O vendido também entra: pode ter proventos de quando estava na carteira. */
-function dividendsUrl(assets: Asset[]): string | null {
-  const params = (["stock", "fii", "etf"] as const).flatMap((item) => {
-    const symbols = tickersOf(assets, item);
-    return symbols ? [`${item}=${symbols}`] : [];
-  });
-  return params.length > 0 ? `/api/dividends?${params.join("&")}` : null;
 }
 
 export function InvestmentsView() {
@@ -94,7 +90,9 @@ export function InvestmentsView() {
       invested: investmentService.summarizePortfolio(portfolio, month),
       // A reserva na lista de ativos e no patrimônio é a de hoje: vale o mês do calendário, não o que está na tela.
       reserveToday: investmentService.summarizePortfolio(portfolio, currentMonth),
-      projection: investmentService.getProjection(portfolio, month, YIELD_MONTHS),
+      // O que a reserva rende nos próximos 12 meses, a partir de hoje (a faixa da reserva em "Ativos").
+      reserveProjection:
+        investmentService.getProjection(portfolio, currentMonth, PROJECTION_MONTHS).at(-1) ?? null,
     };
   }, [portfolio, month, currentMonth]);
 
@@ -120,8 +118,44 @@ export function InvestmentsView() {
   // Os limites medem o patrimônio todo: os ativos de hoje mais o guardado a CDI do mês do calendário.
   const savingsToday = data?.reserveToday.total ?? 0;
   const limits = useMemo(() => assetService.getAllocationChecks(market, savingsToday), [market, savingsToday]);
+  const reserveCheck = useMemo(
+    () =>
+      portfolio
+        ? overviewService.getReserveCheck(
+            overviewService.getReserve(
+              portfolio,
+              assets,
+              expenseService.summarizeMonth(expenses, currentMonth),
+              currentMonth
+            )
+          )
+        : null,
+    [portfolio, assets, expenses, currentMonth]
+  );
   const outdatedPrices = useMemo(() => assetService.getOutdatedPrices(market, today), [market, today]);
   const contributions = useMemo(() => assetService.summarizeContributions(assets, month), [assets, month]);
+  // O próximo aporte usa o ritmo de hoje, não o do mês que está na tela.
+  const pace = useMemo(() => assetService.summarizeContributions(assets, currentMonth).average, [assets, currentMonth]);
+  const plan = useMemo(
+    () =>
+      contributionPlanService.getContributionPlan({
+        summary: market,
+        savings: savingsToday,
+        limits,
+        reserveCheck,
+        average: pace,
+      }),
+    [market, savingsToday, limits, reserveCheck, pace]
+  );
+  const performance = useMemo(
+    () => performanceService.getPerformance(assets, market, payments, portfolio?.cdiRate ?? 0, today),
+    [assets, market, payments, portfolio?.cdiRate, today]
+  );
+  const tax = useMemo(() => performanceService.estimateSaleTax(market, today), [market, today]);
+  const wealth = useMemo(
+    () => (portfolio ? wealthService.getWealthHistory(assets, portfolio, month, PROJECTION_MONTHS) : []),
+    [assets, portfolio, month]
+  );
 
   // O botão "Novo" do cabeçalho e a barra do celular (no layout). Os atalhos só aparecem quando os cards para onde
   // eles rolam já existem.
@@ -129,16 +163,17 @@ export function InvestmentsView() {
   const isReady = stored !== null && data !== null;
   const hasAssets = assets.length > 0;
   const hasSavings = data !== null && data.invested.firstMonth !== null;
+  const hasAny = hasSavings || hasAssets;
   const chrome = useMemo<PageChrome | null>(
     () =>
       isReady
         ? {
             addLabel: "Novo ativo",
             onAdd: openAssetForm,
-            shortcuts: showRest ? dockShortcuts(hasAssets ? "proventos" : "ativos", hasSavings ? "rendimento" : "ativos") : null,
+            shortcuts: showRest ? dockShortcuts(hasAssets ? "proventos" : "ativos", hasAny ? "evolucao" : "ativos") : null,
           }
         : null,
-    [isReady, hasAssets, hasSavings, showRest, openAssetForm]
+    [isReady, hasAssets, hasAny, showRest, openAssetForm]
   );
   usePageChrome(chrome);
 
@@ -146,23 +181,21 @@ export function InvestmentsView() {
     return state.status === "error" ? <DataError /> : <InvestmentsSkeleton />;
   }
 
-  const hasAny = hasSavings || hasAssets;
   const monthDividends = dividendSummary.received + dividendSummary.upcoming;
   const isLoadingQuotes = quotes.isLoading && !quotes.data;
-  // Os cards que existem agora: a disposição de cada tamanho de tela se refaz sem os que faltam.
+  // Os cards que existem agora: a disposição de cada tamanho de tela se refaz sem os que faltam. O topo (patrimônio,
+  // dinheiro trabalhando, faixa de números) já entra no primeiro desenho; o que vem depois, junto das colunas de baixo.
   const present = new Set(["head", "hero"]);
-  if (hasAny) {
-    present.add("stats");
-    present.add("work");
-  }
+  if (hasAny) present.add("work");
+  if (hasAssets) present.add("stats");
   if (showRest) {
     present.add("assets");
+    if (hasAny) present.add("evolution");
     if (hasAssets) {
       present.add("div");
       present.add("contrib");
       if (limits.length > 0) present.add("limits");
     }
-    if (hasSavings) present.add("yield");
   }
   const workDays = incomeService.countWorkDays(month);
   const work = investmentService.getWorkEquivalent(
@@ -193,22 +226,17 @@ export function InvestmentsView() {
           className="min-w-0 [grid-area:hero]"
         />
 
-        {hasAny && (
-          <>
-            <WorkMoneyCard work={work} workDays={workDays} income={stored.income} className="min-w-0 [grid-area:work]" />
-            <InvestmentsStats
-              month={month}
-              hasSavings={hasSavings}
-              hasAssets={hasAssets}
-              monthYield={data.invested.monthYield}
-              workDays={workDays}
-              assets={market}
-              isLoadingQuotes={isLoadingQuotes}
-              dividends={dividendSummary}
-              contributions={contributions}
-              className="min-w-0 [grid-area:stats]"
-            />
-          </>
+        {hasAny && <WorkMoneyCard work={work} workDays={workDays} income={stored.income} className="min-w-0 [grid-area:work]" />}
+
+        {hasAssets && (
+          <InvestmentsStats
+            assets={market}
+            performance={performance}
+            tax={tax}
+            isLoadingQuotes={isLoadingQuotes}
+            next={plan && <NextContributionCard plan={plan} />}
+            className="min-w-0 [grid-area:stats]"
+          />
         )}
 
         {showRest && (
@@ -216,6 +244,7 @@ export function InvestmentsView() {
             <AssetsCard
               summary={market}
               reserve={data.reserveToday}
+              reserveProjection={data.reserveProjection}
               quotes={{
                 result: quotes.data,
                 isLoading: quotes.isLoading,
@@ -241,10 +270,11 @@ export function InvestmentsView() {
                   }}
                   className={cn(BELOW, "lg:self-stretch [grid-area:div]")}
                 />
-                {/* Limites, aportes e a reserva em 12 meses terminam juntos: esticam até a altura do maior. */}
+                {/* Limites, aportes e evolução terminam juntos: esticam até a altura do maior. */}
                 {limits.length > 0 && (
                   <LimitsCard
                     checks={limits}
+                    reserveCheck={reserveCheck}
                     outdated={outdatedPrices}
                     isLoadingQuotes={isLoadingQuotes}
                     className={cn(BELOW, "lg:self-stretch [grid-area:limits]")}
@@ -253,13 +283,7 @@ export function InvestmentsView() {
                 <ContributionsCard summary={contributions} className={cn(BELOW, "sm:self-stretch [grid-area:contrib]")} />
               </>
             )}
-            {hasSavings && (
-              <YieldCard
-                projection={data.projection}
-                cdiRate={data.rates.cdiRate}
-                className={cn(BELOW, "sm:self-stretch [grid-area:yield]")}
-              />
-            )}
+            {hasAny && <WealthCard history={wealth} className={cn(BELOW, "sm:self-stretch [grid-area:evolution]")} />}
           </>
         )}
       </div>

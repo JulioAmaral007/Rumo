@@ -21,3 +21,12 @@ export function quotesUrl(assets: Asset[]): string | null {
   const symbols = (["stock", "fii", "etf"] as const).map((item) => tickersOf(held, item)).filter(Boolean);
   return symbols.length > 0 ? `/api/quotes?symbols=${symbols.join(",")}` : null;
 }
+
+/** O vendido também entra: pode ter proventos de quando estava na carteira. */
+export function dividendsUrl(assets: Asset[]): string | null {
+  const params = (["stock", "fii", "etf"] as const).flatMap((item) => {
+    const symbols = tickersOf(assets, item);
+    return symbols ? [`${item}=${symbols}`] : [];
+  });
+  return params.length > 0 ? `/api/dividends?${params.join("&")}` : null;
+}

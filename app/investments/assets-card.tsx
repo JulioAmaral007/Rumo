@@ -9,7 +9,7 @@ import { Sheet } from "@/components/ui/sheet";
 import { cn, formatCurrencyBRL } from "@/lib/utils";
 import { CONCENTRATION_SHARE, getConcentration } from "@/services/asset.service";
 import type { AssetGroup, AssetPosition, AssetSummary } from "@/types/asset";
-import type { PortfolioSummary } from "@/types/investment";
+import type { PortfolioSummary, YieldPoint } from "@/types/investment";
 import type { QuotesResult } from "@/types/market";
 
 import { AssetDetails } from "./lazy-forms";
@@ -191,7 +191,7 @@ function Group({ group, netWorth, onOpen }: { group: AssetGroup; netWorth: numbe
 }
 
 /** O rodapé: de quando são os preços, o que foi digitado e o que o resultado não conta. */
-function describeFootnote(summary: AssetSummary): string {
+function describeFootnote(summary: AssetSummary, hasReserve: boolean): string {
   const typed = summary.groups
     .flatMap((group) => group.positions)
     .filter((position) => position.priceSource === "manual")
@@ -200,6 +200,9 @@ function describeFootnote(summary: AssetSummary): string {
     describeReference(summary),
     typed.length > 0 ? `${typed.join(" e ")} com preço digitado por você.` : null,
     "O resultado não conta proventos nem o que já foi vendido.",
+    hasReserve
+      ? "A previsão da reserva usa o CDI digitado em Configurações, sem novos depósitos; IR pela tabela regressiva, sem IOF. LCI e LCA não pagam IR."
+      : null,
   ]
     .filter(Boolean)
     .join(" ");
@@ -209,6 +212,8 @@ interface AssetsCardProps {
   summary: AssetSummary;
   /** A reserva de emergência (guardado a CDI) de hoje: é uma classe da lista. */
   reserve: PortfolioSummary;
+  /** Os próximos 12 meses da reserva, no último: o rendimento somado. */
+  reserveProjection: YieldPoint | null;
   quotes: QuotesStatus;
   /** Abre o formulário de ativo novo, que é da página. */
   onAdd: () => void;
@@ -216,7 +221,7 @@ interface AssetsCardProps {
 }
 
 /** Ações, FIIs, ETFs, Tesouro, cripto, internacionais e a reserva de emergência como estão hoje. */
-export function AssetsCard({ summary, reserve, quotes, onAdd, className }: AssetsCardProps) {
+export function AssetsCard({ summary, reserve, reserveProjection, quotes, onAdd, className }: AssetsCardProps) {
   const [openId, setOpenId] = useState<string | null>(null);
   const { groups, closed } = summary;
   const isFirstUse = groups.length === 0 && closed.length === 0 && reserve.firstMonth === null;
@@ -295,8 +300,8 @@ export function AssetsCard({ summary, reserve, quotes, onAdd, className }: Asset
               )}
             </div>
           )}
-          <ReserveGroup reserve={reserve} />
-          <p className="text-[12px] leading-relaxed text-muted">{describeFootnote(summary)}</p>
+          <ReserveGroup reserve={reserve} projection={reserveProjection} />
+          <p className="text-[12px] leading-relaxed text-muted">{describeFootnote(summary, reserve.firstMonth !== null)}</p>
         </>
       )}
 

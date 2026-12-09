@@ -6,7 +6,7 @@ import { ChevronDown, ChevronRight } from "lucide-react";
 import { Sheet } from "@/components/ui/sheet";
 import { monthName, monthShortLabel } from "@/lib/month";
 import { cn, formatCurrencyBRL } from "@/lib/utils";
-import type { PortfolioSummary, Position } from "@/types/investment";
+import type { PortfolioSummary, Position, YieldPoint } from "@/types/investment";
 
 import { InvestmentForm } from "./lazy-forms";
 
@@ -35,9 +35,9 @@ function ValueRow({ position, onEdit }: { position: Position; onEdit: () => void
 /**
  * A "Reserva de emergência" do card de ativos: uma faixa só, com o total guardado a CDI no mês do calendário e o que ele
  * rende nele. Tocar edita o valor ou, havendo mais de um, abre a lista deles. Um valor novo entra pelo "Novo ativo"
- * (categoria Reserva).
+ * (categoria Reserva). `projection` é o último dos próximos 12 meses: o rendimento somado até lá.
  */
-export function ReserveGroup({ reserve }: { reserve: PortfolioSummary }) {
+export function ReserveGroup({ reserve, projection }: { reserve: PortfolioSummary; projection: YieldPoint | null }) {
   const [isOpen, setIsOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const listId = useId();
@@ -75,6 +75,12 @@ export function ReserveGroup({ reserve }: { reserve: PortfolioSummary }) {
                   ? `Rende pelo CDI, estimado hoje · ${positions.length} valores`
                   : "Rende pelo CDI, estimado hoje"}
             </span>
+            {first && projection && projection.accumulatedYield > 0 && (
+              <span className="money block text-[12px] font-normal text-muted">
+                Em 12 meses, deve render {formatCurrencyBRL(projection.accumulatedYield)} (
+                {formatCurrencyBRL(projection.netAccumulatedYield)} depois do IR), sem novos depósitos
+              </span>
+            )}
           </span>
           {first && (
             <>

@@ -42,6 +42,18 @@ export interface Reserve {
   hasAnything: boolean;
 }
 
+/** O piso da reserva de emergência, em meses de gastos fixos. */
+export interface ReserveCheck {
+  /** O mínimo, em meses. */
+  floorMonths: number;
+  /** Quantos meses de gastos fixos o guardado a CDI sustenta. */
+  months: number;
+  isOk: boolean;
+  /** Quanto falta guardar para chegar ao piso; 0 quando cumpre. */
+  missing: number;
+  fixedMonthly: number;
+}
+
 /** Em que ponto está a reserva: menos de 1 mês de fixos, de 1 a 6, ou 6 ou mais. */
 export type SurplusStage = "start" | "building" | "ready";
 

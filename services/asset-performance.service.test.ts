@@ -1,0 +1,105 @@
+import { describe, expect, it } from "vitest";
+
+import type { Asset, DividendPayment } from "@/types/asset";
+
+import { estimateSaleTax, getPerformance } from "./asset-performance.service";
+import { summarizeAssets } from "./asset.service";
+
+const TODAY = "2026-12-09";
+
+const stock: Asset = {
+  id: "a",
+  assetClass: "stock",
+  ticker: "PETR4",
+  internationalKind: null,
+  operations: [
+    { id: "1", date: "2026-01-01", type: "buy", quantity: 10, price: 30 },
+    { id: "2", date: "2026-06-01", type: "sell", quantity: 4, price: 40 },
+  ],
+  manualPrice: null,
+  manualDividends: {},
+};
+
+const quoted = (price: number) =>
+  new Map([["PETR4", { symbol: "PETR4", name: null, price, changePercent: null, time: null }]]);
+
+const dividend: DividendPayment = {
+  assetId: "a",
+  ticker: "PETR4",
+  label: "DIVIDENDO",
+  amount: 12,
+  detail: null,
+  paymentDate: "2026-05-10",
+  month: "2026-05",
+  upcoming: false,
+};
+
+describe("getPerformance", () => {
+  it("soma o valor de hoje, as vendas e os proventos e tira o que foi comprado", () => {
+    const summary = summarizeAssets([stock], quoted(33));
+    const performance = getPerformance([stock], summary, [dividend], 13.65, TODAY);
+
+    // 6 cotas a 33 = 198, vendeu 160, recebeu 12, comprou 300.
+    expect(performance.totalGain).toBe(70);
+    expect(performance.dividends).toBe(12);
+    expect(performance.bought).toBe(300);
+    expect(performance.totalShare).toBeCloseTo(70 / 300);
+    expect(performance.firstDate).toBe("2026-01-01");
+  });
+
+  it("não conta provento ainda por receber", () => {
+    const summary = summarizeAssets([stock], quoted(33));
+    const performance = getPerformance([stock], summary, [{ ...dividend, upcoming: true }], 13.65, TODAY);
+    expect(performance.dividends).toBe(0);
+  });
+
+  it("compara com o CDI nas mesmas datas e anualiza só com prazo longo", () => {
+    const summary = summarizeAssets([stock], quoted(33));
+    const performance = getPerformance([stock], summary, [], 13.65, TODAY);
+
+    expect(performance.cdiGain).toBeGreaterThan(0);
+    expect(performance.difference).toBeCloseTo(performance.totalGain - performance.cdiGain, 1);
+    expect(performance.annualReturn).not.toBeNull();
+
+    const recent: Asset = { ...stock, operations: [{ id: "1", date: "2026-11-20", type: "buy", quantity: 10, price: 30 }] };
+    const short = getPerformance([recent], summarizeAssets([recent], quoted(33)), [], 13.65, TODAY);
+    expect(short.annualReturn).toBeNull();
+    expect(short.totalGain).toBe(30);
+  });
+
+  it("não inventa nada sem operações", () => {
+    const performance = getPerformance([], summarizeAssets([], new Map()), [], 13.65, TODAY);
+    expect(performance).toMatchObject({ bought: 0, totalGain: 0, difference: 0, firstDate: null, annualReturn: null });
+  });
+});
+
+describe("estimateSaleTax", () => {
+  it("cobra a alíquota da classe só sobre o lucro, e nada no prejuízo", () => {
+    const gain = estimateSaleTax(summarizeAssets([stock], quoted(33)), TODAY);
+    // Sobraram 6 cotas a custo 30: lucro de 18, 15%.
+    expect(gain.total).toBe(2.7);
+    expect(gain.netGain).toBe(15.3);
+
+    const loss = estimateSaleTax(summarizeAssets([stock], quoted(25)), TODAY);
+    expect(loss.total).toBe(0);
+    expect(loss.netGain).toBe(-30);
+  });
+
+  it("usa a tabela regressiva no Tesouro, pelo tempo desde a primeira compra", () => {
+    const bond: Asset = {
+      id: "t",
+      assetClass: "treasury",
+      ticker: "Tesouro Selic 2029",
+      internationalKind: null,
+      operations: [{ id: "1", date: "2026-01-01", type: "buy", quantity: 1, price: 1000 }],
+      manualPrice: { price: 1100, date: "2026-12-01" },
+      manualDividends: {},
+    };
+    // 11 meses: 20%.
+    expect(estimateSaleTax(summarizeAssets([bond], new Map()), TODAY).total).toBe(20);
+  });
+
+  it("não estima imposto de posição sem preço atual", () => {
+    expect(estimateSaleTax(summarizeAssets([stock], new Map()), TODAY).total).toBe(0);
+  });
+});

@@ -14,7 +14,7 @@ import { BOARD_CLASS, getBoardStyle } from "@/lib/board";
 
 import { INVESTMENTS_BOARD } from "./board-layout";
 
-const PRESENT = new Set(["head", "hero", "work", "stats", "assets", "div", "limits", "contrib", "yield"]);
+const PRESENT = new Set(["head", "hero", "work", "stats", "assets", "div", "limits", "contrib", "evolution"]);
 
 /** O contorno de um dos três cards de baixo com barras. */
 function SkeletonChartCard({ className }: { className: string }) {
@@ -45,7 +45,7 @@ export function InvestmentsSkeleton() {
           <DeepBone className="h-4 w-full" />
         </SkeletonCard>
 
-        <SkeletonStats className="[grid-area:stats]" />
+        <SkeletonStats count={3} className="[grid-area:stats]" />
 
         <SkeletonCard className="[grid-area:assets]">
           <SkeletonHeading />
@@ -71,7 +71,7 @@ export function InvestmentsSkeleton() {
         </SkeletonCard>
 
         <SkeletonChartCard className="[grid-area:contrib]" />
-        <SkeletonChartCard className="[grid-area:yield]" />
+        <SkeletonChartCard className="[grid-area:evolution]" />
       </div>
     </SkeletonStatus>
   );
