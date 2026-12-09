@@ -399,8 +399,11 @@ design file for this page. No month selector, it is about today and the week):
   `lib/workout/posture.ts` (from web research, 2026-12-06: Healthline, Tua Saúde, HSS, WebMD), in accordions; nothing is
   logged or stored. Doses are the sources' where they gave one, otherwise conservative suggestions. It carries a
   physio-clearance notice (scoliosis); don't present it as medical advice.
-- The header's add button and the dock's `+` open the body-measures sheet (`measures-form.tsx`, lazy). Dock:
-  Resumo · Treino · + · Evolução · Sistema.
+- The header's add button and the dock's `+` open the body-measures **modal** (`measures-form.tsx`, lazy, inside
+  `<Sheet variant="modal">`: centred from `sm`, a bottom sheet on phones; owner's request, 2026-12-09, from their
+  design pictures). Tip box, day + weight, the circumferences in a grid (three per row; on phones the weight is the big
+  centred number and each measure a row), and from `sm` "Como fica no treino" (`measures-preview.tsx`: what the Peso,
+  Cintura and Braço · coxa cards will show with what is typed). Dock: Resumo · Treino · + · Evolução · Sistema.
 - Items marked `flag` in the plan (abdominal, serrote) need a physio's clearance (scoliosis): amber, with a badge.
 
 `/investments` (owner's request, 2026-12-08: redone from their design file `Rumo — Investimentos.html`, drawn for the laptop; other sizes are ours):
@@ -491,10 +494,51 @@ Axis/month labels come from `chart-parts.tsx` (a year only goes under a named mo
   not, so the width doesn't change and the pill slides instead of jumping. New pill selectors use `SegmentedControl`.
   With `compact` (the seven categories of "Novo ativo") the options are a grid of four per row, and the thumb moves
   between rows too (owner's request, 2026-12-08: in one row they didn't fit the side panel).
-- New expense, edit expense and Configurações open in a side panel (`components/ui/sheet.tsx`, full width on phones). It
+- The forms of the other pages open in a side panel (`components/ui/sheet.tsx`, full width on phones). It
   is not a modal `<dialog>` on purpose: that would cover the toasts.
-- **Toasts** (`components/feedback/toaster.tsx`, sonner in `unstyled` mode; owner's request, 2026-12-09): bottom **centre**
-  (the owner tried bottom right and went back; on phones full width above the dock). Drawn like the cards: `bg-surface`, 1px
+- The scroll inside every `Sheet` is the app's `.scroll-pill` (6px pill, `surplus` thumb on a `raised` track). In the modal
+  variant `.scroll-pill-modal` (`globals.css`) pulls the bar 24px in from the rounded corners and 3px off the edge.
+- **Configurações** (owner's request, 2026-12-09) uses the same `Sheet variant="modal"` as the expense form: three cards
+  (`settings-section.tsx`: round icon chip, title, one sentence) for Salário, Investimentos and Seus dados. From `lg` the
+  window opens wide (`Sheet size="xl"`, 1120px): Salário and Investimentos **side by side** on top and "Seus dados" across
+  the full width below, its four blocks (tiles) in two columns from 42rem of card width (below `lg` everything stacks in
+  the 600px window; each save button sits at the bottom of its card). The two rate forms follow the **card's** width (container
+  queries): fields side by side from 28rem, show a green live line of what the number does (`SettingsPreview`, like
+  the expense preview) and save from a button at the right (full width on phones); each saves alone and the window stays
+  open. "Seus dados" is a list of `SettingsBlock`s (title, sentence, buttons): backup, spreadsheets, AI analysis, workout.
+- **New and edit expense** (owner's request, 2026-12-09, from their `Novo gasto` design pictures; `expense-sheet.tsx` +
+  `expense-form.tsx`) use `Sheet variant="modal"`: a centred window (600px) from `sm`, a bottom sheet on phones with a grab
+  handle (dragging it down 96px closes, like the X and Esc). Type: `choice-cards.tsx` (icon + "Repete todo mês" and so on)
+  from `sm`, the usual pill `SegmentedControl` below it. On phones the amount is the first field and big (the code order is the
+  desktop's, name first; `order-first` does it). `expense-impact.tsx` is the preview: the month's **sobra prevista** before →
+  after (struck-through old value, signed pill), the ruler with the expense inside (hatched past the income) from `sm`, and
+  the "repete / última parcela" sentence; without a known salary it compares the month's expenses instead. It reads the
+  month from the store and the form passes only the change (`delta`: the new month's amount minus the old one when editing).
+  There is **no "vence dia" field**: the due date is the app's rule (the 10th of the next month), shown in the subtitle.
+- **Investment modals** (owner's request, 2026-12-09, from their pictures for the phone and the laptop): "Novo ativo",
+  "Anotar provento", the asset's panel and "Editar valor" of the savings use `Sheet variant="modal"` too (`badge`,
+  `subtitleOnPhone` and `size="lg"` (720px, the asset's) were added to it for these). The footer is `form-actions.tsx`
+  (like the expense's: on phones one big button and the destructive action as a plain line under it; from `sm`, "Cancelar"
+  / "Fechar" and the main button on the right, the destructive one on the left). Each form ends in a **preview of what it
+  changes**, computed and never stored, in the same `lime-soft` box as `expense-impact.tsx` (a one-line strip on phones):
+  - **Novo ativo** (`asset-form.tsx`): `asset-type-picker.tsx`, seven icon tiles four per row (icons in `asset-icons.ts`,
+    one per class; Reserva swaps the fields for `investment-form.tsx`). On phones the purchase total is the big number at
+    the top. `purchase-preview.tsx`: net worth before → after (`previewWealth`), the "onde está o dinheiro" bar with the
+    purchase as a hatched slice of its class (`.hatch-new`, surface stripes over the slice colour) and the class's new
+    weight. The view passes `wealth` (class values + savings of the calendar month).
+  - **Anotar provento** (`dividend-form.tsx`): assets as wrapping chips (`asset-chips.tsx`, a check where the month
+    already has a typed value), the amount big on phones, and "A brapi previa 30 × R$ 0,095 = R$ 2,85" with a "Usar esse
+    valor" button (`getFetchedDividend`: brapi's figure **ignoring** what was typed, so it is still shown after typing).
+    Below, the month's total with the typed value hatched; it needs the month's payments and the brapi events from the card.
+  - **Ativo** (`asset-details.tsx` + `position-summary.tsx`, `operation-history.tsx`, `new-operation-form.tsx`,
+    `manual-price-form.tsx`): the title is the ticker with the class badge (`class-badge.tsx`) and the quote's name under
+    it. Four figures on phones, six from `sm`. "Compras e vendas" is a closed `<details>`. `operation-type-picker.tsx`
+    (Compra / Venda) and the price field **starts at today's price**. `operation-preview.tsx` (`previewOperation`): a buy
+    shows the average price before → after, units and how the result changes at today's price; a sale shows the position
+    left and the realized result against the average price **of the sale's date**; a sale past what was held then is
+    refused in words. "Excluir o ativo e o histórico" is in this form's footer.
+- **Toasts** (`components/feedback/toaster.tsx`, sonner in `unstyled` mode; owner's request, 2026-12-09): bottom **right**
+  (aligned with the page's side margin; the owner tried centre and went back; on phones full width above the dock). Drawn like the cards: `bg-surface`, 1px
   `border-line`, 20px radius, `shadow-pop`, an icon in a round chip (lime-soft/`good` for success, `bad` for error and
   warning, `raised` for the rest) and the "Desfazer" action as an `ink` pill. Styling lives in `TOAST_CLASS_NAMES`; tokens only.
 - On phones `mobile-dock.tsx` is a fixed bottom bar; each page registers four shortcuts and its add action. It marks the
