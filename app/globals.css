@@ -399,6 +399,16 @@
   background-color: var(--ink);
 }
 
+/* O menu do cabeçalho se apaga quando a pílula flutuante assume o lugar dele (ver `FloatingPageNav`). */
+header > [data-page-nav] {
+  transition: opacity 0.2s ease-out;
+}
+
+header[data-nav-floating] > [data-page-nav] {
+  opacity: 0;
+  pointer-events: none;
+}
+
 /* O mesmo nos controles de opções (`SegmentedControl`): até a pílula ser medida, a opção marcada desenha a própria. */
 [data-pill-group]:not([data-ready]) [role="radio"][aria-checked="true"] {
   background-color: var(--ink);

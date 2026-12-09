@@ -29,7 +29,6 @@ import { MonthCloseCard } from "./month-close-card";
 import { MonthHeading } from "./month-heading";
 import { MonthHero } from "./month-hero";
 import { ReserveCard } from "./reserve-card";
-import { StickyMonth } from "./sticky-month";
 import { SurplusCard } from "./surplus-card";
 import { TodayCard } from "./today-card";
 import { TopExpensesCard } from "./top-expenses-card";
@@ -212,7 +211,6 @@ export function Dashboard() {
 
   return (
     <>
-      <StickyMonth month={month} onMonthChange={setMonth} />
       <div className="flex flex-col gap-4 sm:gap-5 2xl:gap-6">
         <Heading
           month={month}

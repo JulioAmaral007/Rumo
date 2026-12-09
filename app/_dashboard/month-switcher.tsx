@@ -2,7 +2,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { monthName, parseMonthKey, shiftMonth } from "@/lib/month";
-import { cn } from "@/lib/utils";
+import { capitalize, cn } from "@/lib/utils";
 import type { MonthKey } from "@/types/month";
 
 interface MonthSwitcherProps {
@@ -13,10 +13,6 @@ interface MonthSwitcherProps {
   className?: string;
 }
 
-function capitalize(text: string): string {
-  return text.charAt(0).toUpperCase() + text.slice(1);
-}
-
 /** O título da página: o mês na tela, com as setas que o trocam. */
 export function MonthSwitcher({ month, onMonthChange, compact = false, className }: MonthSwitcherProps) {
   const { year } = parseMonthKey(month);
@@ -24,7 +20,6 @@ export function MonthSwitcher({ month, onMonthChange, compact = false, className
   return (
     // No celular o seletor fica no meio da tela; o teto de largura não deixa as setas irem para as bordas.
     <div
-      data-month-switcher
       className={cn(
         "mx-auto flex w-full max-w-[20rem] items-center gap-2 sm:mx-0 sm:w-auto sm:max-w-none sm:gap-3",
         className

@@ -32,13 +32,15 @@ interface PageNavProps {
   current: PageId | null;
   /** O mês na tela, que a outra página mantém. */
   month?: MonthKey;
+  /** Ajustes do trilho, como tirar o fundo dentro da pílula de vidro do menu flutuante. */
+  className?: string;
 }
 
 /**
  * As páginas do app. Abaixo de 768px, só os ícones. Vive no cabeçalho do layout raiz, então continua montado entre
  * as páginas: a pílula é um elemento só, que desliza de um botão ao outro com uma transição de CSS.
  */
-export function PageNav({ current, month }: PageNavProps) {
+export function PageNav({ current, month, className }: PageNavProps) {
   const navRef = useRef<HTMLElement>(null);
   const pillRef = useRef<HTMLSpanElement>(null);
   // O clique move a pílula na hora, sem esperar a página nova chegar. Vale enquanto a página ainda é a de origem.
@@ -86,7 +88,7 @@ export function PageNav({ current, month }: PageNavProps) {
       ref={navRef}
       data-page-nav
       aria-label="Páginas"
-      className={cn(PILL_TRACK, "flex-none")}
+      className={cn(PILL_TRACK, "flex-none", className)}
     >
       <span ref={pillRef} data-pill aria-hidden className={PILL_THUMB} />
       {PAGES.map(({ id, href, label, icon: Icon }) => (

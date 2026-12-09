@@ -22,7 +22,6 @@ import type { Expense } from "@/types/expense";
 import type { DividendsResult, QuotesResult } from "@/types/market";
 
 import { DataError } from "../_dashboard/data-status";
-import { StickyMonth } from "../_dashboard/sticky-month";
 import { useAfterFirstPaint } from "../_dashboard/use-after-first-paint";
 import { useSelectedMonth } from "../_dashboard/use-selected-month";
 import { useStoredData } from "../_dashboard/use-stored-data";
@@ -213,7 +212,6 @@ export function InvestmentsView() {
   );
   return (
     <>
-      <StickyMonth month={month} onMonthChange={setMonth} />
       {/* A mesma prancha do painel: uma disposição por tamanho de tela, cada card só diz o nome da sua área. */}
       <div className={BOARD_CLASS} style={getBoardStyle(INVESTMENTS_BOARD, present)}>
         <InvestmentsHeader
