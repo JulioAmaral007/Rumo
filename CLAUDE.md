@@ -326,7 +326,7 @@ Hand-built with HTML/CSS/SVG (no chart library). Designed **for the phone first*
   button with an icon and the current order's name, a tap goes to the next one and the last goes back to the first,
   lime when it isn't the default. Pills were tried first and replaced at the owner's request; the rules are pure and tested in `expense.service.ts` and
   `asset.service.ts`, the choice lives in the card's state and is **not stored**; it resets on reload). "Contas de <mês>":
-  default → biggest amount first → smallest first (`sortByAmount`, inside each group). There is **no paid/pending filter** (owner's request, 2026-12-09: the whole month is paid at once on the
+  biggest amount first (always the starting order, owner's request 2026-12-09: no "default order" option) → smallest first (`sortByAmount`, inside each group). There is **no paid/pending filter** (owner's request, 2026-12-09: the whole month is paid at once on the
   card, so hiding the paid ones helps nothing; don't bring it back). "Quando as parcelas acabam": **Acaba primeiro / Maior parcela / Mais parcelas**
   (`sortTimeline`), applied **before** the 5-row cut. "Ativos": **Maior valor / Maior resultado / Nome (A–Z)** (`sortPositions`, inside each
   class; positions without a current price go last in "Resultado"), only when some class has 2+ assets. Other lists
