@@ -17,6 +17,7 @@ import type { Portfolio } from "@/types/investment";
 import type { Workout } from "@/types/workout";
 
 import { InvestmentsExport } from "./investments-export";
+import { SettingsBlock } from "./settings-section";
 
 interface DataSectionProps {
   assets: Asset[];
@@ -101,51 +102,43 @@ export function DataSection({ assets, expenses, portfolio, workout }: DataSectio
   }
 
   return (
-    <div className="flex flex-col gap-5">
-      <div className="flex flex-col gap-3">
-        <p className="text-[14px] text-muted">
-          Seus dados ficam salvos na sua conta. Baixe um backup de vez em quando.
-        </p>
-        <div className="flex flex-wrap gap-2.5">
-          <Button variant="outline" onClick={handleExport}>
-            <Download className="h-4 w-4" /> Baixar backup
-          </Button>
-          <Button variant="outline" onClick={() => backupFileRef.current?.click()} disabled={isImporting}>
-            <Upload className="h-4 w-4" /> Importar backup
-          </Button>
-          <input
-            ref={backupFileRef}
-            type="file"
-            accept="application/json,.json"
-            className="hidden"
-            onChange={handleBackupChosen}
-          />
-        </div>
-      </div>
+    <div className="grid grid-cols-1 gap-3 @2xl:grid-cols-2">
+      <SettingsBlock title="Backup" description="Baixe uma cópia de vez em quando. Importar substitui tudo o que está na conta.">
+        <Button variant="outline" onClick={handleExport}>
+          <Download className="h-4 w-4" /> Baixar backup
+        </Button>
+        <Button variant="outline" onClick={() => backupFileRef.current?.click()} disabled={isImporting}>
+          <Upload className="h-4 w-4" /> Importar backup
+        </Button>
+        <input
+          ref={backupFileRef}
+          type="file"
+          accept="application/json,.json"
+          className="hidden"
+          onChange={handleBackupChosen}
+        />
+      </SettingsBlock>
 
       <InvestmentsExport assets={assets} portfolio={portfolio} expenses={expenses} />
 
-      <div className="flex flex-col gap-3">
-        <p className="text-[14px] text-muted">
-          Treino: o registro entra no backup do Rumo. “Importar do app Treino” junta o arquivo{" "}
-          <code className="text-[12.5px]">treino-backup-….json</code> ao que já está aqui.
-        </p>
-        <div className="flex flex-wrap gap-2.5">
-          <Button variant="outline" onClick={() => void handleCopyWorkout()} disabled={!hasWorkout}>
-            <Copy className="h-4 w-4" /> Copiar registro
-          </Button>
-          <Button variant="outline" onClick={() => workoutFileRef.current?.click()} disabled={isImporting}>
-            <Upload className="h-4 w-4" /> Importar do app Treino
-          </Button>
-          <input
-            ref={workoutFileRef}
-            type="file"
-            accept="application/json,.json"
-            className="hidden"
-            onChange={handleWorkoutChosen}
-          />
-        </div>
-      </div>
+      <SettingsBlock
+        title="Treino"
+        description="O registro entra no backup do Rumo. “Importar do app Treino” junta o arquivo treino-backup-….json ao que já está aqui."
+      >
+        <Button variant="outline" onClick={() => void handleCopyWorkout()} disabled={!hasWorkout}>
+          <Copy className="h-4 w-4" /> Copiar registro
+        </Button>
+        <Button variant="outline" onClick={() => workoutFileRef.current?.click()} disabled={isImporting}>
+          <Upload className="h-4 w-4" /> Importar do app Treino
+        </Button>
+        <input
+          ref={workoutFileRef}
+          type="file"
+          accept="application/json,.json"
+          className="hidden"
+          onChange={handleWorkoutChosen}
+        />
+      </SettingsBlock>
     </div>
   );
 }

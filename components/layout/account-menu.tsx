@@ -132,7 +132,13 @@ export function AccountMenu() {
         )}
 
       {isSettingsOpen && (
-        <Sheet title="Configurações" onClose={() => setIsSettingsOpen(false)}>
+        <Sheet
+          variant="modal"
+          size="xl"
+          title="Configurações"
+          subtitle="Salário, investimentos e seus dados"
+          onClose={() => setIsSettingsOpen(false)}
+        >
           <SettingsPanel />
         </Sheet>
       )}

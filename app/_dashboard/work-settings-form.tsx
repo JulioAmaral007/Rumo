@@ -12,6 +12,8 @@ import { CurrencyInput } from "@/components/ui/currency-input";
 import { Input } from "@/components/ui/input";
 import { formatCurrencyBRL, parseCurrencyInput, round2 } from "@/lib/utils";
 
+import { SettingsPreview } from "../_settings/settings-section";
+
 /** Aceita "8", "8,5" ou "8.5". */
 function parseHours(value: string): number {
   return Number(value.trim().replace(",", "."));
@@ -62,39 +64,42 @@ export function WorkSettingsForm({ hourlyRate, hoursPerDay, onDone, embedded = f
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-1 flex-col gap-5">
-      <p className="text-[14px] text-muted">
-        É a base do previsto: cada dia útil sem lançamento entra como valor da hora × horas por dia.
-      </p>
-      <FormField label="Valor da hora" htmlFor="hourly-rate" error={formState.errors.rate?.message}>
-        <Controller
-          control={control}
-          name="rate"
-          render={({ field }) => (
-            <CurrencyInput
-              ref={field.ref}
-              id="hourly-rate"
-              autoFocus={!embedded}
-              value={field.value}
-              onValueChange={field.onChange}
-              onBlur={field.onBlur}
-              className="money font-semibold"
-            />
-          )}
-        />
-      </FormField>
-      <FormField label="Horas por dia" htmlFor="hours-per-day" error={formState.errors.hours?.message}>
-        <Input id="hours-per-day" inputMode="decimal" autoComplete="off" {...register("hours")} />
-      </FormField>
-      <p className="text-[13px] text-muted">
-        {dayValue > 0 && `${formatCurrencyBRL(dayValue)} por dia útil. `}
+      <div className="grid grid-cols-1 gap-4 @md:grid-cols-2">
+        <FormField label="Valor da hora" htmlFor="hourly-rate" error={formState.errors.rate?.message}>
+          <Controller
+            control={control}
+            name="rate"
+            render={({ field }) => (
+              <CurrencyInput
+                ref={field.ref}
+                id="hourly-rate"
+                autoFocus={!embedded}
+                value={field.value}
+                onValueChange={field.onChange}
+                onBlur={field.onBlur}
+                className="money font-semibold"
+              />
+            )}
+          />
+        </FormField>
+        <FormField label="Horas por dia" htmlFor="hours-per-day" error={formState.errors.hours?.message}>
+          <Input id="hours-per-day" inputMode="decimal" autoComplete="off" {...register("hours")} />
+        </FormField>
+      </div>
+      <SettingsPreview>
+        {dayValue > 0 ? (
+          <>
+            Cada dia útil sem lançamento vale <strong className="money font-semibold">{formatCurrencyBRL(dayValue)}</strong>.{" "}
+          </>
+        ) : null}
         Vale para os dias sem lançamento; os valores que você já lançou não mudam.
-      </p>
+      </SettingsPreview>
       {error && (
         <p role="alert" className="text-[13px] text-bad">
           {error}
         </p>
       )}
-      <div className="mt-auto flex flex-wrap gap-2.5">
+      <div className="mt-auto flex flex-col gap-2.5 @md:flex-row @md:justify-end">
         <Button type="submit" size="lg" disabled={formState.isSubmitting}>
           Salvar
         </Button>

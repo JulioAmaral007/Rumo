@@ -11,6 +11,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import * as investmentService from "@/services/investment.service";
 
+import { SettingsPreview } from "../_settings/settings-section";
+
 /** Aceita "13,65" ou "13.65". */
 function parseRate(value: string): number {
   return Number(value.trim().replace(",", "."));
@@ -69,25 +71,29 @@ export function YieldSettingsForm({ cdiRate, cdiPercent, onDone, embedded = fals
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-1 flex-col gap-5">
-      <p className="text-[14px] text-muted">
-        Vale para todos os valores guardados. O CDI não é atualizado sozinho: quando a Selic mudar, ajuste aqui.
-      </p>
-      <FormField label="CDI ao ano (%)" htmlFor="cdi-rate" error={formState.errors.cdiRate?.message}>
-        <Input id="cdi-rate" autoFocus={!embedded} inputMode="decimal" autoComplete="off" {...register("cdiRate")} />
-      </FormField>
-      <FormField label="Quanto do CDI rende (%)" htmlFor="cdi-percent" error={formState.errors.cdiPercent?.message}>
-        <Input id="cdi-percent" inputMode="decimal" autoComplete="off" {...register("cdiPercent")} />
-      </FormField>
-      <p className="text-[13px] text-muted">
-        {monthlyRate > 0 && `Cerca de ${percentFormat.format(monthlyRate * 100)}% ao mês, antes do imposto. `}
+      <div className="grid grid-cols-1 gap-4 @md:grid-cols-2">
+        <FormField label="CDI ao ano (%)" htmlFor="cdi-rate" error={formState.errors.cdiRate?.message}>
+          <Input id="cdi-rate" autoFocus={!embedded} inputMode="decimal" autoComplete="off" {...register("cdiRate")} />
+        </FormField>
+        <FormField label="Quanto do CDI rende (%)" htmlFor="cdi-percent" error={formState.errors.cdiPercent?.message}>
+          <Input id="cdi-percent" inputMode="decimal" autoComplete="off" {...register("cdiPercent")} />
+        </FormField>
+      </div>
+      <SettingsPreview>
+        {monthlyRate > 0 ? (
+          <>
+            Rende cerca de <strong className="money font-semibold">{percentFormat.format(monthlyRate * 100)}% ao mês</strong>,
+            antes do imposto.{" "}
+          </>
+        ) : null}
         A nova taxa recalcula as estimativas de todos os meses.
-      </p>
+      </SettingsPreview>
       {error && (
         <p role="alert" className="text-[13px] text-bad">
           {error}
         </p>
       )}
-      <div className="mt-auto flex flex-wrap gap-2.5">
+      <div className="mt-auto flex flex-col gap-2.5 @md:flex-row @md:justify-end">
         <Button type="submit" size="lg" disabled={formState.isSubmitting}>
           Salvar
         </Button>

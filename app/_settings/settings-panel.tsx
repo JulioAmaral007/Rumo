@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { Clock, DatabaseBackup, TrendingUp } from "lucide-react";
 import { toast } from "sonner";
 
 import { dataStore } from "@/repositories/data-store";
@@ -8,15 +9,7 @@ import { dataStore } from "@/repositories/data-store";
 import { WorkSettingsForm } from "../_dashboard/work-settings-form";
 import { YieldSettingsForm } from "../investments/yield-settings-form";
 import { DataSection } from "./data-section";
-
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <section className="flex flex-col gap-4 border-t border-line pt-5">
-      <h3 className="eyebrow">{title}</h3>
-      {children}
-    </section>
-  );
-}
+import { SettingsSection } from "./settings-section";
 
 /**
  * Tudo o que se ajusta no app, num lugar só: o que cada página pedia em botões próprios (valor da hora no painel, taxa
@@ -37,8 +30,12 @@ export function SettingsPanel() {
   const saved = () => toast.success("Configuração salva.");
 
   return (
-    <div className="flex flex-col gap-6">
-      <Section title="Salário">
+    <div className="flex flex-col gap-4 lg:grid lg:grid-cols-2">
+      <SettingsSection
+        icon={Clock}
+        title="Salário"
+        description="É a base do previsto: cada dia útil sem lançamento entra como valor da hora × horas por dia."
+      >
         {/* A `key` recomeça o formulário se o valor mudar por fora (outro aparelho, backup importado). */}
         <WorkSettingsForm
           key={`${income.hourlyRate}:${income.hoursPerDay}`}
@@ -47,8 +44,12 @@ export function SettingsPanel() {
           onDone={saved}
           embedded
         />
-      </Section>
-      <Section title="Investimentos">
+      </SettingsSection>
+      <SettingsSection
+        icon={TrendingUp}
+        title="Investimentos"
+        description="Vale para todos os valores guardados. O CDI não é atualizado sozinho: quando a Selic mudar, ajuste aqui."
+      >
         <YieldSettingsForm
           key={`${portfolio.cdiRate}:${portfolio.cdiPercent}`}
           cdiRate={portfolio.cdiRate}
@@ -56,10 +57,15 @@ export function SettingsPanel() {
           onDone={saved}
           embedded
         />
-      </Section>
-      <Section title="Seus dados">
+      </SettingsSection>
+      <SettingsSection
+        icon={DatabaseBackup}
+        title="Seus dados"
+        description="Ficam salvos na sua conta. Aqui estão as cópias que são suas e as entradas de fora."
+        className="lg:col-span-2"
+      >
         <DataSection assets={assets} expenses={expenses} portfolio={portfolio} workout={workout} />
-      </Section>
+      </SettingsSection>
     </div>
   );
 }

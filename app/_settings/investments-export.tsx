@@ -22,6 +22,7 @@ import type { DividendsResult, Quote, QuotesResult } from "@/types/market";
 
 import { describeAssetClass, latestQuoteReference } from "../investments/asset-format";
 import { dividendsUrl, quotesUrl } from "../investments/market-urls";
+import { SettingsBlock } from "./settings-section";
 
 const CSV_TYPE = "text/csv;charset=utf-8";
 const MARKDOWN_TYPE = "text/markdown;charset=utf-8";
@@ -144,36 +145,30 @@ export function InvestmentsExport({ assets, portfolio, expenses }: InvestmentsEx
   }
 
   return (
-    <div className="flex flex-col gap-5">
-      <div className="flex flex-col gap-3">
-        <p className="text-[14px] text-muted">
-          Investimentos em planilha (CSV, abre no Excel): a posição de hoje, com a reserva, ou as compras e vendas.
-        </p>
-        <div className="flex flex-wrap gap-2.5">
-          <Button variant="outline" onClick={() => void handleExportPositions()} disabled={!hasPositions || isExporting}>
-            <FileSpreadsheet className="h-4 w-4" /> Exportar posição
-          </Button>
-          <Button variant="outline" onClick={handleExportOperations} disabled={assets.length === 0}>
-            <FileSpreadsheet className="h-4 w-4" /> Exportar operações
-          </Button>
-        </div>
-      </div>
+    <>
+      <SettingsBlock
+        title="Investimentos em planilha"
+        description="CSV, abre no Excel: a posição de hoje, com a reserva, ou as compras e vendas."
+      >
+        <Button variant="outline" onClick={() => void handleExportPositions()} disabled={!hasPositions || isExporting}>
+          <FileSpreadsheet className="h-4 w-4" /> Exportar posição
+        </Button>
+        <Button variant="outline" onClick={handleExportOperations} disabled={assets.length === 0}>
+          <FileSpreadsheet className="h-4 w-4" /> Exportar operações
+        </Button>
+      </SettingsBlock>
 
-      <div className="flex flex-col gap-3">
-        <p className="text-[14px] text-muted">
-          Análise com IA: a carteira de hoje, seus limites, proventos e aportes, junto de um prompt que pede o olhar de um
-          investidor sênior (diagnóstico, ajustes, alternativas e plano de aporte). Vai só para onde você colar ou enviar;
-          preencha seu objetivo e horizonte no arquivo antes.
-        </p>
-        <div className="flex flex-wrap gap-2.5">
-          <Button variant="outline" onClick={() => void handleAnalysis("download")} disabled={!hasPositions || isExporting}>
-            <Sparkles className="h-4 w-4" /> Exportar para IA
-          </Button>
-          <Button variant="outline" onClick={() => void handleAnalysis("copy")} disabled={!hasPositions || isExporting}>
-            <Copy className="h-4 w-4" /> Copiar prompt
-          </Button>
-        </div>
-      </div>
-    </div>
+      <SettingsBlock
+        title="Análise com IA"
+        description="A carteira de hoje, seus limites, proventos e aportes, junto de um prompt que pede o olhar de um investidor sênior (diagnóstico, ajustes, alternativas e plano de aporte). Vai só para onde você colar ou enviar; preencha seu objetivo e horizonte no arquivo antes."
+      >
+        <Button variant="outline" onClick={() => void handleAnalysis("download")} disabled={!hasPositions || isExporting}>
+          <Sparkles className="h-4 w-4" /> Exportar para IA
+        </Button>
+        <Button variant="outline" onClick={() => void handleAnalysis("copy")} disabled={!hasPositions || isExporting}>
+          <Copy className="h-4 w-4" /> Copiar prompt
+        </Button>
+      </SettingsBlock>
+    </>
   );
 }
