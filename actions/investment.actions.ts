@@ -3,11 +3,11 @@ import type { InvestmentInput, YieldSettingsInput } from "@/schemas/investment.s
 import * as investmentService from "@/services/investment.service";
 import type { Investment } from "@/types/investment";
 
-export interface InvestmentActionState {
+interface InvestmentActionState {
   error?: string;
 }
 
-export interface DeleteInvestmentActionState extends InvestmentActionState {
+interface DeleteInvestmentActionState extends InvestmentActionState {
   /** O registro apagado, para o "Desfazer". */
   removed?: Investment;
 }

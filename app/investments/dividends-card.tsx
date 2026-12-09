@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Sheet } from "@/components/ui/sheet";
 import { dayMonthLabel, monthLabel, monthName, monthShortLabel } from "@/lib/month";
-import { cn, formatCurrencyBRL, round2 } from "@/lib/utils";
+import { capitalize, cn, formatCurrencyBRL, round2 } from "@/lib/utils";
 import type { Asset, DividendPayment, DividendSummary } from "@/types/asset";
 import type { DividendEvent, DividendsResult } from "@/types/market";
 import type { PassiveCoverage as PassiveCoverageData } from "@/types/overview";
@@ -18,7 +18,7 @@ import { MiniBars, type MiniBarColumn } from "./mini-bars";
 import { PanelHeader } from "./panel-header";
 import { PassiveCoverage } from "./passive-coverage";
 
-export interface DividendsStatus {
+interface DividendsStatus {
   result: DividendsResult | null;
   isLoading: boolean;
   /** A rota do app não respondeu. */
@@ -33,10 +33,6 @@ const LABELS: Record<string, string> = { DIVIDENDO: "Dividendo", JCP: "JCP", REN
 
 function sentenceCase(text: string): string {
   return text.charAt(0) + text.slice(1).toLowerCase();
-}
-
-function capitalize(text: string): string {
-  return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
 /** O que a etiqueta do pagamento diz: a data quando há, senão só se já caiu ou ainda não. */

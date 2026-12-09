@@ -11,7 +11,7 @@
  * sugestão conservadora, e nada substitui o fisioterapeuta.
  */
 
-export interface PostureMove {
+interface PostureMove {
   key: string;
   name: string;
   /** Quanto fazer, curto: "30 s × 3 por lado". */

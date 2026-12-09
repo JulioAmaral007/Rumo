@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 
 import { usePageChromeValue } from "./page-chrome";
 
-export interface DockShortcut {
+interface DockShortcut {
   icon: LucideIcon;
   label: string;
   /** O id do card para onde a barra rola, e que ela marca enquanto ele está na tela. */

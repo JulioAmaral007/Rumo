@@ -2,7 +2,7 @@
 import type { MonthlySchedule } from "@/types/income";
 import type { MonthKey } from "@/types/month";
 
-export type EditScope = "forward" | "month";
+type EditScope = "forward" | "month";
 
 /** O ajuste do próprio mês ou o último valor definido até ele; `null` se ainda não havia valor. */
 export function amountInMonth({ amounts, overrides }: MonthlySchedule, month: MonthKey): number | null {

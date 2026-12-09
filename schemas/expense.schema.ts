@@ -3,7 +3,7 @@ import { z } from "zod";
 import { isMonthKey } from "@/lib/month";
 import { parseCurrencyInput } from "@/lib/utils";
 
-export const MAX_INSTALLMENTS = 120;
+const MAX_INSTALLMENTS = 120;
 
 export const monthKeySchema = z.string().refine(isMonthKey, "Mês inválido");
 
@@ -19,7 +19,7 @@ const storedBaseShape = {
 };
 
 /** Formato guardado no localStorage (e dentro do arquivo de backup). */
-export const storedExpenseSchema = z.discriminatedUnion("kind", [
+const storedExpenseSchema = z.discriminatedUnion("kind", [
   z.object({
     ...storedBaseShape,
     kind: z.literal("fixed"),
@@ -60,7 +60,7 @@ export const newExpenseSchema = z.discriminatedUnion("kind", [
 ]);
 
 /** "forward" = deste mês em diante; "month" = só no mês que está na tela. */
-export const editScopes = ["forward", "month"] as const;
+const editScopes = ["forward", "month"] as const;
 
 export const expenseEditSchema = z.discriminatedUnion("kind", [
   z.object({

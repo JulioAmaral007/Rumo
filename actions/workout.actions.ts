@@ -2,11 +2,11 @@ import { logEntryInputSchema, measuresInputSchema } from "@/schemas/workout.sche
 import type { LogEntryInput, MeasuresInput } from "@/schemas/workout.schema";
 import * as workoutService from "@/services/workout.service";
 
-export interface WorkoutActionState {
+interface WorkoutActionState {
   error?: string;
 }
 
-export interface ImportActionState extends WorkoutActionState {
+interface ImportActionState extends WorkoutActionState {
   /** Quantos registros de carga e em quantos dias entraram. */
   logs?: number;
   days?: number;

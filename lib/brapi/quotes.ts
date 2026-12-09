@@ -16,7 +16,7 @@ const RESERVED_REQUESTS = 3;
  * Por quanto tempo uma cotação vale. Cada ticker é uma requisição, e a cota do dia é pequena: o tempo cresce com a
  * carteira, para a cota durar o dia todo em vez de acabar nas primeiras aberturas do app.
  */
-export function quoteCacheSeconds(tickers: number, dailyLimit = getDailyLimit()): number {
+function quoteCacheSeconds(tickers: number, dailyLimit = getDailyLimit()): number {
   const spendable = Math.max(1, dailyLimit - RESERVED_REQUESTS);
   return Math.min(DAY_SECONDS, Math.max(MIN_CACHE_SECONDS, Math.ceil((DAY_SECONDS * tickers) / spendable)));
 }

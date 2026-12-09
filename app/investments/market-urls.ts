@@ -7,7 +7,7 @@ import type { Asset } from "@/types/asset";
 import type { DividendClass } from "@/types/market";
 
 /** Os códigos de uma classe, sempre na mesma ordem: a URL só muda quando a carteira muda. */
-export function tickersOf(assets: Asset[], assetClass: DividendClass): string {
+function tickersOf(assets: Asset[], assetClass: DividendClass): string {
   return assets
     .filter((asset) => asset.assetClass === assetClass)
     .map((asset) => asset.ticker)

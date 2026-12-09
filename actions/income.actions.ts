@@ -3,11 +3,11 @@ import type { DailyHoursInput, WorkSettingsInput } from "@/schemas/income.schema
 import * as incomeService from "@/services/income.service";
 import type { DayEntry } from "@/types/income";
 
-export interface IncomeActionState {
+interface IncomeActionState {
   error?: string;
 }
 
-export interface RemoveEarningActionState extends IncomeActionState {
+interface RemoveEarningActionState extends IncomeActionState {
   /** O lançamento apagado, para o "Desfazer". */
   previous?: DayEntry;
 }

@@ -3,7 +3,7 @@
  * para onde ainda há folga nos tetos. Corrigir a carteira aportando, em vez de vender, não gera imposto. Regra prática
  * sobre os limites do dono: não olha preço, qualidade nem momento do ativo.
  */
-import { round2 } from "@/lib/utils";
+import { ceilCents, round2 } from "@/lib/utils";
 import type { AllocationCheck, AssetClass, AssetSummary } from "@/types/asset";
 import type { ReserveCheck } from "@/types/overview";
 import type { ContributionPlan, ContributionStep } from "@/types/portfolio-analysis";
@@ -12,8 +12,6 @@ import { ALLOCATION_LIMITS } from "./asset.service";
 
 /** Sem histórico de aportes, a conta usa esta quantia: o card diz que é uma referência. */
 export const REFERENCE_AMOUNT = 1000;
-
-const ceilCents = (value: number) => Math.ceil(value * 100 - 1e-6) / 100;
 
 /** Os tetos de classe que a sobra pode encher, com o teto por ativo da classe. */
 const ROOM_CLASSES = [

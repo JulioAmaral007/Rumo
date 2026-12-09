@@ -9,13 +9,13 @@ export const ASSET_CLASSES = ["stock", "fii", "etf", "treasury", "crypto", "inte
 export const INTERNATIONAL_KINDS = ["stock", "etf", "bdr"] as const;
 
 /** Ações, FIIs e ETFs da B3: quatro letras ou números e um ou dois dígitos (PETR4, MXRF11, B5P211). */
-export const TICKER_PATTERN = /^[A-Z0-9]{4}\d{1,2}$/;
+const TICKER_PATTERN = /^[A-Z0-9]{4}\d{1,2}$/;
 
 /** Criptoativos: a sigla da moeda, como BTC, ETH ou USDT. */
-export const CRYPTO_PATTERN = /^[A-Z0-9]{2,10}$/;
+const CRYPTO_PATTERN = /^[A-Z0-9]{2,10}$/;
 
 /** Ativos do exterior: o código da bolsa de lá (VOO, AAPL, BRK.B) ou o de um BDR (AAPL34). */
-export const INTERNATIONAL_PATTERN = /^[A-Z0-9][A-Z0-9.-]{0,9}$/;
+const INTERNATIONAL_PATTERN = /^[A-Z0-9][A-Z0-9.-]{0,9}$/;
 
 interface TickerRule {
   pattern: RegExp;

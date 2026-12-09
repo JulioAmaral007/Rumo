@@ -7,7 +7,7 @@ import type { AssetPerformance, TaxEstimate } from "@/types/portfolio-analysis";
 import { getIncomeTaxRate } from "./investment.service";
 
 /** Com menos dias que isto, anualizar o retorno multiplica um acaso: só o resultado em reais é mostrado. */
-export const MIN_DAYS_FOR_ANNUAL = 180;
+const MIN_DAYS_FOR_ANNUAL = 180;
 
 const DAYS_PER_YEAR = 365;
 
@@ -102,7 +102,7 @@ export function getPerformance(
  * vendas de até R$ 20 mil por mês em ações, a compensação de prejuízos, a isenção de cripto até R$ 35 mil por mês e as
  * taxas de custódia. O Tesouro segue a tabela regressiva, contada da primeira compra.
  */
-export const SALE_TAX_RATES: Record<Exclude<AssetClass, "treasury">, number> = {
+const SALE_TAX_RATES: Record<Exclude<AssetClass, "treasury">, number> = {
   stock: 0.15,
   etf: 0.15,
   fii: 0.2,

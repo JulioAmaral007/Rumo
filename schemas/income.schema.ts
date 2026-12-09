@@ -3,8 +3,8 @@ import { z } from "zod";
 import { MAX_DAY_MINUTES } from "@/lib/hours";
 import { isDateValue } from "@/lib/month";
 
-export const DEFAULT_HOURLY_RATE = 24;
-export const DEFAULT_HOURS_PER_DAY = 8;
+const DEFAULT_HOURLY_RATE = 24;
+const DEFAULT_HOURS_PER_DAY = 8;
 
 const dateSchema = z.string().refine(isDateValue, "Data inválida");
 

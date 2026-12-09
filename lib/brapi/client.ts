@@ -20,7 +20,7 @@ const DEFAULT_RETRY_SECONDS = 60;
 /** Recusas (400, 403, 404) valem por um dia: depois de mudar de plano, a novidade aparece no dia seguinte. */
 const REFUSAL_TTL_SECONDS = 24 * 60 * 60;
 
-export type BrapiResponse =
+type BrapiResponse =
   /** `warning`: não deu para buscar de novo, e `body` é a última resposta guardada. */
   | { ok: true; body: unknown; warning: MarketProblem | null }
   /** `problem` é `null` nos erros do pedido em si (400, 404), que quem chama resolve. */
@@ -51,7 +51,7 @@ function noteDeprecation(url: string, response: Response): void {
 }
 
 /** `Retry-After` vem em segundos ou como data. */
-export function parseRetryAfter(header: string | null, now = Date.now()): number | null {
+function parseRetryAfter(header: string | null, now = Date.now()): number | null {
   if (!header) return null;
   const seconds = Number(header);
   if (Number.isFinite(seconds)) return Math.max(0, Math.ceil(seconds));

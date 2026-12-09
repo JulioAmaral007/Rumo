@@ -4,11 +4,11 @@ import * as expenseService from "@/services/expense.service";
 import type { RemovalSnapshot } from "@/services/expense.service";
 import type { MonthKey } from "@/types/month";
 
-export interface ExpenseActionState {
+interface ExpenseActionState {
   error?: string;
 }
 
-export interface RemovalActionState extends ExpenseActionState {
+interface RemovalActionState extends ExpenseActionState {
   snapshot?: RemovalSnapshot;
 }
 

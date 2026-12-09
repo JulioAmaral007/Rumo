@@ -19,14 +19,13 @@ import type { Workout } from "@/types/workout";
 
 import { getHolding } from "./asset.service";
 import { summarizePortfolio } from "./investment.service";
-import { getCycleEarnings } from "./income.service";
 import { getTrainedDates, getWeekDates } from "./workout.service";
 
 // ---------------------------------------------------------------------------------------------------------------
 // Fechamento do mês
 
 /** O ciclo já fechou (passou do dia 25) e tem ao menos um lançamento: só então há o que comparar. */
-export function isCycleClosed(earnings: CycleEarnings, today: string): boolean {
+function isCycleClosed(earnings: CycleEarnings, today: string): boolean {
   return earnings.end < today && !earnings.isUnknown;
 }
 

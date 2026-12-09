@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 const MARGIN = 8;
 const GAP = 6;
 
-export interface PopoverPosition {
+interface PopoverPosition {
   left: number;
   width: number;
   maxHeight: number;

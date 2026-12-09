@@ -6,7 +6,7 @@ import { addDaysToDate, daysBetweenDates } from "@/lib/month";
 import type { MeasureChange, MeasureKey, SeriesPoint, WeightTrend, Workout } from "@/types/workout";
 
 /** Ganho de peso por semana, em fração do peso, que costuma ser apontado como ganho magro (0,25% a 0,5%). */
-export const WEEKLY_GAIN = { min: 0.0025, max: 0.005 } as const;
+const WEEKLY_GAIN = { min: 0.0025, max: 0.005 } as const;
 
 /** O ritmo olha os últimos 28 dias e pede ao menos 3 medições espalhadas por 10 dias ou mais. */
 const TREND_DAYS = 28;

@@ -1,6 +1,7 @@
 /** Treino: cargas por exercício e medidas do corpo. As contas daqui são puras; as gravações vão pelo repositório. */
 import { parseDecimal } from "@/lib/decimal";
 import { addDaysToDate, dayMonthLabel, isDateValue, weekdayOfDate } from "@/lib/month";
+import { roundToHalf } from "@/lib/utils";
 import { EXERCISE_INDEX, storedExerciseId } from "@/lib/workout/plan";
 import * as workoutRepository from "@/repositories/workout.repository";
 import { legacyBackupSchema, type LogEntryInput, type MeasuresInput } from "@/schemas/workout.schema";
@@ -30,11 +31,6 @@ function datesNewestFirst(log: ExerciseLog): string[] {
 export function topOfRange(reps: string): number {
   const numbers = reps.match(/\d+/g);
   return numbers ? Number(numbers[numbers.length - 1]) : 0;
-}
-
-/** Os pesos de anilha e de pino vão de meio em meio quilo. */
-function roundToHalf(value: number): number {
-  return Math.round(value * 2) / 2;
 }
 
 /** A carga de trabalho de referência: a do dia na tela, senão a do último treino com carga até ele. */
@@ -75,11 +71,6 @@ export function getMeasureSeries(measures: Workout["measures"], key: MeasureKey)
     });
 }
 
-/** A medida mais recente, e quando foi tirada. */
-export function getLatestMeasure(measures: Workout["measures"], key: MeasureKey): SeriesPoint | null {
-  return getMeasureSeries(measures, key).at(-1) ?? null;
-}
-
 /** A medida anterior a `date` (a mais recente de um dia diferente), para comparar com a de hoje. */
 export function getMeasureBefore(measures: Workout["measures"], key: MeasureKey, date: string): SeriesPoint | null {
   return getMeasureSeries(measures, key).filter((point) => point.date < date).at(-1) ?? null;
@@ -99,11 +90,6 @@ export function getTrainedDates(workout: Workout): ReadonlySet<string> {
     for (const date of Object.keys(log)) dates.add(date);
   }
   return dates;
-}
-
-/** Quantos dos exercícios de `exerciseIds` já têm registro neste dia. */
-export function countLogged(workout: Workout, exerciseIds: readonly string[], date: string): number {
-  return exerciseIds.filter((id) => workout.logs[id]?.[date] !== undefined).length;
 }
 
 /** Os últimos `limit` dias de treino, com o que foi feito em cada um, na ordem do plano. */
@@ -184,13 +170,13 @@ function legacyNumber(value: unknown, max: number, integer: boolean): number | n
   return integer ? Math.round(parsed) : parsed;
 }
 
-export interface LegacyImport {
+interface LegacyImport {
   logs: { exercise: string; day: string; entry: WorkoutLogEntry }[];
   measures: { day: string; values: DayMeasures }[];
 }
 
 /** Lê o backup do app Treino. O que não dá para ler (exercício que não existe aqui, data ou número inválidos) fica de fora. */
-export function parseLegacyBackup(text: string): LegacyImport | null {
+function parseLegacyBackup(text: string): LegacyImport | null {
   let json: unknown;
   try {
     json = JSON.parse(text);

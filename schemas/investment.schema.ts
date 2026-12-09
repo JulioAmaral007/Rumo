@@ -2,8 +2,8 @@ import { z } from "zod";
 
 import { isMonthKey } from "@/lib/month";
 
-export const DEFAULT_CDI_RATE = 13.65;
-export const DEFAULT_CDI_PERCENT = 115;
+const DEFAULT_CDI_RATE = 13.65;
+const DEFAULT_CDI_PERCENT = 115;
 
 const monthKeySchema = z.string().refine(isMonthKey, "Mês inválido");
 const nameSchema = z.string().trim().min(1, "Dê um nome para o valor").max(60, "Use no máximo 60 caracteres");

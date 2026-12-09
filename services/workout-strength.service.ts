@@ -3,6 +3,7 @@
  * app guarda uma carga e uma repetição por exercício por dia (a série de trabalho), tudo aqui parte desse par.
  */
 import { addDaysToDate } from "@/lib/month";
+import { roundToHalf } from "@/lib/utils";
 import { EXERCISE_INDEX } from "@/lib/workout/plan";
 import type { ExerciseLog, ProgressAdvice, RecordEntry, SeriesPoint, Workout } from "@/types/workout";
 
@@ -18,11 +19,6 @@ interface Session {
 
 function roundTenth(value: number): number {
   return Math.round(value * 10) / 10;
-}
-
-/** Os pesos de anilha e de pino vão de meio em meio quilo. */
-function roundToHalf(value: number): number {
-  return Math.round(value * 2) / 2;
 }
 
 /**

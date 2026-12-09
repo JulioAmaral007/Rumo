@@ -12,7 +12,7 @@ const MAX_LIST_HEIGHT = 288;
 /** Quanto tempo uma letra digitada ainda conta como parte da mesma busca. */
 const TYPEAHEAD_MS = 600;
 
-export interface SelectOption {
+interface SelectOption {
   value: string;
   label: string;
 }

@@ -43,7 +43,7 @@ export const MUSCLE_LABELS: Readonly<Record<Muscle, string>> = {
 };
 
 /** Quanto cada série vale para o músculo: 1 é série direta, 0,5 é indireta (o supino conta meia série de tríceps). */
-export type MuscleCredits = Readonly<Partial<Record<Muscle, 1 | 0.5>>>;
+type MuscleCredits = Readonly<Partial<Record<Muscle, 1 | 0.5>>>;
 
 export interface PlanExercise {
   key: string;

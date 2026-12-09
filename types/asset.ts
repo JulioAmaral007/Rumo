@@ -105,7 +105,7 @@ export interface DividendPayment {
   upcoming: boolean;
 }
 
-export interface DividendMonth {
+interface DividendMonth {
   month: MonthKey;
   received: number;
   upcoming: number;
@@ -125,7 +125,7 @@ export interface DividendSummary {
   announced: number;
 }
 
-export interface ContributionMonth {
+interface ContributionMonth {
   month: MonthKey;
   /** O que se comprou no mês (quantidade vezes preço, sem corretagem). */
   bought: number;

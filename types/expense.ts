@@ -33,7 +33,7 @@ export interface InstallmentExpense extends BaseExpense {
 }
 
 /** Gasto de um mês só (`startMonth`): não se repete nem tem parcelas. */
-export interface SingleExpense extends BaseExpense {
+interface SingleExpense extends BaseExpense {
   kind: "single";
   amount: number;
 }

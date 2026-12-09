@@ -3,7 +3,7 @@
  * hora e vai para o banco numa fila, na ordem em que foi feita. Se uma falhar, a tela volta ao que o banco
  * confirmou.
  */
-export type StoreState<T> = { status: "loading" } | { status: "error" } | { status: "ready"; data: T };
+type StoreState<T> = { status: "loading" } | { status: "error" } | { status: "ready"; data: T };
 
 export interface Store<T> {
   subscribe: (listener: () => void) => () => void;

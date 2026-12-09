@@ -10,11 +10,11 @@ import {
 import * as assetService from "@/services/asset.service";
 import type { Asset } from "@/types/asset";
 
-export interface AssetActionState {
+interface AssetActionState {
   error?: string;
 }
 
-export interface DeleteAssetActionState extends AssetActionState {
+interface DeleteAssetActionState extends AssetActionState {
   /** O registro apagado, para o "Desfazer". */
   removed?: Asset;
 }

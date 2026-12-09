@@ -24,7 +24,7 @@ export interface DividendEvent {
   paymentDate: string | null;
 }
 
-export type MarketProblemReason =
+type MarketProblemReason =
   /** 401 sem `BRAPI_API_KEY` no servidor. */
   | "missing_key"
   /** 401 com a chave configurada. */

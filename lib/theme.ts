@@ -6,7 +6,7 @@
  */
 export type ThemePreference = "light" | "dark";
 
-export const THEME_STORAGE_KEY = "rumo:theme";
+const THEME_STORAGE_KEY = "rumo:theme";
 const THEME_EVENT = "rumo:theme-changed";
 
 /**

@@ -27,3 +27,17 @@ export function parseCurrencyInput(value: string): number {
 export function round2(value: number): number {
   return Math.round(value * 100) / 100
 }
+
+/** Arredonda para cima, ao centavo; o 1e-6 evita subir um centavo por erro de ponto flutuante. */
+export function ceilCents(value: number): number {
+  return Math.ceil(value * 100 - 1e-6) / 100
+}
+
+/** Os pesos de anilha e de pino vão de meio em meio quilo. */
+export function roundToHalf(value: number): number {
+  return Math.round(value * 2) / 2
+}
+
+export function capitalize(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1)
+}

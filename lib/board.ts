@@ -7,13 +7,13 @@ import type { CSSProperties } from "react";
  */
 
 /** Os tamanhos de tela, do menor ao maior (os cortes estão em `BOARD_CLASS`). */
-export const BOARD_TIERS = ["phone", "tablet", "laptop", "wide"] as const;
-export type BoardTier = (typeof BOARD_TIERS)[number];
+const BOARD_TIERS = ["phone", "tablet", "laptop", "wide"] as const;
+type BoardTier = (typeof BOARD_TIERS)[number];
 
 /** Cada tamanho é uma lista de linhas, como `"cal:5 acc:7"`. Sem `:n`, o card ocupa uma coluna. */
 export type BoardLayouts = Record<BoardTier, readonly string[]>;
 
-export type BoardStyle = CSSProperties & Record<`--board-${BoardTier}`, string>;
+type BoardStyle = CSSProperties & Record<`--board-${BoardTier}`, string>;
 
 /**
  * Celular: 1 coluna. Tablet: 2. Notebook e tela larga: 12 (a matriz de cada um decide as larguras).

@@ -127,7 +127,7 @@ export interface TrainingWeek {
   minutes: number;
 }
 
-export interface TrainingGroup {
+interface TrainingGroup {
   weeks: number;
   /** Média de minutos trabalhados por semana. */
   averageMinutes: number;

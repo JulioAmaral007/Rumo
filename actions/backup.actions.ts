@@ -1,6 +1,6 @@
 import * as backupService from "@/services/backup.service";
 
-export interface BackupActionState {
+interface BackupActionState {
   error?: string;
 }
 
