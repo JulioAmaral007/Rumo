@@ -1,5 +1,5 @@
 /** Peças que os gráficos dividem, para ficarem alinhados e com o mesmo comportamento. */
-import { TriangleAlert } from "lucide-react";
+import { Flag, TriangleAlert } from "lucide-react";
 
 import { monthName, parseMonthKey } from "@/lib/month";
 import { cn } from "@/lib/utils";
@@ -14,7 +14,7 @@ export const wholeCurrency = new Intl.NumberFormat("pt-BR", {
 const axisNumber = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1 });
 
 /** Marcas do eixo, curtas para caber no celular: sem "R$" e com "mil". */
-export function formatTick(value: number): string {
+function formatTick(value: number): string {
   return Math.abs(value) >= 1000 ? `${axisNumber.format(value / 1000)} mil` : axisNumber.format(value);
 }
 
@@ -55,6 +55,8 @@ interface MonthAxisProps {
   selectedMonth: MonthKey;
   /** Meses que ganham um alerta (a renda não cobre). */
   warnings?: ReadonlySet<MonthKey>;
+  /** Meses em que alguma compra parcelada tem a última parcela. */
+  endings?: ReadonlySet<MonthKey>;
 }
 
 /**
@@ -73,7 +75,7 @@ function getYearColumns(months: MonthKey[], every: number, gap: number): Readonl
   return columns;
 }
 
-export function MonthAxis({ months, selectedMonth, warnings }: MonthAxisProps) {
+export function MonthAxis({ months, selectedMonth, warnings, endings }: MonthAxisProps) {
   // Com muitos meses, um rótulo a cada três.
   const every = months.length > 12 ? 3 : 1;
   // Com um ano num card estreito os nomes se encostam: fica um mês sim, um não.
@@ -108,7 +110,12 @@ export function MonthAxis({ months, selectedMonth, warnings }: MonthAxisProps) {
                 <span className="h-3.5 text-[10px] font-normal text-faint sm:text-[11px]">
                   {hasYear ? year : ""}
                 </span>
-                {warnings?.has(month) && <TriangleAlert className="h-3 w-3 text-bad" />}
+                {(warnings?.has(month) || endings?.has(month)) && (
+                  <span className="flex items-center gap-0.5">
+                    {warnings?.has(month) && <TriangleAlert className="h-3 w-3 text-bad" />}
+                    {endings?.has(month) && <Flag className="h-3 w-3 text-parcel" />}
+                  </span>
+                )}
               </span>
             );
           })}

@@ -22,7 +22,7 @@ interface ForecastSectionProps {
   className?: string;
 }
 
-const RANGE_OPTIONS = [6, 12, 24].map((value) => ({ value, label: `${value}m`, title: `${value} meses` }));
+const RANGE_OPTIONS = [6, 12].map((value) => ({ value, label: `${value}m`, title: `${value} meses` }));
 
 const VIEW_OPTIONS = [
   { value: "chart" as const, label: <ChartColumn className="h-4 w-4" />, title: "Ver gráfico" },

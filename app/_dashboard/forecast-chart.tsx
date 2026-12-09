@@ -1,3 +1,5 @@
+import { Flag } from "lucide-react";
+
 import { monthName, parseMonthKey } from "@/lib/month";
 import { cn, formatCurrencyBRL } from "@/lib/utils";
 import * as incomeService from "@/services/income.service";
@@ -25,17 +27,21 @@ function longLabel(month: MonthKey): string {
 /** O valor sobre a coluna só aparece quando as colunas têm largura para ele; senão, fica só na lista. */
 function valueVisibility(count: number): { column: string; legend: string } {
   if (count <= 6) return { column: "block", legend: "inline" };
-  if (count <= 12) return { column: "hidden @[33rem]:block", legend: "hidden @[33rem]:inline" };
-  return { column: "hidden", legend: "hidden" };
+  return { column: "hidden @[33rem]:block", legend: "hidden @[33rem]:inline" };
 }
 
 /** O espaço entre as colunas diminui conforme elas aumentam em número. */
 function columnPadding(count: number): string {
-  if (count <= 6) return "px-1.5";
-  return count <= 12 ? "px-0.5 sm:px-1" : "px-px";
+  return count <= 6 ? "px-1.5" : "px-0.5 sm:px-1";
 }
 
-function describeColumn(item: ForecastMonth, { income, balance }: MonthBalance): string {
+/** Renda só projetada: nenhum dia do ciclo foi lançado ainda. */
+function isEstimated({ income, earned }: MonthBalance): boolean {
+  return income !== null && earned === null;
+}
+
+function describeColumn(item: ForecastMonth, monthBalance: MonthBalance): string {
+  const { income, balance } = monthBalance;
   const singles = item.singleTotal > 0 ? `, mais ${formatCurrencyBRL(item.singleTotal)} avulsos` : "";
   const result =
     income === null || balance === null
@@ -43,7 +49,12 @@ function describeColumn(item: ForecastMonth, { income, balance }: MonthBalance):
       : balance >= 0
         ? `. Sobram ${formatCurrencyBRL(balance)}`
         : `. Faltam ${formatCurrencyBRL(-balance)}`;
-  return `${longLabel(item.month)}: ${formatCurrencyBRL(item.total)}, sendo ${formatCurrencyBRL(item.fixedTotal)} fixos e ${formatCurrencyBRL(item.installmentTotal)} em parcelas${singles}${result}`;
+  const estimate = isEstimated(monthBalance) ? " (renda estimada, nada lançado ainda)" : "";
+  const ending =
+    item.ending.length > 0
+      ? `. Última parcela de ${item.ending.map((occurrence) => occurrence.expense.name).join(", ")}`
+      : "";
+  return `${longLabel(item.month)}: ${formatCurrencyBRL(item.total)}, sendo ${formatCurrencyBRL(item.fixedTotal)} fixos e ${formatCurrencyBRL(item.installmentTotal)} em parcelas${singles}${result}${estimate}${ending}`;
 }
 
 interface ColumnProps {
@@ -63,11 +74,13 @@ function Column({ item, balance: monthBalance, max, labelClassName }: ColumnProp
   const { income, balance } = monthBalance;
   const toPercent = (value: number) => (value / max) * 100;
   const top = toPercent(Math.max(item.total, income ?? 0));
+  // Contorno tracejado, como o dia sem lançamento do calendário: a sobra vem de uma renda projetada.
+  const surplusClassName = isEstimated(monthBalance) ? "bg-lime border border-dashed border-lime-line" : "bg-lime";
   const parts = [
     { key: "fixed", amount: item.fixedTotal, className: "bg-accent" },
     { key: "installments", amount: item.installmentTotal, className: "bg-parcel" },
     { key: "singles", amount: item.singleTotal, className: "bg-single" },
-    { key: "surplus", amount: Math.max(balance ?? 0, 0), className: "bg-lime" },
+    { key: "surplus", amount: Math.max(balance ?? 0, 0), className: surplusClassName },
   ].filter((part) => part.amount > 0);
 
   return (
@@ -133,6 +146,8 @@ export function ForecastChart({ forecast, balances, dailyPlan }: ForecastChartPr
   const count = forecast.length;
   const max = Math.max(1, ...forecast.map((item) => item.total), ...balances.map((item) => item.income ?? 0));
   const warnings = new Set(incomeService.getShortMonths(balances).map((item) => item.month));
+  const endings = new Set(forecast.filter((item) => item.ending.length > 0).map((item) => item.month));
+  const hasEstimates = balances.some(isEstimated);
   const hasSingles = forecast.some((item) => item.singleTotal > 0);
   const visibility = valueVisibility(count);
 
@@ -151,7 +166,10 @@ export function ForecastChart({ forecast, balances, dailyPlan }: ForecastChartPr
         ))}
       </div>
 
-      <MonthAxis months={forecast.map((item) => item.month)} selectedMonth={forecast[0]?.month} warnings={warnings} />
+      <MonthAxis months={forecast.map((item) => item.month)} selectedMonth={forecast[0]?.month}
+        warnings={warnings}
+        endings={endings}
+      />
 
       <div className="mt-3.5 flex flex-wrap items-center justify-between gap-x-6 gap-y-2.5 border-t border-line pt-3.5">
         <ul className="flex flex-wrap gap-x-[18px] gap-y-1.5 text-[13px] text-muted">
@@ -161,6 +179,15 @@ export function ForecastChart({ forecast, balances, dailyPlan }: ForecastChartPr
           <LegendKey keyClassName="border border-lime-line bg-lime">
             Sobra <span className={visibility.legend}>(valor no topo)</span>
           </LegendKey>
+          {hasEstimates && (
+            <LegendKey keyClassName="border border-dashed border-lime-line bg-lime">Tracejado: renda estimada</LegendKey>
+          )}
+          {endings.size > 0 && (
+            <li className="flex items-center gap-1.5">
+              <Flag className="h-3 w-3 flex-none text-parcel" aria-hidden />
+              <span>Última parcela de uma compra</span>
+            </li>
+          )}
           {warnings.size > 0 && (
             <LegendKey keyClassName="hatch-over border border-bad">Passa da renda (o traço marca onde ela acaba)</LegendKey>
           )}
