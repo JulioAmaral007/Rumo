@@ -5,14 +5,13 @@ import { Pencil, X } from "lucide-react";
 import { toast } from "sonner";
 
 import { setPaidAction, stopExpenseAction, undoRemovalAction } from "@/actions/expense.actions";
-import { Sheet } from "@/components/ui/sheet";
 import { ToggleCheck } from "@/components/ui/toggle-check";
 import { monthLabel, monthShortLabel } from "@/lib/month";
 import { cn, formatCurrencyBRL } from "@/lib/utils";
 import * as expenseService from "@/services/expense.service";
 import type { Occurrence } from "@/types/expense";
 
-import { ExpenseForm } from "./lazy-forms";
+import { ExpenseSheet } from "./expense-sheet";
 import { RowActions } from "./row-actions";
 import { showRemovalToast } from "./removal-toast";
 
@@ -106,11 +105,7 @@ export function ExpenseRow({ occurrence }: ExpenseRowProps) {
           },
         ]}
       />
-      {isEditing && (
-        <Sheet title="Editar gasto" onClose={() => setIsEditing(false)}>
-          <ExpenseForm month={month} occurrence={occurrence} onClose={() => setIsEditing(false)} />
-        </Sheet>
-      )}
+      {isEditing && <ExpenseSheet month={month} occurrence={occurrence} onClose={() => setIsEditing(false)} />}
     </li>
   );
 }

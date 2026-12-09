@@ -5,7 +5,6 @@ import { ChartColumn, Clock, ListChecks, Wallet } from "lucide-react";
 
 import type { DockShortcuts } from "@/components/layout/mobile-dock";
 import { usePageChrome, type PageChrome } from "@/components/layout/page-chrome";
-import { Sheet } from "@/components/ui/sheet";
 import { LATE_TABLET_BOARD_CLASS, getBoardStyle } from "@/lib/board";
 import { currentMonthKey, monthsBetween, shiftMonth, todayDateValue } from "@/lib/month";
 import type { MonthKey } from "@/types/month";
@@ -23,7 +22,8 @@ import { focusDayForm } from "./earning-form";
 import { EarningsCalendar } from "./earnings-calendar";
 import { ForecastSection } from "./forecast-section";
 import { InstallmentsCard } from "./installments-card";
-import { ExpenseForm, preloadDashboardForms } from "./lazy-forms";
+import { ExpenseSheet } from "./expense-sheet";
+import { preloadDashboardForms } from "./lazy-forms";
 import { MonthExpensesCard } from "./month-expenses-card";
 import { MonthCloseCard } from "./month-close-card";
 import { MonthHeading } from "./month-heading";
@@ -306,12 +306,7 @@ export function Dashboard() {
         </div>
       </div>
 
-      {isAdding && (
-        <Sheet title="Novo gasto" onClose={() => setIsAdding(false)}>
-          {/* A `key` recomeça o formulário se o mês mudar com ele aberto. */}
-          <ExpenseForm key={month} month={month} onClose={() => setIsAdding(false)} />
-        </Sheet>
-      )}
+      {isAdding && <ExpenseSheet month={month} onClose={() => setIsAdding(false)} />}
     </>
   );
 }

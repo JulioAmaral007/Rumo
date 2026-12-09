@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { CalendarSync, CreditCard, ReceiptText } from "lucide-react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 
@@ -14,6 +15,7 @@ import {
 } from "@/actions/expense.actions";
 import { FormField } from "@/components/forms/form-field";
 import { Button } from "@/components/ui/button";
+import { ChoiceCards } from "@/components/ui/choice-cards";
 import { CurrencyInput } from "@/components/ui/currency-input";
 import { Input } from "@/components/ui/input";
 import { SegmentedControl } from "@/components/ui/segmented-control";
@@ -23,6 +25,7 @@ import { expenseFormSchema, type ExpenseFormValues } from "@/schemas/expense.sch
 import type { ExpenseKind, Occurrence } from "@/types/expense";
 import type { MonthKey } from "@/types/month";
 
+import { ExpenseImpact } from "./expense-impact";
 import { showRemovalToast } from "./removal-toast";
 
 interface ExpenseFormProps {
@@ -33,11 +36,15 @@ interface ExpenseFormProps {
   onClose: () => void;
 }
 
-const KIND_OPTIONS: { value: ExpenseKind; label: string }[] = [
-  { value: "fixed", label: "Fixo" },
-  { value: "installment", label: "Parcelado" },
-  { value: "single", label: "Avulso" },
+/** Os tipos: no celular só o nome (pílulas); a partir de `sm`, cartões com ícone e o efeito de cada um. */
+const KIND_OPTIONS: { value: ExpenseKind; label: string; description: string; icon: typeof CalendarSync }[] = [
+  { value: "fixed", label: "Fixo", description: "Repete todo mês", icon: CalendarSync },
+  { value: "installment", label: "Parcelado", description: "Divide em parcelas", icon: CreditCard },
+  { value: "single", label: "Avulso", description: "Só neste mês", icon: ReceiptText },
 ];
+
+/** Abaixo de `sm` o formulário é a folha do celular, onde o valor é o primeiro campo da tela. */
+const PHONE_QUERY = "(max-width: 639px)";
 
 /** O que muda no formulário conforme o tipo. */
 const KIND_COPY: Record<ExpenseKind, { example: string; amountLabel: string }> = {
@@ -97,11 +104,16 @@ export function ExpenseForm({ month, occurrence, onClose }: ExpenseFormProps) {
   });
   const values = useWatch({ control }) as ExpenseFormValues;
 
-  // Num efeito porque o `reset` registra os campos de novo: logo depois dele ainda não há "Nome" para focar.
+  // Num efeito porque o `reset` registra os campos de novo: logo depois dele ainda não há campo para focar.
+  // O primeiro campo é o que está no topo da tela: o valor no celular, o nome no resto.
   useEffect(() => {
-    if (addedCount > 0) setFocus("name");
+    setFocus(window.matchMedia(PHONE_QUERY).matches ? "amount" : "name");
   }, [addedCount, setFocus]);
   const hint = preview(values, month);
+  // O que este gasto muda no mês: no parcelado, a parcela; ao editar, só a diferença para o valor de antes.
+  const eachInstallment = getInstallmentAmount(values.amount, values.installments);
+  const monthAmount = values.kind === "installment" ? eachInstallment : parseCurrencyInput(values.amount);
+  const delta = monthAmount === null ? 0 : round2(monthAmount - (occurrence?.amount ?? 0));
   const isInstallment = values.kind === "installment";
   // Só faz sentido perguntar o alcance quando o valor de um fixo muda.
   const amountChanged =
@@ -109,11 +121,11 @@ export function ExpenseForm({ month, occurrence, onClose }: ExpenseFormProps) {
 
   async function onSubmit(data: ExpenseFormValues) {
     // No parcelado, o valor digitado é o total; o que se guarda é o de cada parcela.
-    const eachInstallment = getInstallmentAmount(data.amount, data.installments);
+    const submittedInstallment = getInstallmentAmount(data.amount, data.installments);
     const common = {
       month,
       name: data.name,
-      amount: data.kind === "installment" ? (eachInstallment ?? 0) : parseCurrencyInput(data.amount),
+      amount: data.kind === "installment" ? (submittedInstallment ?? 0) : parseCurrencyInput(data.amount),
     };
     const installment = {
       installments: Number(data.installments),
@@ -176,44 +188,54 @@ export function ExpenseForm({ month, occurrence, onClose }: ExpenseFormProps) {
   }
 
   return (
-    <form
-      onSubmit={handleSubmit(onSubmit)}
-      noValidate
-      className="flex flex-1 flex-col gap-4"
-    >
+    <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-1 flex-col gap-5">
       {!expense && (
         <Controller
           control={control}
           name="kind"
           render={({ field }) => (
-            <SegmentedControl
-              stretch
-              aria-label="Tipo de gasto"
-              options={KIND_OPTIONS}
-              value={field.value}
-              onChange={field.onChange}
-            />
+            <>
+              <div className="sm:hidden">
+                <SegmentedControl
+                  stretch
+                  aria-label="Tipo de gasto"
+                  options={KIND_OPTIONS}
+                  value={field.value}
+                  onChange={field.onChange}
+                />
+              </div>
+              <div className="hidden sm:block">
+                <p className="eyebrow mb-1.5">Tipo de gasto</p>
+                <ChoiceCards
+                  aria-label="Tipo de gasto"
+                  options={KIND_OPTIONS}
+                  value={field.value}
+                  onChange={field.onChange}
+                />
+              </div>
+            </>
           )}
         />
       )}
 
-      <div className="grid grid-cols-1 gap-4 @sm:grid-cols-2">
-        <div className="@sm:col-span-2">
+      {/* No celular o valor vem primeiro, grande, como o número que importa; a ordem no código é a do desktop. */}
+      <div className="flex flex-col gap-4 sm:grid sm:grid-cols-2">
+        <div className="sm:col-span-2">
           <FormField label="Nome" htmlFor={`name-${idSuffix}`} error={formState.errors.name?.message}>
             <Input
               id={`name-${idSuffix}`}
-              autoFocus
               autoComplete="off"
               placeholder={KIND_COPY[values.kind].example}
               {...register("name")}
             />
           </FormField>
         </div>
-        <div className="@sm:col-span-2">
+        <div className="max-sm:order-first max-sm:pt-1 sm:col-span-2">
           <FormField
             label={KIND_COPY[values.kind].amountLabel}
             htmlFor={`amount-${idSuffix}`}
             error={formState.errors.amount?.message}
+            labelClassName="max-sm:text-center"
           >
             <Controller
               control={control}
@@ -225,7 +247,8 @@ export function ExpenseForm({ month, occurrence, onClose }: ExpenseFormProps) {
                   value={field.value}
                   onValueChange={field.onChange}
                   onBlur={field.onBlur}
-                  className="money font-semibold"
+                  wrapperClassName="max-sm:h-auto max-sm:justify-center max-sm:bg-transparent max-sm:py-1 max-sm:ring-0"
+                  className="money font-semibold max-sm:text-center max-sm:text-[40px] max-sm:leading-tight max-sm:tracking-tight"
                 />
               )}
             />
@@ -282,9 +305,9 @@ export function ExpenseForm({ month, occurrence, onClose }: ExpenseFormProps) {
         />
       )}
 
-      {!expense && hint && <p className="text-[13px] text-muted">{hint}</p>}
+      <ExpenseImpact month={month} kind={values.kind} delta={delta} hint={expense ? null : hint} />
       {expense?.kind === "installment" && (
-        <p className="text-[13px] text-muted">As mudanças valem para todas as parcelas. {hint}</p>
+        <p className="-mt-2 text-[13px] text-muted">As mudanças valem para todas as parcelas. {hint}</p>
       )}
 
       <div className="mt-auto flex flex-col gap-4">
@@ -300,12 +323,13 @@ export function ExpenseForm({ month, occurrence, onClose }: ExpenseFormProps) {
             </Button>
           </div>
         )}
-        <div className="flex flex-wrap gap-2.5">
-          <Button type="submit" size="lg" disabled={formState.isSubmitting}>
-            {expense ? "Salvar" : "Adicionar"}
-          </Button>
-          <Button type="button" variant="outline" size="lg" onClick={onClose}>
+        {/* O X do topo já fecha no celular; o botão "Fechar" só aparece onde sobra espaço. */}
+        <div className="flex flex-col gap-2.5 sm:flex-row sm:justify-end">
+          <Button type="button" variant="outline" size="lg" onClick={onClose} className="hidden sm:inline-flex">
             {expense ? "Cancelar" : "Fechar"}
+          </Button>
+          <Button type="submit" size="lg" disabled={formState.isSubmitting} className="max-sm:h-14 max-sm:w-full max-sm:text-[16px]">
+            {expense ? "Salvar" : "Adicionar gasto"}
           </Button>
         </div>
       </div>
