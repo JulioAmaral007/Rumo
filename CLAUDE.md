@@ -40,7 +40,7 @@ without it brapi is never called. In Supabase, run `supabase/schema.sql` and the
 confirmed. A database created before crypto needs `supabase/add-crypto.sql`, and one created before international assets needs
 `supabase/add-international.sql` (each widens the `asset_class` check) **before** the new version is used to add one. A database created before the international kind (stock/ETF/BDR) needs `supabase/add-international-kind.sql` **before** the new version opens (without the column the assets don't load or save), and then `replace-data.sql` again. A database created before the assets needs `supabase/add-assets.sql` and then `replace-data.sql` again:
 without the table the data doesn't load. The same goes for the workout tables: a database created before them needs
-`supabase/add-workout.sql` **before** the new version opens, and then `replace-data.sql` again. `supabase/clear-before-december.sql` is a one-off clean-up (hours up to 25/11,
+`supabase/add-workout.sql` **before** the new version opens, and then `replace-data.sql` again. `supabase/merge-elevlat-history.sql` (run once, safe to repeat) folds the Monday lateral raise history (`cp-elevlat`) into `pu-elevlat`; until it runs, those old records are only hidden, not lost. `supabase/clear-before-december.sql` is a one-off clean-up (hours up to 25/11,
 old expenses) for starting fresh in December 2026; it destroys data, so back up first.
 
 ## Auth
@@ -67,6 +67,15 @@ old expenses) for starting fresh in December 2026; it destroys data, so back up 
     `/investments` (`app/investments/market-urls.ts`), so the cache is shared; without a quote the typed or average
     price is used, "Origem do preço" says which, and at average price the result is left empty. "Exportar operações":
     every buy and sell, sold-out assets included. Dividends and the savings' informed values are only in the backup.
+  - **Analysis prompt** (owner's request, 2026-12-09; `investment-analysis.service.ts`, fixed text in
+    `lib/analysis/investment-prompt.ts`): "Exportar para IA" downloads a `.md` and "Copiar prompt" puts the same text
+    on the clipboard. It is the prompt (senior-investor role, what to ask, answer format) around today's data: profile
+    (variable income, fixed expenses, months the reserve covers), the owner's limits and where each stands, positions
+    with the share of net worth and price origin, savings, 12 months of dividends and contributions, every operation,
+    and what the data can't tell. Quotes and dividends come from the same URLs as `/investments` (`market-urls.ts`), so
+    nothing extra is spent on brapi. Pure text, nothing stored; it carries no name, email or hourly rate. Objective,
+    horizon and loss tolerance are a line the owner fills in the file before sending. The prompt's asks and the limits
+    live in that fixed text file: change them there, not in the service.
 - Clients: `lib/supabase/client.ts` (browser, also used by the data layer) and `server.ts` (route handlers).
 - The proxy only gates pages. The data is protected by **row level security** per user: the publishable key is public.
   Every new table needs RLS, a policy and a grant to `authenticated` only.
@@ -172,9 +181,10 @@ types, `rows.ts` and `replace_data` (`supabase/replace-data.sql`). The names bel
     which is "hoje") with their monthly yield, and a tap opens the edit form. A new value is added from "Novo ativo",
     category **Reserva** (`asset-form.tsx` swaps its fields for `investment-form.tsx`, starting in the calendar month).
     It is still `rumo:investments`, not a row in `assets`: no ticker, no operations, no quote.
-  - Cards, only on `/investments` (`app/investments/`): `yield-card.tsx` ("Rendimento": 12 months from the selected one, columns of the yield added up so far — balances
-    from zero would all look alike — split into what stays with the user and the income tax on top). The rate is edited
-    in Configurações.
+  - The "Reserva em 12 meses" card was **removed** (owner's request, 2026-12-09: a projection with no new deposits and a hand-typed CDI
+    decides little). Its one number is now a line in the reserve band of "Ativos": what the savings should yield in the
+    next 12 months from the calendar month (gross and after income tax, `getProjection`). The rate is edited in
+    Configurações. Don't bring the card back.
 - `assets` — `Asset[]` (`types/asset.ts`): `{ assetClass: stock | fii | etf | treasury | crypto | international, ticker, operations,
   manualPrice, manualDividends }`. For Tesouro, `ticker` is the bond's name; for crypto (owner's request, 2026-12-07) it is
   the coin's symbol (BTC, `CRYPTO_PATTERN`), quantities may be fractions and the price is in BRL per unit. `international`
@@ -204,11 +214,32 @@ types, `rows.ts` and `replace_data` (`supabase/replace-data.sql`). The names bel
 - `workout` — `{ logs, measures }` (`types/workout.ts`, tables `workout_logs` and `body_measures`).
   - `logs[exerciseId][date] = { kg, reps }` (at least one of the two). The exercise id is `<session>-<key>`
     (`pe-extensora`), the same as the old app, so its history lands in the right place; renaming a key in
-    `lib/workout/plan.ts` detaches that exercise's history. Only **today** is logged, whatever session is on screen.
+    `lib/workout/plan.ts` detaches that exercise's history (to move an exercise between sessions or share one between
+    two, add it to `LOG_ID_OVERRIDES` there: the supino máquina now sits on Monday but keeps `pu-supinomaq`, and the
+    elevação lateral of both days is `pu-elevlat`; `supabase/merge-elevlat-history.sql` folds the old `cp-elevlat`
+    rows into it, run once). **The day logged** (owner's request, 2026-12-09) is today, or a past day of the current
+    week when its button was tapped in the week card (`pickedDate` in `workout-view.tsx`; a day that hasn't come yet
+    still logs into today); the hero, the exercise rows and the session card follow it.
   - `measures[date] = { weight, waist, hips, chest, shoulders, arm, thigh, calf }` (partial; centimetres, weight in kg).
+    **`hips` stays valid in the schema but is hidden** (owner's request, 2026-12-09, goal is gaining mass): not in the
+    form or the list (`HIDDEN_MEASURE_KEYS` in `format.ts`), and the form keeps a day's stored value instead of erasing it.
   - The **plan itself** (4 sessions, exercises, warm-up, rest) is fixed content in `lib/workout/plan.ts`, not data.
-    Warm-up weights, the "previous" line and the "raise the load" hint (`getLoadHint`: top of the range hit at the
-    last load → +2.5–5%, or +5–10% for lower body) are computed in `services/workout.service.ts`, never stored.
+    Each exercise lists the muscles it works (`muscles`: 1 = direct set, 0.5 = indirect). Warm-up weights and the
+    "previous" line (`services/workout.service.ts`), and everything below, are computed, never stored:
+    - **Strength** (`services/workout-strength.service.ts`): the estimated 1RM of each day (Epley, `kg × (1 + reps/30)`)
+      is the metric of "Cargas" and "Recordes", so more reps at the same load count. `getProgressAdvice` replaces the old
+      load hint: top of the range hit at the last load → raise (+2.5–5%, or +5–10% for lower body); `STALL_SESSIONS`
+      (3) sessions in a row without passing the best → check sleep, food and adherence first; otherwise hold the load and
+      chase one more rep. `getRecentRecords`: the sessions that passed every earlier 1RM, last 28 days.
+    - **Volume and consistency** (`workout-volume.service.ts`): sets per muscle per week (`SETS_RANGE` 10–20, the range the
+      hypertrophy reviews most point to; a reference, not a stored goal). "Planned" is the plan's sets; "done" is the plan's
+      sets of the exercises logged this week (the app stores one working set per exercise per day, not each set). Consistency:
+      days with ≥3 exercises logged in the last 28 days, out of 20.
+    - **Body** (`workout-body.service.ts`): the weight as a 7-day average and its pace in kg/week (least squares over the last
+      28 days, needs 3 readings spread over 10+ days) against 0.25–0.5% of body weight a week (`WEEKLY_GAIN`, the usual
+      reference for lean gain; a convention, not a rule), and how waist, arm and thigh changed in 28 days.
+    Per-set logging (to count real sets and know whether every set hit the top of the range) is **not built**: it needs a
+    database change (schema, rows, `replace_data`, backup) and was left for later.
   - Load and reps inputs save **on blur** (one write per field edit, not per key). `importLegacyBackup` merges the old
     app's `treino-backup-*.json` (`{ app: "treino", loads, measures }`) into the account instead of replacing it.
 - **Backup** (`schemas/backup.schema.ts`): `{ app: "rumo", version: 3, expenses, income, investments, assets, workout }`; import
@@ -336,25 +367,34 @@ Hand-built with HTML/CSS/SVG (no chart library). Designed **for the phone first*
 `/workout` (owner's request, 2026-12-08: redrawn in the language of the dashboard and investments designs; there is no
 design file for this page. No month selector, it is about today and the week):
 
-- **Layout** (`BOARD` in `workout-view.tsx`; areas `head hero week stats session loads measures history posture guide`):
+- **Layout** (`BOARD` in `workout-view.tsx`; areas `head hero week stats session volume records loads measures posture guide`):
   the session's name as the page title with a "Hoje" pill, the summary beside the dark week card, four number cards, the
-  exercises across the whole width, "Cargas" beside "Medidas", then "Registro", "Lordose" and "Sistema". Phone order:
-  head, week, hero, session, then the rest. From `lg`, "Cargas" and "Medidas" stop at 48rem (only their lists scroll) and
-  the last three are 36rem each, scrolling inside (`.scroll-pill`; the physio notices stay outside the scroll). No limit
-  below `lg`.
-- `workout-header.tsx` (`head`), `workout-hero.tsx` (`hero`: exercises logged today, the sentence about the day and "a
-  régua da sessão", a thin bar with one segment per exercise sized by its sets, lime when logged), `week-card.tsx`
-  (`week`, `--deep` card: trained days of the week and the five days, today dotted, trained ones checked, the chosen one
-  lime; tapping switches the session on screen; on weekends it opens Monday's) and `workout-stats.tsx` (`stats`:
-  `components/ui/stat-card.tsx`, shared with `/investments`: sets in the session, last workout, weight and waist with the
-  change since the first record).
+  exercises across the whole width, "Séries por músculo" beside "Recordes", "Cargas" beside "Medidas", then "Lordose" and
+  "Sistema" side by side. Phone order: head, week, hero, session, stats, then the rest. From `lg`, "Cargas" and "Medidas"
+  stop at 48rem (only their lists scroll). "Lordose" and "Sistema" (`collapsible-card.tsx`, a `<details>`) **start closed**
+  (owner's request, 2026-12-09: reference text, not daily use) and scroll inside at 32rem when open; the physio notices
+  stay outside that scroll. No limit below `lg`. The old "Registro" card is gone: each exercise in "Cargas" lists its last
+  6 sessions under the chart (copy and import from the old app are in Configurações).
+- `workout-header.tsx` (`head`), `workout-hero.tsx` (`hero`: exercises logged on the day being logged, the sentence about
+  the day and "a régua da sessão", a thin bar with one segment per exercise sized by its sets, lime when logged; no
+  legend, the counters are above it), `week-card.tsx` (`week`, `--deep` card: trained days of the week and the five days,
+  today dotted, trained ones checked, the chosen one lime; tapping switches the session on screen and, on a day that
+  already passed, makes it the day logged; on weekends it opens Monday's) and `workout-stats.tsx` (`stats`,
+  `components/ui/stat-card.tsx`, shared with `/investments`; owner's goal is **gaining mass**, 2026-12-09): "Constância",
+  "Peso" (7-day average and kg/week against the lean-gain band, in words: below / inside / above), "Cintura" and
+  "Braço · coxa" (change in 4 weeks). The old "séries da sessão" and "último treino" cards were removed.
+- `muscle-volume-card.tsx` ("Séries por músculo", `volume`): one bar per muscle, pale = planned, lime = done this week, a
+  tick at 10, and a written warning under 10 (hamstrings and anterior delts are expected to show it until the plan
+  changes). `records-card.tsx` ("Recordes", `records`): the sessions that beat the previous best 1RM.
+  `advice-note.tsx`: the line under each exercise (raise / hold / stalled).
 - `session-card.tsx` + `exercise-row.tsx`: the exercises ("Exercícios"); from a card width of `@3xl` each is a **table
   row** (what to do, load, reps, rest; labels only for screen readers), stacked below that. Each row is `memo`'d by its
   own `log`, so typing in one doesn't redraw the others. `rest-timer.tsx` is a fixed glass strip counting by the clock (not ticks), keyed per request.
 - `loads-card.tsx` ("Cargas") and `measures-card.tsx` ("Medidas") share `progress-list.tsx` + `progress-chart.tsx`: a
   list with sparklines, the picked item opens the big chart (drag to read, points placed by date, not evenly spaced;
-  `surplus` stroke, a second series in `single`). Arm and calf share one chart. `history-card.tsx` ("Registro", the last
-  sessions; copy and import from the old app are in Configurações) and `guide-card.tsx` ("Sistema", static text in accordions) are below.
+  `surplus` stroke, a second series in `single`). Arm and calf share one chart. "Cargas" plots the estimated 1RM, not
+  the raw kg (the list shows the real `kg × reps` of the last session). `guide-card.tsx` ("Sistema", static text in accordions;
+  the weekly-sets table moved to "Séries por músculo", computed from the plan) is below.
 - `posture-card.tsx` ("Lordose"): stretches and strengthening for lordosis, fixed content in
   `lib/workout/posture.ts` (from web research, 2026-12-06: Healthline, Tua Saúde, HSS, WebMD), in accordions; nothing is
   logged or stored. Doses are the sources' where they gave one, otherwise conservative suggestions. It carries a
@@ -365,13 +405,15 @@ design file for this page. No month selector, it is about today and the week):
 
 `/investments` (owner's request, 2026-12-08: redone from their design file `Rumo — Investimentos.html`, drawn for the laptop; other sizes are ours):
 
-- **Layout** (`BOARD` in `investments-view.tsx`; areas `head hero work stats assets div limits contrib yield`): title and month, then the net worth card beside the dark "Seu dinheiro trabalhando" card, the four month numbers, "Ativos" beside "Proventos", and "Limites", "Aportes" and "Reserva em 12 meses" in a row of three. Laptop and wide are the same structure (8/4, 8/4, 4/4/4); tablet has two columns with "Ativos" full width; phone one column in order of use. "Limites", "Aportes" and "Reserva em 12 meses" stretch to the tallest of the three, with no scroll (owner's request, 2026-12-08; the limit rows spread out and the footnotes sit at the bottom). "Ativos" and "Proventos": from `lg` they stretch to the same height, up to 56rem, and scroll inside with `.scroll-pill` (owner's request, 2026-12-08; no limit below `lg`). In "Ativos" only the positions scroll (column titles stick; the reserve band and footnote stay); in "Proventos" the title and month total stay. The balanced-columns body (`MASONRY_CLASS`) is no longer used here, only on the dashboard and `/workout`. Without assets there is no `div`, `limits` or `contrib`; without savings no `yield`. Card titles are `panel-header.tsx` (20px, with the card's icon beside it, as before the redesign; the four month numbers keep their icons too).
+- **Layout** (`BOARD` in `investments-view.tsx`; areas `head hero work stats assets div limits contrib evolution`): title and month, then the net worth card beside the dark "Seu dinheiro trabalhando" card (the owner moved it back here on 2026-12-09, after it had been sent to the end of the page), the strip of numbers (valem hoje, **Próximo aporte** in the middle, contra o CDI: all in the `stats` area, the cards stretch to the tallest), "Ativos" beside "Proventos", and "Limites", "Aportes" and "Evolução" in a row of three. Laptop and wide are the same structure (8/4, 12, 8/4, 4/4/4); tablet has two columns with "Ativos" full width; phone one column in order of use. "Limites", "Aportes" and "Evolução" stretch to the tallest of the three, with no scroll (owner's request, 2026-12-08; the limit rows spread out and the footnotes sit at the bottom). "Ativos" and "Proventos": from `lg` they stretch to the same height, up to 56rem, and scroll inside with `.scroll-pill` (owner's request, 2026-12-08; no limit below `lg`). In "Ativos" only the positions scroll (column titles stick; the reserve band and footnote stay); in "Proventos" the title and month total stay. The balanced-columns body (`MASONRY_CLASS`) is no longer used here, only on the dashboard and `/workout`. Without assets there is no `stats` (so no "Próximo aporte"), `div`, `limits` or `contrib`; without assets or savings no `work` or `evolution`. `work` and `stats` are in the first paint (the top rows don't shift); the rest comes after it. Card titles are `panel-header.tsx` (20px, with the card's icon beside it, as before the redesign; the stat cards keep their icons too).
 - `investments-header.tsx` (`head`): "Investimentos" eyebrow, the month selector (`MonthSwitcher compact`; still the only one besides `sticky-month`), "Mês atual" when away from it, and a pill with the newest quote's time and "N de M consultas hoje" (brapi usage). Warnings and "Tentar de novo" stay inside "Ativos".
 - `investments-hero.tsx` + `wealth-ruler.tsx` (`hero`): "Patrimônio hoje" (assets + savings of the calendar month), the month's yield sentence ("deve render" now/future, "rendeu" past) and "Onde está o dinheiro": one thin bar with `--slice-1..6` per class and `--slice-rest` for savings, a legend grid with value and share. The old "o que você pagou e o que vale" track and the gain line under the total are gone: that is now the "Ativos valem hoje" number.
 - `work-money-card.tsx` (`work`, "Seu dinheiro trabalhando"): the selected month's yield (net, estimated) plus dividends (gross) measured in the user's work, on the dark card (`--deep`, `--on-deep*`, `--deep-fill` tokens, in both themes). One thin block per weekday of that month's pay cycle in a single row, each a day of `hoursPerDay`, filled bottom-up (yield lime, then dividends `--deep-fill`, with no gap between the two: owner's request, 2026-12-08). Past a whole month, the blocks keep only the proportion. Computed by `getWorkEquivalent`, never stored.
-- `investments-stats.tsx` (`stats`): four cards, each hidden when it has nothing: reserve yield in the month (gross, per business day), "Ativos valem hoje" (gain over cost, with sign and arrow), dividends of the month (received / to receive) and what was bought in the month (12-month total below).
+- `investments-stats.tsx` (`stats`, only with assets): **three** cards, the middle one being "Próximo aporte". The old reserve-yield, dividends and "aportado" cards were removed on 2026-12-09 (the same numbers were in the hero sentence, the dark card and "Aportes"), and so was a "Resultado com proventos" card (owner's request, same day: the owner didn't type every dividend received since starting, so a total result with dividends means nothing; don't bring it back). (1) "Ativos valem hoje": value, the **price** gain over cost (no dividends) and, below, the result after the estimated income tax of selling everything. (2) "Próximo aporte" (below). (3) "Contra o CDI": `getPerformance` in `services/asset-performance.service.ts`, computed and never stored: the same purchases and sales on the same dates as if they had gone to a CDI at 100% (the typed rate, gross), against value today + sales + dividends received, and the difference in reais; with 180 days or more of history it also gives the annualised return (XIRR, `MIN_DAYS_FOR_ANNUAL`) against the CDI, otherwise it says the period is too short. **Known weakness:** it counts only the dividends known (brapi paid plan or typed), so with incomplete dividends it understates the portfolio; the card says so. A position with no current price counts at cost, so it adds nothing. **Tax** (`estimateSaleTax`, `SALE_TAX_RATES`): what selling everything today would owe, only on positions with a price and a gain: 15% stocks, ETFs, crypto and international, 20% FIIs, the regressive table for Tesouro from the first purchase. It is an **estimate**: it ignores the R$ 20 thousand a month exemption on stock sales, the R$ 35 thousand one on crypto, loss offsetting and custody fees. The rates were not confirmed in the 2026-12-09 research; check them before relying on the number.
+- `next-contribution-card.tsx` (in the middle of the `stats` strip, "Próximo aporte", `services/contribution-plan.service.ts`, owner's request 2026-12-09): where the monthly average contribution (`summarizeContributions` of the calendar month; R$ 1,000 as a stated example when there is no history) goes so the portfolio stays inside the owner's limits. Order: (1) the **reserve** up to its floor, (2) **international** up to its 10% floor, (3) the rest split by room among the classes with a cap that are **still within it** (stocks and FIIs, in proportion to their room; a class already over its cap gets nothing and dilutes), naming the asset with the most room under the 10% per-asset cap, or "um ativo novo", and how many assets at least a value needs not to pass that cap, (4) what no cap absorbs goes to reserve or Tesouro. Under it, how many contributions of that size it would take to bring each limit outside back by contributing alone. Rule of thumb on the limits, not a recommendation (the card says so): it doesn't look at price or quality. Fixing by contributing avoids the tax of selling. Not stored.
+- `wealth-card.tsx` (`evolution`, "Evolução", `services/wealth-history.service.ts`, owner's request 2026-12-09): 12 months up to the selected month, assets **at cost** (dated operations) plus the estimated CDI savings, `mini-bars.tsx`. The app **doesn't keep past quotes**, so this shows how much was put in, not how much it was worth (the card says so); real value over time would need a monthly snapshot table (new SQL, backup and `replace_data`), which was not built.
 - `assets-card.tsx` + `asset-table.tsx` + `reserve-group.tsx` ("Ativos"): the position list is a **table** from a card width of `@3xl` (asset, quantity × average price, value, result with pill, and a −50% / 0 / +50% bar; the bar replaces the old "Quanto cada ativo andou" card), and the compact two-line row below that. Groups show their share of the **whole net worth**; the savings are **one band** under the list (total and the month's yield, as in the design; no share), which opens the edit form, or the list of values when there is more than one. The footnote carries the quotes' reference date and which prices were typed.
-- `dividends-card.tsx` (`div`, "Proventos"): the month's total with a received / to-receive bar, the payments (status pill: paid or "cai em dd/mm"; the record date is in the footnote when it is the same for all, otherwise on each row), "Últimos 12 meses" and the coverage box. `limits-card.tsx`, `contributions-card.tsx` and `yield-card.tsx` ("Reserva em 12 meses": what stays with the user plus the income tax on top) share the small bar chart `mini-bars.tsx`: no axis, drag or hover reads into a fixed line beside the title, columns are buttons.
+- `dividends-card.tsx` (`div`, "Proventos"): the month's total with a received / to-receive bar, the payments (status pill: paid or "cai em dd/mm"; the record date is in the footnote when it is the same for all, otherwise on each row), "Últimos 12 meses" and the coverage box. `contributions-card.tsx` and `wealth-card.tsx` share the small bar chart `mini-bars.tsx`: no axis, drag or hover reads into a fixed line beside the title, columns are buttons.
 - **Portfolio limits** (`limits-card.tsx`, its own card "Limites da carteira", owner's request 2026-12-07; `getAllocationChecks`, computed in the view; owner's own rules, fixed in
   `ALLOCATION_LIMITS`, not a setting): stocks ≤ 30%, FIIs ≤ 30%, international ≥ 10% (ETFs count as international here, owner's request 2026-12-07), each single stock ≤ 10%, each
   single FII ≤ 10%, crypto (all coins together) ≤ 5%. Shares are of the **whole net worth** (owner's request, 2026-12-07): the assets'
@@ -389,7 +431,7 @@ design file for this page. No month selector, it is about today and the week):
   round **up** to the cent, and a share outside its limit is rounded away from it (`formatLimitShare`: never "30%" over
   a 30% cap). The card warns about assets counted at average price and typed prices older than 30 days
   (`getOutdatedPrices`), and shows "Conferindo preços" instead of the verdict during the first quote fetch. The bars'
-  scale never passes 100%. Changing a limit means changing that table and its tests.
+  scale never passes 100%. **Reserve floor** (owner's request 2026-12-09; `getReserveCheck` and `RESERVE_FLOOR_MONTHS` in `overview.service.ts`): the first row of the card, not a share of net worth but **months of fixed expenses** the CDI savings cover, minimum 6 (the usual rule for variable income is 6 to 12; 3 to 6 is for steady income). It uses the same `getReserve` as the dashboard's "Reserva", with its own scale, and counts in the "N fora do limite" pill. It is not drawn without fixed expenses. It feeds "Próximo aporte" and the analysis file. Changing a limit means changing that table and its tests.
 - Concentration note (`ConcentrationNote` in `assets-card.tsx`, `getConcentration`): a quiet line when one non-Treasury
   position is 30% or more of the assets' value, and only with 4+ positions (3 equal ones are already 33% each).
 
@@ -419,7 +461,7 @@ Axis/month labels come from `chart-parts.tsx` (a year only goes under a named mo
   dashboard is the exception (2026-12-08): it uses `LATE_TABLET_BOARD_CLASS`, one column up to 799px and two from 800px,
   because half a screen narrower than that cuts the calendar's day values and the expense names. There
   is no ultrawide size: the content stops at 1440px. Dashboard areas: `hero today close salary calendar expenses weight installments reserve training forecast surplus` (no balanced-columns body: the redesign of 2026-12-08 follows the owner's `Rumo — Painel` file, with the month title as a row above the board); `/investments`:
-  `head hero work stats assets div limits contrib yield` (no balanced-columns body, see its section); `/workout`: `head hero week stats session loads measures history posture guide`. A new card needs a name in every size
+  `head hero work stats assets div limits contrib evolution` (no balanced-columns body, see its section); `/workout`: `head hero week stats session volume records loads measures posture guide`. A new card needs a name in every size
   of its page's `BOARD` and a line in the view's `present` set (inside `showRest` if it is below the first ones). Rows
   stretch to the tallest card, so pair cards of similar height, or cap the long one and let its content scroll. The old
   balanced CSS columns are gone. When changing a board, check 1920, 1440, 1100, 1024, 820, 768, 640, 390 and 360 px
@@ -457,7 +499,7 @@ Axis/month labels come from `chart-parts.tsx` (a year only goes under a named mo
   dashboard's (Mês · Hoje · + · Gastos · Futuro) scrolls to `mes`, `gastos`, `futuro`; "Hoje" (target `hoje`)
   goes to the "Lançar hoje" card with the cursor in the hours, switching to today's pay month if needed
   (`openDay` in `dashboard.tsx`; the focus waits for the month to be on screen); investments'
-  (Resumo · Proventos · + · Ativos · Rendimento) to `resumo`, `proventos`, `ativos`, `rendimento` (a target that
+  (Resumo · Proventos · + · Ativos · Evolução) to `resumo`, `proventos`, `ativos`, `evolucao` (a target that
   doesn't exist yet falls back to `ativos`); workout's
   (Resumo · Treino · + · Evolução · Sistema) to `resumo`, `treino`, `evolucao`, `guia`. `main` and the toaster leave room for it. It looks like the header's pills
   (owner's request, 2026-12-08; it replaced the translucent `.glass` bar): `pill-styles.ts` track plus `shadow-pop`, and
@@ -466,8 +508,8 @@ Axis/month labels come from `chart-parts.tsx` (a year only goes under a named mo
   after it (`use-after-first-paint.ts`, ~25% lower LCP on a throttled phone). New cards below the top row go inside that
   `showRest` block.
 - `/investments` and `/workout` use the same board (see above); `/investments` has its own layout (see its section; its cards
-  below the top rows load after the first paint). Without assets the cards that need them disappear and "Reserva em 12
-  meses" stays if there is saved money; with nothing at all, only the hero and "Ativos". "Novo ativo" is in the header
+  below the top rows load after the first paint). Without assets the cards that need them disappear and "Evolução" and
+  the dark card stay if there is saved money; with nothing at all, only the hero and "Ativos". "Novo ativo" is in the header
   and in the dock.
 - Page width: **max 1440px**, centred (owner's request, 2026-12-08; it replaced "no limit"). The wrapper is inside
   `main` in `app/layout.tsx` and holds the header and the page; `main` keeps the side padding
@@ -477,6 +519,10 @@ Axis/month labels come from `chart-parts.tsx` (a year only goes under a named mo
   their touch area (see `ToggleCheck`). Inputs stay at 16px (smaller makes iOS zoom).
 - **Cards are flat**: 1px `border-line`, no shadow, no idle motion. A floating look (soft shadow plus a slow 4px bob on `translate`) was tried on 2026-12-07 and removed at the owner's request: the bob made the text look blurry (subpixel positions). Don't bring it back. `CardHeader` is an icon + muted title with an optional `aside`
   ("de novembro") and actions.
+- **Hero surface** (owner's request, 2026-12-09): the card that opens each page (`month-hero`, `investments-hero`,
+  `workout-hero`) carries `.hero-surface` (`globals.css`): a static mesh of glows (lime top right, teal bottom left, mid
+  green at the base) over a soft gradient, plus a dot grid that fades from the top-right corner (`::before`, masked).
+  Tokens only, so it follows both themes; no motion (cards stay still). It replaced `HERO_GLOW` (lime glow + rings).
 - Font: **Geist** only. `.display` for big numbers and titles, `.money` for amounts in rows, `.eyebrow` for small
   uppercase labels. Headline amounts use `components/ui/big-money.tsx` (small "R$" and cents).
 - Row content follows the **card's** width (container queries in the expense list), not the viewport's. Tapping an
