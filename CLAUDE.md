@@ -493,6 +493,10 @@ Axis/month labels come from `chart-parts.tsx` (a year only goes under a named mo
   between rows too (owner's request, 2026-12-08: in one row they didn't fit the side panel).
 - New expense, edit expense and Configurações open in a side panel (`components/ui/sheet.tsx`, full width on phones). It
   is not a modal `<dialog>` on purpose: that would cover the toasts.
+- **Toasts** (`components/feedback/toaster.tsx`, sonner in `unstyled` mode; owner's request, 2026-12-09): bottom **centre**
+  (the owner tried bottom right and went back; on phones full width above the dock). Drawn like the cards: `bg-surface`, 1px
+  `border-line`, 20px radius, `shadow-pop`, an icon in a round chip (lime-soft/`good` for success, `bad` for error and
+  warning, `raised` for the rest) and the "Desfazer" action as an `ink` pill. Styling lives in `TOAST_CLASS_NAMES`; tokens only.
 - On phones `mobile-dock.tsx` is a fixed bottom bar; each page registers four shortcuts and its add action. It marks the
   shortcut whose card is being read (`useActiveSection`: the last target whose top passed 40% of the window; the last one
   at the page's end), so a shortcut's `target` must be a real element id even when it has an `onSelect`. The
