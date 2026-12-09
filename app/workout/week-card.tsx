@@ -12,7 +12,8 @@ interface WeekCardProps {
   trainedDates: ReadonlySet<string>;
   /** O dia da semana (1 a 5) cuja sessão está na tela. */
   selectedWeekday: number;
-  onSelectWeekday: (weekday: number) => void;
+  /** Um toque num dia: o dia da semana (1 a 5) e a data dele nesta semana. */
+  onSelectDay: (weekday: number, date: string) => void;
   className?: string;
 }
 
@@ -20,7 +21,7 @@ interface WeekCardProps {
  * A semana no card escuro de destaque (o lugar da ação de todo dia, como "Lançar hoje" no painel): os cinco dias de
  * treino, o de hoje marcado, os já treinados com um visto, e um toque troca a sessão na tela.
  */
-export function WeekCard({ today, weekDates, trainedDates, selectedWeekday, onSelectWeekday, className }: WeekCardProps) {
+export function WeekCard({ today, weekDates, trainedDates, selectedWeekday, onSelectDay, className }: WeekCardProps) {
   const trained = weekDates.filter((date) => trainedDates.has(date)).length;
 
   return (
@@ -35,7 +36,9 @@ export function WeekCard({ today, weekDates, trainedDates, selectedWeekday, onSe
           {trained}
           <span className="ml-2 text-[0.3em] font-semibold tracking-normal text-on-deep-muted">de 5 treinos</span>
         </p>
-        <p className="text-[14px] text-on-deep-muted">Toque num dia para ver a sessão dele.</p>
+        <p className="text-[14px] text-on-deep-muted">
+          Toque num dia para ver a sessão dele. Num dia que já passou, o registro entra nele.
+        </p>
       </div>
 
       <div role="group" aria-label="Dias de treino da semana" className="grid grid-cols-5 gap-1.5 lg:gap-1 xl:gap-1.5 2xl:gap-2">
@@ -48,7 +51,7 @@ export function WeekCard({ today, weekDates, trainedDates, selectedWeekday, onSe
               key={weekday}
               type="button"
               aria-pressed={isSelected}
-              onClick={() => onSelectWeekday(weekday)}
+              onClick={() => onSelectDay(weekday, date)}
               className={cn(
                 "flex min-h-[78px] min-w-0 cursor-pointer flex-col items-center justify-center gap-1 rounded-[14px] px-0.5 py-2 transition-[background-color,color,transform] active:scale-[0.97]",
                 isSelected ? "bg-lime text-on-lime" : "bg-deep-empty text-on-deep hover:bg-deep-line"

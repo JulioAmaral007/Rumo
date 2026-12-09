@@ -13,9 +13,10 @@ import { dayMonthLabel, isDateValue } from "@/lib/month";
 import * as workoutService from "@/services/workout.service";
 import type { MeasureKey, Workout } from "@/types/workout";
 
-import { MEASURES, formatDelta } from "./format";
+import { HIDDEN_MEASURE_KEYS, MEASURES, formatDelta } from "./format";
 
-type Fields = Record<MeasureKey, string>;
+/** Só as medidas que o formulário mostra. */
+type Fields = Partial<Record<MeasureKey, string>>;
 
 function fieldsOf(measures: Workout["measures"], date: string): Fields {
   const day = measures[date] ?? {};
@@ -51,13 +52,18 @@ export function MeasuresForm({ measures, today, onClose }: MeasuresFormProps) {
     }
     const values: Partial<Record<MeasureKey, number>> = {};
     for (const { key, label } of MEASURES) {
-      const value = parseDecimal(fields[key]);
+      const value = parseDecimal(fields[key] ?? "");
       if (value === null) continue;
       if (!Number.isFinite(value) || value <= 0) {
         setError(`${label}: use um número maior que zero, como 72,4.`);
         return;
       }
       values[key] = value;
+    }
+    // O que o formulário não mostra mais não pode ser apagado só porque o campo não existe.
+    for (const key of HIDDEN_MEASURE_KEYS) {
+      const kept = measures[date]?.[key];
+      if (kept !== undefined) values[key] = kept;
     }
 
     setIsSaving(true);
@@ -91,7 +97,7 @@ export function MeasuresForm({ measures, today, onClose }: MeasuresFormProps) {
       <div className="grid grid-cols-2 gap-x-3 gap-y-4">
         {MEASURES.map(({ key, label, unit }) => {
           const before = isDateValue(date) ? workoutService.getMeasureBefore(measures, key, date) : null;
-          const typed = parseDecimal(fields[key]);
+          const typed = parseDecimal(fields[key] ?? "");
           return (
             <div key={key}>
               <FormField label={`${label} · ${unit}`} htmlFor={`measure-${key}`}>
@@ -100,7 +106,7 @@ export function MeasuresForm({ measures, today, onClose }: MeasuresFormProps) {
                   inputMode="decimal"
                   autoComplete="off"
                   placeholder={unit}
-                  value={fields[key]}
+                  value={fields[key] ?? ""}
                   onChange={(event) => {
                     setFields({ ...fields, [key]: event.target.value });
                     setError(undefined);

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 
+import { dayMonthLabel } from "@/lib/month";
 import { cn } from "@/lib/utils";
 
 import { ProgressChart, Sparkline, type ChartSeries } from "./progress-chart";
@@ -16,6 +17,8 @@ export interface ProgressItem {
   latest: string;
   /** A mudança desde o primeiro registro, com o sinal; `null` com um ponto só. */
   change: { text: string; tone: "good" | "bad" | "neutral" } | null;
+  /** Os últimos registros do item, do mais novo ao mais antigo, mostrados sob o gráfico quando ele está escolhido. */
+  recent?: { date: string; text: string; note: string | null }[];
 }
 
 const TONE = { good: "text-good", bad: "text-bad", neutral: "text-muted" } as const;
@@ -34,7 +37,22 @@ export function ProgressList({ items }: { items: ProgressItem[] }) {
       {/* A `key` refaz o gráfico ao trocar de item: o dia lido num não vale para o outro. */}
       <ProgressChart key={selected.id} series={selected.series} />
 
-      <p className="eyebrow mt-3 mb-1 text-[11px]" id={`${selected.id}-list-label`}>
+      {selected.recent && selected.recent.length > 0 && (
+        <div className="mt-4">
+          <p className="eyebrow mb-1 text-[11px]">Últimos treinos</p>
+          <ul className="divide-y divide-line">
+            {selected.recent.map(({ date, text, note }) => (
+              <li key={date} className="flex items-baseline gap-3 py-1.5 text-[13px]">
+                <span className="w-12 flex-none text-muted">{dayMonthLabel(date)}</span>
+                <span className="money flex-1 font-semibold text-ink">{text}</span>
+                {note && <span className="money text-right text-faint">{note}</span>}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      <p className="eyebrow mt-4 mb-1 text-[11px]" id={`${selected.id}-list-label`}>
         Toque para ver o gráfico
       </p>
       <ul

@@ -17,11 +17,12 @@ import { useAfterFirstPaint } from "../_dashboard/use-after-first-paint";
 import { useStoredData } from "../_dashboard/use-stored-data";
 import { WORKOUT_BOARD } from "./board-layout";
 import { GuideCard } from "./guide-card";
-import { HistoryCard } from "./history-card";
 import { MeasuresForm, preloadWorkoutForms } from "./lazy-forms";
 import { LoadsCard } from "./loads-card";
 import { MeasuresCard } from "./measures-card";
+import { MuscleVolumeCard } from "./muscle-volume-card";
 import { PostureCard } from "./posture-card";
+import { RecordsCard } from "./records-card";
 import { RestTimer, type RestRequest } from "./rest-timer";
 import { SessionCard } from "./session-card";
 import { WeekCard } from "./week-card";
@@ -51,6 +52,9 @@ export function WorkoutView() {
   const workout = stored?.workout ?? EMPTY_WORKOUT;
 
   const [selectedWeekday, setSelectedWeekday] = useState(() => initialWeekday(today));
+  // O dia de um treino já passado desta semana, escolhido na semana; `null` é hoje. Um dia que ainda não chegou não
+  // aceita registro: o que se digita nele entra em hoje, como sempre.
+  const [pickedDate, setPickedDate] = useState<string | null>(null);
   const [isEditingMeasures, setIsEditingMeasures] = useState(false);
   const [rest, setRest] = useState<RestRequest | null>(null);
   // O que fica abaixo da sessão entra depois que o topo já está na tela.
@@ -62,9 +66,18 @@ export function WorkoutView() {
   const session = getSession(WEEK_PLAN.find((day) => day.weekday === selectedWeekday)?.session ?? "cp");
   const weekDates = useMemo(() => workoutService.getWeekDates(today), [today]);
   const trainedDates = useMemo(() => workoutService.getTrainedDates(workout), [workout]);
-  const loggedToday = useMemo(
-    () => session.exercises.map((exercise) => workout.logs[exerciseIdOf(session.id, exercise.key)]?.[today] !== undefined),
-    [session, workout.logs, today]
+  const logDate = pickedDate ?? today;
+  const loggedOnDate = useMemo(
+    () => session.exercises.map((exercise) => workout.logs[exerciseIdOf(session.id, exercise.key)]?.[logDate] !== undefined),
+    [session, workout.logs, logDate]
+  );
+
+  const selectDay = useCallback(
+    (weekday: number, date: string) => {
+      setSelectedWeekday(weekday);
+      setPickedDate(date < today ? date : null);
+    },
+    [today]
   );
 
   const startRest = useCallback(
@@ -89,7 +102,7 @@ export function WorkoutView() {
   // entram depois da primeira pintura).
   const present = new Set(["head", "hero", "week", "stats", "session"]);
   if (showRest) {
-    for (const name of ["loads", "measures", "history", "posture", "guide"]) present.add(name);
+    for (const name of ["volume", "records", "loads", "measures", "posture", "guide"]) present.add(name);
   }
 
   return (
@@ -104,9 +117,10 @@ export function WorkoutView() {
         />
         <WorkoutHero
           today={today}
+          logDate={logDate}
           selectedWeekday={selectedWeekday}
           session={session}
-          loggedToday={loggedToday}
+          loggedOnDate={loggedOnDate}
           className="min-w-0 [grid-area:hero]"
         />
         <WeekCard
@@ -114,25 +128,27 @@ export function WorkoutView() {
           weekDates={weekDates}
           trainedDates={trainedDates}
           selectedWeekday={selectedWeekday}
-          onSelectWeekday={setSelectedWeekday}
+          onSelectDay={selectDay}
           className="min-w-0 [grid-area:week]"
         />
-        <WorkoutStats today={today} session={session} workout={workout} className="min-w-0 [grid-area:stats]" />
-        {/* A `key` leva os campos de uma sessão para a outra zerados: o que se digita não vaza para o exercício vizinho. */}
+        <WorkoutStats today={today} workout={workout} className="min-w-0 [grid-area:stats]" />
+        {/* A `key` leva os campos de uma sessão (ou de um dia) para o outro zerados: o que se digita não vaza. */}
         <SessionCard
-          key={session.id}
+          key={`${session.id}-${logDate}`}
           session={session}
           workout={workout}
           today={today}
+          date={logDate}
           onRest={startRest}
           className="min-w-0 [grid-area:session]"
         />
 
         {showRest && (
           <>
+            <MuscleVolumeCard workout={workout} weekDates={weekDates} className="min-w-0 [grid-area:volume]" />
+            <RecordsCard logs={workout.logs} today={today} className="min-w-0 [grid-area:records]" />
             <LoadsCard logs={workout.logs} className="min-w-0 [grid-area:loads]" />
             <MeasuresCard measures={workout.measures} onAdd={openMeasures} className="min-w-0 [grid-area:measures]" />
-            <HistoryCard workout={workout} className="min-w-0 [grid-area:history]" />
             <PostureCard className="min-w-0 [grid-area:posture]" />
             <GuideCard className="min-w-0 [grid-area:guide]" />
           </>

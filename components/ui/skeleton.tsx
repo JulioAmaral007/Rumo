@@ -95,8 +95,8 @@ export function SkeletonPageHeading({ className }: { className?: string }) {
   );
 }
 
-/** Os quatro números, cada um no seu card pequeno. */
-export function SkeletonStats({ className }: { className?: string }) {
+/** Os números, cada um no seu card pequeno (quatro, a menos que a página tenha outra conta). */
+export function SkeletonStats({ className, count = 4 }: { className?: string; count?: number }) {
   return (
     <div
       className={cn(
@@ -104,7 +104,7 @@ export function SkeletonStats({ className }: { className?: string }) {
         className
       )}
     >
-      {Array.from({ length: 4 }, (_, index) => (
+      {Array.from({ length: count }, (_, index) => (
         <SkeletonCard key={index} className="gap-3 rounded-[18px] px-5 py-4 sm:px-6 sm:py-5 xl:px-6 xl:py-5">
           <Bone className="h-3.5 w-32" />
           <Bone className="h-7 w-28 rounded-[10px]" />

@@ -19,9 +19,10 @@ const PRESENT = new Set([
   "week",
   "stats",
   "session",
+  "volume",
+  "records",
   "loads",
   "measures",
-  "history",
   "posture",
   "guide",
 ]);
@@ -44,7 +45,7 @@ export function WorkoutSkeleton() {
     <SkeletonStatus>
       <div className={BOARD_CLASS} style={getBoardStyle(WORKOUT_BOARD, PRESENT)}>
         <SkeletonPageHeading className="[grid-area:head]" />
-        <SkeletonHero legend={2} className="[grid-area:hero]" />
+        <SkeletonHero legend={0} className="[grid-area:hero]" />
 
         <SkeletonCard className="gap-5 border-deep bg-deep xl:p-8 [grid-area:week]">
           <DeepBone className="h-3.5 w-28" />
@@ -76,14 +77,21 @@ export function WorkoutSkeleton() {
           ))}
         </SkeletonCard>
 
+        {/* As classes por extenso: o Tailwind não enxerga um nome montado na hora. */}
+        {["[grid-area:volume]", "[grid-area:records]"].map((area) => (
+          <SkeletonCard key={area} className={area}>
+            <SkeletonHeading />
+            <SkeletonRows count={6} />
+          </SkeletonCard>
+        ))}
+
         <SkeletonProgressCard className="[grid-area:loads]" />
         <SkeletonProgressCard className="[grid-area:measures]" />
 
-        {/* As classes por extenso: o Tailwind não enxerga um nome montado na hora. */}
-        {["[grid-area:history]", "[grid-area:posture]", "[grid-area:guide]"].map((area) => (
-          <SkeletonCard key={area} className={`lg:h-[36rem] ${area}`}>
+        {/* Lordose e sistema chegam fechados: só o título. */}
+        {["[grid-area:posture]", "[grid-area:guide]"].map((area) => (
+          <SkeletonCard key={area} className={`self-start ${area}`}>
             <SkeletonHeading />
-            <SkeletonRows count={8} />
           </SkeletonCard>
         ))}
       </div>

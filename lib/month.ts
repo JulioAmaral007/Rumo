@@ -107,6 +107,11 @@ export function addDaysToDate(date: string, delta: number): string {
   return new Date(Date.UTC(year, month - 1, day + delta)).toISOString().slice(0, 10);
 }
 
+/** Quantos dias há de `from` até `to` (negativo se `to` é antes). Em UTC, como `addDaysToDate`. */
+export function daysBetweenDates(from: string, to: string): number {
+  return Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000);
+}
+
 /** Dia da semana (0 = domingo) de uma data "YYYY-MM-DD", sem passar por fuso. */
 export function weekdayOfDate(date: string): number {
   const [year, month, day] = date.split("-").map(Number);

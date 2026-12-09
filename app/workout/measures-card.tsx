@@ -94,7 +94,8 @@ function MeasuresCardView({ measures, onAdd, className }: MeasuresCardProps) {
       )}
 
       <p className="mt-auto pt-4 text-[12px] text-faint">
-        Mesmo horário, de preferência em jejum e pela manhã. Fita na pele, sem apertar, braço relaxado.
+        Mesmo horário, de preferência em jejum e pela manhã. Fita na pele, sem apertar, braço relaxado. Ganhando massa, a
+        cintura não deve subir mais rápido que o braço e a coxa.
       </p>
     </Card>
   );

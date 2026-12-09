@@ -1,14 +1,13 @@
 /** Treino: cargas por exercício e medidas do corpo. As contas daqui são puras; as gravações vão pelo repositório. */
 import { parseDecimal } from "@/lib/decimal";
 import { addDaysToDate, dayMonthLabel, isDateValue, weekdayOfDate } from "@/lib/month";
-import { EXERCISE_INDEX } from "@/lib/workout/plan";
+import { EXERCISE_INDEX, storedExerciseId } from "@/lib/workout/plan";
 import * as workoutRepository from "@/repositories/workout.repository";
 import { legacyBackupSchema, type LogEntryInput, type MeasuresInput } from "@/schemas/workout.schema";
 import type {
   DayMeasures,
   ExerciseLog,
   HistoryDay,
-  LoadHint,
   MeasureKey,
   SeriesPoint,
   Workout,
@@ -38,11 +37,11 @@ function roundToHalf(value: number): number {
   return Math.round(value * 2) / 2;
 }
 
-/** A carga de trabalho de referência: a de hoje, senão a do último treino com carga. */
-export function getWorkKg(log: ExerciseLog, today: string): number | null {
-  const withLoad = datesNewestFirst(log).filter((date) => (log[date].kg ?? 0) > 0);
-  const date = withLoad.find((item) => item === today) ?? withLoad[0];
-  return date ? log[date].kg : null;
+/** A carga de trabalho de referência: a do dia na tela, senão a do último treino com carga até ele. */
+export function getWorkKg(log: ExerciseLog, date: string): number | null {
+  const withLoad = datesNewestFirst(log).filter((item) => item <= date && (log[item].kg ?? 0) > 0);
+  const reference = withLoad[0];
+  return reference ? log[reference].kg : null;
 }
 
 /** "50% × 6–8" vira "50% (20 kg) × 6–8" quando há uma carga de referência. */
@@ -54,40 +53,17 @@ export function withWarmupWeights(text: string, workKg: number | null): string {
   });
 }
 
-/** O último treino que não é o de hoje: o número a bater. */
-export function getPrevious(log: ExerciseLog, today: string): { date: string; entry: WorkoutLogEntry } | null {
-  const date = datesNewestFirst(log).find((item) => item !== today);
-  return date ? { date, entry: log[date] } : null;
+/** O último treino antes do dia na tela: o número a bater. */
+export function getPrevious(log: ExerciseLog, date: string): { date: string; entry: WorkoutLogEntry } | null {
+  const previous = datesNewestFirst(log).find((item) => item < date);
+  return previous ? { date: previous, entry: log[previous] } : null;
 }
 
-/**
- * Progressão dupla: se na última carga registrada o topo da faixa foi batido, sugere subir (2,5–5% no tronco,
- * 5–10% nas pernas). Só vale se a pessoa fez isso em todas as séries, e quem sabe é ela.
- */
-export function getLoadHint(log: ExerciseLog, topReps: number, lowerBody: boolean, today: string): LoadHint | null {
-  if (topReps === 0) return null;
-  const date = datesNewestFirst(log).find((item) => (log[item].kg ?? 0) > 0);
-  if (!date) return null;
-  const { kg, reps } = log[date];
-  if (!kg || !reps || reps < topReps) return null;
-
-  return {
-    kg,
-    reps,
-    from: roundToHalf(kg * (lowerBody ? 1.05 : 1.025)),
-    to: roundToHalf(kg * (lowerBody ? 1.1 : 1.05)),
-    isToday: date === today,
-  };
-}
-
-/** A carga de cada dia com carga, do mais antigo ao mais novo. */
-export function getLoadSeries(log: ExerciseLog): SeriesPoint[] {
-  return Object.keys(log)
-    .sort()
-    .flatMap((date) => {
-      const { kg, reps } = log[date];
-      return kg && kg > 0 ? [{ date, value: kg, reps }] : [];
-    });
+/** Os últimos `limit` treinos do exercício com carga, do mais novo ao mais antigo, para a lista de cada exercício. */
+export function getRecentSessions(log: ExerciseLog, limit: number): { date: string; entry: WorkoutLogEntry }[] {
+  return datesNewestFirst(log)
+    .slice(0, limit)
+    .map((date) => ({ date, entry: log[date] }));
 }
 
 export function getMeasureSeries(measures: Workout["measures"], key: MeasureKey): SeriesPoint[] {
@@ -224,19 +200,20 @@ export function parseLegacyBackup(text: string): LegacyImport | null {
   const parsed = legacyBackupSchema.safeParse(json);
   if (!parsed.success) return null;
 
-  const logs: LegacyImport["logs"] = [];
-  for (const [exercise, entries] of Object.entries(parsed.data.loads)) {
+  // O app Treino tinha a elevação lateral da segunda em "cp-elevlat"; aqui ela mora no id da quarta. Por isso a
+  // chave é exercício + dia: dois ids do arquivo podem cair no mesmo registro, e vale o último lido.
+  const logsByKey = new Map<string, LegacyImport["logs"][number]>();
+  for (const [legacyExercise, entries] of Object.entries(parsed.data.loads)) {
+    const exercise = storedExerciseId(legacyExercise);
     if (!EXERCISE_INDEX.has(exercise) || !Array.isArray(entries)) continue;
-    // O app Treino guardava no máximo um registro por dia; se houver mais, vale o último.
-    const byDay = new Map<string, WorkoutLogEntry>();
     for (const item of entries) {
       if (!isRecord(item) || typeof item.d !== "string" || !isDateValue(item.d)) continue;
       const kg = legacyNumber(item.kg, 1000, false);
       const reps = legacyNumber(item.r, 1000, true);
-      if (kg !== null || reps !== null) byDay.set(item.d, { kg, reps });
+      if (kg !== null || reps !== null) logsByKey.set(`${exercise}|${item.d}`, { exercise, day: item.d, entry: { kg, reps } });
     }
-    for (const [day, entry] of byDay) logs.push({ exercise, day, entry });
   }
+  const logs = [...logsByKey.values()];
 
   const measures: LegacyImport["measures"] = [];
   for (const [day, raw] of Object.entries(parsed.data.measures)) {

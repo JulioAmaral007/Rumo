@@ -1,7 +1,7 @@
 "use client";
 
 import { memo, useState } from "react";
-import { ArrowUp, Check, Timer, TriangleAlert } from "lucide-react";
+import { Check, Timer, TriangleAlert } from "lucide-react";
 import { toast } from "sonner";
 
 import { saveLogEntryAction } from "@/actions/workout.actions";
@@ -14,9 +14,10 @@ import { dayMonthLabel } from "@/lib/month";
 import { exerciseIdOf, type PlanExercise, type SessionId } from "@/lib/workout/plan";
 import { cn } from "@/lib/utils";
 import * as workoutService from "@/services/workout.service";
+import { getProgressAdvice } from "@/services/workout-strength.service";
 import type { ExerciseLog } from "@/types/workout";
 
-import { formatKg } from "./format";
+import { AdviceNote } from "./advice-note";
 
 interface ExerciseRowProps {
   sessionId: SessionId;
@@ -26,7 +27,8 @@ interface ExerciseRowProps {
   lowerBody: boolean;
   /** Tudo o que já se registrou deste exercício, por data. */
   log: ExerciseLog;
-  today: string;
+  /** O dia em que o que se digita é gravado: hoje, ou um dia já passado da semana. */
+  date: string;
   onRest: (seconds: number) => void;
 }
 
@@ -45,9 +47,9 @@ interface Draft {
  * Um exercício do treino: o que o plano pede, o aquecimento já com os pesos, e os campos de hoje. A carga e as
  * repetições são gravadas quando o campo perde o foco: a cada tecla seriam dezenas de gravações.
  */
-function ExerciseRowView({ sessionId, exercise, index, lowerBody, log, today, onRest }: ExerciseRowProps) {
+function ExerciseRowView({ sessionId, exercise, index, lowerBody, log, date, onRest }: ExerciseRowProps) {
   const id = exerciseIdOf(sessionId, exercise.key);
-  const saved = log[today] ?? null;
+  const saved = log[date] ?? null;
   const [draft, setDraft] = useState<Draft | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -57,12 +59,12 @@ function ExerciseRowView({ sessionId, exercise, index, lowerBody, log, today, on
 
   // O aquecimento acompanha o que se digita: o peso aparece antes de salvar.
   const typedKg = parseDecimal(kgText);
-  const workKg = typedKg && typedKg > 0 ? typedKg : workoutService.getWorkKg(log, today);
+  const workKg = typedKg && typedKg > 0 ? typedKg : workoutService.getWorkKg(log, date);
   const warmup = exercise.warmup.none
     ? exercise.warmup.text
     : workoutService.withWarmupWeights(exercise.warmup.text, workKg);
-  const previous = workoutService.getPrevious(log, today);
-  const hint = workoutService.getLoadHint(log, workoutService.topOfRange(exercise.reps), lowerBody, today);
+  const previous = workoutService.getPrevious(log, date);
+  const advice = getProgressAdvice(log, workoutService.topOfRange(exercise.reps), lowerBody, date);
 
   function edit(field: keyof Draft, value: string) {
     setDraft({ kg: kgText, reps: repsText, [field]: value });
@@ -82,7 +84,7 @@ function ExerciseRowView({ sessionId, exercise, index, lowerBody, log, today, on
       return;
     }
 
-    const result = await saveLogEntryAction({ exercise: id, date: today, kg, reps });
+    const result = await saveLogEntryAction({ exercise: id, date, kg, reps });
     if (result.error) {
       // O componente pode ter saído da tela antes da resposta: o aviso não depende dele.
       toast.error(result.error);
@@ -185,20 +187,7 @@ function ExerciseRowView({ sessionId, exercise, index, lowerBody, log, today, on
             </p>
           )}
 
-          {hint && (
-            <p className="mt-2.5 flex items-start gap-2 rounded-[14px] bg-lime-soft px-3.5 py-2.5 text-[13px] text-ink ring-1 ring-inset ring-lime-line @3xl:col-span-full">
-              <ArrowUp className="mt-0.5 h-4 w-4 flex-none" aria-hidden />
-              <span>
-                Topo da faixa: {hint.reps} reps com {formatKg(hint.kg)}. Se foi em todas as séries, no RIR certo, suba
-                para{" "}
-                <strong className="money font-semibold">
-                  {hint.from === hint.to ? formatDecimal(hint.from) : `${formatDecimal(hint.from)}–${formatDecimal(hint.to)}`}{" "}
-                  kg
-                </strong>
-                {hint.isToday ? " na próxima sessão." : "."}
-              </span>
-            </p>
-          )}
+          {advice && <AdviceNote advice={advice} />}
         </div>
       </div>
     </li>

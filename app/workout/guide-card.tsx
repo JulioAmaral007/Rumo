@@ -1,7 +1,8 @@
 import { BookOpen, ChevronDown, TriangleAlert } from "lucide-react";
 
-import { Card, CardHeader } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
+
+import { CollapsibleCard } from "./collapsible-card";
 
 /** O texto fixo do sistema de treino: como ler a sessão, progredir, ajustar e descansar. */
 
@@ -48,38 +49,34 @@ const WEEK: [string, string][] = [
   ["Dom", "Descanso · cardio"],
 ];
 
-const WEEKLY_SETS: [string, string][] = [
-  ["Dorsais", "16"],
-  ["Quadríceps", "14"],
-  ["Bíceps", "~14"],
-  ["Peitoral", "13"],
-  ["Tríceps", "~11"],
-  ["Glúteo", "~10"],
-  ["Ombro anterior", "~9"],
-  ["Core", "9"],
-  ["Ombro lateral", "~8"],
-  ["Isquiotibiais", "8"],
-  ["Panturrilha", "6"],
-  ["Ombro posterior", "~6"],
-];
-
 export function GuideCard({ className }: { className?: string }) {
   return (
-    <Card id="guia" className={cn("@container flex flex-col lg:h-[36rem]", className)}>
-      <CardHeader variant="panel" icon={BookOpen} title="Sistema" aside="progressão · deload" />
-
-      <div className="scroll-pill grid content-start gap-3 lg:-mr-3 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-3 @3xl:grid-cols-2">
+    <CollapsibleCard
+      id="guia"
+      className={className}
+      icon={BookOpen}
+      title="Sistema"
+      aside="progressão · deload"
+      footer={
+        // O aviso fica fora da área que rola: tem que estar sempre à vista.
+        <p className="mt-5 flex items-start gap-2.5 rounded-[14px] border border-bad/40 px-4 py-3.5 text-[13px] text-muted">
+          <TriangleAlert className="mt-0.5 h-4 w-4 flex-none text-bad" aria-hidden />
+          <span>
+            <strong className="font-semibold text-bad">Escoliose.</strong> Plano montado na configuração conservadora
+            quanto à carga na coluna. Os itens marcados em âmbar precisam de liberação de fisioterapeuta ou ortopedista
+            antes de entrar. Nada aqui constitui avaliação ou diagnóstico médico.
+          </span>
+        </p>
+      }
+    >
+      <div className="grid content-start gap-3 @3xl:grid-cols-2">
         <Section title="Semana e séries semanais">
           <Table head={["Dia", "Sessão"]} rows={WEEK} />
           <p>
-            <strong className="font-semibold text-ink">Séries semanais</strong> — contagem fracionada: séries indiretas
-            valem 0,5 (supino conta meia série para tríceps e ombro anterior; puxadas e remadas, para bíceps e ombro
-            posterior; leg press, para glúteo).
-          </p>
-          <Table head={["Grupo", "Séries"]} rows={WEEKLY_SETS} />
-          <p>
-            Os grupos mais baixos — isquiotibiais, panturrilha e ombro posterior — são os candidatos a receber mais
-            séries na próxima revisão.
+            <strong className="font-semibold text-ink">Séries semanais</strong> — o card “Séries por músculo” faz a
+            conta a partir do plano: série direta vale 1 e indireta vale 0,5 (supino conta meia série para tríceps e
+            ombro anterior; puxadas e remadas, para bíceps e ombro posterior; leg press, para glúteo). O que está abaixo
+            de 10 na semana vem com aviso, e é onde entra série nova na próxima revisão.
           </p>
         </Section>
 
@@ -191,21 +188,12 @@ export function GuideCard({ className }: { className?: string }) {
             </li>
             <li>
               <strong className="font-semibold text-ink">Hipertrofia</strong> — não é prejudicada pelo aeróbio. O ajuste
-              é de tempo e recuperação, não de fisiologia.
+              é de tempo e recuperação, não de fisiologia. Para ganhar massa, mantenha o cardio leve e olhe o peso: se
+              ele não estiver subindo, reduza o cardio antes de cortar treino.
             </li>
           </ul>
         </Section>
       </div>
-
-      {/* O aviso fica fora da área que rola: tem que estar sempre à vista. */}
-      <p className="mt-5 flex items-start gap-2.5 rounded-[14px] border border-bad/40 px-4 py-3.5 text-[13px] text-muted">
-        <TriangleAlert className="mt-0.5 h-4 w-4 flex-none text-bad" aria-hidden />
-        <span>
-          <strong className="font-semibold text-bad">Escoliose.</strong> Plano montado na configuração conservadora
-          quanto à carga na coluna. Os itens marcados em âmbar precisam de liberação de fisioterapeuta ou ortopedista
-          antes de entrar. Nada aqui constitui avaliação ou diagnóstico médico.
-        </span>
-      </p>
-    </Card>
+    </CollapsibleCard>
   );
 }

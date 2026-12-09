@@ -4,6 +4,7 @@ import { memo } from "react";
 import { Dumbbell, TriangleAlert } from "lucide-react";
 
 import { Card, CardHeader } from "@/components/ui/card";
+import { dayMonthLabel } from "@/lib/month";
 import { cn } from "@/lib/utils";
 import { totalSets, type PlanAside, type PlanSession, exerciseIdOf } from "@/lib/workout/plan";
 import * as workoutService from "@/services/workout.service";
@@ -47,19 +48,23 @@ interface SessionCardProps {
   session: PlanSession;
   workout: Workout;
   today: string;
+  /** O dia em que o que se digita é gravado: `today`, ou um dia já passado da semana. */
+  date: string;
   onRest: (seconds: number) => void;
   className?: string;
 }
 
-/** A sessão escolhida: aquecimento geral, cada exercício com os campos de hoje e as observações do dia. */
-function SessionCardView({ session, workout, today, onRest, className }: SessionCardProps) {
+/** A sessão escolhida: aquecimento geral, cada exercício com os campos do dia e as observações da sessão. */
+function SessionCardView({ session, workout, today, date, onRest, className }: SessionCardProps) {
+  const sessionLabel = `${session.title} · ${session.days} · ${totalSets(session)} séries válidas`;
+
   return (
     <Card id="treino" className={cn("@container", className)}>
       <CardHeader
         variant="panel"
         icon={Dumbbell}
         title="Exercícios"
-        aside={`${session.title} · ${session.days} · ${totalSets(session)} séries válidas`}
+        aside={date === today ? sessionLabel : `${sessionLabel} · registrando ${dayMonthLabel(date)}`}
       />
 
       {session.warmup && (
@@ -91,7 +96,7 @@ function SessionCardView({ session, workout, today, onRest, className }: Session
             index={index}
             lowerBody={session.lowerBody}
             log={workoutService.getExerciseLog(workout, exerciseIdOf(session.id, exercise.key))}
-            today={today}
+            date={date}
             onRest={onRest}
           />
         ))}
@@ -100,7 +105,8 @@ function SessionCardView({ session, workout, today, onRest, className }: Session
       {session.aside && <Aside aside={session.aside} />}
 
       <p className="mt-6 text-[12px] text-faint">
-        A carga e as repetições são da série válida (RIR 0–3), e entram no dia de hoje. O aquecimento fica de fora.
+        A carga e as repetições são da série válida (RIR 0–3), e entram no dia escolhido na semana (hoje, por padrão). O
+        aquecimento fica de fora.
       </p>
     </Card>
   );

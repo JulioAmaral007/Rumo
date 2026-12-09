@@ -1,8 +1,8 @@
 import { ChevronDown, PersonStanding, TriangleAlert } from "lucide-react";
 
-import { Card, CardHeader } from "@/components/ui/card";
 import { POSTURE_GROUPS, POSTURE_ROUTINE, type PostureGroup } from "@/lib/workout/posture";
-import { cn } from "@/lib/utils";
+
+import { CollapsibleCard } from "./collapsible-card";
 
 /** Alongamentos e exercícios para a lordose lombar: texto fixo, nada é registrado aqui. */
 
@@ -45,32 +45,30 @@ function Group({ group }: { group: PostureGroup }) {
 
 export function PostureCard({ className }: { className?: string }) {
   return (
-    <Card id="postura" className={cn("@container flex flex-col lg:h-[36rem]", className)}>
-      <CardHeader
-        variant="panel"
-        icon={PersonStanding}
-        title="Lordose"
-        aside="alongar o que encurta · fortalecer o que segura a pelve"
-      />
+    <CollapsibleCard
+      id="postura"
+      className={className}
+      icon={PersonStanding}
+      title="Lordose"
+      aside="alongar o que encurta · fortalecer o que segura a pelve"
+      footer={
+        <p className="mt-5 flex items-start gap-2.5 rounded-[14px] border border-bad/40 px-4 py-3.5 text-[13px] text-muted">
+          <TriangleAlert className="mt-0.5 h-4 w-4 flex-none text-bad" aria-hidden />
+          <span>
+            <strong className="font-semibold text-bad">Confirme com seu fisioterapeuta.</strong> Com a escoliose, vale
+            ele validar cada movimento (principalmente gato-camelo e prancha) antes de entrar. Dor, formigamento ou
+            fraqueza nas pernas: pare e procure avaliação. Nada aqui constitui avaliação ou diagnóstico médico.
+          </span>
+        </p>
+      }
+    >
+      <p className="mb-5 text-[13.5px] text-muted">{POSTURE_ROUTINE}</p>
 
-      <div className="scroll-pill lg:-mr-3 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-3">
-        <p className="mb-5 text-[13.5px] text-muted">{POSTURE_ROUTINE}</p>
-
-        <div className="grid gap-6 @3xl:grid-cols-2 @3xl:gap-8">
-          {POSTURE_GROUPS.map((group) => (
-            <Group key={group.id} group={group} />
-          ))}
-        </div>
+      <div className="grid gap-6 @3xl:grid-cols-2 @3xl:gap-8">
+        {POSTURE_GROUPS.map((group) => (
+          <Group key={group.id} group={group} />
+        ))}
       </div>
-
-      <p className="mt-5 flex items-start gap-2.5 rounded-[14px] border border-bad/40 px-4 py-3.5 text-[13px] text-muted">
-        <TriangleAlert className="mt-0.5 h-4 w-4 flex-none text-bad" aria-hidden />
-        <span>
-          <strong className="font-semibold text-bad">Confirme com seu fisioterapeuta.</strong> Com a escoliose, vale ele
-          validar cada movimento (principalmente gato-camelo e prancha) antes de entrar. Dor, formigamento ou fraqueza
-          nas pernas: pare e procure avaliação. Nada aqui constitui avaliação ou diagnóstico médico.
-        </span>
-      </p>
-    </Card>
+    </CollapsibleCard>
   );
 }

@@ -13,11 +13,16 @@ export function formatDelta(value: number): string {
   return `${rounded > 0 ? "+" : "−"}${formatDecimal(Math.abs(rounded), 2)}`;
 }
 
+/**
+ * As medidas que ficaram guardadas mas não aparecem mais (para ganho de massa o quadril não diz nada). O formulário
+ * as mantém como estão no dia, em vez de apagá-las ao salvar.
+ */
+export const HIDDEN_MEASURE_KEYS: readonly MeasureKey[] = ["hips"];
+
 /** O que cada medida do corpo é, para o formulário e os gráficos. */
 export const MEASURES: readonly { key: MeasureKey; label: string; unit: "kg" | "cm"; step: string }[] = [
   { key: "weight", label: "Peso", unit: "kg", step: "0.1" },
   { key: "waist", label: "Cintura", unit: "cm", step: "0.5" },
-  { key: "hips", label: "Quadril", unit: "cm", step: "0.5" },
   { key: "chest", label: "Peitoral", unit: "cm", step: "0.5" },
   { key: "shoulders", label: "Ombros", unit: "cm", step: "0.5" },
   { key: "arm", label: "Braço", unit: "cm", step: "0.5" },
