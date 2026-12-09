@@ -34,8 +34,9 @@ const TOAST_CLASS_NAMES = {
 function Toaster(props: ToasterProps) {
   return (
     <Sonner
-      position="bottom-center"
-      // No celular, o aviso fica acima da barra de atalhos.
+      position="bottom-right"
+      // Na tela larga, o aviso acompanha a margem lateral da página; no celular, fica acima da barra de atalhos.
+      offset={{ right: "clamp(16px, 2vw, 48px)", bottom: 24 }}
       mobileOffset={{ right: 16, left: 16, bottom: 84 }}
       className="toaster font-sans"
       toastOptions={{ unstyled: true, classNames: TOAST_CLASS_NAMES }}
