@@ -37,6 +37,22 @@ export function describeAssetClass(asset: Pick<Asset, "assetClass" | "internatio
 const quantityFormat =new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 6 });
 export const formatQuantity = (quantity: number) => quantityFormat.format(quantity);
 
+/** Como cada classe chama o que se compra: uma ação, uma cota de fundo, um título. */
+const UNIT_NAMES: Record<AssetClass, { one: string; many: string }> = {
+  stock: { one: "ação", many: "ações" },
+  fii: { one: "cota", many: "cotas" },
+  etf: { one: "cota", many: "cotas" },
+  treasury: { one: "título", many: "títulos" },
+  crypto: { one: "unidade", many: "unidades" },
+  international: { one: "unidade", many: "unidades" },
+};
+
+/** "8 cotas", "1 ação", "0,0025 unidades". */
+export function formatUnits(assetClass: AssetClass, quantity: number): string {
+  const { one, many } = UNIT_NAMES[assetClass];
+  return `${formatQuantity(quantity)} ${quantity === 1 ? one : many}`;
+}
+
 /** Aceita "1.000", "0,35" e "0.35". */
 export function parseQuantity(value: string): number {
   const text = value.trim();

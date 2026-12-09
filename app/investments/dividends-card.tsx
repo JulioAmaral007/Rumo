@@ -6,10 +6,10 @@ import { Coins, Loader2, Plus, RotateCw, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Sheet } from "@/components/ui/sheet";
-import { dayMonthLabel, monthName, monthShortLabel } from "@/lib/month";
+import { dayMonthLabel, monthLabel, monthName, monthShortLabel } from "@/lib/month";
 import { cn, formatCurrencyBRL, round2 } from "@/lib/utils";
 import type { Asset, DividendPayment, DividendSummary } from "@/types/asset";
-import type { DividendsResult } from "@/types/market";
+import type { DividendEvent, DividendsResult } from "@/types/market";
 import type { PassiveCoverage as PassiveCoverageData } from "@/types/overview";
 
 import { describeDividendProblems, formatQuantity, formatRate } from "./asset-format";
@@ -25,6 +25,9 @@ export interface DividendsStatus {
   failed: boolean;
   onReload: () => void;
 }
+
+/** Estável: sem resposta da brapi o formulário não deve ver uma lista nova a cada desenho. */
+const NO_EVENTS: DividendEvent[] = [];
 
 const LABELS: Record<string, string> = { DIVIDENDO: "Dividendo", JCP: "JCP", RENDIMENTO: "Rendimento" };
 
@@ -258,8 +261,20 @@ export function DividendsCard({ summary, coverage, assets, status, className }: 
       </div>
 
       {isAdding && (
-        <Sheet title="Anotar provento" onClose={() => setIsAdding(false)}>
-          <DividendForm key={month} month={month} assets={assets} onClose={() => setIsAdding(false)} />
+        <Sheet
+          variant="modal"
+          title="Anotar provento"
+          subtitle={`${monthLabel(month)} · para o que a brapi não informa ou informa diferente`}
+          onClose={() => setIsAdding(false)}
+        >
+          <DividendForm
+            key={month}
+            month={month}
+            assets={assets}
+            payments={payments}
+            events={status.result?.events ?? NO_EVENTS}
+            onClose={() => setIsAdding(false)}
+          />
         </Sheet>
       )}
     </Card>

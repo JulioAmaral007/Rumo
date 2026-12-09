@@ -22,7 +22,9 @@ import {
   formatShare,
   formatSigned,
 } from "./asset-format";
+import { CLASS_ICONS } from "./asset-icons";
 import { GroupHeading, ROW_BUTTON_CLASS, TableHead } from "./asset-table";
+import { ClassBadge } from "./class-badge";
 import { PanelHeader } from "./panel-header";
 import { ReserveGroup } from "./reserve-group";
 
@@ -180,7 +182,7 @@ function Group({ group, netWorth, onOpen }: { group: AssetGroup; netWorth: numbe
   const info = CLASS_INFO[group.assetClass];
   return (
     <section className="mt-3 first:mt-0">
-      <GroupHeading color={info.color} name={info.label} share={netWorth > 0 ? group.value / netWorth : 0} total={group.value} />
+      <GroupHeading icon={CLASS_ICONS[group.assetClass]} name={info.label} share={netWorth > 0 ? group.value / netWorth : 0} total={group.value} />
       <ul>
         {group.positions.map((position) => (
           <PositionRow key={position.asset.id} position={position} onOpen={() => onOpen(position.asset.id)} />
@@ -306,7 +308,15 @@ export function AssetsCard({ summary, reserve, reserveProjection, quotes, onAdd,
       )}
 
       {openAsset && (
-        <Sheet title={openAsset.ticker} onClose={close}>
+        <Sheet
+          variant="modal"
+          size="lg"
+          title={openAsset.ticker}
+          subtitle={openPosition?.quote?.name ?? undefined}
+          subtitleOnPhone
+          badge={<ClassBadge asset={openAsset} />}
+          onClose={close}
+        >
           <AssetDetails key={openAsset.id} asset={openAsset} position={openPosition} onDelete={close} />
         </Sheet>
       )}

@@ -33,6 +33,13 @@ export function toOperationInput(values: OperationFieldValues, type: "buy" | "se
   };
 }
 
+/** A quantidade e o preço digitados, já como número; `null` enquanto algum falta ou não é número. */
+export function readOperationAmounts(values: Pick<OperationFieldValues, "quantity" | "price">) {
+  const quantity = parseQuantity(values.quantity);
+  const price = parseCurrencyInput(values.price);
+  return Number.isFinite(quantity) && quantity > 0 && price > 0 ? { quantity, price } : null;
+}
+
 interface OperationFieldsProps {
   /** Prefixo dos `id`, para os campos de formulários diferentes não se confundirem. */
   idPrefix: string;
@@ -42,43 +49,46 @@ interface OperationFieldsProps {
   dateField: Pick<UseControllerReturn<OperationFieldValues, "date">["field"], "ref" | "value" | "onChange" | "onBlur">;
   quantityField: UseFormRegisterReturn;
   errors: Partial<Record<keyof OperationFieldValues, { message?: string }>>;
+  /** Para a data ocupar mais colunas da grade de quem usa os campos. */
+  dateClassName?: string;
 }
 
-export function OperationFields({ idPrefix, priceField, dateField, quantityField, errors }: OperationFieldsProps) {
+/** Data, quantidade e preço: três campos soltos, para quem os usa dar a grade (a data primeiro, depois os outros dois). */
+export function OperationFields({ idPrefix, priceField, dateField, quantityField, errors, dateClassName }: OperationFieldsProps) {
   return (
     <>
-      <FormField label="Data" htmlFor={`${idPrefix}-date`} error={errors.date?.message}>
-        <DatePicker
-          ref={dateField.ref}
-          id={`${idPrefix}-date`}
-          value={dateField.value}
-          onChange={dateField.onChange}
-          onBlur={dateField.onBlur}
-          max={todayDateValue()}
-          aria-invalid={!!errors.date}
-        />
-      </FormField>
-      <div className="grid gap-4 @xs:grid-cols-2">
-        <FormField label="Quantidade" htmlFor={`${idPrefix}-quantity`} error={errors.quantity?.message}>
-          <Input
-            id={`${idPrefix}-quantity`}
-            inputMode="decimal"
-            autoComplete="off"
-            placeholder="0"
-            {...quantityField}
-          />
-        </FormField>
-        <FormField label="Preço de cada um" htmlFor={`${idPrefix}-price`} error={errors.price?.message}>
-          <CurrencyInput
-            ref={priceField.ref}
-            id={`${idPrefix}-price`}
-            value={priceField.value}
-            onValueChange={priceField.onChange}
-            onBlur={priceField.onBlur}
-            className="money font-semibold"
+      <div className={dateClassName}>
+        <FormField label="Data" htmlFor={`${idPrefix}-date`} error={errors.date?.message}>
+          <DatePicker
+            ref={dateField.ref}
+            id={`${idPrefix}-date`}
+            value={dateField.value}
+            onChange={dateField.onChange}
+            onBlur={dateField.onBlur}
+            max={todayDateValue()}
+            aria-invalid={!!errors.date}
           />
         </FormField>
       </div>
+      <FormField label="Quantidade" htmlFor={`${idPrefix}-quantity`} error={errors.quantity?.message}>
+        <Input
+          id={`${idPrefix}-quantity`}
+          inputMode="decimal"
+          autoComplete="off"
+          placeholder="0"
+          {...quantityField}
+        />
+      </FormField>
+      <FormField label="Preço de cada um" htmlFor={`${idPrefix}-price`} error={errors.price?.message}>
+        <CurrencyInput
+          ref={priceField.ref}
+          id={`${idPrefix}-price`}
+          value={priceField.value}
+          onValueChange={priceField.onChange}
+          onBlur={priceField.onBlur}
+          className="money font-semibold"
+        />
+      </FormField>
     </>
   );
 }

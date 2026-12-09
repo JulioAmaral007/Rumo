@@ -8,6 +8,7 @@ import { monthName, monthShortLabel } from "@/lib/month";
 import { cn, formatCurrencyBRL } from "@/lib/utils";
 import type { PortfolioSummary, Position, YieldPoint } from "@/types/investment";
 
+import { RESERVE_ICON } from "./asset-icons";
 import { InvestmentForm } from "./lazy-forms";
 
 /** Um dos valores guardados, na lista que a faixa abre: tocar edita. */
@@ -65,7 +66,7 @@ export function ReserveGroup({ reserve, projection }: { reserve: PortfolioSummar
           aria-controls={hasList && isOpen ? listId : undefined}
           className="flex w-full cursor-pointer flex-wrap items-center gap-x-4 gap-y-1.5 p-4 text-left transition-colors hover:bg-raised disabled:cursor-default disabled:hover:bg-transparent"
         >
-          <span className="h-2.5 w-2.5 flex-none rounded-[3px] bg-slice-rest" aria-hidden />
+          <RESERVE_ICON className="h-4 w-4 flex-none text-muted" aria-hidden />
           <span className="min-w-0 flex-[1_1_10rem]">
             <span className="block text-[15px] font-semibold text-ink">Reserva de emergência</span>
             <span className="block text-[13px] font-normal text-muted">
@@ -112,7 +113,12 @@ export function ReserveGroup({ reserve, projection }: { reserve: PortfolioSummar
       )}
 
       {editing && (
-        <Sheet title="Editar valor" onClose={() => setEditingId(null)}>
+        <Sheet
+          variant="modal"
+          title="Editar valor"
+          subtitle="Vale do mês escolhido em diante; os meses anteriores não mudam"
+          onClose={() => setEditingId(null)}
+        >
           <InvestmentForm key={month} month={month} position={editing} onClose={() => setEditingId(null)} />
         </Sheet>
       )}

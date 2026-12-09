@@ -1,3 +1,5 @@
+import type { LucideIcon } from "lucide-react";
+
 import { cn, formatCurrencyBRL } from "@/lib/utils";
 
 import { formatShareExact } from "./asset-format";
@@ -36,19 +38,19 @@ export function TableHead() {
 }
 
 interface GroupHeadingProps {
-  /** A classe de cor do quadradinho (a mesma da régua do patrimônio). */
-  color: string;
+  /** O ícone da classe (`CLASS_ICONS`): diz o que é o grupo antes de o nome ser lido. */
+  icon: LucideIcon;
   name: string;
   /** A fatia do patrimônio todo (0,2 = 20%). */
   share: number;
   total: number;
 }
 
-/** O cabeçalho de uma classe: cor, nome, fatia do patrimônio e quanto vale. */
-export function GroupHeading({ color, name, share, total }: GroupHeadingProps) {
+/** O cabeçalho de uma classe: ícone, nome, fatia do patrimônio e quanto vale. */
+export function GroupHeading({ icon: Icon, name, share, total }: GroupHeadingProps) {
   return (
     <h3 className="flex items-center gap-2 px-2 pt-1 pb-1.5 text-[13px] font-semibold text-muted @3xl:px-3">
-      <span className={cn("h-2.5 w-2.5 flex-none rounded-[3px]", color)} aria-hidden />
+      <Icon className="h-4 w-4 flex-none text-muted" aria-hidden />
       {/* Quebra em vez de cortar: "Fundos imobiliários" não cabe numa linha em todo card. */}
       <span className="min-w-0 flex-1 leading-tight">{name}</span>
       <span className="money flex-none font-medium">{formatShareExact(share)}</span>

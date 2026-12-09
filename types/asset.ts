@@ -18,6 +18,41 @@ export interface Holding {
   cost: number;
 }
 
+/** O que uma compra ou venda, ainda não gravada, muda na posição de um ativo (o preço atual não muda). */
+export interface OperationPreview {
+  /** Quantidade × preço da operação. */
+  total: number;
+  quantityBefore: number;
+  quantityAfter: number;
+  averageBefore: number;
+  averageAfter: number;
+  investedBefore: number;
+  investedAfter: number;
+  gainBefore: number;
+  gainAfter: number;
+  gainShareBefore: number;
+  gainShareAfter: number;
+  /** Numa venda, o resultado dela contra o preço médio da data; 0 na compra. */
+  realized: number;
+  /** `false` se a operação deixaria a quantidade negativa em alguma data (venda de mais do que se tinha). */
+  isValid: boolean;
+}
+
+/** O patrimônio e a fatia de uma classe depois de uma compra nova. */
+export interface WealthPreview {
+  netWorthBefore: number;
+  netWorthAfter: number;
+  classShareBefore: number;
+  classShareAfter: number;
+}
+
+/** O que a brapi informa de um ativo num mês, antes de qualquer valor anotado à mão. */
+export interface FetchedDividend {
+  amount: number;
+  /** Uma parte por pagamento: a quantidade que se tinha na data-com e o valor por unidade. */
+  parts: { quantity: number; rate: number }[];
+}
+
 /** De onde vem o preço atual: a brapi, o digitado ou, sem nenhum dos dois, o preço médio pago. */
 export type PriceSource = "quote" | "manual" | "cost";
 

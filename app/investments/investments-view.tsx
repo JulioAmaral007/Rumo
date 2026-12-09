@@ -39,6 +39,7 @@ import { AssetForm, preloadInvestmentForms } from "./lazy-forms";
 import { LimitsCard } from "./limits-card";
 import { dividendsUrl, quotesUrl } from "./market-urls";
 import { NextContributionCard } from "./next-contribution-card";
+import type { WealthSnapshot } from "./purchase-preview";
 import { useMarketData } from "./use-market-data";
 import { WealthCard } from "./wealth-card";
 import { WorkMoneyCard } from "./work-money-card";
@@ -118,6 +119,14 @@ export function InvestmentsView() {
   // Os limites medem o patrimônio todo: os ativos de hoje mais o guardado a CDI do mês do calendário.
   const savingsToday = data?.reserveToday.total ?? 0;
   const limits = useMemo(() => assetService.getAllocationChecks(market, savingsToday), [market, savingsToday]);
+  // O patrimônio de hoje em pedaços, para o formulário de novo ativo mostrar o que a compra muda nele.
+  const wealth = useMemo<WealthSnapshot>(
+    () => ({
+      classes: market.groups.map(({ assetClass, value }) => ({ assetClass, value })),
+      savings: savingsToday,
+    }),
+    [market, savingsToday]
+  );
   const reserveCheck = useMemo(
     () =>
       portfolio
@@ -152,7 +161,7 @@ export function InvestmentsView() {
     [assets, market, payments, portfolio?.cdiRate, today]
   );
   const tax = useMemo(() => performanceService.estimateSaleTax(market, today), [market, today]);
-  const wealth = useMemo(
+  const wealthHistory = useMemo(
     () => (portfolio ? wealthService.getWealthHistory(assets, portfolio, month, PROJECTION_MONTHS) : []),
     [assets, portfolio, month]
   );
@@ -283,14 +292,19 @@ export function InvestmentsView() {
                 <ContributionsCard summary={contributions} className={cn(BELOW, "sm:self-stretch [grid-area:contrib]")} />
               </>
             )}
-            {hasAny && <WealthCard history={wealth} className={cn(BELOW, "sm:self-stretch [grid-area:evolution]")} />}
+            {hasAny && <WealthCard history={wealthHistory}className={cn(BELOW, "sm:self-stretch [grid-area:evolution]")} />}
           </>
         )}
       </div>
 
       {isAddingAsset && (
-        <Sheet title="Novo ativo" onClose={() => setIsAddingAsset(false)}>
-          <AssetForm month={currentMonth} onClose={() => setIsAddingAsset(false)} />
+        <Sheet
+          variant="modal"
+          title="Novo ativo"
+          subtitle="Registre uma compra na sua carteira"
+          onClose={() => setIsAddingAsset(false)}
+        >
+          <AssetForm month={currentMonth} wealth={wealth} onClose={() => setIsAddingAsset(false)} />
         </Sheet>
       )}
     </>

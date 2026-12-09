@@ -3,7 +3,10 @@ import { describe, expect, it } from "vitest";
 import {
   getAllocationChecks,
   getConcentration,
+  getFetchedDividend,
   getOutdatedPrices,
+  previewOperation,
+  previewWealth,
   summarizeAssets,
   summarizeContributions,
 } from "@/services/asset.service";
@@ -323,5 +326,104 @@ describe("limites da carteira", () => {
     ]);
     expect(byId(within, "crypto").isOk).toBe(true);
     expect(byId(portfolio([["IVVB11", "etf", 100]]), "crypto").share).toBe(0);
+  });
+});
+
+describe("prévia de uma operação", () => {
+  const trxf11 = [buy("2026-11-29", 4, 95.38)];
+  const sell = (date: string, quantity: number, price: number) => ({ type: "sell" as const, date, quantity, price });
+
+  it("refaz o preço médio e o resultado de uma compra, com o preço atual de hoje", () => {
+    const preview = previewOperation(trxf11, { type: "buy", date: "2026-12-09", quantity: 4, price: 50.76 }, 50.76);
+
+    expect(preview.total).toBe(203.04);
+    expect(preview.quantityAfter).toBe(8);
+    expect(preview.averageBefore).toBeCloseTo(95.38, 2);
+    expect(preview.averageAfter).toBeCloseTo(73.07, 2);
+    expect(preview.investedAfter).toBe(584.56);
+    // Comprar ao preço atual não muda o ganho em reais, só o quanto ele pesa no investido.
+    expect(preview.gainBefore).toBe(-178.48);
+    expect(preview.gainAfter).toBe(-178.48);
+    expect(preview.gainShareBefore).toBeCloseTo(-0.4678, 3);
+    expect(preview.gainShareAfter).toBeCloseTo(-0.3053, 3);
+    expect(preview.realized).toBe(0);
+    expect(preview.isValid).toBe(true);
+  });
+
+  it("numa venda, o preço médio fica e o resultado sai contra ele", () => {
+    const preview = previewOperation(trxf11, sell("2026-12-09", 2, 100), 50.76);
+
+    expect(preview.quantityAfter).toBe(2);
+    expect(preview.averageAfter).toBeCloseTo(95.38, 2);
+    expect(preview.realized).toBe(9.24);
+    expect(preview.isValid).toBe(true);
+  });
+
+  it("avisa quando a venda passa do que se tinha na data", () => {
+    expect(previewOperation(trxf11, sell("2026-12-09", 5, 50), 50.76).isValid).toBe(false);
+    // Vender antes de ter comprado também não vale.
+    expect(previewOperation(trxf11, sell("2026-11-01", 1, 50), 50.76).isValid).toBe(false);
+  });
+
+  it("sem posição, a compra é o preço médio e não há resultado", () => {
+    const preview = previewOperation([], { type: "buy", date: "2026-12-09", quantity: 10, price: 36.5 }, 36.5);
+
+    expect(preview.quantityBefore).toBe(0);
+    expect(preview.averageBefore).toBe(0);
+    expect(preview.averageAfter).toBe(36.5);
+    expect(preview.gainShareAfter).toBe(0);
+  });
+});
+
+describe("prévia do patrimônio", () => {
+  it("soma a compra ao patrimônio e à classe", () => {
+    const preview = previewWealth(943.49, 5446.22, 365);
+
+    expect(preview.netWorthAfter).toBe(5811.22);
+    expect(preview.classShareBefore).toBeCloseTo(0.1732, 3);
+    expect(preview.classShareAfter).toBeCloseTo(0.2251, 3);
+  });
+
+  it("a primeira compra da carteira pesa 100%", () => {
+    const preview = previewWealth(0, 0, 365);
+
+    expect(preview.classShareBefore).toBe(0);
+    expect(preview.classShareAfter).toBe(1);
+  });
+});
+
+describe("o que a brapi informa de um ativo no mês", () => {
+  const mxrf11 = asset("MXRF11", "fii", [buy("2026-10-02", 30, 10)]);
+  const event = (recordDate: string | null, paymentDate: string | null, rate = 0.095) => ({
+    symbol: "MXRF11",
+    label: "RENDIMENTO",
+    rate,
+    recordDate,
+    paymentDate,
+  });
+
+  it("multiplica o valor por unidade pela quantidade da data-com", () => {
+    const fetched = getFetchedDividend(mxrf11, [event("2026-11-28", "2026-12-12")], "2026-12");
+
+    expect(fetched?.amount).toBe(2.85);
+    expect(fetched?.parts).toEqual([{ quantity: 30, rate: 0.095 }]);
+  });
+
+  it("ignora outro mês, outro código e quem ainda não tinha o ativo na data-com", () => {
+    expect(getFetchedDividend(mxrf11, [event("2026-11-28", "2027-01-12")], "2026-12")).toBeNull();
+    expect(getFetchedDividend(mxrf11, [event("2026-09-28", "2026-12-12")], "2026-12")).toBeNull();
+    expect(getFetchedDividend(mxrf11, [{ ...event("2026-11-28", "2026-12-12"), symbol: "GARE11" }], "2026-12")).toBeNull();
+  });
+
+  it("conta o valor da brapi mesmo quando há um anotado à mão", () => {
+    const typed = { ...mxrf11, manualDividends: { "2026-12": 9 } };
+
+    expect(getFetchedDividend(typed, [event("2026-11-28", "2026-12-12")], "2026-12")?.amount).toBe(2.85);
+  });
+
+  it("ativos sem cotação da brapi não têm o que informar", () => {
+    const bond = asset("Tesouro IPCA+ 2035", "treasury", [buy("2026-10-02", 1, 1000)]);
+
+    expect(getFetchedDividend(bond, [{ ...event("2026-11-28", "2026-12-12"), symbol: bond.ticker }], "2026-12")).toBeNull();
   });
 });

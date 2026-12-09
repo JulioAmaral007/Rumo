@@ -20,9 +20,12 @@ import type {
   ContributionSummary,
   DividendPayment,
   DividendSummary,
+  FetchedDividend,
   Holding,
   Operation,
+  OperationPreview,
   OutdatedPrices,
+  WealthPreview,
 } from "@/types/asset";
 import type { DividendEvent, Quote } from "@/types/market";
 import type { MonthKey } from "@/types/month";
@@ -167,6 +170,66 @@ export function getDividendPayments(assets: Asset[], events: DividendEvent[], to
 
     return [...fetched, ...typed];
   });
+}
+
+/**
+ * O que a brapi diz que `asset` paga em `month` (pela quantidade na data-com), sem olhar o que foi anotado à mão:
+ * serve de referência para quem vai anotar. `null` se não há pagamento informado para o mês.
+ */
+export function getFetchedDividend(asset: Asset, events: DividendEvent[], month: MonthKey): FetchedDividend | null {
+  if (isManualClass(asset.assetClass)) return null;
+  const parts = events.flatMap(({ symbol, rate, recordDate, paymentDate }) => {
+    if (symbol !== asset.ticker || recordDate === null || paymentDate?.slice(0, 7) !== month) return [];
+    const { quantity } = getHolding(asset.operations, recordDate);
+    return quantity > 0 ? [{ quantity, rate }] : [];
+  });
+  if (parts.length === 0) return null;
+  return { amount: sum(parts, (part) => part.quantity * part.rate), parts };
+}
+
+/**
+ * O que uma operação nova faria na posição, com o preço atual de hoje: preço médio, investido e resultado antes e
+ * depois. A venda tira do custo pelo preço médio da data, e o que sobra dela é o resultado realizado.
+ */
+export function previewOperation(
+  operations: Operation[],
+  operation: Pick<Operation, "type" | "date" | "quantity" | "price">,
+  currentPrice: number
+): OperationPreview {
+  const next = [...operations, { id: "preview", ...operation }];
+  const before = getHolding(operations);
+  const after = getHolding(next);
+  const averageAt = (holding: Holding) => (holding.quantity > 0 ? holding.cost / holding.quantity : 0);
+  const gain = (holding: Holding) => round2(holding.quantity * currentPrice - holding.cost);
+  const share = (holding: Holding) => (holding.cost > 0 ? gain(holding) / holding.cost : 0);
+  const atDate = getHolding(operations, operation.date);
+
+  return {
+    total: round2(operation.quantity * operation.price),
+    quantityBefore: before.quantity,
+    quantityAfter: after.quantity,
+    averageBefore: averageAt(before),
+    averageAfter: averageAt(after),
+    investedBefore: round2(before.cost),
+    investedAfter: round2(after.cost),
+    gainBefore: gain(before),
+    gainAfter: gain(after),
+    gainShareBefore: share(before),
+    gainShareAfter: share(after),
+    realized: operation.type === "sell" ? round2((operation.price - averageAt(atDate)) * operation.quantity) : 0,
+    isValid: isValidHistory(next),
+  };
+}
+
+/** O patrimônio depois de uma compra de `total`, e quanto a classe passa a pesar nele. */
+export function previewWealth(classValue: number, netWorth: number, total: number): WealthPreview {
+  const netWorthAfter = round2(netWorth + total);
+  return {
+    netWorthBefore: netWorth,
+    netWorthAfter,
+    classShareBefore: netWorth > 0 ? classValue / netWorth : 0,
+    classShareAfter: netWorthAfter > 0 ? (classValue + total) / netWorthAfter : 0,
+  };
 }
 
 const HISTORY_MONTHS = 12;
