@@ -49,7 +49,7 @@ Postgres), iguais em qualquer aparelho.
 
 ### Futuro
 
-- Previsão de 6, 12 ou 24 meses, em gráfico ou tabela, comparando gastos com a renda.
+- Previsão de 6 ou 12 meses, em gráfico ou tabela, comparando gastos com a renda.
 - Quando cada parcelamento acaba, quanto falta pagar e a partir de quando não há mais parcelas.
 - A sobra ou a falta de cada mês, considerando só o que está cadastrado.
 

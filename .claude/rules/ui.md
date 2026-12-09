@@ -17,7 +17,7 @@ O design completo (grid, tamanhos, movimento, gráficos, cores dos dados) está 
 - Card é `memo`. O que ele recebe tem que ser estável: dado memoizado, `useCallback`, **sem objeto ou função inline**.
 - Card novo abaixo da primeira linha vai dentro do bloco `showRest` (primeiro paint do celular). Todo card da página tem `[grid-area:nome]` e o nome entra no `BOARD` de cada tamanho de tela (`lib/board.ts`), nunca `order-*` nem `col-span-*`.
 - Formulário e painel pesado carregam sob demanda (`lazy-forms.tsx`). Formulário abre em `Sheet`, não em `<dialog>`, para não cobrir os toasts.
-- Mês selecionado só muda pelo seletor do hero (e `sticky-month`). Não crie setas, botões "abrir mês" nem mês clicável em outro lugar.
+- Mês selecionado só muda pelo seletor do topo da página. Não crie setas, botões "abrir mês" nem mês clicável em outro lugar.
 - Configuração nova vai em `app/_settings/settings-panel.tsx`, nunca solta numa página.
 
 ## Controles e reuso
