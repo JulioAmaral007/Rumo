@@ -346,25 +346,35 @@ export function getConcentration(summary: AssetSummary): Concentration | null {
 /**
  * Os limites da carteira, definidos pelo dono (a base é o patrimônio todo: o valor dos ativos, Tesouro incluído, mais
  * o guardado a CDI). São regras pessoais fixas, não configuração: mudar um limite é mudar esta tabela.
+ * Revistos em 2026-12-10, a pedido do dono: FIIs a 15% e cada FII a 5% (teto de novos aportes nesta fase), cada ação
+ * a 5% e cripto a 2% (teto temporário). Nenhum deles é motivo para vender: passou, para de comprar e o aporte em outras
+ * classes dilui. O piso dos internacionais é meta de aporte, não gatilho de venda.
  */
 export const ALLOCATION_LIMITS = {
   stock: 0.3,
-  fii: 0.3,
+  fii: 0.15,
   international: 0.1,
-  singleStock: 0.1,
-  singleFii: 0.1,
-  crypto: 0.05,
+  singleStock: 0.05,
+  singleFii: 0.05,
+  crypto: 0.02,
 } as const;
+
+/**
+ * Ativos de ouro: ficam fora do piso dos internacionais (pedido do dono, 2026-12-10), que deve medir a
+ * diversificação em empresas lá fora, não em metal. Seguem na classe deles no resto do app.
+ */
+export const GOLD_TICKERS: readonly string[] = ["GOLD11"];
+const isGold = (ticker: string) => GOLD_TICKERS.includes(ticker.toLocaleUpperCase());
 
 /** Folga da comparação: exatamente 30%, em centavos, pode sair da divisão como 0,30000000000000004. */
 const SHARE_TOLERANCE = 1e-9;
 const isOver = (share: number, limit: number) => share > limit + SHARE_TOLERANCE;
 const isUnder = (share: number, limit: number) => share < limit - SHARE_TOLERANCE;
-/** O ajuste sobe para o centavo de cima: arredondado para baixo, segui-lo ainda deixaria a carteira fora. */
 /**
- * Cada limite com onde a carteira está hoje e quanto falta para cumpri-lo. Sem ativos, não há o que medir. Um teto sem
- * nenhum ativo da classe está cumprido (0%); o piso dos internacionais, não. Os ETFs entram na conta dos
- * internacionais. `savings` é o guardado a CDI de hoje: só entra na base das frações, em nenhuma classe.
+ * Cada limite com onde a carteira está hoje e quanto aportar para cumpri-lo (vender não é sugerido). Sem ativos, não há
+ * o que medir. Um teto sem nenhum ativo da classe está cumprido (0%); o piso dos internacionais, não. Os ETFs entram na
+ * conta dos internacionais, menos os de ouro. `savings` é o guardado a CDI de hoje: só entra na base das frações, em
+ * nenhuma classe.
  */
 export function getAllocationChecks(summary: AssetSummary, savings = 0): AllocationCheck[] {
   // Só dinheiro guardado, sem posição aberta, não tem o que medir.
@@ -376,24 +386,28 @@ export function getAllocationChecks(summary: AssetSummary, savings = 0): Allocat
   const classValue = (assetClass: AssetClass) =>
     sum(positions.filter((position) => position.asset.assetClass === assetClass), (item) => item.value);
 
-  // Pedido do dono: para o piso, ETF conta como internacional (a classe "ETF" segue separada no resto do app).
-  const internationalValue = classValue("international") + classValue("etf");
+  // Pedido do dono: para o piso, ETF conta como internacional (a classe "ETF" segue separada no resto do app), e o
+  // ouro fica de fora, dito pelo nome na linha do piso.
+  const isInternationalLike = (position: (typeof positions)[number]) =>
+    position.asset.assetClass === "international" || position.asset.assetClass === "etf";
+  const gold = positions.filter((position) => isInternationalLike(position) && isGold(position.asset.ticker));
+  const internationalValue = sum(
+    positions.filter((position) => isInternationalLike(position) && !isGold(position.asset.ticker)),
+    (item) => item.value
+  );
   const international = shareOf(internationalValue);
   const isInternationalOk = !isUnder(international, ALLOCATION_LIMITS.international);
 
-  // Para voltar a um teto: tirar `value - limit * base` (a base fica), ou aportar `Z` em outro lugar até
-  // `value / (base + Z) = limit`. Reserva, Tesouro e internacionais não têm teto, mas um aporte nos dois primeiros
-  // dilui os internacionais, e pode deixá-los abaixo do piso.
-  const excess = (value: number, limit: number) => ceilCents(value - limit * base);
-  const fixMax = (value: number, limit: number, move = excess(value, limit)): AllocationFix => {
+  // Para voltar a um teto sem vender: aportar `Z` em outro lugar até `value / (base + Z) = limit`. Reserva, Tesouro e
+  // internacionais não têm teto, mas um aporte nos dois primeiros dilui os internacionais, e pode deixá-los abaixo do
+  // piso. O ajuste sobe para o centavo de cima: arredondado para baixo, segui-lo ainda deixaria a carteira fora.
+  const fixMax = (value: number, limit: number): AllocationFix => {
     const contribute = ceilCents(value / limit - base);
     const diluted = internationalValue / (base + contribute);
-    return { move, contribute, reserveBreaksFloor: isUnder(diluted, ALLOCATION_LIMITS.international) };
+    return { contribute, reserveBreaksFloor: isUnder(diluted, ALLOCATION_LIMITS.international) };
   };
-  // Para chegar a um piso: trazer `limit * base - value` de outro investimento, ou comprar `X` da classe até
-  // `(value + X) / (base + X) = limit`.
+  // Para chegar a um piso: comprar `X` da classe até `(value + X) / (base + X) = limit`.
   const fixMin = (value: number, limit: number): AllocationFix => ({
-    move: ceilCents(limit * base - value),
     contribute: ceilCents((limit * base - value) / (1 - limit)),
     reserveBreaksFloor: false,
   });
@@ -402,7 +416,17 @@ export function getAllocationChecks(summary: AssetSummary, savings = 0): Allocat
     const value = classValue(id);
     const share = shareOf(value);
     const isOk = !isOver(share, limit);
-    return { id, label, kind: "max", limit, share, isOk, offenders: [], fix: isOk ? null : fixMax(value, limit) };
+    return {
+      id,
+      label,
+      kind: "max",
+      limit,
+      share,
+      isOk,
+      offenders: [],
+      excluded: [],
+      fix: isOk ? null : fixMax(value, limit),
+    };
   };
 
   // Um teto por ativo: quem passou aparece pelo nome; sem ativos da classe, a maior fatia é 0.
@@ -413,7 +437,7 @@ export function getAllocationChecks(summary: AssetSummary, savings = 0): Allocat
       .sort((a, b) => b.share - a.share);
     const offenders = held
       .filter((item) => isOver(item.share, limit))
-      .map(({ ticker, value, share }) => ({ ticker, share, move: excess(value, limit) }));
+      .map(({ ticker, share }) => ({ ticker, share }));
     const biggest = held[0];
     const check: AllocationCheck = {
       id,
@@ -423,11 +447,9 @@ export function getAllocationChecks(summary: AssetSummary, savings = 0): Allocat
       share: biggest?.share ?? 0,
       isOk: offenders.length === 0,
       offenders,
-      // O aporte que resolve o maior resolve todos; já tirar é de cada um que passou.
-      fix:
-        biggest && offenders.length > 0
-          ? fixMax(biggest.value, limit, sum(offenders, (item) => item.move))
-          : null,
+      excluded: [],
+      // O aporte que resolve o maior resolve todos.
+      fix: biggest && offenders.length > 0 ? fixMax(biggest.value, limit) : null,
     };
     return check;
   };
@@ -443,6 +465,7 @@ export function getAllocationChecks(summary: AssetSummary, savings = 0): Allocat
       share: international,
       isOk: isInternationalOk,
       offenders: [],
+      excluded: gold.map((position) => ({ ticker: position.asset.ticker, share: shareOf(position.value) })),
       fix: isInternationalOk ? null : fixMin(internationalValue, ALLOCATION_LIMITS.international),
     },
     singleMax("single-stock", "stock", "Cada ação", ALLOCATION_LIMITS.singleStock),

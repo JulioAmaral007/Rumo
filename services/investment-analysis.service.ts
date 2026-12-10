@@ -93,7 +93,9 @@ function limitsSection(limits: AllocationCheck[], reserveCheck: ReserveCheck | n
   const reserveRows = reserveCheck
     ? [
         [
-          "Reserva de emergência (meses de gasto fixo)",
+          reserveCheck.withInstallments
+            ? "Reserva de emergência (meses de gastos fixos mais parcelas)"
+            : "Reserva de emergência (meses de gastos fixos)",
           `no mínimo ${reserveCheck.floorMonths} meses`,
           `${numberFormat.format(reserveCheck.months)} meses`,
           reserveCheck.isOk ? "dentro" : "FORA",
@@ -106,17 +108,21 @@ function limitsSection(limits: AllocationCheck[], reserveCheck: ReserveCheck | n
     const kind = check.kind === "max" ? "no máximo" : "no mínimo";
     const status = check.isOk ? "dentro" : "FORA";
     const detail = (() => {
-      if (!fix) return "";
+      const excluded = check.excluded.map((item) => `${item.ticker} (${share(item.share)})`).join(", ");
+      const outside = excluded ? `fora da conta, ouro: ${excluded}` : "";
+      if (!fix) return outside;
       const offenders = check.offenders.map((item) => `${item.ticker} (${share(item.share)})`).join(", ");
-      const how = check.kind === "max" ? "tirar" : "trazer de outros investimentos";
-      const buy = check.kind === "max" ? "aportar em outro lugar" : "comprar da classe";
-      return `${offenders ? `${offenders}; ` : ""}${how} ${money(fix.move)} ou ${buy} ${money(fix.contribute)}`;
+      const how =
+        check.kind === "max"
+          ? `parar de comprar e aportar ${money(fix.contribute)} em outro lugar`
+          : `aportar ${money(fix.contribute)} na classe`;
+      return [offenders, how, outside].filter(Boolean).join("; ");
     })();
     return [check.label, `${kind} ${share(check.limit)}`, share(check.share), status, detail];
   });
   return [
     "## Meus limites",
-    "Regras que defini para mim. A fatia é do patrimônio todo (ativos mais a reserva a CDI); ETFs contam como internacionais. Nos limites “cada ação” e “cada FII”, a fatia é a do maior.",
+    "Regras que defini para mim. A fatia é do patrimônio todo (ativos mais a reserva a CDI); ETFs contam como internacionais, menos os de ouro. Nos limites “cada ação” e “cada FII”, a fatia é a do maior. Nenhum limite é motivo para vender: passou do teto, paro de comprar e o aporte em outras classes dilui; o piso dos internacionais é meta de aporte.",
     "",
     ...table(["Limite", "Regra", "Hoje", "Situação", "Para cumprir"], [...reserveRows, ...rows]),
   ];

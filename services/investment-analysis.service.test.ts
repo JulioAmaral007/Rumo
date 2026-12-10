@@ -76,11 +76,14 @@ describe("buildAnalysisPrompt", () => {
   });
 
   it("marca o limite que a carteira não cumpre", () => {
-    expect(prompt).toContain("| Cada ação | no máximo 10,0% | 32,0% | FORA |");
+    expect(prompt).toContain("| Cada ação | no máximo 5,0% | 32,0% | FORA | PETR4 (32,0%); parar de comprar e aportar");
   });
 
-  it("inclui o piso da reserva entre os limites", () => {
-    expect(prompt).toContain("| Reserva de emergência (meses de gasto fixo) | no mínimo 6 meses | 1,4 meses | FORA | guardar mais R$ 2.300,00 a CDI |");
+  it("inclui o piso da reserva entre os limites, com as parcelas", () => {
+    // 6 × (500 de fixos + 100 de parcelas) − 700 guardados.
+    expect(prompt).toContain(
+      "| Reserva de emergência (meses de gastos fixos mais parcelas) | no mínimo 6 meses | 1,17 meses | FORA | guardar mais R$ 2.900,00 a CDI |"
+    );
   });
 
   it("compara o resultado com o CDI e estima o imposto de uma venda total", () => {

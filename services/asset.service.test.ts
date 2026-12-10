@@ -180,31 +180,31 @@ describe("limites da carteira", () => {
     expect(portfolio([], 1000)).toEqual([]);
   });
 
-  it("diz quanto falta: tirar do que passou ou aportar em outro lugar, e comprar para chegar ao piso", () => {
-    // Ações 400 de 1000: o teto de 30% são 300, então passou 100. Aportando Z fora: 400 / (1000 + Z) = 0,3 → Z ≈ 333,33.
+  it("diz quanto aportar, sem vender: fora do que passou do teto, ou na classe para chegar ao piso", () => {
+    // Ações 400 de 1000, teto de 30%. Aportando Z fora: 400 / (1000 + Z) = 0,3 → Z ≈ 333,33.
     const checks = portfolio([
       ["PETR4", "stock", 400],
       ["IVVB11", "etf", 600],
     ]);
     // O centavo sobe. Os ETFs (600) seguem acima de 10% mesmo se o aporte for na reserva.
-    expect(byId(checks, "stock").fix).toEqual({ move: 100, contribute: 333.34, reserveBreaksFloor: false });
-    // O piso: internacionais 0 de 1000, precisa de 100 (trazendo de fora) ou X com (0 + X) / (1000 + X) = 0,1 → 111,11.
+    expect(byId(checks, "stock").fix).toEqual({ contribute: 333.34, reserveBreaksFloor: false });
+    // O piso: internacionais 0 de 1000, precisa de X com (0 + X) / (1000 + X) = 0,1 → 111,11.
     const low = portfolio([["PETR4", "stock", 300], ["MXRF11", "fii", 700]]);
-    expect(byId(low, "international").fix).toEqual({ move: 100, contribute: 111.12, reserveBreaksFloor: false });
+    expect(byId(low, "international").fix).toEqual({ contribute: 111.12, reserveBreaksFloor: false });
     // Quem cumpre não tem o que ajustar.
     expect(byId(checks, "international").fix).toBeNull();
     expect(byId(checks, "fii").fix).toBeNull();
   });
 
-  it("nos limites por ativo, o aporte é o do maior e o que tirar é de cada um que passou", () => {
+  it("nos limites por ativo, o aporte que resolve o maior resolve todos", () => {
     const checks = portfolio([
       ["PETR4", "stock", 150],
       ["VALE3", "stock", 120],
       ["IVVB11", "etf", 730],
     ]);
-    // O teto de 10% são 100: PETR4 passou 50 e VALE3, 20. Aportando: 150 / 0,1 − 1000 = 500 resolve os dois.
-    expect(byId(checks, "single-stock").offenders.map((item) => item.move)).toEqual([50, 20]);
-    expect(byId(checks, "single-stock").fix).toEqual({ move: 70, contribute: 500, reserveBreaksFloor: false });
+    // O teto de 5% são 50: PETR4 e VALE3 passaram. Aportando: 150 / 0,05 − 1000 = 2000 resolve os dois.
+    expect(byId(checks, "single-stock").offenders.map((item) => item.ticker)).toEqual(["PETR4", "VALE3"]);
+    expect(byId(checks, "single-stock").fix).toEqual({ contribute: 2000, reserveBreaksFloor: false });
     expect(byId(checks, "single-fii").fix).toBeNull();
   });
 
@@ -218,12 +218,14 @@ describe("limites da carteira", () => {
     expect(byId(checks, "stock").fix?.reserveBreaksFloor).toBe(true);
   });
 
-  it("um centavo acima do teto está fora, e seguir o ajuste devolve ao limite", () => {
-    // Base 1000,02: o teto são 300,006. O ajuste sobe para 100,00; 99,99 ainda deixaria fora.
+  it("o aporte sobe para o centavo de cima, e segui-lo devolve ao limite", () => {
+    // 400 / 0,3 − 1000,02 = 333,3133: o ajuste é 333,32; 333,31 ainda deixaria fora.
     const over = portfolio([["PETR4", "stock", 400], ["IVVB11", "etf", 600.02]]);
-    expect(byId(over, "stock").fix?.move).toBe(100);
-    const fixed = portfolio([["PETR4", "stock", 300], ["IVVB11", "etf", 700.02]]);
-    expect(byId(fixed, "stock").isOk).toBe(true);
+    expect(byId(over, "stock").fix?.contribute).toBe(333.32);
+    const followed = portfolio([["PETR4", "stock", 400], ["IVVB11", "etf", 600.02], ["Selic 2029", "treasury", 333.32]]);
+    expect(byId(followed, "stock").isOk).toBe(true);
+    const short = portfolio([["PETR4", "stock", 400], ["IVVB11", "etf", 600.02], ["Selic 2029", "treasury", 333.31]]);
+    expect(byId(short, "stock").isOk).toBe(false);
   });
 
   it("a imprecisão da divisão não tira do limite quem está exatamente nele", () => {
@@ -243,22 +245,24 @@ describe("limites da carteira", () => {
     expect(byId(withSavings, "stock").isOk).toBe(true);
     // O piso dos internacionais mede o ETF sobre a base maior: 600 de 2000 = 30%.
     expect(byId(withSavings, "international").share).toBeCloseTo(0.3);
-    // A fatia de cada ação também: 400 de 2000 = 20%, ainda acima de 10%.
+    // A fatia de cada ação também: 400 de 2000 = 20%, ainda acima de 5%.
     expect(byId(withSavings, "single-stock").share).toBeCloseTo(0.2);
     expect(byId(withSavings, "single-stock").isOk).toBe(false);
   });
 
-  it("ações e FIIs somam por categoria, com teto de 30% cada", () => {
+  it("ações e FIIs somam por categoria: ações até 30%, FIIs até 15%", () => {
     const checks = portfolio([
       ["PETR4", "stock", 200],
       ["VALE3", "stock", 150],
-      ["MXRF11", "fii", 250],
-      ["IVVB11", "etf", 400],
+      ["MXRF11", "fii", 150],
+      ["IVVB11", "etf", 500],
     ]);
     expect(byId(checks, "stock").share).toBeCloseTo(0.35);
     expect(byId(checks, "stock").isOk).toBe(false);
-    expect(byId(checks, "fii").share).toBeCloseTo(0.25);
+    expect(byId(checks, "fii").share).toBeCloseTo(0.15);
     expect(byId(checks, "fii").isOk).toBe(true);
+    const moreFii = portfolio([["MXRF11", "fii", 160], ["IVVB11", "etf", 840]]);
+    expect(byId(moreFii, "fii").isOk).toBe(false);
   });
 
   it("exatamente no teto está dentro", () => {
@@ -289,7 +293,20 @@ describe("limites da carteira", () => {
     expect(byId(portfolio([["PETR4", "stock", 100]]), "international").isOk).toBe(false);
   });
 
-  it("aponta cada ação e cada FII acima de 10%, do maior para o menor", () => {
+  it("o ouro fica fora do piso dos internacionais, dito pelo nome", () => {
+    const checks = portfolio([
+      ["GOLD11", "etf", 100],
+      ["IVVB11", "etf", 50],
+      ["PETR4", "stock", 850],
+    ]);
+    const international = byId(checks, "international");
+    expect(international.share).toBeCloseTo(0.05);
+    expect(international.isOk).toBe(false);
+    expect(international.excluded).toEqual([{ ticker: "GOLD11", share: 0.1 }]);
+    expect(byId(checks, "stock").excluded).toEqual([]);
+  });
+
+  it("aponta cada ação e cada FII acima de 5%, do maior para o menor", () => {
     const checks = portfolio([
       ["PETR4", "stock", 150],
       ["VALE3", "stock", 120],
@@ -313,17 +330,17 @@ describe("limites da carteira", () => {
     expect(byId(checks, "single-fii").isOk).toBe(true);
   });
 
-  it("todas as criptos somadas não passam de 5%", () => {
+  it("todas as criptos somadas não passam de 2%", () => {
     const over = portfolio([
-      ["BTC", "crypto", 30],
-      ["ETH", "crypto", 30],
-      ["IVVB11", "etf", 940],
+      ["BTC", "crypto", 12],
+      ["ETH", "crypto", 12],
+      ["IVVB11", "etf", 976],
     ]);
-    expect(byId(over, "crypto").share).toBeCloseTo(0.06);
+    expect(byId(over, "crypto").share).toBeCloseTo(0.024);
     expect(byId(over, "crypto").isOk).toBe(false);
     const within = portfolio([
-      ["BTC", "crypto", 50],
-      ["IVVB11", "etf", 950],
+      ["BTC", "crypto", 20],
+      ["IVVB11", "etf", 980],
     ]);
     expect(byId(within, "crypto").isOk).toBe(true);
     expect(byId(portfolio([["IVVB11", "etf", 100]]), "crypto").share).toBe(0);

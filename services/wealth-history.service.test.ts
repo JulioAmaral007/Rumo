@@ -50,12 +50,25 @@ describe("getReserveCheck", () => {
     hasAnything: true,
   };
 
-  it("diz quanto falta para 6 meses de gastos fixos", () => {
-    expect(getReserveCheck(reserve)).toMatchObject({ floorMonths: 6, isOk: false, missing: 2300 });
+  it("diz quanto falta para 6 meses de gastos fixos mais as parcelas", () => {
+    // 6 × 600 − 700.
+    expect(getReserveCheck(reserve)).toMatchObject({
+      floorMonths: 6,
+      months: 1.17,
+      isOk: false,
+      missing: 2900,
+      monthly: 600,
+      withInstallments: true,
+    });
+  });
+
+  it("sem parcelas, o piso são só os fixos", () => {
+    const fixedOnly = { ...reserve, commitmentMonthly: 500, commitmentMonths: 1.4 };
+    expect(getReserveCheck(fixedOnly)).toMatchObject({ missing: 2300, withInstallments: false });
   });
 
   it("cumpre com 6 meses ou mais guardados", () => {
-    expect(getReserveCheck({ ...reserve, saved: 3000, savedMonths: 6 })).toMatchObject({ isOk: true, missing: 0 });
+    expect(getReserveCheck({ ...reserve, saved: 3600, commitmentMonths: 6 })).toMatchObject({ isOk: true, missing: 0 });
   });
 
   it("não mede sem gastos fixos", () => {

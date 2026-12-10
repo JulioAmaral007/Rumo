@@ -23,27 +23,25 @@ function describeStatus({ kind }: AllocationCheck): string {
 }
 
 /**
- * O que falta, em reais, de dois jeitos: só aportando ou mudando o dinheiro de lugar. Os destinos citados são os que
- * não têm teto, para um ajuste não estourar outro limite. Nos limites por ativo, o que mover é dito de cada um.
+ * O que falta, em reais, só aportando: os limites não são motivo para vender (pedido do dono, 2026-12-10). Num teto,
+ * para de comprar e o aporte em outro lugar dilui; os destinos citados são os que não têm teto, para um ajuste não
+ * estourar outro limite. No piso, é meta de aporte.
  */
 function describeFix({ kind, offenders }: AllocationCheck, fix: AllocationFix): string {
-  const { move, contribute, reserveBreaksFloor } = fix;
+  const { contribute, reserveBreaksFloor } = fix;
   if (kind === "min") {
-    return `Para chegar lá: comprar ${formatCurrencyBRL(contribute)} aqui, ou trazer ${formatCurrencyBRL(move)} de outros investimentos.`;
+    return `Meta de aporte, sem vender nada: comprar ${formatCurrencyBRL(contribute)} aqui.`;
   }
-  const moved =
-    offenders.length > 0
-      ? listFormat.format(offenders.map((item) => `${formatCurrencyBRL(item.move)} de ${item.ticker}`))
-      : `${formatCurrencyBRL(move)} daqui`;
+  const paused = offenders.length > 0 ? listFormat.format(offenders.map((item) => item.ticker)) : "esta classe";
   if (!reserveBreaksFloor) {
-    return `Aportar ${formatCurrencyBRL(contribute)} na reserva, no Tesouro ou em internacionais, ou mover ${moved} para um deles.`;
+    return `Sem vender: pare de comprar ${paused} e aporte ${formatCurrencyBRL(contribute)} na reserva, no Tesouro ou em internacionais.`;
   }
   const floor = formatShareExact(ALLOCATION_LIMITS.international);
-  return `Aportar ${formatCurrencyBRL(contribute)} em internacionais, ou mover ${moved} para eles, a reserva ou o Tesouro. Aportado na reserva ou no Tesouro, deixaria os internacionais abaixo de ${floor}.`;
+  return `Sem vender: pare de comprar ${paused} e aporte ${formatCurrencyBRL(contribute)} em internacionais. Na reserva ou no Tesouro, esse aporte deixaria os internacionais abaixo de ${floor}.`;
 }
 
 function LimitRow({ check, domain }: { check: AllocationCheck; domain: number }) {
-  const { label, kind, limit, share, isOk, offenders, fix } = check;
+  const { label, kind, limit, share, isOk, offenders, excluded, fix } = check;
 
   return (
     <li className="flex flex-col gap-2">
@@ -79,15 +77,22 @@ function LimitRow({ check, domain }: { check: AllocationCheck; domain: number })
           {fix && <p className="pl-5 text-muted">{describeFix(check, fix)}</p>}
         </div>
       )}
+
+      {excluded.length > 0 && (
+        <p className="text-[12px] text-muted">
+          Ouro fora da conta: {listFormat.format(excluded.map((item) => `${item.ticker}, ${formatShareExact(item.share)}`))} do
+          patrimônio.
+        </p>
+      )}
     </li>
   );
 }
 
 const monthsFormat = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1 });
 
-/** O piso da reserva, em meses de gastos fixos: a escala é a dela, não a do patrimônio. */
+/** O piso da reserva, em meses de gastos fixos mais parcelas: a escala é a dela, não a do patrimônio. */
 function ReserveRow({ check }: { check: ReserveCheck }) {
-  const { floorMonths, months, isOk, missing, fixedMonthly } = check;
+  const { floorMonths, months, isOk, missing, monthly, withInstallments } = check;
   const domain = Math.max(floorMonths * 1.25, months * 1.05);
 
   return (
@@ -116,8 +121,9 @@ function ReserveRow({ check }: { check: ReserveCheck }) {
             <span>Abaixo do mínimo</span>
           </p>
           <p className="pl-5 text-muted">
-            Faltam {formatCurrencyBRL(missing)} guardados a CDI para {floorMonths} meses dos seus gastos fixos (
-            {formatCurrencyBRL(fixedMonthly)} por mês). Quem ganha por hora costuma precisar de 6 a 12.
+            Faltam {formatCurrencyBRL(missing)} guardados a CDI para {floorMonths} meses dos seus gastos fixos
+            {withInstallments ? " mais as parcelas" : ""} ({formatCurrencyBRL(monthly)} por mês). Quem ganha por hora
+            costuma precisar de 6 a 12.
           </p>
         </div>
       )}

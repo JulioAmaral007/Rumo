@@ -81,21 +81,25 @@ export function getReserve(portfolio: Portfolio, assets: Asset[], summary: Month
 }
 
 /**
- * O piso da reserva: 6 meses de gastos fixos. Quem ganha por hora tem renda irregular, e a regra que se costuma dizer
- * para isso é de 6 a 12 meses (3 a 6 é a de quem tem renda fixa). É uma regra prática, fixa como os limites da carteira.
+ * O piso da reserva: 6 meses de gastos fixos mais as parcelas, enquanto houver parcelas (pedido do dono, 2026-12-10:
+ * elas também saem do bolso num mês sem trabalho). Quem ganha por hora tem renda irregular, e a regra que se costuma
+ * dizer para isso é de 6 a 12 meses (3 a 6 é a de quem tem renda fixa). É uma regra prática, fixa como os limites da
+ * carteira.
  */
 export const RESERVE_FLOOR_MONTHS = 6;
 
 /** Só o guardado a CDI conta (o que dá para sacar sem perder). `null` sem gastos fixos: não há o que medir. */
 export function getReserveCheck(reserve: Reserve): ReserveCheck | null {
-  if (reserve.savedMonths === null || reserve.fixedMonthly <= 0) return null;
-  const missing = Math.max(0, Math.ceil((RESERVE_FLOOR_MONTHS * reserve.fixedMonthly - reserve.saved) * 100 - 1e-6) / 100);
+  if (reserve.commitmentMonths === null || reserve.fixedMonthly <= 0) return null;
+  const monthly = reserve.commitmentMonthly;
+  const missing = Math.max(0, Math.ceil((RESERVE_FLOOR_MONTHS * monthly - reserve.saved) * 100 - 1e-6) / 100);
   return {
     floorMonths: RESERVE_FLOOR_MONTHS,
-    months: reserve.savedMonths,
+    months: reserve.commitmentMonths,
     isOk: missing === 0,
     missing,
-    fixedMonthly: reserve.fixedMonthly,
+    monthly,
+    withInstallments: monthly > reserve.fixedMonthly,
   };
 }
 
