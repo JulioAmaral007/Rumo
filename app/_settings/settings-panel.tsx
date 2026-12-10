@@ -1,13 +1,14 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { Clock, DatabaseBackup, TrendingUp } from "lucide-react";
+import { Clock, DatabaseBackup, Sparkles, TrendingUp } from "lucide-react";
 import { toast } from "sonner";
 
 import { dataStore } from "@/repositories/data-store";
 
 import { WorkSettingsForm } from "../_dashboard/work-settings-form";
 import { YieldSettingsForm } from "../investments/yield-settings-form";
+import { AiAnalysis } from "./ai-analysis";
 import { DataSection } from "./data-section";
 import { SettingsSection } from "./settings-section";
 
@@ -59,12 +60,20 @@ export function SettingsPanel() {
         />
       </SettingsSection>
       <SettingsSection
+        icon={Sparkles}
+        title="Análise com IA"
+        description="Um olhar de investidor sênior sobre a carteira de hoje: diagnóstico, seus limites, ajustes e plano de aporte. Envia à OpenAI os números da carteira e dos gastos fixos, sem seu nome, e-mail ou valor da hora."
+        className="lg:col-span-2"
+      >
+        <AiAnalysis assets={assets} portfolio={portfolio} expenses={expenses} income={income} />
+      </SettingsSection>
+      <SettingsSection
         icon={DatabaseBackup}
         title="Seus dados"
         description="Ficam salvos na sua conta. Aqui estão as cópias que são suas e as entradas de fora."
         className="lg:col-span-2"
       >
-        <DataSection assets={assets} expenses={expenses} portfolio={portfolio} workout={workout} />
+        <DataSection assets={assets} expenses={expenses} income={income} portfolio={portfolio} workout={workout} />
       </SettingsSection>
     </div>
   );
