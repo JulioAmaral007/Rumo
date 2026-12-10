@@ -13,6 +13,7 @@ import type { DividendEvent, DividendsResult } from "@/types/market";
 import type { PassiveCoverage as PassiveCoverageData } from "@/types/overview";
 
 import { describeDividendProblems, formatQuantity, formatRate } from "./asset-format";
+import { FoldButton, FoldPanel } from "./fold";
 import { DividendForm } from "./lazy-forms";
 import { MiniBars, type MiniBarColumn } from "./mini-bars";
 import { PanelHeader } from "./panel-header";
@@ -38,7 +39,7 @@ function sentenceCase(text: string): string {
 /** O que a etiqueta do pagamento diz: a data quando há, senão só se já caiu ou ainda não. */
 function describeStatus({ paymentDate, upcoming }: DividendPayment): string {
   if (!paymentDate) return upcoming ? "A receber" : "Anotado";
-  return `${upcoming ? "Cai" : "Pago"} em ${dayMonthLabel(paymentDate)}`;
+  return `${upcoming ? "Cai" : "Pago"} ${dayMonthLabel(paymentDate)}`;
 }
 
 /** A data-com quando é a mesma em todos os pagamentos que a têm; `null` se há mais de uma ou nenhuma. */
@@ -61,25 +62,24 @@ function describePayments(payments: DividendPayment[], recordDate: string | null
 function PaymentRow({ payment, showRecordDate }: { payment: DividendPayment; showRecordDate: boolean }) {
   const { ticker, label, amount, detail, upcoming } = payment;
   return (
-    <li className="flex items-center gap-3 border-t border-line py-3">
-      <span className="min-w-0 flex-1">
-        <span className="block truncate text-[15px] font-semibold text-ink">{ticker}</span>
-        <span className="money block text-[13px] text-muted">
-          {label ? (LABELS[label] ?? sentenceCase(label)) : "Anotado"}
-          {detail && ` · ${formatQuantity(detail.quantity)} × ${formatRate(detail.rate)}`}
-          {detail && showRecordDate && ` · data-com ${dayMonthLabel(detail.recordDate)}`}
-        </span>
-      </span>
-      <span className="flex flex-none flex-col items-end gap-1">
-        <span className="money text-[15px] font-semibold text-ink">{formatCurrencyBRL(amount)}</span>
+    // Compacto: duas linhas baixas. Em cima o ativo, a etiqueta e o valor; embaixo o cálculo.
+    <li className="border-t border-line py-2">
+      <span className="flex items-center gap-2">
+        <span className="min-w-0 truncate text-[14px] font-semibold text-ink">{ticker}</span>
         <span
           className={cn(
-            "rounded-full px-2 py-0.5 text-[12px] font-semibold",
+            "flex-none rounded-full px-1.5 py-px text-[11px] font-semibold",
             upcoming ? "bg-sunken text-muted" : "bg-lime-soft text-good"
           )}
         >
           {describeStatus(payment)}
         </span>
+        <span className="money ml-auto flex-none text-[14px] font-semibold text-ink">{formatCurrencyBRL(amount)}</span>
+      </span>
+      <span className="money block text-[12px] leading-snug text-muted">
+        {label ? (LABELS[label] ?? sentenceCase(label)) : "Anotado"}
+        {detail && ` · ${formatQuantity(detail.quantity)} × ${formatRate(detail.rate)}`}
+        {detail && showRecordDate && ` · data-com ${dayMonthLabel(detail.recordDate)}`}
       </span>
     </li>
   );
@@ -169,6 +169,8 @@ interface DividendsCardProps {
 /** Dividendos, JCP e rendimentos do mês escolhido no topo e dos 11 anteriores. */
 export function DividendsCard({ summary, coverage, assets, status, className }: DividendsCardProps) {
   const [isAdding, setIsAdding] = useState(false);
+  // Só da tela, não é guardado: a lista de pagamentos volta aberta ao recarregar.
+  const [isListCollapsed, setIsListCollapsed] = useState(false);
   const { month, payments, history, historyReceived, announced, received, upcoming } = summary;
   const hasHistory = history.some((item) => item.received + item.upcoming > 0);
   const since = status.result?.since;
@@ -199,21 +201,39 @@ export function DividendsCard({ summary, coverage, assets, status, className }: 
 
       <MonthTotal month={month} received={received} upcoming={upcoming} />
 
-      <div className="scroll-pill flex flex-col gap-5 lg:-mr-3 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-3 [&>*]:flex-none">
+      {/* Só a lista de pagamentos rola (a partir de 1024px); o aviso, o gráfico e a cobertura ficam fixos no card. */}
+      <div className="flex flex-col gap-5 lg:min-h-0 lg:flex-1">
         <Notice status={status} />
 
         {payments.length > 0 && (
-          <div>
-            <ul>
-              {payments.map((payment, index) => (
-                <PaymentRow
-                  key={`${payment.assetId}-${payment.paymentDate}-${payment.label}-${index}`}
-                  payment={payment}
-                  showRecordDate={recordDate === null}
-                />
-              ))}
-            </ul>
-            <p className="border-t border-line pt-2.5 text-[12px] text-muted">{describePayments(payments, recordDate)}</p>
+          <div className="flex flex-col lg:min-h-0 lg:flex-1">
+            <h3 className="flex items-center gap-2 pb-1.5 text-[13px] font-semibold text-muted">
+              <span>Pagamentos do mês</span>
+              <FoldButton
+                isCollapsed={isListCollapsed}
+                subject="pagamentos do mês"
+                count={payments.length}
+                unit={["pagamento", "pagamentos"]}
+                onToggle={() => setIsListCollapsed((current) => !current)}
+              />
+              <span className="money ml-auto font-medium">
+                {payments.length} {payments.length === 1 ? "pagamento" : "pagamentos"}
+              </span>
+            </h3>
+            <FoldPanel isCollapsed={isListCollapsed} className="lg:min-h-0 lg:flex-1" innerClassName="flex flex-col">
+              <ul className="scroll-pill lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-3">
+                {payments.map((payment, index) => (
+                  <PaymentRow
+                    key={`${payment.assetId}-${payment.paymentDate}-${payment.label}-${index}`}
+                    payment={payment}
+                    showRecordDate={recordDate === null}
+                  />
+                ))}
+              </ul>
+              <p className="flex-none border-t border-line pt-2 text-[12px] text-muted">
+                {describePayments(payments, recordDate)}
+              </p>
+            </FoldPanel>
           </div>
         )}
 

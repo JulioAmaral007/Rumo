@@ -3,6 +3,7 @@ import type { LucideIcon } from "lucide-react";
 import { cn, formatCurrencyBRL } from "@/lib/utils";
 
 import { formatShareExact } from "./asset-format";
+import { FoldButton } from "./fold";
 
 /**
  * As colunas da lista de ativos. Estreita, cada linha tem o nome à esquerda e o valor à direita; a partir de um card
@@ -44,15 +45,22 @@ interface GroupHeadingProps {
   /** A fatia do patrimônio todo (0,2 = 20%). */
   share: number;
   total: number;
+  /** A classe está recolhida: os ativos dela não aparecem na lista. */
+  isCollapsed: boolean;
+  /** Quantos ativos a classe tem (dito a quem lê pela tela quando ela está recolhida). */
+  count: number;
+  onToggle: () => void;
 }
 
-/** O cabeçalho de uma classe: ícone, nome, fatia do patrimônio e quanto vale. */
-export function GroupHeading({ icon: Icon, name, share, total }: GroupHeadingProps) {
+/** O cabeçalho de uma classe: ícone, nome, botão de recolher, fatia do patrimônio e quanto vale. */
+export function GroupHeading({ icon: Icon, name, share, total, isCollapsed, count, onToggle }: GroupHeadingProps) {
   return (
     <h3 className="flex items-center gap-2 px-2 pt-1 pb-1.5 text-[13px] font-semibold text-muted @3xl:px-3">
       <Icon className="h-4 w-4 flex-none text-muted" aria-hidden />
       {/* Quebra em vez de cortar: "Fundos imobiliários" não cabe numa linha em todo card. */}
-      <span className="min-w-0 flex-1 leading-tight">{name}</span>
+      <span className="min-w-0 leading-tight">{name}</span>
+      <FoldButton isCollapsed={isCollapsed} subject={name} count={count} unit={["ativo", "ativos"]} onToggle={onToggle} />
+      <span className="flex-1" />
       <span className="money flex-none font-medium">{formatShareExact(share)}</span>
       <span className="money min-w-[5.5rem] flex-none text-right text-ink">{formatCurrencyBRL(total)}</span>
     </h3>

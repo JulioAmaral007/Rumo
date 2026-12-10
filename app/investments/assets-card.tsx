@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import {
   ArrowDownAZ,
   ArrowDownRight,
@@ -37,6 +37,7 @@ import {
 import { CLASS_ICONS } from "./asset-icons";
 import { GroupHeading, ROW_BUTTON_CLASS, TableHead } from "./asset-table";
 import { ClassBadge } from "./class-badge";
+import { FoldPanel } from "./fold";
 import { PanelHeader } from "./panel-header";
 import { ReserveGroup } from "./reserve-group";
 
@@ -200,19 +201,31 @@ interface GroupProps {
   group: AssetGroup;
   netWorth: number;
   order: PositionOrder;
+  isCollapsed: boolean;
+  onToggle: (assetClass: AssetGroup["assetClass"]) => void;
   onOpen: (id: string) => void;
 }
 
-function Group({ group, netWorth, order, onOpen }: GroupProps) {
+function Group({ group, netWorth, order, isCollapsed, onToggle, onOpen }: GroupProps) {
   const info = CLASS_INFO[group.assetClass];
   return (
     <section className="mt-3 first:mt-0">
-      <GroupHeading icon={CLASS_ICONS[group.assetClass]} name={info.label} share={netWorth > 0 ? group.value / netWorth : 0} total={group.value} />
-      <ul>
-        {sortPositions(group.positions, order).map((position) => (
-          <PositionRow key={position.asset.id} position={position} onOpen={() => onOpen(position.asset.id)} />
-        ))}
-      </ul>
+      <GroupHeading
+        icon={CLASS_ICONS[group.assetClass]}
+        name={info.label}
+        share={netWorth > 0 ? group.value / netWorth : 0}
+        total={group.value}
+        isCollapsed={isCollapsed}
+        count={group.positions.length}
+        onToggle={() => onToggle(group.assetClass)}
+      />
+      <FoldPanel isCollapsed={isCollapsed}>
+        <ul>
+          {sortPositions(group.positions, order).map((position) => (
+            <PositionRow key={position.asset.id} position={position} onOpen={() => onOpen(position.asset.id)} />
+          ))}
+        </ul>
+      </FoldPanel>
     </section>
   );
 }
@@ -251,6 +264,15 @@ interface AssetsCardProps {
 export function AssetsCard({ summary, reserve, reserveProjection, quotes, onAdd, className }: AssetsCardProps) {
   const [openId, setOpenId] = useState<string | null>(null);
   const [order, setOrder] = useState<PositionOrder>("value");
+  // Classes recolhidas: só da tela, não é guardado (volta tudo aberto ao recarregar).
+  const [collapsed, setCollapsed] = useState<ReadonlySet<AssetGroup["assetClass"]>>(new Set());
+  const toggleGroup = useCallback((assetClass: AssetGroup["assetClass"]) => {
+    setCollapsed((current) => {
+      const next = new Set(current);
+      if (!next.delete(assetClass)) next.add(assetClass);
+      return next;
+    });
+  }, []);
   const { groups, closed } = summary;
   const isFirstUse = groups.length === 0 && closed.length === 0 && reserve.firstMonth === null;
   const close = () => setOpenId(null);
@@ -311,7 +333,15 @@ export function AssetsCard({ summary, reserve, reserveProjection, quotes, onAdd,
                   </div>
                   <div className="pt-1">
                     {groups.map((group) => (
-                      <Group key={group.assetClass} group={group} netWorth={netWorth} order={order} onOpen={setOpenId} />
+                      <Group
+                        key={group.assetClass}
+                        group={group}
+                        netWorth={netWorth}
+                        order={order}
+                        isCollapsed={collapsed.has(group.assetClass)}
+                        onToggle={toggleGroup}
+                        onOpen={setOpenId}
+                      />
                     ))}
                   </div>
                 </div>

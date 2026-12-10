@@ -15,20 +15,21 @@ export function PassiveCoverage({ coverage }: { coverage: PassiveCoverageData })
   if (share === null) return null;
 
   return (
-    <div className="rounded-2xl bg-sunken p-[18px]">
-      <p className="text-[13px] text-muted">Os proventos cobrem</p>
-      <p className="display mt-0.5 text-[clamp(28px,3vw,38px)] leading-tight text-ink">
-        {formatShareExact(share)}
-        <span className="ml-2 text-[0.42em] font-medium tracking-normal text-muted">dos gastos fixos</span>
+    // Compacto (owner's request): o rótulo e o número na mesma linha, barra fina e texto de 12px.
+    <div className="rounded-2xl bg-sunken px-4 py-3">
+      <p className="flex items-baseline gap-2 text-[13px] text-muted">
+        <span className="sr-only">Os proventos cobrem</span>
+        <span className="display text-[26px] leading-none text-ink">{formatShareExact(share)}</span>
+        <span className="font-medium">dos gastos fixos</span>
       </p>
-      <div className="mt-2.5 h-2 overflow-hidden rounded-full bg-line" aria-hidden>
+      <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-line" aria-hidden>
         <span
           className="block h-full rounded-full bg-lime motion-size"
           // Uma cobertura pequena ainda aparece na barra.
           style={{ width: `${Math.max(Math.min(share, 1) * 100, 1)}%` }}
         />
       </div>
-      <p className="mt-2 text-[13px] text-muted">
+      <p className="mt-1.5 text-[12px] leading-snug text-muted">
         Média de <strong className="money font-semibold text-ink">{formatCurrencyBRL(monthlyAverage)}</strong> por mês
         em {monthsCounted} {monthsCounted === 1 ? "mês" : "meses"}, contra{" "}
         <strong className="money font-semibold text-ink">{formatCurrencyBRL(fixedMonthly)}</strong> de fixos.
