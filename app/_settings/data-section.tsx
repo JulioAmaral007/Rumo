@@ -13,6 +13,7 @@ import { todayDateValue } from "@/lib/month";
 import * as workoutService from "@/services/workout.service";
 import type { Asset } from "@/types/asset";
 import type { Expense } from "@/types/expense";
+import type { Income } from "@/types/income";
 import type { Portfolio } from "@/types/investment";
 import type { Workout } from "@/types/workout";
 
@@ -22,6 +23,7 @@ import { SettingsBlock } from "./settings-section";
 interface DataSectionProps {
   assets: Asset[];
   expenses: Expense[];
+  income: Income;
   portfolio: Portfolio;
   workout: Workout;
 }
@@ -30,7 +32,7 @@ interface DataSectionProps {
  * Os dados ficam na conta; aqui estão as cópias que são suas (backup em arquivo, investimentos em planilha, registro de
  * treino em texto) e as entradas de fora (backup do Rumo, arquivo do app Treino antigo).
  */
-export function DataSection({ assets, expenses, portfolio, workout }: DataSectionProps) {
+export function DataSection({ assets, expenses, income, portfolio, workout }: DataSectionProps) {
   const backupFileRef = useRef<HTMLInputElement>(null);
   const workoutFileRef = useRef<HTMLInputElement>(null);
   const [isImporting, setIsImporting] = useState(false);
@@ -119,7 +121,7 @@ export function DataSection({ assets, expenses, portfolio, workout }: DataSectio
         />
       </SettingsBlock>
 
-      <InvestmentsExport assets={assets} portfolio={portfolio} expenses={expenses} />
+      <InvestmentsExport assets={assets} portfolio={portfolio} expenses={expenses} income={income} />
 
       <SettingsBlock
         title="Treino"

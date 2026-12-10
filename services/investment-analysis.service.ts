@@ -2,9 +2,10 @@
  * O arquivo para uma IA analisar a carteira: o prompt (papel, pedido e formato de resposta) com os dados de hoje no
  * meio, em Markdown. Puro: quem chama junta cotações, proventos e limites. Nada aqui identifica a pessoa.
  */
-import { ANALYST_ROLE, ANALYST_TASKS, ANSWER_FORMAT, DATA_LIMITS } from "@/lib/analysis/investment-prompt";
-import { monthShortLabel } from "@/lib/month";
+import { ANALYST_ROLE, ANALYST_TASKS, ANSWER_FORMAT, DATA_LIMITS, INVESTOR_GOAL } from "@/lib/analysis/investment-prompt";
+import { monthName, monthShortLabel } from "@/lib/month";
 import { round2 } from "@/lib/utils";
+import { SURPLUS_BUCKET_LABELS } from "@/services/surplus.service";
 import type {
   AllocationCheck,
   Asset,
@@ -14,7 +15,7 @@ import type {
   DividendSummary,
 } from "@/types/asset";
 import type { PortfolioSummary } from "@/types/investment";
-import type { Reserve, ReserveCheck } from "@/types/overview";
+import type { Reserve, ReserveCheck, SurplusPlan } from "@/types/overview";
 import type { AssetPerformance, TaxEstimate } from "@/types/portfolio-analysis";
 
 type DescribeClass = (asset: Pick<Asset, "assetClass" | "internationalKind">) => string;
@@ -41,6 +42,20 @@ export interface AnalysisInput {
   /** A data da cotação mais nova, já formatada; `null` sem nenhuma. */
   quotesReference: string | null;
   describeClass: DescribeClass;
+  /**
+   * A divisão da sobra do mês de hoje, a mesma do card "O que fazer com a sobra": as fatias da reserva e de investir
+   * são o dinheiro novo para aportar. `null` quando o salário do mês não é conhecido.
+   */
+  surplus: SurplusPlan | null;
+  /** Horizonte e tolerância a perdas, como a pessoa escreveu. Vazio deixa a linha para preencher. */
+  horizon?: string;
+}
+
+/** O horizonte vira uma linha de lista: sem quebras e com tamanho limitado. */
+export const MAX_HORIZON_LENGTH = 400;
+
+function cleanHorizon(horizon: string | undefined): string {
+  return (horizon ?? "").replaceAll(/\s+/g, " ").trim().slice(0, MAX_HORIZON_LENGTH);
 }
 
 // O espaço sem quebra do Intl vira espaço comum: para o modelo e para quem edita o texto, é só ruído.
@@ -75,15 +90,75 @@ function describePriceSource({ priceSource, asset }: AssetPosition): string {
   return "Sem preço atual (preço médio)";
 }
 
-function profileSection({ coverage, contributions }: AnalysisInput): string[] {
+function profileSection({ coverage, contributions, horizon }: AnalysisInput): string[] {
   const months = (value: number | null) => (value === null ? "sem gastos fixos informados" : `${numberFormat.format(value)} meses`);
+  const typedHorizon = cleanHorizon(horizon);
   return [
     "## Sobre mim",
     "- Renda: variável, paga por hora trabalhada (sem salário fixo). Isso pede mais reserva e liquidez do que a de quem tem salário.",
     `- Gastos fixos por mês: ${money(coverage.fixedMonthly)}; com as parcelas em andamento, ${money(coverage.commitmentMonthly)}.`,
     `- A reserva a CDI cobre ${months(coverage.savedMonths)} de gastos fixos; com os ativos pelo que custaram, ${months(coverage.withAssetsMonths)}.`,
     `- Aporte em ativos: ${money(contributions.average)} por mês em média, em ${contributions.buyingMonths} de ${contributions.activeMonths} meses com compra (últimos 12).`,
-    "- Objetivo, horizonte e tolerância a perdas: (preencha antes de enviar. Sem isso, assuma horizonte de 10 anos ou mais e perfil moderado, e diga que assumiu.)",
+    `- Objetivo: ${INVESTOR_GOAL}. A carteira deve servir a isso: crescer no longo prazo e, um dia, pagar as contas sozinha.`,
+    typedHorizon
+      ? `- Horizonte e tolerância a perdas: ${typedHorizon}`
+      : "- Horizonte e tolerância a perdas: (preencha antes de enviar. Sem isso, assuma horizonte de 10 anos ou mais e perfil moderado, e diga que assumiu.)",
+  ];
+}
+
+const AVAILABLE_TITLE = "## Dinheiro disponível para novos aportes";
+
+/**
+ * O dinheiro novo do mês, como o card "O que fazer com a sobra" divide: só as fatias da reserva e de investir são
+ * aporte; as outras (folgas, gastos do ano, livre) têm outro destino e não entram.
+ */
+function availableSection({ surplus }: Pick<AnalysisInput, "surplus">): string[] {
+  if (!surplus) {
+    return [
+      AVAILABLE_TITLE,
+      "O app ainda não sabe a sobra deste mês (nenhum dia de trabalho lançado no ciclo). Não assuma um valor: monte o plano de aporte em percentuais e diga quanto eu precisaria sobrar por mês para ele.",
+    ];
+  }
+
+  const month = monthName(surplus.month);
+  if (surplus.surplus <= 0) {
+    const shortfall = surplus.surplus < 0 ? `: faltam ${money(-surplus.surplus)} para fechar as contas` : "";
+    return [
+      AVAILABLE_TITLE,
+      `Em ${month} não sobra nada${shortfall}. Não há dinheiro novo para aportar neste mês; o plano de aporte deve partir de zero agora e dizer o que fazer quando voltar a sobrar.`,
+    ];
+  }
+
+  const amountOf = (bucket: "reserve" | "invest") =>
+    surplus.shares.find((share) => share.bucket === bucket)?.amount ?? 0;
+  const toReserve = amountOf("reserve");
+  const toInvest = amountOf("invest");
+  const kind = surplus.isClosed
+    ? "o que de fato sobrou, ciclo fechado"
+    : surplus.isForecast
+      ? "previsão, parte do salário ainda vai entrar"
+      : "prevista";
+  const shares = surplus.shares.filter((item) => item.amount > 0);
+
+  return [
+    AVAILABLE_TITLE,
+    `Vem do card “O que fazer com a sobra” do app, para ${month}. É uma regra prática que muda com o tamanho da reserva, não uma recomendação; pode questioná-la, mas use os valores de aporte abaixo como o dinheiro novo que tenho.`,
+    `- Sobra de ${month}: ${money(surplus.surplus)} (${kind}).`,
+    ...(surplus.isForecast && surplus.secured !== null
+      ? [`- Com o que já entrou, ${money(surplus.secured)} já é sobra.`]
+      : []),
+    ...(surplus.held > 0 && surplus.heldFor
+      ? [
+          `- Antes de dividir, ${money(surplus.held)} ficam separados para ${monthName(surplus.heldFor)}, que não fecha só com o salário dele.`,
+        ]
+      : []),
+    "",
+    ...table(
+      ["Destino", "Valor", "% da sobra dividida"],
+      shares.map((item) => [SURPLUS_BUCKET_LABELS[item.bucket], money(item.amount), `${item.percent}%`])
+    ),
+    "",
+    `**Para aportar em ${month}: ${money(toReserve)} na reserva de emergência (liquidez diária, a CDI) e ${money(toInvest)} em investimentos de longo prazo, ${money(round2(toReserve + toInvest))} no total.** As outras linhas da tabela não são para investir.`,
   ];
 }
 
@@ -274,6 +349,7 @@ export function buildAnalysisPrompt(input: AnalysisInput): string {
     [`# Análise da minha carteira de investimentos (dados de ${date(input.today)})`],
     ["## Seu papel", ANALYST_ROLE],
     profileSection(input),
+    availableSection(input),
     limitsSection(input.limits, input.reserveCheck),
     portfolioSection(input),
     resultSection(input),

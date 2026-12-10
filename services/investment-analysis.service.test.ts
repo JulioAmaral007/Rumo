@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { Asset } from "@/types/asset";
+import type { SurplusPlan } from "@/types/overview";
 
 import { estimateSaleTax, getPerformance } from "./asset-performance.service";
 import {
@@ -54,6 +55,7 @@ function makeInput(overrides: Partial<AnalysisInput> = {}): AnalysisInput {
     tax: estimateSaleTax(summary, "2026-12-09"),
     quotesReference: null,
     describeClass: () => "Ações",
+    surplus: null,
     ...overrides,
   };
 }
@@ -96,6 +98,80 @@ describe("buildAnalysisPrompt", () => {
 
   it("diz que o yield é desconhecido sem proventos, em vez de zero", () => {
     expect(prompt).toContain("yield desconhecido, não zero");
+  });
+
+  it("diz o objetivo fixo: acumular patrimônio e se aposentar", () => {
+    expect(prompt).toContain("- Objetivo: acumular patrimônio para me aposentar.");
+  });
+
+  it("deixa a linha do horizonte para preencher quando ele não vem", () => {
+    expect(prompt).toContain("- Horizonte e tolerância a perdas: (preencha antes de enviar.");
+  });
+
+  it("põe o horizonte digitado numa linha só", () => {
+    const withHorizon = buildAnalysisPrompt(makeInput({ horizon: "  Aposentar em 25 anos,\n aceito cair 20%  " }));
+    expect(withHorizon).toContain("- Horizonte e tolerância a perdas: Aposentar em 25 anos, aceito cair 20%\n");
+    expect(withHorizon).not.toContain("preencha antes de enviar");
+  });
+
+  it("sem salário conhecido, não inventa quanto há para aportar", () => {
+    expect(prompt).toContain("## Dinheiro disponível para novos aportes");
+    expect(prompt).toContain("Não assuma um valor");
+  });
+
+  it("usa as fatias de reserva e de investir do card da sobra como o dinheiro para aportar", () => {
+    const surplus: SurplusPlan = {
+      month: "2026-12",
+      surplus: 1122.03,
+      isClosed: false,
+      isForecast: true,
+      secured: 0,
+      held: 0,
+      heldFor: null,
+      divisible: 1122.03,
+      stage: "building",
+      shares: [
+        { bucket: "reserve", percent: 50, amount: 561.03 },
+        { bucket: "invest", percent: 15, amount: 168.3 },
+        { bucket: "buffer", percent: 15, amount: 168.3 },
+        { bucket: "plans", percent: 10, amount: 112.2 },
+        { bucket: "free", percent: 10, amount: 112.2 },
+      ],
+      saved: 3611.89,
+      reserveGoal: { months: 3, amount: 7270.05, isReached: false },
+      monthsToGoal: 7,
+      hoursToCover: null,
+    };
+    const withSurplus = buildAnalysisPrompt(makeInput({ surplus }));
+    expect(withSurplus).toContain("- Sobra de dezembro: R$ 1.122,03 (previsão, parte do salário ainda vai entrar).");
+    expect(withSurplus).toContain("| Folgas e meses fracos | R$ 168,30 | 15% |");
+    expect(withSurplus).toContain(
+      "**Para aportar em dezembro: R$ 561,03 na reserva de emergência (liquidez diária, a CDI) e R$ 168,30 em investimentos de longo prazo, R$ 729,33 no total.**"
+    );
+  });
+
+  it("sem sobra no mês, diz que não há dinheiro novo", () => {
+    const shortfall = buildAnalysisPrompt(
+      makeInput({
+        surplus: {
+          month: "2026-12",
+          surplus: -200,
+          isClosed: false,
+          isForecast: false,
+          secured: null,
+          held: 0,
+          heldFor: null,
+          divisible: 0,
+          stage: "start",
+          shares: [],
+          saved: 0,
+          reserveGoal: null,
+          monthsToGoal: null,
+          hoursToCover: 9,
+        },
+      })
+    );
+    expect(shortfall).toContain("Em dezembro não sobra nada: faltam R$ 200,00 para fechar as contas.");
   });
 
   it("não deixa o pipe de um nome quebrar a tabela", () => {

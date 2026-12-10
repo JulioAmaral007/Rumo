@@ -17,6 +17,15 @@ import type {
   SurplusStage,
 } from "@/types/overview";
 
+/** O nome de cada fatia, o mesmo no card e no prompt de análise. */
+export const SURPLUS_BUCKET_LABELS: Record<SurplusBucket, string> = {
+  reserve: "Reserva de emergência",
+  invest: "Investir para longe",
+  buffer: "Folgas e meses fracos",
+  plans: "Gastos do ano e planos",
+  free: "Livre",
+};
+
 /** Quantos meses à frente são olhados para saber se a sobra de agora precisa cobrir algum. */
 export const SURPLUS_LOOKAHEAD_MONTHS = 6;
 

@@ -8,20 +8,16 @@ import { Button } from "@/components/ui/button";
 import { downloadFile } from "@/lib/download";
 import { currentMonthKey, todayDateValue } from "@/lib/month";
 import { isManualClass } from "@/schemas/asset.schema";
-import * as performanceService from "@/services/asset-performance.service";
 import * as assetService from "@/services/asset.service";
-import * as expenseService from "@/services/expense.service";
-import * as analysisService from "@/services/investment-analysis.service";
 import * as exportService from "@/services/investment-export.service";
 import * as investmentService from "@/services/investment.service";
-import * as overviewService from "@/services/overview.service";
 import type { Asset } from "@/types/asset";
 import type { Expense } from "@/types/expense";
+import type { Income } from "@/types/income";
 import type { Portfolio } from "@/types/investment";
-import type { DividendsResult, Quote, QuotesResult } from "@/types/market";
 
-import { describeAssetClass, latestQuoteReference } from "../investments/asset-format";
-import { dividendsUrl, quotesUrl } from "../investments/market-urls";
+import { describeAssetClass } from "../investments/asset-format";
+import { buildPrompt, fetchQuotes, hasPositions as checkPositions } from "./analysis-prompt";
 import { SettingsBlock } from "./settings-section";
 
 const CSV_TYPE = "text/csv;charset=utf-8";
@@ -32,35 +28,12 @@ interface InvestmentsExportProps {
   assets: Asset[];
   portfolio: Portfolio;
   expenses: Expense[];
+  income: Income;
 }
 
-/** Sem resposta, a exportação sai assim mesmo: o preço digitado ou o médio, dito na coluna de origem. */
-async function fetchJson<T>(url: string | null): Promise<T | null> {
-  if (!url) return null;
-  try {
-    const response = await fetch(url);
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    return (await response.json()) as T;
-  } catch (error) {
-    console.error("[export:market]", error);
-    return null;
-  }
-}
-
-async function fetchQuotes(assets: Asset[]): Promise<Quote[]> {
-  return (await fetchJson<QuotesResult>(quotesUrl(assets)))?.quotes ?? [];
-}
-
-/** O mesmo endereço da tela de investimentos: o cache da brapi vale, e a exportação não gasta outra consulta. */
-async function fetchMarket(assets: Asset[]) {
-  const [quotes, dividends] = await Promise.all([fetchQuotes(assets), fetchJson<DividendsResult>(dividendsUrl(assets))]);
-  return { quotes, events: dividends?.events ?? [] };
-}
-
-export function InvestmentsExport({ assets, portfolio, expenses }: InvestmentsExportProps) {
+export function InvestmentsExport({ assets, portfolio, expenses, income }: InvestmentsExportProps) {
   const [isExporting, setIsExporting] = useState(false);
-  const hasPositions =
-    portfolio.items.length > 0 || assets.some((asset) => assetService.getHolding(asset.operations).quantity > 0);
+  const hasPositions = checkPositions(assets, portfolio);
 
   async function handleExportPositions() {
     setIsExporting(true);
@@ -97,38 +70,10 @@ export function InvestmentsExport({ assets, portfolio, expenses }: InvestmentsEx
     }
   }
 
-  /** O prompt com a carteira de hoje; as cotações e os proventos vêm do cache, como na tela de investimentos. */
-  async function buildPrompt(): Promise<string> {
-    const today = todayDateValue();
-    const month = currentMonthKey(today);
-    const { quotes, events } = await fetchMarket(assets);
-    const summary = assetService.summarizeAssets(assets, new Map(quotes.map((quote) => [quote.symbol, quote])));
-    const reserve = investmentService.summarizePortfolio(portfolio, month);
-    const payments = assetService.getDividendPayments(assets, events, today);
-    const coverage = overviewService.getReserve(portfolio, assets, expenseService.summarizeMonth(expenses, month), month);
-
-    return analysisService.buildAnalysisPrompt({
-      today,
-      assets,
-      summary,
-      reserve,
-      rates: { cdiRate: portfolio.cdiRate, cdiPercent: portfolio.cdiPercent },
-      limits: assetService.getAllocationChecks(summary, reserve.total),
-      dividends: assetService.summarizeDividends(payments, month),
-      contributions: assetService.summarizeContributions(assets, month),
-      coverage,
-      reserveCheck: overviewService.getReserveCheck(coverage),
-      performance: performanceService.getPerformance(assets, summary, payments, portfolio.cdiRate, today),
-      tax: performanceService.estimateSaleTax(summary, today),
-      quotesReference: latestQuoteReference(summary),
-      describeClass: describeAssetClass,
-    });
-  }
-
   async function handleAnalysis(action: "download" | "copy") {
     setIsExporting(true);
     try {
-      const prompt = await buildPrompt();
+      const prompt = await buildPrompt({ assets, portfolio, expenses, income });
       if (action === "copy") {
         await navigator.clipboard.writeText(prompt);
         toast.success("Prompt copiado. Cole na sua IA.");
@@ -159,8 +104,8 @@ export function InvestmentsExport({ assets, portfolio, expenses }: InvestmentsEx
       </SettingsBlock>
 
       <SettingsBlock
-        title="Análise com IA"
-        description="A carteira de hoje, seus limites, proventos e aportes, junto de um prompt que pede o olhar de um investidor sênior (diagnóstico, ajustes, alternativas e plano de aporte). Vai só para onde você colar ou enviar; preencha seu objetivo e horizonte no arquivo antes."
+        title="Prompt para outra IA"
+        description="O mesmo texto da análise com IA, para colar no chat que você preferir. Vai só para onde você colar ou enviar; o objetivo já vai (acumular patrimônio e se aposentar); preencha o horizonte e a tolerância a perdas no arquivo antes."
       >
         <Button variant="outline" onClick={() => void handleAnalysis("download")} disabled={!hasPositions || isExporting}>
           <Sparkles className="h-4 w-4" /> Exportar para IA

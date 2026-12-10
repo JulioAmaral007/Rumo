@@ -5,7 +5,7 @@ import { BigMoney } from "@/components/ui/big-money";
 import { Card, CardHeader } from "@/components/ui/card";
 import { monthName } from "@/lib/month";
 import { cn, formatCurrencyBRL } from "@/lib/utils";
-import { RESERVE_TARGET_MONTHS } from "@/services/surplus.service";
+import { RESERVE_TARGET_MONTHS, SURPLUS_BUCKET_LABELS } from "@/services/surplus.service";
 import type { SurplusBucket, SurplusPlan } from "@/types/overview";
 
 interface SurplusCardProps {
@@ -13,14 +13,12 @@ interface SurplusCardProps {
   className?: string;
 }
 
-const BUCKETS: Record<SurplusBucket, { label: string; color: string; hint: React.ReactNode }> = {
+const BUCKETS: Record<SurplusBucket, { color: string; hint: React.ReactNode }> = {
   reserve: {
-    label: "Reserva de emergência",
     color: "bg-slice-1",
     hint: "Onde dá para sacar no mesmo dia: Tesouro Selic ou CDB de liquidez diária.",
   },
   invest: {
-    label: "Investir para longe",
     color: "bg-slice-2",
     hint: (
       <>
@@ -33,16 +31,14 @@ const BUCKETS: Record<SurplusBucket, { label: string; color: string; hint: React
     ),
   },
   buffer: {
-    label: "Folgas e meses fracos",
     color: "bg-slice-6",
     hint: "Feriado, férias e doença não pagam hora. Guarde separado da reserva.",
   },
   plans: {
-    label: "Gastos do ano e planos",
     color: "bg-slice-rest",
     hint: "IPVA, IPTU, presentes, viagem ou a troca do celular.",
   },
-  free: { label: "Livre", color: "bg-slice-3", hint: "Para gastar com o que quiser, sem culpa." },
+  free: { color: "bg-slice-3", hint: "Para gastar com o que quiser, sem culpa." },
 };
 
 function Money({ value }: { value: number }) {
@@ -118,7 +114,8 @@ function Shares({ plan }: { plan: SurplusPlan }) {
       </div>
       <ul className="mt-3 flex flex-col divide-y divide-line">
         {shares.map((share) => {
-          const { label, color, hint } = BUCKETS[share.bucket];
+          const { color, hint } = BUCKETS[share.bucket];
+          const label = SURPLUS_BUCKET_LABELS[share.bucket];
           return (
             <li key={share.bucket} className="grid grid-cols-[10px_minmax(0,1fr)_auto] gap-x-2.5 py-2.5">
               <span className={cn("mt-1.5 h-2.5 w-2.5 rounded-[3px]", color)} aria-hidden />
