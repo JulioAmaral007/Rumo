@@ -73,7 +73,8 @@ function getUpcomingNeed(upcoming: MonthBalance[]): number {
     running = round2(running + (balance ?? 0));
     lowest = Math.min(lowest, running);
   }
-  return -lowest;
+  // Sem falta, `-0` viraria um zero negativo.
+  return lowest < 0 ? -lowest : 0;
 }
 
 /** Divide em centavos inteiros, para a soma das partes ser exatamente o total. */
