@@ -170,7 +170,9 @@ function AssetFields({ assetClass, wealth, onClose }: AssetFieldsProps) {
         <OperationFields
           idPrefix="asset"
           priceField={price.field}
+          priceRef={price.field.ref}
           dateField={date.field}
+          dateRef={date.field.ref}
           quantityField={register("quantity")}
           errors={formState.errors}
         />

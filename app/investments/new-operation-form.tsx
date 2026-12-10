@@ -66,7 +66,9 @@ export function NewOperationForm({ asset, currentPrice, hasMarketPrice, onClose,
         <OperationFields
           idPrefix="operation"
           priceField={price.field}
+          priceRef={price.field.ref}
           dateField={date.field}
+          dateRef={date.field.ref}
           quantityField={register("quantity")}
           errors={formState.errors}
           dateClassName="col-span-2 sm:col-span-1"

@@ -43,10 +43,15 @@ export function readOperationAmounts(values: Pick<OperationFieldValues, "quantit
 interface OperationFieldsProps {
   /** Prefixo dos `id`, para os campos de formulários diferentes não se confundirem. */
   idPrefix: string;
-  /** De `useController`: o valor é mascarado como dinheiro. */
-  priceField: Pick<UseControllerReturn<OperationFieldValues, "price">["field"], "ref" | "value" | "onChange" | "onBlur">;
-  /** De `useController`: o valor é a data "YYYY-MM-DD". */
-  dateField: Pick<UseControllerReturn<OperationFieldValues, "date">["field"], "ref" | "value" | "onChange" | "onBlur">;
+  /**
+   * De `useController`: o valor é mascarado como dinheiro. A `ref` vem à parte (`priceRef`): um objeto com `ref`
+   * faz o lint (`react-hooks/refs`) tratá-lo inteiro como ref e barrar a leitura do valor no render.
+   */
+  priceField: Pick<UseControllerReturn<OperationFieldValues, "price">["field"], "value" | "onChange" | "onBlur">;
+  priceRef: UseControllerReturn<OperationFieldValues, "price">["field"]["ref"];
+  /** De `useController`: o valor é a data "YYYY-MM-DD". A `ref` vem à parte, como a do preço. */
+  dateField: Pick<UseControllerReturn<OperationFieldValues, "date">["field"], "value" | "onChange" | "onBlur">;
+  dateRef: UseControllerReturn<OperationFieldValues, "date">["field"]["ref"];
   quantityField: UseFormRegisterReturn;
   errors: Partial<Record<keyof OperationFieldValues, { message?: string }>>;
   /** Para a data ocupar mais colunas da grade de quem usa os campos. */
@@ -54,13 +59,22 @@ interface OperationFieldsProps {
 }
 
 /** Data, quantidade e preço: três campos soltos, para quem os usa dar a grade (a data primeiro, depois os outros dois). */
-export function OperationFields({ idPrefix, priceField, dateField, quantityField, errors, dateClassName }: OperationFieldsProps) {
+export function OperationFields({
+  idPrefix,
+  priceField,
+  priceRef,
+  dateField,
+  dateRef,
+  quantityField,
+  errors,
+  dateClassName,
+}: OperationFieldsProps) {
   return (
     <>
       <div className={dateClassName}>
         <FormField label="Data" htmlFor={`${idPrefix}-date`} error={errors.date?.message}>
           <DatePicker
-            ref={dateField.ref}
+            ref={dateRef}
             id={`${idPrefix}-date`}
             value={dateField.value}
             onChange={dateField.onChange}
@@ -81,7 +95,7 @@ export function OperationFields({ idPrefix, priceField, dateField, quantityField
       </FormField>
       <FormField label="Preço de cada um" htmlFor={`${idPrefix}-price`} error={errors.price?.message}>
         <CurrencyInput
-          ref={priceField.ref}
+          ref={priceRef}
           id={`${idPrefix}-price`}
           value={priceField.value}
           onValueChange={priceField.onChange}
