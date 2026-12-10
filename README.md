@@ -76,8 +76,6 @@ Ficam numa página própria, aberta pelo cabeçalho.
   estimativas: 21 dias úteis por mês, tabela regressiva do IR e sem IOF.
 - **Contra o CDI:** a comparação com deixar o mesmo dinheiro no CDI (em reais e, com 6 meses de histórico, ao ano) e
   o imposto estimado de uma venda total. Só conta os proventos que você anotou.
-- **Próximo aporte:** onde pôr o seu aporte médio para a carteira ficar dentro dos limites (reserva, mínimo de
-  internacionais e folga nos tetos). É uma regra prática, não recomendação.
 - **Limites:** além dos tetos por classe, a reserva de emergência tem um piso de 6 meses de gastos fixos.
 - **Evolução:** quanto se juntou mês a mês (ativos pelo que custaram e reserva estimada).
 - **Exportar para IA:** um arquivo com a carteira de hoje e um prompt para uma IA analisar, ajustar e sugerir

@@ -1,4 +1,3 @@
-import type { ReactNode } from "react";
 import { ArrowDownRight, ArrowUpRight, Briefcase, Scale } from "lucide-react";
 
 import { BigMoney } from "@/components/ui/big-money";
@@ -15,8 +14,6 @@ interface InvestmentsStatsProps {
   performance: AssetPerformance;
   tax: TaxEstimate;
   isLoadingQuotes: boolean;
-  /** O card do próximo aporte, que fica no meio da faixa; `null` sem ele. */
-  next: ReactNode;
   className?: string;
 }
 
@@ -27,11 +24,11 @@ function describeSpan(days: number): string {
 }
 
 /**
- * A faixa de números: quanto os ativos valem (com o ganho de preço e o imposto estimado de uma venda total), o
- * próximo aporte e como o dinheiro foi contra deixá-lo no CDI. O ganho aqui é só de preço: os proventos só entram se
+ * A faixa de números: quanto os ativos valem (com o ganho de preço e o imposto estimado de uma venda total) e como o
+ * dinheiro foi contra deixá-lo no CDI. O ganho aqui é só de preço: os proventos só entram se
  * você os anotou, e a comparação com o CDI diz isso.
  */
-export function InvestmentsStats({ assets, performance, tax, isLoadingQuotes, next, className }: InvestmentsStatsProps) {
+export function InvestmentsStats({ assets, performance, tax, isLoadingQuotes, className }: InvestmentsStatsProps) {
   const { difference, cdiGain, annualReturn, annualCdi, days, firstDate } = performance;
   const isDown = assets.gain < 0;
   const Arrow = isDown ? ArrowDownRight : ArrowUpRight;
@@ -66,8 +63,6 @@ export function InvestmentsStats({ assets, performance, tax, isLoadingQuotes, ne
           "Nenhuma posição aberta"
         )}
       </StatCard>
-
-      {next}
 
       <StatCard
         label="Contra o CDI"

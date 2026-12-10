@@ -11,7 +11,6 @@ import { currentMonthKey, todayDateValue } from "@/lib/month";
 import { cn } from "@/lib/utils";
 import * as assetService from "@/services/asset.service";
 import * as performanceService from "@/services/asset-performance.service";
-import * as contributionPlanService from "@/services/contribution-plan.service";
 import * as expenseService from "@/services/expense.service";
 import * as incomeService from "@/services/income.service";
 import * as investmentService from "@/services/investment.service";
@@ -37,7 +36,6 @@ import { InvestmentsStats } from "./investments-stats";
 import { AssetForm, preloadInvestmentForms } from "./lazy-forms";
 import { LimitsCard } from "./limits-card";
 import { dividendsUrl, quotesUrl } from "./market-urls";
-import { NextContributionCard } from "./next-contribution-card";
 import type { WealthSnapshot } from "./purchase-preview";
 import { useMarketData } from "./use-market-data";
 import { WealthCard } from "./wealth-card";
@@ -142,19 +140,6 @@ export function InvestmentsView() {
   );
   const outdatedPrices = useMemo(() => assetService.getOutdatedPrices(market, today), [market, today]);
   const contributions = useMemo(() => assetService.summarizeContributions(assets, month), [assets, month]);
-  // O próximo aporte usa o ritmo de hoje, não o do mês que está na tela.
-  const pace = useMemo(() => assetService.summarizeContributions(assets, currentMonth).average, [assets, currentMonth]);
-  const plan = useMemo(
-    () =>
-      contributionPlanService.getContributionPlan({
-        summary: market,
-        savings: savingsToday,
-        limits,
-        reserveCheck,
-        average: pace,
-      }),
-    [market, savingsToday, limits, reserveCheck, pace]
-  );
   const performance = useMemo(
     () => performanceService.getPerformance(assets, market, payments, portfolio?.cdiRate ?? 0, today),
     [assets, market, payments, portfolio?.cdiRate, today]
@@ -241,7 +226,6 @@ export function InvestmentsView() {
             performance={performance}
             tax={tax}
             isLoadingQuotes={isLoadingQuotes}
-            next={plan && <NextContributionCard plan={plan} />}
             className="min-w-0 [grid-area:stats]"
           />
         )}

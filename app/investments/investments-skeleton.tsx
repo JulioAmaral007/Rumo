@@ -45,7 +45,7 @@ export function InvestmentsSkeleton() {
           <DeepBone className="h-4 w-full" />
         </SkeletonCard>
 
-        <SkeletonStats count={3} className="[grid-area:stats]" />
+        <SkeletonStats count={2} className="[grid-area:stats]" />
 
         <SkeletonCard className="[grid-area:assets]">
           <SkeletonHeading />
