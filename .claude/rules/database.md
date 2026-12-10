@@ -28,7 +28,7 @@ Mudou o formato de algo guardado? Passe por todos, na ordem:
 6. Teste do service, se houver regra.
 7. `CLAUDE.md` (Domain model).
 
-Fora do backup, de propósito: `brapi_cache`, `brapi_usage`.
+Fora do backup, de propósito: `brapi_cache`, `brapi_usage`, `ai_usage`.
 
 ## Tabela nova
 

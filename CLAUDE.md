@@ -35,7 +35,10 @@ npm test         # vitest (money and month rules in services/)
 `.env.local` needs `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (see `.env.example`); without
 them `proxy.ts` throws on every page. `BRAPI_API_KEY` (server only, never `NEXT_PUBLIC_`) is the brapi.dev key; without
 it only PETR4, VALE3, MGLU3 and ITUB4 are quoted. Run `supabase/add-brapi-budget.sql` too (new and existing databases):
-without it brapi is never called. In Supabase, run `supabase/schema.sql` and then
+without it brapi is never called. `OPENAI_API_KEY` (server only) turns on "Análise com IA" in Configurações, and
+`supabase/add-ai-budget.sql` must run too (new and existing databases): without the daily counter the route refuses
+(503). `OPENAI_MODEL`, `OPENAI_REASONING_EFFORT` and `OPENAI_DAILY_ANALYSES` are optional (see `.env.example`); set
+them in Vercel as well. In Supabase, run `supabase/schema.sql` and then
 `supabase/replace-data.sql` in the SQL Editor, keep the Email provider on and create the user in the dashboard, already
 confirmed. A database created before crypto needs `supabase/add-crypto.sql`, and one created before international assets needs
 `supabase/add-international.sql` (each widens the `asset_class` check) **before** the new version is used to add one. A database created before the international kind (stock/ETF/BDR) needs `supabase/add-international-kind.sql` **before** the new version opens (without the column the assets don't load or save), and then `replace-data.sql` again. A database created before the assets needs `supabase/add-assets.sql` and then `replace-data.sql` again:
@@ -73,9 +76,27 @@ old expenses) for starting fresh in December 2026; it destroys data, so back up 
     (variable income, fixed expenses, months the reserve covers), the owner's limits and where each stands, positions
     with the share of net worth and price origin, savings, 12 months of dividends and contributions, every operation,
     and what the data can't tell. Quotes and dividends come from the same URLs as `/investments` (`market-urls.ts`), so
-    nothing extra is spent on brapi. Pure text, nothing stored; it carries no name, email or hourly rate. Objective,
-    horizon and loss tolerance are a line the owner fills in the file before sending. The prompt's asks and the limits
-    live in that fixed text file: change them there, not in the service.
+    nothing extra is spent on brapi. Pure text, nothing stored; it carries no name, email or hourly rate. The
+    **objective is fixed**: accumulate wealth and retire (`INVESTOR_GOAL`, owner's request, 2026-12-10); horizon and
+    loss tolerance are a line the owner fills in the file before sending. The prompt's asks and the limits
+    live in that fixed text file: change them there, not in the service. That block is now "Prompt para outra IA".
+    **Money for new contributions** (owner's request, 2026-12-10): the prompt's "Dinheiro disponível para novos
+    aportes" is the calendar month's `getSurplusPlan` (the "O que fazer com a sobra" card, computed as `dashboard.tsx`
+    does, in `analysis-prompt.ts`): its **reserve** and **invest** slices are what there is to contribute, the other
+    slices are not; the contribution plan task uses that amount (and repeats it for the next months). Without a known
+    salary it asks for a plan in percentages; with no surplus it says there is no new money. Bucket names are
+    `SURPLUS_BUCKET_LABELS` (`surplus.service.ts`), shared with the card.
+  - **Análise com IA** (owner's request, 2026-12-10; its own section in Configurações, `ai-analysis.tsx`): the same
+    prompt (`app/_settings/analysis-prompt.ts`, shared with the export), plus an optional "Horizonte e tolerância a perdas"
+    field that fills that line (`horizon`, not stored), is POSTed to `app/api/analysis/route.ts`, which checks the session,
+    zod-parses it (`schemas/analysis.schema.ts`), counts it in the daily limit (`consume_ai_request`,
+    `supabase/add-ai-budget.sql`, 5 a day by default; nothing goes out if it can't be counted) and calls the **OpenAI
+    Responses API** (`lib/openai/analysis.ts`, `server-only`, official `openai` SDK, `store: false`, model
+    `gpt-6.2-sol` by default, reasoning effort medium). `IN_APP_INSTRUCTIONS` (in `investment-prompt.ts`) adjusts the
+    prompt for a single answer: no questions, no internet, simple Markdown. The answer streams back as NDJSON
+    (`AnalysisStreamEvent`) and is drawn by `components/ui/markdown.tsx` (`lib/markdown.ts`: headings, lists, tables,
+    bold; text only, never HTML). **It is not stored**: closing the window drops it; "Copiar resposta" and "Baixar .md"
+    keep it. "Parar" (or closing) aborts the request, and the server aborts the generation. `ai_usage` is not in the backup.
 - Clients: `lib/supabase/client.ts` (browser, also used by the data layer) and `server.ts` (route handlers).
 - The proxy only gates pages. The data is protected by **row level security** per user: the publishable key is public.
   Every new table needs RLS, a policy and a grant to `authenticated` only.
@@ -430,23 +451,26 @@ design file for this page. No month selector, it is about today and the week):
 - `assets-card.tsx` + `asset-table.tsx` + `reserve-group.tsx` ("Ativos"): the position list is a **table** from a card width of `@3xl` (asset, quantity × average price, value, result with pill, and a −50% / 0 / +50% bar; the bar replaces the old "Quanto cada ativo andou" card), and the compact two-line row below that. Each class heading has a chevron button beside its name that folds the class's positions away (owner's request, 2026-12-09; state in `AssetsCard`, **not stored**, everything opens again on reload; the button and the animation are `fold.tsx` (`FoldButton`, `FoldPanel`: a `grid-template-rows` 0fr→1fr transition plus a fade, `inert` while folded — `interpolate-size` was left out because only Chrome supports it), also used by the payments list of "Proventos" under a "Pagamentos do mês" heading (its footnote folds with it); the heading's share and total stay). Groups show their share of the **whole net worth**; the savings are **one band** under the list (total and the month's yield, as in the design; no share), which opens the edit form, or the list of values when there is more than one. The footnote carries the quotes' reference date and which prices were typed.
 - `dividends-card.tsx` (`div`, "Proventos"): the month's total with a received / to-receive bar, the payments (compact two-line rows, owner's request: smaller, not bigger; first line ticker, status pill (paid or "cai dd/mm") and amount, second line the calculation; the record date is in the footnote when it is the same for all, otherwise on each row), "Últimos 12 meses" and the coverage box. `contributions-card.tsx` and `wealth-card.tsx` share the small bar chart `mini-bars.tsx`: no axis, drag or hover reads into a fixed line beside the title, columns are buttons.
 - **Portfolio limits** (`limits-card.tsx`, its own card "Limites da carteira", owner's request 2026-12-07; `getAllocationChecks`, computed in the view; owner's own rules, fixed in
-  `ALLOCATION_LIMITS`, not a setting): stocks ≤ 30%, FIIs ≤ 30%, international ≥ 10% (ETFs count as international here, owner's request 2026-12-07), each single stock ≤ 10%, each
-  single FII ≤ 10%, crypto (all coins together) ≤ 5%. Shares are of the **whole net worth** (owner's request, 2026-12-07): the assets'
+  `ALLOCATION_LIMITS`, not a setting; revised 2026-12-10 at the owner's request, after an AI review): stocks ≤ 30% (a cap, not a target), FIIs ≤ 15%
+  (cap on new contributions for this phase), international ≥ 10% (ETFs count as international here, owner's request 2026-12-07, **except gold**:
+  `GOLD_TICKERS` in `asset.service.ts`, today `GOLD11`, stays out of the floor and is named under its row with its share,
+  `AllocationCheck.excluded`), each single stock ≤ 5%, each single FII ≤ 5%, crypto (all coins together) ≤ 2% (temporary cap).
+  **No limit is a reason to sell** (same request): over a cap, stop buying and let contributions elsewhere dilute it; the
+  international floor is a contribution goal. Shares are of the **whole net worth** (owner's request, 2026-12-07): the assets'
   value (Treasury included) **plus the CDI savings of the calendar month** (`savings` argument of
   `getAllocationChecks`; the savings belong to no class, they only enlarge the base). Without any open position there
   is nothing to measure, savings alone don't show the limits. The concentration note below still uses the assets only.
   A cap with none of that class counts as met, the international floor does not. A row outside its limit says so in
-  words (colour only reinforces), names the single assets over the cap and says how much is missing, in reais, two ways
-  (`AllocationCheck.fix`): **move** (take it out of what passed the cap, or bring it from other investments to reach the
-  floor; the base doesn't change) or **contribute** (only buying; the base grows). For a cap, the text only names
-  destinations without a cap (reserve, Treasury, international), so one fix doesn't break another limit; when
-  contributing to reserve or Treasury would push international below the floor (`reserveBreaksFloor`), it says to
-  contribute to international. In the per-asset rows the contribution is the biggest one's (it solves all) and the
-  amount to move is listed **for each** asset over the cap. Comparisons have a floating point tolerance, fix amounts
+  words (colour only reinforces), names the single assets over the cap and says how much is missing, in reais, **only
+  as a contribution** (`AllocationFix.contribute`; the old "move/sell" amount was removed on 2026-12-10): for a cap,
+  "Sem vender: pare de comprar X e aporte R$ Y" in destinations without a cap (reserve, Treasury, international), so one
+  fix doesn't break another limit; when contributing to reserve or Treasury would push international below the floor
+  (`reserveBreaksFloor`), it says to contribute to international. For the floor, how much to buy of the class. In the
+  per-asset rows the contribution is the biggest one's (it solves all). Comparisons have a floating point tolerance, fix amounts
   round **up** to the cent, and a share outside its limit is rounded away from it (`formatLimitShare`: never "30%" over
   a 30% cap). The card warns about assets counted at average price and typed prices older than 30 days
   (`getOutdatedPrices`), and shows "Conferindo preços" instead of the verdict during the first quote fetch. The bars'
-  scale never passes 100%. **Reserve floor** (owner's request 2026-12-09; `getReserveCheck` and `RESERVE_FLOOR_MONTHS` in `overview.service.ts`): the first row of the card, not a share of net worth but **months of fixed expenses** the CDI savings cover, minimum 6 (the usual rule for variable income is 6 to 12; 3 to 6 is for steady income). It uses the same `getReserve` as the dashboard's "Reserva", with its own scale, and counts in the "N fora do limite" pill. It is not drawn without fixed expenses. It feeds the analysis file. Changing a limit means changing that table and its tests.
+  scale never passes 100%. **Reserve floor** (owner's request 2026-12-09; `getReserveCheck` and `RESERVE_FLOOR_MONTHS` in `overview.service.ts`): the first row of the card, not a share of net worth but **months of fixed expenses plus the month's installments** (owner's request, 2026-12-10: installments count while they exist, so the floor drops when they end; `ReserveCheck.monthly`, `withInstallments`) the CDI savings cover, minimum 6 (the usual rule for variable income is 6 to 12; 3 to 6 is for steady income). It uses the same `getReserve` as the dashboard's "Reserva" (its `commitmentMonthly`), with its own scale, and counts in the "N fora do limite" pill. The dashboard's "Reserva" card and the surplus stages still count fixed expenses only. It is not drawn without fixed expenses. It feeds the analysis file. Changing a limit means changing that table and its tests.
 - Concentration note (`ConcentrationNote` in `assets-card.tsx`, `getConcentration`): a quiet line when one non-Treasury
   position is 30% or more of the assets' value, and only with 4+ positions (3 equal ones are already 33% each).
 
@@ -519,7 +543,7 @@ Axis/month labels come from `chart-parts.tsx` (a year only goes under a named mo
 - **Configurações** (owner's request, 2026-12-09) uses the same `Sheet variant="modal"` as the expense form: three cards
   (`settings-section.tsx`: round icon chip, title, one sentence) for Salário, Investimentos and Seus dados. From `lg` the
   window opens wide (`Sheet size="xl"`, 1120px): Salário and Investimentos **side by side** on top and "Seus dados" across
-  the full width below, its four blocks (tiles) in two columns from 42rem of card width (below `lg` everything stacks in
+  the full width below ("Análise com IA", also full width, sits between them), its four blocks (tiles) in two columns from 42rem of card width (below `lg` everything stacks in
   the 600px window; each save button sits at the bottom of its card). The two rate forms follow the **card's** width (container
   queries): fields side by side from 28rem, show a green live line of what the number does (`SettingsPreview`, like
   the expense preview) and save from a button at the right (full width on phones); each saves alone and the window stays

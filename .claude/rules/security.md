@@ -16,7 +16,7 @@ Os dados são pessoais e financeiros. Havendo dúvida entre praticidade e segura
 
 ## Segredos
 
-- `BRAPI_API_KEY` só no servidor, nunca com prefixo `NEXT_PUBLIC_`. `lib/brapi/` tem `import "server-only"`.
+- `BRAPI_API_KEY` e `OPENAI_API_KEY` só no servidor, nunca com prefixo `NEXT_PUBLIC_`. `lib/brapi/` e `lib/openai/` têm `import "server-only"`.
 - Nada de chave, token ou URL privada no código. A `service_role` do Supabase **não é usada** e não deve entrar sem o dono pedir.
 - `.env.local` fica fora do git (`.env*` está no `.gitignore`, menos o `.env.example`). Variável nova entra no `.env.example` sem valor real.
 - Backup, SQL gerado dele e capturas de tela não levam dado real. Os prints do README usam dado inventado.
