@@ -324,15 +324,17 @@ interface TileProps {
   label: string;
   value: string;
   detail: string;
+  /** Cor do valor; a falta usa `bad`, sempre com o rótulo dizendo a direção. */
+  tone?: string;
   children?: React.ReactNode;
 }
 
 /** Um número do ciclo: o rótulo, o valor e o que o explica. */
-function Tile({ label, value, detail, children }: TileProps) {
+function Tile({ label, value, detail, tone = "text-ink", children }: TileProps) {
   return (
     <div className="flex min-w-0 flex-col gap-1 bg-surface px-4 py-3.5">
       <dt className="text-[13px] text-muted">{label}</dt>
-      <dd className="display text-[20px] leading-tight text-ink">{value}</dd>
+      <dd className={cn("display text-[20px] leading-tight", tone)}>{value}</dd>
       <dd className="text-[12px] text-muted">{detail}</dd>
       {children}
     </div>
@@ -351,6 +353,9 @@ export function AccumulatedCard(props: AccumulatedCardProps) {
   // Quanto o que foi lançado puxou o previsto para cima ou para baixo.
   const change = round2(forecast - plan);
   const toLog = round2(Math.max(forecast - total, 0));
+  // A sobra do mês (o que ficava no card de abertura): o salário previsto menos os gastos.
+  const leftover = round2(forecast - summary.total);
+  const covers = leftover >= 0;
   const workDays = days.filter((day) => day.planned > 0).length;
   // O dia mais antigo que já passou sem lançamento: é por ele que se começa.
   const firstPending =
@@ -400,9 +405,10 @@ export function AccumulatedCard(props: AccumulatedCardProps) {
 
           <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-[16px] border border-line bg-line">
             <Tile
-              label="Já ganho"
-              value={formatCurrencyBRL(total)}
-              detail={`em ${workedDays} ${workedDays === 1 ? "dia trabalhado" : "dias trabalhados"}`}
+              label={covers ? (openDays > 0 ? "Sobra prevista" : "Sobra no mês") : "Faltam no mês"}
+              value={formatCurrencyBRL(Math.abs(leftover))}
+              tone={covers ? "text-ink" : "text-bad"}
+              detail={summary.total > 0 ? "salário previsto − gastos" : "sem gastos neste mês"}
             />
             <Tile
               label="Média por dia"

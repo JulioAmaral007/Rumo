@@ -69,34 +69,31 @@ function Headline({ total, balance, isPast }: { total: number; balance: MonthBal
   );
 }
 
-/** O número grande do mês: o que sobra, o que falta ou, sem salário, o total dos gastos. */
+/**
+ * O número grande do mês: o salário já ganho (o que foi lançado no ciclo). A sobra prevista, que ficava aqui, está no
+ * card "Salário do ciclo"; a frase ao lado continua dizendo se o salário cobre as contas.
+ */
 function describeResult(total: number, balance: MonthBalance) {
   const { income, earned } = balance;
+  const value = earned ?? 0;
 
   if (income === null) {
     // A frase de cima já diz que não há salário lançado.
-    return { label: "Gastos do mês", value: total, tone: "text-ink", detail: "" };
+    return { label: "Salário já ganho", value, detail: "" };
   }
 
-  const result = round2(income - total);
-  const covers = result >= 0;
   const isLaunched = income === earned;
   const detail =
     total === 0
       ? "Sem gastos neste mês."
-      : covers
+      : round2(income - total) >= 0
         ? `${percent.format(total / income)} da renda vai para as contas.`
         : `O salário ${isLaunched ? "lançado" : "previsto"} não cobre as contas do mês.`;
 
-  return {
-    label: covers ? (isLaunched ? "Sobra no mês" : "Sobra prevista no mês") : "Faltam no mês",
-    value: Math.abs(result),
-    tone: covers ? "text-ink" : "text-bad",
-    detail,
-  };
+  return { label: "Salário já ganho", value, detail };
 }
 
-/** O resumo do mês escolhido: o que sobra, a frase que o explica e pra onde vai o salário. */
+/** O resumo do mês escolhido: o salário já ganho, a frase que o explica e pra onde vai o salário. */
 export function MonthHero({ summary, previousTotal, balance, currentMonth, className }: MonthHeroProps) {
   const { month, total, fixedTotal, installmentTotal, singleTotal } = summary;
   const difference = previousTotal > 0 && total > 0 ? round2(total - previousTotal) : 0;
@@ -110,7 +107,7 @@ export function MonthHero({ summary, previousTotal, balance, currentMonth, class
     <Card className={cn("relative flex flex-col gap-8 overflow-hidden hero-surface sm:p-8", className)}>
       <div className="flex flex-col gap-3">
         <p className="eyebrow text-[13px] font-semibold text-muted">{result.label}</p>
-        <p className={cn("display text-[clamp(52px,7vw,76px)] leading-none tracking-[-0.045em]", result.tone)}>
+        <p className="display text-[clamp(52px,7vw,76px)] leading-none tracking-[-0.045em] text-ink">
           <BigMoney value={result.value} />
         </p>
         <p className="mt-1 max-w-[34em] text-[16px] leading-relaxed text-muted sm:text-[18px]">
