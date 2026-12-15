@@ -1,0 +1,151 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  calculatePriceCeiling,
+  METHODS_BY_ASSET,
+  parseDecimalInput,
+  readChecklist,
+  type PriceCeilingInput,
+} from "./price-ceiling.service";
+
+/** O exemplo da calculadora da brapi. */
+const EXAMPLE: PriceCeilingInput = {
+  price: 32,
+  dividends: 2.4,
+  minYield: 6,
+  eps: 4,
+  bvps: 20,
+  requiredReturn: 12,
+  growth: 5,
+};
+
+function byId(result: ReturnType<typeof calculatePriceCeiling>, id: string) {
+  const method = result.methods.find((item) => item.id === id);
+  if (!method) throw new Error(`método ${id} não existe`);
+  return method;
+}
+
+describe("calculatePriceCeiling", () => {
+  it("bate com o exemplo da brapi", () => {
+    const result = calculatePriceCeiling(EXAMPLE);
+
+    expect(byId(result, "bazin").value).toBe(40);
+    expect(byId(result, "bazin").margin).toBeCloseTo(0.2, 5);
+    expect(byId(result, "bazin").upside).toBeCloseTo(0.25, 5);
+
+    expect(byId(result, "graham").value).toBe(42.43);
+    expect(byId(result, "graham").margin).toBeCloseTo(0.246, 2);
+    expect(byId(result, "graham").upside).toBeCloseTo(0.326, 2);
+
+    expect(byId(result, "gordon").value).toBe(36);
+    expect(byId(result, "gordon").margin).toBeCloseTo(0.111, 3);
+    expect(byId(result, "gordon").upside).toBeCloseTo(0.125, 3);
+  });
+
+  it("o menor valor é o do método mais conservador", () => {
+    const { lowest } = calculatePriceCeiling(EXAMPLE);
+    expect(lowest?.id).toBe("gordon");
+    expect(lowest?.value).toBe(36);
+  });
+
+  it("margem negativa quando a cotação passa do valor", () => {
+    const result = calculatePriceCeiling({ ...EXAMPLE, price: 50 });
+    expect(byId(result, "bazin").margin).toBeCloseTo(-0.25, 5);
+    expect(byId(result, "bazin").upside).toBeCloseTo(-0.2, 5);
+  });
+
+  it("sem cotação calcula o valor, mas não a margem", () => {
+    const result = calculatePriceCeiling({ ...EXAMPLE, price: null });
+    expect(byId(result, "bazin").value).toBe(40);
+    expect(byId(result, "bazin").margin).toBeNull();
+    expect(byId(result, "bazin").upside).toBeNull();
+  });
+
+  it("Graham não tem resultado com prejuízo ou patrimônio negativo", () => {
+    expect(byId(calculatePriceCeiling({ ...EXAMPLE, eps: -1 }), "graham").value).toBeNull();
+    expect(byId(calculatePriceCeiling({ ...EXAMPLE, bvps: -5 }), "graham").value).toBeNull();
+    expect(byId(calculatePriceCeiling({ ...EXAMPLE, eps: -1 }), "graham").missing).not.toBeNull();
+  });
+
+  it("Gordon exige retorno maior que o crescimento", () => {
+    expect(byId(calculatePriceCeiling({ ...EXAMPLE, growth: 12 }), "gordon").value).toBeNull();
+    expect(byId(calculatePriceCeiling({ ...EXAMPLE, growth: 15 }), "gordon").value).toBeNull();
+    // Crescimento negativo é permitido: dividendos encolhendo.
+    expect(byId(calculatePriceCeiling({ ...EXAMPLE, growth: -2 }), "gordon").value).toBe(16.8);
+  });
+
+  it("o menor valor ignora os métodos sem resultado", () => {
+    const result = calculatePriceCeiling({ ...EXAMPLE, growth: 20 });
+    expect(byId(result, "gordon").value).toBeNull();
+    expect(result.lowest?.id).toBe("bazin");
+  });
+
+  it("sem nenhum número, nada tem resultado", () => {
+    const empty: PriceCeilingInput = {
+      price: null,
+      dividends: null,
+      minYield: null,
+      eps: null,
+      bvps: null,
+      requiredReturn: null,
+      growth: null,
+    };
+    const result = calculatePriceCeiling(empty);
+    expect(result.lowest).toBeNull();
+    expect(result.methods.every((method) => method.value === null && method.missing !== null)).toBe(true);
+  });
+
+  it("dividend yield zero não divide por zero", () => {
+    expect(byId(calculatePriceCeiling({ ...EXAMPLE, minYield: 0 }), "bazin").value).toBeNull();
+  });
+});
+
+describe("por tipo de papel", () => {
+  it("FII só calcula o Bazin, e o menor valor é o dele", () => {
+    const result = calculatePriceCeiling(EXAMPLE, METHODS_BY_ASSET.fii);
+    expect(result.methods.map((method) => method.id)).toEqual(["bazin"]);
+    expect(result.lowest?.id).toBe("bazin");
+    expect(result.lowest?.value).toBe(40);
+  });
+
+  it("ação calcula os três", () => {
+    expect(calculatePriceCeiling(EXAMPLE, METHODS_BY_ASSET.stock).methods).toHaveLength(3);
+  });
+});
+
+describe("readChecklist", () => {
+  it("dá nome à fração que passou", () => {
+    expect(readChecklist(0, 10).level).toBe("none");
+    expect(readChecklist(3, 10).level).toBe("low");
+    expect(readChecklist(5, 10).level).toBe("half");
+    expect(readChecklist(7, 10).level).toBe("half");
+    expect(readChecklist(8, 10).level).toBe("most");
+    expect(readChecklist(10, 10).level).toBe("all");
+  });
+
+  it("o corte de três quartos entra em 'a maior parte'", () => {
+    expect(readChecklist(3, 4).level).toBe("most");
+  });
+
+  it("não quebra sem indicadores nem com contagem fora do intervalo", () => {
+    expect(readChecklist(0, 0)).toEqual({ done: 0, total: 0, ratio: 0, level: "none" });
+    expect(readChecklist(12, 10).done).toBe(10);
+    expect(readChecklist(-1, 10).level).toBe("none");
+  });
+});
+
+describe("parseDecimalInput", () => {
+  it("lê vírgula e ponto", () => {
+    expect(parseDecimalInput("2,40")).toBe(2.4);
+    expect(parseDecimalInput("2.40")).toBe(2.4);
+    expect(parseDecimalInput("  6 ")).toBe(6);
+    expect(parseDecimalInput("-1,5")).toBe(-1.5);
+  });
+
+  it("vazio ou que não é número vira null", () => {
+    expect(parseDecimalInput("")).toBeNull();
+    expect(parseDecimalInput("abc")).toBeNull();
+    expect(parseDecimalInput("1,2,3")).toBeNull();
+    expect(parseDecimalInput("-")).toBeNull();
+  });
+});
