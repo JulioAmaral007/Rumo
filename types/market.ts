@@ -35,6 +35,8 @@ type MarketProblemReason =
   | "rate_limited"
   /** As requisições de hoje acabaram (a cota do mês dividida por dia). */
   | "daily_limit"
+  /** Proventos só são buscados nos dias 5 e 26 (teste do plano Pro) e não há resposta guardada. */
+  | "scheduled"
   /** Não deu para contar a requisição no banco, então ela não saiu. */
   | "no_budget"
   /** Rede, 5xx ou resposta que o app não entende. */

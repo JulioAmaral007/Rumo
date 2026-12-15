@@ -144,6 +144,8 @@ export function describeQuoteProblem({ reason, retryAfter }: MarketProblem): str
       return "O seu plano da brapi não inclui estas cotações.";
     case "daily_limit":
       return `As requisições de hoje à brapi acabaram. O que já tinha sido buscado continua na tela; novas buscas ${formatWait(retryAfter)}.`;
+    case "scheduled":
+      return `Os proventos só são buscados nos dias 5 e 26, para poupar o teste do plano Pro da brapi. Próxima busca ${formatWait(retryAfter)}.`;
     case "no_budget":
       return "Não foi possível contar as requisições, então a brapi não foi chamada. Rode supabase/add-brapi-budget.sql no Supabase.";
     case "rate_limited":

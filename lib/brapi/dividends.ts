@@ -63,7 +63,8 @@ async function fetchFunds(
         else {
           result.problem ??= problem;
           // Sem acesso ou com a brapi fora do ar, os próximos só gastariam requisições.
-          if (problem.reason !== "daily_limit" && problem.reason !== "rate_limited") return result;
+          const keepsGoing = ["daily_limit", "rate_limited", "scheduled"].includes(problem.reason);
+          if (!keepsGoing) return result;
         }
         break;
       }

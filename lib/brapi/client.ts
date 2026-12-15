@@ -7,6 +7,12 @@
  */
 import "server-only";
 
+import {
+  isDividendFetchDay,
+  isDividendPath,
+  isFromCurrentWindow,
+  secondsUntilNextFetch,
+} from "@/services/brapi-schedule.service";
 import type { MarketProblem } from "@/types/market";
 
 import { secondsUntilTomorrow, type BrapiStore, type CachedAnswer } from "./budget";
@@ -81,7 +87,16 @@ function fromAnswer({ status, code, body }: Omit<CachedAnswer, "fetchedAt">): Br
 
 async function send(url: string, ttlSeconds: number, store: BrapiStore, mayRetry: boolean): Promise<BrapiResponse> {
   const cached = await store.read(url);
-  if (cached) {
+  // Proventos gastam o teste do plano Pro, que não renova: saem só nos dias 5 e 26, e fora deles vale o que está
+  // guardado, por mais velho que seja. Quem está na janela atual (buscou no último dia de busca ou depois) não busca.
+  if (isDividendPath(new URL(url).pathname)) {
+    const now = Date.now();
+    if (cached && isFromCurrentWindow(cached.fetchedAt, now)) return fromAnswer(cached);
+    if (!isDividendFetchDay(now)) {
+      if (cached) return fromAnswer(cached);
+      return { ok: false, status: 0, code: null, problem: problem("scheduled", secondsUntilNextFetch(now)) };
+    }
+  } else if (cached) {
     const ttl = cached.status === 200 ? ttlSeconds : REFUSAL_TTL_SECONDS;
     if (Date.now() - cached.fetchedAt < ttl * 1000) return fromAnswer(cached);
   }
@@ -181,7 +196,7 @@ function getBatchSize(): number {
 }
 
 /** Com estes, pedir o próximo não gasta nada, e o que está guardado ainda aparece. */
-const KEEPS_GOING = new Set<MarketProblem["reason"]>(["daily_limit", "no_budget", "rate_limited"]);
+const KEEPS_GOING = new Set<MarketProblem["reason"]>(["daily_limit", "no_budget", "rate_limited", "scheduled"]);
 
 /**
  * Busca com `symbols`, em lotes do tamanho do plano. Um lote recusado vai um a um: o plano pode aceitar menos do
