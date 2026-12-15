@@ -44,42 +44,42 @@ function LimitRow({ check, domain }: { check: AllocationCheck; domain: number })
   const { label, kind, limit, share, isOk, offenders, excluded, fix } = check;
 
   return (
-    <li className="flex flex-col gap-2">
+    <li className="flex flex-col gap-1.5">
       <div className="flex items-baseline gap-2">
         <span className="min-w-0 flex-1 text-[14px] font-medium leading-tight text-ink">{label}</span>
-        <span className="money flex-none text-[14px] font-semibold text-ink">{formatLimitShare(share, kind, isOk)}</span>
-        <span className="money w-[4.5rem] flex-none text-right text-[12px] text-muted">
+        <span className={cn("money flex-none text-[14px] font-semibold", isOk ? "text-ink" : "text-bad")}>
+          {formatLimitShare(share, kind, isOk)}
+        </span>
+        <span className="money flex-none text-[12px] text-faint">
           {kind === "max" ? "máx." : "mín."} {formatShareExact(limit)}
         </span>
       </div>
 
-      <div className="relative h-2 rounded-full bg-sunken" aria-hidden>
+      <div className="relative h-1.5 rounded-full bg-sunken" aria-hidden>
         <span
           className={cn("absolute inset-y-0 left-0 rounded-full motion-size", isOk ? "bg-slice-1" : "bg-bad")}
           style={{ width: `${Math.min(share / domain, 1) * 100}%` }}
         />
         <span
-          className="absolute -top-1 -bottom-1 w-0.5 rounded-[1px] bg-ink"
+          className="absolute -top-0.5 -bottom-0.5 w-0.5 rounded-[1px] bg-ink"
           style={{ left: `calc(${(limit / domain) * 100}% - 1px)` }}
         />
       </div>
 
       {!isOk && (
-        <div className="flex flex-col gap-1 text-[13px]">
-          <p className="flex items-start gap-1.5 text-bad">
-            <TriangleAlert className="mt-0.5 h-3.5 w-3.5 flex-none" aria-hidden />
-            <span>
-              {describeStatus(check)}
-              {offenders.length > 0 &&
-                `: ${offenders.map((item) => `${item.ticker} ${formatLimitShare(item.share, "max", false)}`).join(", ")}`}
-            </span>
-          </p>
-          {fix && <p className="pl-5 text-muted">{describeFix(check, fix)}</p>}
-        </div>
+        <p className="text-[12px] leading-snug text-muted">
+          <span className="font-medium text-bad">
+            {describeStatus(check)}
+            {offenders.length > 0 &&
+              `: ${offenders.map((item) => `${item.ticker} ${formatLimitShare(item.share, "max", false)}`).join(", ")}`}
+            .
+          </span>{" "}
+          {fix && describeFix(check, fix)}
+        </p>
       )}
 
       {excluded.length > 0 && (
-        <p className="text-[12px] text-muted">
+        <p className="text-[12px] text-faint">
           Ouro fora da conta: {listFormat.format(excluded.map((item) => `${item.ticker}, ${formatShareExact(item.share)}`))} do
           patrimônio.
         </p>
@@ -96,36 +96,32 @@ function ReserveRow({ check }: { check: ReserveCheck }) {
   const domain = Math.max(floorMonths * 1.25, months * 1.05);
 
   return (
-    <li className="flex flex-col gap-2">
+    <li className="flex flex-col gap-1.5">
       <div className="flex items-baseline gap-2">
         <span className="min-w-0 flex-1 text-[14px] font-medium leading-tight text-ink">Reserva de emergência</span>
-        <span className="money flex-none text-[14px] font-semibold text-ink">{monthsFormat.format(months)} meses</span>
-        <span className="money w-[4.5rem] flex-none text-right text-[12px] text-muted">mín. {floorMonths} meses</span>
+        <span className={cn("money flex-none text-[14px] font-semibold", isOk ? "text-ink" : "text-bad")}>
+          {monthsFormat.format(months)} meses
+        </span>
+        <span className="money flex-none text-[12px] text-faint">mín. {floorMonths} meses</span>
       </div>
 
-      <div className="relative h-2 rounded-full bg-sunken" aria-hidden>
+      <div className="relative h-1.5 rounded-full bg-sunken" aria-hidden>
         <span
           className={cn("absolute inset-y-0 left-0 rounded-full motion-size", isOk ? "bg-slice-1" : "bg-bad")}
           style={{ width: `${Math.min(months / domain, 1) * 100}%` }}
         />
         <span
-          className="absolute -top-1 -bottom-1 w-0.5 rounded-[1px] bg-ink"
+          className="absolute -top-0.5 -bottom-0.5 w-0.5 rounded-[1px] bg-ink"
           style={{ left: `calc(${(floorMonths / domain) * 100}% - 1px)` }}
         />
       </div>
 
       {!isOk && (
-        <div className="flex flex-col gap-1 text-[13px]">
-          <p className="flex items-start gap-1.5 text-bad">
-            <TriangleAlert className="mt-0.5 h-3.5 w-3.5 flex-none" aria-hidden />
-            <span>Abaixo do mínimo</span>
-          </p>
-          <p className="pl-5 text-muted">
-            Faltam {formatCurrencyBRL(missing)} guardados a CDI para {floorMonths} meses dos seus gastos fixos
-            {withInstallments ? " mais as parcelas" : ""} ({formatCurrencyBRL(monthly)} por mês). Quem ganha por hora
-            costuma precisar de 6 a 12.
-          </p>
-        </div>
+        <p className="text-[12px] leading-snug text-muted">
+          <span className="font-medium text-bad">Abaixo do mínimo.</span> Faltam {formatCurrencyBRL(missing)} guardados a
+          CDI para {floorMonths} meses dos gastos fixos{withInstallments ? " mais as parcelas" : ""} (
+          {formatCurrencyBRL(monthly)} por mês).
+        </p>
       )}
     </li>
   );
@@ -195,17 +191,13 @@ export const LimitsCard = memo(function LimitsCard({ checks, reserveCheck, outda
       <PriceNotice outdated={outdated} isLoading={isLoadingQuotes} />
 
       {/* Esticado até a altura dos vizinhos, o espaço que sobra se reparte entre os limites. */}
-      <ul className="flex flex-1 flex-col justify-between gap-4">
+      <ul className="flex flex-1 flex-col justify-between gap-5">
         {reserveCheck && <ReserveRow check={reserveCheck} />}
         {checks.map((check) => (
           <LimitRow key={check.id} check={check} domain={domain} />
         ))}
       </ul>
 
-      <p className="text-[12px] leading-relaxed text-muted">
-        Barras na mesma escala, de 0 a {formatShareExact(domain)} do patrimônio; a reserva tem a sua, em meses. O traço
-        escuro marca o limite.
-      </p>
     </Card>
   );
 });
