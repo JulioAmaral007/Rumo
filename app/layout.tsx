@@ -51,7 +51,7 @@ export default function RootLayout({
       <body className="antialiased">
         {/*
           O cabeçalho e a barra do celular ficam aqui, montados uma vez: trocar de página só troca o que está entre
-          eles. Cada página registra a própria ação de adicionar e os atalhos com `usePageChrome`.
+          eles. Cada página registra a própria ação de adicionar com `usePageChrome`.
         */}
         <PageChromeProvider>
           {/*

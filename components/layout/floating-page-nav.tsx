@@ -58,7 +58,8 @@ export function FloatingPageNav({ anchorRef, children }: FloatingPageNavProps) {
     <div
       inert={!isStuck}
       className={cn(
-        "glass fixed inset-x-0 z-30 mx-auto flex w-fit items-center rounded-full p-0.5 transition-[opacity,transform]",
+        // Só do `sm` para cima: no celular o menu de páginas é a barra de baixo, e o do cabeçalho nem está na tela.
+        "glass fixed inset-x-0 z-30 mx-auto flex w-fit items-center rounded-full p-0.5 transition-[opacity,transform] max-sm:hidden",
         isStuck ? "translate-y-0 opacity-100" : "pointer-events-none -translate-y-1.5 opacity-0"
       )}
       style={{ top: STUCK_TOP }}

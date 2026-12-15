@@ -1,9 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Briefcase, ChartPie, Coins, TrendingUp } from "lucide-react";
 
-import type { DockShortcuts } from "@/components/layout/mobile-dock";
 import { usePageChrome, type PageChrome } from "@/components/layout/page-chrome";
 import { Sheet } from "@/components/ui/sheet";
 import { BOARD_CLASS, getBoardStyle } from "@/lib/board";
@@ -49,19 +47,6 @@ const NO_EXPENSES: Expense[] = [];
 
 /** A base dos cards abaixo do topo: a altura é a do conteúdo, e cada um diz a partir de qual tela estica até a da linha. */
 const BELOW = "min-w-0 self-start";
-
-/**
- * Os atalhos da barra do celular. Sem ativos não há card de proventos, e sem nada guardado nem comprado não há
- * evolução: o atalho leva a um card que existe.
- */
-function dockShortcuts(dividends: string, evolution: string): DockShortcuts {
-  return [
-    { icon: ChartPie, label: "Resumo", target: "resumo" },
-    { icon: Coins, label: "Proventos", target: dividends },
-    { icon: Briefcase, label: "Ativos", target: "ativos" },
-    { icon: TrendingUp, label: "Evolução", target: evolution },
-  ];
-}
 
 export function InvestmentsView() {
   const [month, setMonth] = useSelectedMonth();
@@ -150,23 +135,15 @@ export function InvestmentsView() {
     [assets, portfolio, month]
   );
 
-  // O botão "Novo" do cabeçalho e a barra do celular (no layout). Os atalhos só aparecem quando os cards para onde
-  // eles rolam já existem.
+  // O botão "Novo" do cabeçalho (no layout).
   const openAssetForm = useCallback(() => setIsAddingAsset(true), []);
   const isReady = stored !== null && data !== null;
   const hasAssets = assets.length > 0;
   const hasSavings = data !== null && data.invested.firstMonth !== null;
   const hasAny = hasSavings || hasAssets;
   const chrome = useMemo<PageChrome | null>(
-    () =>
-      isReady
-        ? {
-            addLabel: "Novo ativo",
-            onAdd: openAssetForm,
-            shortcuts: showRest ? dockShortcuts(hasAssets ? "proventos" : "ativos", hasAny ? "evolucao" : "ativos") : null,
-          }
-        : null,
-    [isReady, hasAssets, hasAny, showRest, openAssetForm]
+    () => (isReady ? { addLabel: "Novo ativo", onAdd: openAssetForm } : null),
+    [isReady, openAssetForm]
   );
   usePageChrome(chrome);
 

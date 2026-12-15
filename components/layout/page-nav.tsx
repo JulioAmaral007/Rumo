@@ -2,11 +2,12 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { ChartColumn, Dumbbell, LayoutDashboard } from "lucide-react";
 
 import { PILL_OPTION, PILL_OPTION_IDLE, PILL_OPTION_SELECTED, PILL_THUMB, PILL_TRACK } from "@/components/ui/pill-styles";
 import { placePill } from "@/components/ui/place-pill";
-import { currentMonthKey, todayDateValue } from "@/lib/month";
+import { currentMonthKey, isMonthKey, todayDateValue } from "@/lib/month";
 import { cn } from "@/lib/utils";
 import type { MonthKey } from "@/types/month";
 
@@ -17,6 +18,14 @@ const PAGES = [
 ] as const;
 
 export type PageId = (typeof PAGES)[number]["id"];
+
+/** A página do menu a que um caminho pertence; `null` fora delas (o login, por exemplo). */
+export function pageOf(pathname: string): PageId | null {
+  if (pathname === "/") return "dashboard";
+  if (pathname === "/investments" || pathname.startsWith("/investments/")) return "investments";
+  if (pathname === "/workout" || pathname.startsWith("/workout/")) return "workout";
+  return null;
+}
 
 function findLink(nav: HTMLElement, page: PageId | null) {
   return page ? nav.querySelector<HTMLElement>(`[data-page="${page}"]`) : null;
@@ -34,13 +43,25 @@ interface PageNavProps {
   month?: MonthKey;
   /** Ajustes do trilho, como tirar o fundo dentro da pílula de vidro do menu flutuante. */
   className?: string;
+  /** A barra do celular: botões que dividem a largura, com o nome sempre embaixo do ícone. */
+  isDock?: boolean;
 }
 
 /**
- * As páginas do app. Abaixo de 768px, só os ícones. Vive no cabeçalho do layout raiz, então continua montado entre
- * as páginas: a pílula é um elemento só, que desliza de um botão ao outro com uma transição de CSS.
+ * O menu de páginas com o mês da URL nos links. Fica num Suspense próprio de quem o usa: ler a URL não pode atrasar o
+ * resto do cabeçalho.
  */
-export function PageNav({ current, month, className }: PageNavProps) {
+export function PageNavWithMonth(props: Omit<PageNavProps, "month">) {
+  const raw = useSearchParams().get("month");
+  return <PageNav {...props} month={raw && isMonthKey(raw) ? raw : undefined} />;
+}
+
+/**
+ * As páginas do app. No cabeçalho (do `sm` para cima), abaixo de 768px só os ícones; no celular, a barra de baixo
+ * (`isDock`). Vive no layout raiz, então continua montado entre as páginas: a pílula é um elemento só, que desliza de
+ * um botão ao outro com uma transição de CSS.
+ */
+export function PageNav({ current, month, className, isDock = false }: PageNavProps) {
   const navRef = useRef<HTMLElement>(null);
   const pillRef = useRef<HTMLSpanElement>(null);
   // O clique move a pílula na hora, sem esperar a página nova chegar. Vale enquanto a página ainda é a de origem.
@@ -104,12 +125,12 @@ export function PageNav({ current, month, className }: PageNavProps) {
           title={label}
           className={cn(
             PILL_OPTION,
-            "px-3 md:px-3.5 lg:px-[18px]",
+            isDock ? "min-w-0 flex-1 flex-col gap-0.5 px-1 text-[11px] active:scale-[0.97]" : "px-3 md:px-3.5 lg:px-[18px]",
             id === shown ? PILL_OPTION_SELECTED : PILL_OPTION_IDLE
           )}
         >
-          <Icon className="relative h-4 w-4 flex-none" aria-hidden />
-          <span className="relative hidden md:inline">{label}</span>
+          <Icon className={cn("relative flex-none", isDock ? "h-[18px] w-[18px]" : "h-4 w-4")} aria-hidden />
+          <span className={cn("relative", !isDock && "hidden md:inline")}>{label}</span>
         </Link>
       ))}
     </nav>

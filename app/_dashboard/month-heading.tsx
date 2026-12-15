@@ -35,7 +35,7 @@ function isWeekday(date: string): boolean {
 
 /**
  * O topo do painel: o ciclo e o vencimento, o mês com as setas que o trocam (o único seletor do mês) e, ao lado,
- * onde estamos hoje. É o título da página: o `id="mes"` é o primeiro atalho da barra do celular.
+ * onde estamos hoje. É o título da página.
  */
 export function MonthHeading({ month, onMonthChange, earnings, currentMonth, today, className }: MonthHeadingProps) {
   const { start, end, days } = earnings;

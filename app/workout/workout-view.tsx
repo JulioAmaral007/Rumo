@@ -1,9 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { BookOpen, CalendarDays, Dumbbell, TrendingUp } from "lucide-react";
 
-import type { DockShortcuts } from "@/components/layout/mobile-dock";
 import { usePageChrome, type PageChrome } from "@/components/layout/page-chrome";
 import { Sheet } from "@/components/ui/sheet";
 import { BOARD_CLASS, getBoardStyle } from "@/lib/board";
@@ -30,14 +28,6 @@ import { WorkoutHeader } from "./workout-header";
 import { WorkoutHero } from "./workout-hero";
 import { WorkoutSkeleton } from "./workout-skeleton";
 import { WorkoutStats } from "./workout-stats";
-
-/** Os atalhos da barra do celular, para os cards desta página. */
-const DOCK: DockShortcuts = [
-  { icon: CalendarDays, label: "Resumo", target: "resumo" },
-  { icon: Dumbbell, label: "Treino", target: "treino" },
-  { icon: TrendingUp, label: "Evolução", target: "evolucao" },
-  { icon: BookOpen, label: "Sistema", target: "guia" },
-];
 
 /** A sessão que abre: a do dia. No fim de semana, a próxima, que é a de segunda. */
 function initialWeekday(today: string): number {
@@ -95,8 +85,8 @@ export function WorkoutView() {
       ? "Alimenta os cards de Peso, Cintura e Braço · coxa"
       : "Primeira medição · alimenta os cards de Peso, Cintura e Braço · coxa";
   const chrome = useMemo<PageChrome | null>(
-    () => (isReady ? { addLabel: "Registrar medidas", onAdd: openMeasures, shortcuts: showRest ? DOCK : null } : null),
-    [isReady, showRest, openMeasures]
+    () => (isReady ? { addLabel: "Registrar medidas", onAdd: openMeasures } : null),
+    [isReady, openMeasures]
   );
   usePageChrome(chrome);
 

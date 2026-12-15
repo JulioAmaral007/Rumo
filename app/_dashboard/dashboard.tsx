@@ -1,9 +1,7 @@
 "use client";
 
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ChartColumn, Clock, ListChecks, Wallet } from "lucide-react";
 
-import type { DockShortcuts } from "@/components/layout/mobile-dock";
 import { usePageChrome, type PageChrome } from "@/components/layout/page-chrome";
 import { LATE_TABLET_BOARD_CLASS, getBoardStyle } from "@/lib/board";
 import { currentMonthKey, monthsBetween, shiftMonth, todayDateValue } from "@/lib/month";
@@ -53,19 +51,6 @@ const Reserve = memo(ReserveCard);
 const Training = memo(TrainingCard);
 const Surplus = memo(SurplusCard);
 
-/**
- * Os atalhos da barra do celular. "Hoje" leva ao cartão "Lançar hoje", já com o cursor nas horas: lançar as horas é o que
- * se faz todo dia. Sem gastos não há gráficos do futuro: o último leva aos gastos.
- */
-function dockShortcuts(future: string, onToday: () => void): DockShortcuts {
-  return [
-    { icon: Wallet, label: "Mês", target: "mes" },
-    { icon: Clock, label: "Hoje", target: "hoje", onSelect: onToday },
-    { icon: ListChecks, label: "Gastos", target: "gastos" },
-    { icon: ChartColumn, label: "Futuro", target: future },
-  ];
-}
-
 /** A linha das parcelas vai até a última delas, dentro destes limites. */
 const MIN_TIMELINE_MONTHS = 6;
 const MAX_TIMELINE_MONTHS = 24;
@@ -83,8 +68,6 @@ export function Dashboard() {
   const todayDate = todayDateValue();
   // O mês do calendário: o padrão da tela e o destino de "Mês atual".
   const currentMonth = currentMonthKey(todayDate);
-  // O salário em que hoje cai: do dia 26 em diante é o do mês seguinte.
-  const todayPayMonth = incomeService.getPayMonth(todayDate);
 
   /** Abre o formulário de um dia (indo para o mês do ciclo dele, se preciso) com o cursor nas horas. */
   const openDay = useCallback(
@@ -95,7 +78,6 @@ export function Dashboard() {
     },
     [month, setMonth]
   );
-  const logToday = useCallback(() => openDay(todayDate, todayPayMonth), [openDay, todayDate, todayPayMonth]);
   const logPendingDay = useCallback((date: string) => openDay(date, month), [openDay, month]);
   // O calendário só existe no mês certo depois de a URL mudar: o foco espera por ele.
   useEffect(() => {
@@ -155,24 +137,11 @@ export function Dashboard() {
     };
   }, [stored, month, todayDate, range]);
 
-  // O botão "Novo" do cabeçalho e a barra do celular (no layout). Os atalhos só aparecem quando os cards para onde
-  // eles rolam já existem.
+  // O botão "Novo" do cabeçalho (no layout).
   const isReady = data !== null;
-  const hasExpenses = data?.hasExpenses ?? false;
-  const shortcuts = useMemo(
-    () => dockShortcuts(hasExpenses ? "futuro" : "gastos", logToday),
-    [hasExpenses, logToday]
-  );
   const chrome = useMemo<PageChrome | null>(
-    () =>
-      isReady
-        ? {
-            addLabel: "Novo gasto",
-            onAdd: openForm,
-            shortcuts: showRest ? shortcuts : null,
-          }
-        : null,
-    [isReady, showRest, openForm, shortcuts]
+    () => (isReady ? { addLabel: "Novo gasto", onAdd: openForm } : null),
+    [isReady, openForm]
   );
   usePageChrome(chrome);
 
@@ -190,6 +159,7 @@ export function Dashboard() {
       ? todayDate
       : (lastEntryDate ?? (end < todayDate ? end : start));
 
+  const { hasExpenses } = data;
   const hasRanking = data.summary.total > 0;
   const hasInstallments = hasExpenses && data.insights.nextRelief !== null;
   // Os cards que existem agora: a disposição de cada tamanho de tela se refaz sem os que faltam (e sem os que só
