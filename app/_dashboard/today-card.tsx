@@ -32,7 +32,7 @@ export function TodayCard({ earnings, selectedDate, today, hourlyRate, hoursPerD
     <Card
       id="hoje"
       aria-label={isToday ? "Lançar hoje" : "Lançar horas do dia"}
-      className={cn("flex flex-col gap-5 border-deep bg-deep text-on-deep sm:p-8", className)}
+      className={cn("flex flex-col gap-3 border-deep bg-deep text-on-deep sm:p-6", className)}
     >
       <p className="eyebrow flex items-center gap-2 text-[13px] font-semibold text-lime">
         <Clock className="h-4 w-4 flex-none" strokeWidth={2} aria-hidden />

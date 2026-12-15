@@ -104,7 +104,7 @@ export function MonthHero({ summary, previousTotal, balance, currentMonth, class
   const DifferenceIcon = difference < 0 ? ArrowDownRight : ArrowUpRight;
 
   return (
-    <Card className={cn("relative flex flex-col gap-8 overflow-hidden hero-surface sm:p-8", className)}>
+    <Card className={cn("relative flex flex-col justify-between gap-8 overflow-hidden hero-surface sm:p-8", className)}>
       <div className="flex flex-col gap-3">
         <p className="eyebrow text-[13px] font-semibold text-muted">{result.label}</p>
         <p className="display text-[clamp(52px,7vw,76px)] leading-none tracking-[-0.045em] text-ink">
