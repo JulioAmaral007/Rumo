@@ -6,7 +6,7 @@ import { usePageChrome, type PageChrome } from "@/components/layout/page-chrome"
 import { Sheet } from "@/components/ui/sheet";
 import { BOARD_CLASS, getBoardStyle } from "@/lib/board";
 import { currentMonthKey, todayDateValue } from "@/lib/month";
-import { cn } from "@/lib/utils";
+import { cn, round2 } from "@/lib/utils";
 import * as assetService from "@/services/asset.service";
 import * as performanceService from "@/services/asset-performance.service";
 import * as expenseService from "@/services/expense.service";
@@ -27,6 +27,7 @@ import { INVESTMENTS_BOARD } from "./board-layout";
 import { ContributionsCard } from "./contributions-card";
 import { DividendsCard } from "./dividends-card";
 import { latestQuoteReference } from "./asset-format";
+import { FreedomCard } from "./freedom-card";
 import { InvestmentsHeader } from "./investments-header";
 import { InvestmentsHero } from "./investments-hero";
 import { InvestmentsSkeleton } from "./investments-skeleton";
@@ -35,6 +36,7 @@ import { AssetForm, preloadInvestmentForms } from "./lazy-forms";
 import { LimitsCard } from "./limits-card";
 import { dividendsUrl, quotesUrl } from "./market-urls";
 import type { WealthSnapshot } from "./purchase-preview";
+import { PriceCeilingCard } from "./price-ceiling-card";
 import { useMarketData } from "./use-market-data";
 import { WealthCard } from "./wealth-card";
 import { WorkMoneyCard } from "./work-money-card";
@@ -123,6 +125,8 @@ export function InvestmentsView() {
         : null,
     [portfolio, assets, expenses, currentMonth]
   );
+  // Os gastos de hoje (mês do calendário) contra o patrimônio de hoje: o card "Viver de renda".
+  const currentCosts = useMemo(() => expenseService.summarizeMonth(expenses, currentMonth), [expenses, currentMonth]);
   const outdatedPrices = useMemo(() => assetService.getOutdatedPrices(market, today), [market, today]);
   const contributions = useMemo(() => assetService.summarizeContributions(assets, month), [assets, month]);
   const performance = useMemo(
@@ -160,6 +164,8 @@ export function InvestmentsView() {
   if (hasAssets) present.add("stats");
   if (showRest) {
     present.add("assets");
+    present.add("freedom");
+    present.add("ceiling");
     if (hasAny) present.add("evolution");
     if (hasAssets) {
       present.add("div");
@@ -252,6 +258,17 @@ export function InvestmentsView() {
               </>
             )}
             {hasAny && <WealthCard history={wealthHistory}className={cn(BELOW, "sm:self-stretch [grid-area:evolution]")} />}
+            {/* Gastos fixos do painel contra o patrimônio de hoje: a conta é local, sem brapi além das cotações já pedidas. */}
+            <FreedomCard
+              month={currentMonth}
+              fixedMonthly={currentCosts.fixedTotal}
+              installmentMonthly={currentCosts.installmentTotal}
+              netWorth={round2(market.value + savingsToday)}
+              className={cn(BELOW, "[grid-area:freedom]")}
+            />
+            {/* Só conta com números digitados: não precisa de ativos nem de dados da brapi. */}
+            <PriceCeilingCard className={cn(BELOW, "[grid-area:ceiling]")} />
+
           </>
         )}
       </div>

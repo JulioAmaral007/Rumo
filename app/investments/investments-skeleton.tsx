@@ -14,7 +14,7 @@ import { BOARD_CLASS, getBoardStyle } from "@/lib/board";
 
 import { INVESTMENTS_BOARD } from "./board-layout";
 
-const PRESENT = new Set(["head", "hero", "work", "stats", "assets", "div", "limits", "contrib", "evolution"]);
+const PRESENT = new Set(["head", "hero", "work", "stats", "assets", "div", "limits", "contrib", "evolution", "freedom", "ceiling"]);
 
 /** O contorno de um dos três cards de baixo com barras. */
 function SkeletonChartCard({ className }: { className: string }) {
@@ -72,6 +72,35 @@ export function InvestmentsSkeleton() {
 
         <SkeletonChartCard className="[grid-area:contrib]" />
         <SkeletonChartCard className="[grid-area:evolution]" />
+
+        <SkeletonCard className="[grid-area:freedom]">
+          <SkeletonHeading />
+          <div className="grid gap-7 lg:grid-cols-2 lg:gap-10">
+            <div className="flex flex-col gap-4">
+              <Bone className="h-12 w-52 rounded-[12px]" />
+              <Bone className="h-11 w-full rounded-full" />
+            </div>
+            <div className="flex flex-col gap-4">
+              <Bone className="h-3 w-full" />
+              <Bone className="h-16 w-full rounded-[16px]" />
+            </div>
+          </div>
+        </SkeletonCard>
+
+        <SkeletonCard className="[grid-area:ceiling]">
+          <SkeletonHeading />
+          <div className="grid gap-7 lg:grid-cols-2 lg:gap-10">
+            <div className="flex flex-col gap-4">
+              {Array.from({ length: 4 }, (_, index) => (
+                <Bone key={index} className="h-12 w-full rounded-[14px]" />
+              ))}
+            </div>
+            <div className="flex flex-col gap-4">
+              <Bone className="h-12 w-44 rounded-[12px]" />
+              <SkeletonRows count={3} />
+            </div>
+          </div>
+        </SkeletonCard>
       </div>
     </SkeletonStatus>
   );
