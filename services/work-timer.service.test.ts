@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { formatClock } from "@/lib/hours";
 
-import { getElapsedMs, getGoalProgress, getSecondsOfDay, getWorkedMinutes } from "./work-timer.service";
+import { getElapsedMs, getElapsedValue, getGoalProgress, getSecondsOfDay, getWorkedMinutes } from "./work-timer.service";
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
@@ -63,6 +63,18 @@ describe("meta do período", () => {
 
   it("sem meta não há progresso nem meta batida", () => {
     expect(getGoalProgress(HOUR, 0)).toMatchObject({ ratio: 0, reached: false });
+  });
+});
+
+describe("dinheiro do tempo contado", () => {
+  it("multiplica o tempo pelo valor da hora", () => {
+    expect(getElapsedValue(2 * HOUR + 30 * MINUTE, 24)).toBe(60);
+    expect(getElapsedValue(90_000, 24)).toBe(0.6);
+  });
+
+  it("é zero sem tempo contado ou sem valor da hora", () => {
+    expect(getElapsedValue(0, 24)).toBe(0);
+    expect(getElapsedValue(HOUR, 0)).toBe(0);
   });
 });
 

@@ -1,4 +1,5 @@
 import type { WorkTimerState } from "@/schemas/work-timer.schema";
+import { round2 } from "@/lib/utils";
 
 const MS_PER_MINUTE = 60_000;
 const SECONDS_PER_MINUTE = 60;
@@ -20,6 +21,11 @@ export function getSecondsOfDay(moment: Date): number {
 export function getElapsedMs(startMinute: number | null, secondsOfDay: number): number {
   if (startMinute === null) return 0;
   return Math.max(0, secondsOfDay - startMinute * SECONDS_PER_MINUTE) * 1000;
+}
+
+/** Quanto o tempo contado até agora já rende, com o valor da hora de hoje (o mesmo cálculo de `getHoursValue`). */
+export function getElapsedValue(elapsedMs: number, hourlyRate: number): number {
+  return round2((elapsedMs / MS_PER_MINUTE / 60) * hourlyRate);
 }
 
 /** Minutos trabalhados entre o início e a parada; `null` se a parada não é depois do início. */
