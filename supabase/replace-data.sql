@@ -15,6 +15,7 @@ declare
   investments jsonb := backup -> 'investments';
   assets jsonb := backup -> 'assets';
   workout jsonb := backup -> 'workout';
+  picks jsonb := backup -> 'suggestions';
 begin
   if owner is null then
     raise exception 'É preciso estar logado.';
@@ -119,6 +120,19 @@ begin
     insert into public.body_measures (user_id, day, measures)
     select owner, item.key::date, item.value
     from jsonb_each(coalesce(workout -> 'measures', '{}'::jsonb)) as item;
+  end if;
+
+  -- E as sugestões de compra: sem elas no arquivo, ficam as atuais.
+  if jsonb_typeof(picks) = 'object' then
+    delete from public.buy_suggestions where user_id = owner;
+
+    insert into public.buy_suggestions (user_id, month, researched_at, items)
+    select
+      owner,
+      entry.key::public.month_key,
+      (entry.value ->> 'researchedAt')::date,
+      coalesce(entry.value -> 'items', '[]'::jsonb)
+    from jsonb_each(picks) as entry;
   end if;
 end
 $$;

@@ -13,6 +13,7 @@ import * as expenseService from "@/services/expense.service";
 import * as incomeService from "@/services/income.service";
 import * as investmentService from "@/services/investment.service";
 import * as overviewService from "@/services/overview.service";
+import * as suggestionService from "@/services/suggestion.service";
 import * as wealthService from "@/services/wealth-history.service";
 import type { Asset } from "@/types/asset";
 import type { Expense } from "@/types/expense";
@@ -24,7 +25,6 @@ import { useSelectedMonth } from "../_dashboard/use-selected-month";
 import { useStoredData } from "../_dashboard/use-stored-data";
 import { AssetsCard } from "./assets-card";
 import { INVESTMENTS_BOARD } from "./board-layout";
-import { ContributionsCard } from "./contributions-card";
 import { DividendsCard } from "./dividends-card";
 import { latestQuoteReference } from "./asset-format";
 import { FreedomCard } from "./freedom-card";
@@ -37,6 +37,7 @@ import { LimitsCard } from "./limits-card";
 import { dividendsUrl, quotesUrl } from "./market-urls";
 import type { WealthSnapshot } from "./purchase-preview";
 import { PriceCeilingCard } from "./price-ceiling-card";
+import { SuggestionsCard } from "./suggestions-card";
 import { useMarketData } from "./use-market-data";
 import { WealthCard } from "./wealth-card";
 import { WorkMoneyCard } from "./work-money-card";
@@ -127,8 +128,26 @@ export function InvestmentsView() {
   );
   // Os gastos de hoje (mês do calendário) contra o patrimônio de hoje: o card "Viver de renda".
   const currentCosts = useMemo(() => expenseService.summarizeMonth(expenses, currentMonth), [expenses, currentMonth]);
+  const singleAverage = useMemo(() => expenseService.averageSingleTotal(expenses, currentMonth), [expenses, currentMonth]);
+  // O ritmo de aporte do card "Viver de renda": a média de compras de ativos nos últimos 12 meses.
+  const monthlyContribution = useMemo(
+    () => assetService.summarizeContributions(assets, currentMonth).average,
+    [assets, currentMonth]
+  );
+  // A pesquisa mensal de sugestões: a do mês escolhido (ou a mais recente antes dele), com o que já está na carteira marcado.
+  const suggestions = stored?.suggestions;
+  const pickedSuggestions = useMemo(
+    () => (suggestions ? suggestionService.pickBatch(suggestions, month) : null),
+    [suggestions, month]
+  );
+  const suggestionGroups = useMemo(
+    () =>
+      pickedSuggestions
+        ? suggestionService.rankSuggestions(pickedSuggestions.batch, suggestionService.getOwnedTickers(assets))
+        : [],
+    [pickedSuggestions, assets]
+  );
   const outdatedPrices = useMemo(() => assetService.getOutdatedPrices(market, today), [market, today]);
-  const contributions = useMemo(() => assetService.summarizeContributions(assets, month), [assets, month]);
   const performance = useMemo(
     () => performanceService.getPerformance(assets, market, payments, portfolio?.cdiRate ?? 0, today),
     [assets, market, payments, portfolio?.cdiRate, today]
@@ -165,11 +184,11 @@ export function InvestmentsView() {
   if (showRest) {
     present.add("assets");
     present.add("freedom");
+    present.add("suggestions");
     present.add("ceiling");
     if (hasAny) present.add("evolution");
     if (hasAssets) {
       present.add("div");
-      present.add("contrib");
       if (limits.length > 0) present.add("limits");
     }
   }
@@ -254,7 +273,6 @@ export function InvestmentsView() {
                     className={cn(BELOW, "lg:self-stretch [grid-area:limits]")}
                   />
                 )}
-                <ContributionsCard summary={contributions} className={cn(BELOW, "sm:self-stretch [grid-area:contrib]")} />
               </>
             )}
             {hasAny && <WealthCard history={wealthHistory}className={cn(BELOW, "sm:self-stretch [grid-area:evolution]")} />}
@@ -263,8 +281,17 @@ export function InvestmentsView() {
               month={currentMonth}
               fixedMonthly={currentCosts.fixedTotal}
               installmentMonthly={currentCosts.installmentTotal}
+              singleAverage={singleAverage}
+              monthlyContribution={monthlyContribution}
               netWorth={round2(market.value + savingsToday)}
               className={cn(BELOW, "[grid-area:freedom]")}
+            />
+            {/* Só mostra o que foi importado: não precisa de ativos nem de dados da brapi. */}
+            <SuggestionsCard
+              picked={pickedSuggestions}
+              groups={suggestionGroups}
+              month={month}
+              className={cn(BELOW, "[grid-area:suggestions]")}
             />
             {/* Só conta com números digitados: não precisa de ativos nem de dados da brapi. */}
             <PriceCeilingCard className={cn(BELOW, "[grid-area:ceiling]")} />

@@ -12,7 +12,7 @@ import type { BoardLayouts } from "@/lib/board";
  * Sem um card (sem ativos, sem dinheiro guardado), a disposição se refaz sem ele.
  */
 export const INVESTMENTS_BOARD: BoardLayouts = {
-  phone: ["head", "hero", "work", "stats", "assets", "div", "limits", "contrib", "evolution", "freedom", "ceiling"],
+  phone: ["head", "hero", "work", "stats", "assets", "div", "limits", "freedom", "evolution", "suggestions", "ceiling"],
   tablet: [
     "head:2",
     "hero:2",
@@ -20,8 +20,8 @@ export const INVESTMENTS_BOARD: BoardLayouts = {
     "stats:2",
     "assets:2",
     "div limits",
-    "contrib evolution",
-    "freedom:2",
+    "freedom evolution",
+    "suggestions:2",
     "ceiling:2",
   ],
   laptop: [
@@ -29,8 +29,8 @@ export const INVESTMENTS_BOARD: BoardLayouts = {
     "hero:8 work:4",
     "stats:12",
     "assets:8 div:4",
-    "limits:4 contrib:4 evolution:4",
-    "freedom:12",
+    "limits:4 freedom:4 evolution:4",
+    "suggestions:12",
     "ceiling:12",
   ],
   wide: [
@@ -38,8 +38,8 @@ export const INVESTMENTS_BOARD: BoardLayouts = {
     "hero:8 work:4",
     "stats:12",
     "assets:8 div:4",
-    "limits:4 contrib:4 evolution:4",
-    "freedom:12",
+    "limits:4 freedom:4 evolution:4",
+    "suggestions:12",
     "ceiling:12",
   ],
 };

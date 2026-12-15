@@ -5,11 +5,12 @@ import { Copy, Download, Upload } from "lucide-react";
 import { toast } from "sonner";
 
 import { exportBackupAction, importBackupAction } from "@/actions/backup.actions";
+import { importSuggestionsAction } from "@/actions/suggestion.actions";
 import { importLegacyWorkoutAction } from "@/actions/workout.actions";
 import { Button } from "@/components/ui/button";
 import { confirmAction } from "@/components/ui/confirm-dialog";
 import { downloadFile } from "@/lib/download";
-import { todayDateValue } from "@/lib/month";
+import { monthLabel, todayDateValue } from "@/lib/month";
 import * as workoutService from "@/services/workout.service";
 import type { Asset } from "@/types/asset";
 import type { Expense } from "@/types/expense";
@@ -35,6 +36,7 @@ interface DataSectionProps {
 export function DataSection({ assets, expenses, income, portfolio, workout }: DataSectionProps) {
   const backupFileRef = useRef<HTMLInputElement>(null);
   const workoutFileRef = useRef<HTMLInputElement>(null);
+  const suggestionsFileRef = useRef<HTMLInputElement>(null);
   const [isImporting, setIsImporting] = useState(false);
   const hasWorkout = workoutService.getHistory(workout, 1).length > 0;
 
@@ -103,6 +105,23 @@ export function DataSection({ assets, expenses, income, portfolio, workout }: Da
     }
   }
 
+  async function handleSuggestionsChosen(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+
+    setIsImporting(true);
+    try {
+      const result = await importSuggestionsAction(await file.text());
+      if (result.error) toast.error(result.error);
+      else toast.success(`Pesquisa de ${monthLabel(result.month ?? "")} importada: ${result.count} sugestões.`);
+    } catch {
+      toast.error("Não foi possível ler o arquivo.");
+    } finally {
+      setIsImporting(false);
+    }
+  }
+
   return (
     <div className="grid grid-cols-1 gap-3 @2xl:grid-cols-2">
       <SettingsBlock title="Backup" description="Baixe uma cópia de vez em quando. Importar substitui tudo o que está na conta.">
@@ -122,6 +141,22 @@ export function DataSection({ assets, expenses, income, portfolio, workout }: Da
       </SettingsBlock>
 
       <InvestmentsExport assets={assets} portfolio={portfolio} expenses={expenses} income={income} />
+
+      <SettingsBlock
+        title="Sugestões de compra"
+        description="Importe o arquivo da pesquisa do mês (rumo-sugestoes-AAAA-MM.json). Importar de novo o mesmo mês troca a pesquisa dele."
+      >
+        <Button variant="outline" onClick={() => suggestionsFileRef.current?.click()} disabled={isImporting}>
+          <Upload className="h-4 w-4" /> Importar pesquisa do mês
+        </Button>
+        <input
+          ref={suggestionsFileRef}
+          type="file"
+          accept="application/json,.json"
+          className="hidden"
+          onChange={handleSuggestionsChosen}
+        />
+      </SettingsBlock>
 
       <SettingsBlock
         title="Treino"

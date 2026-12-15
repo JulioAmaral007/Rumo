@@ -11,6 +11,8 @@ import type { Asset } from "@/types/asset";
 import type { Expense } from "@/types/expense";
 import type { DayEntry } from "@/types/income";
 import type { Investment } from "@/types/investment";
+import type { MonthKey } from "@/types/month";
+import type { SuggestionBatch } from "@/types/suggestion";
 import type { DayMeasures, WorkoutLogEntry } from "@/types/workout";
 
 import {
@@ -20,13 +22,16 @@ import {
   fromInvestment,
   fromLogEntry,
   fromMeasures,
+  fromSuggestionBatch,
   toAssets,
   toExpenses,
   toIncome,
   toPortfolio,
+  toSuggestions,
   toWorkout,
   type AssetRow,
   type BodyMeasuresRow,
+  type BuySuggestionRow,
   type ExpenseRow,
   type InvestmentRow,
   type SettingsRow,
@@ -64,7 +69,7 @@ export async function fetchAppData(): Promise<AppData> {
   if (!auth.session && !authError) window.location.replace("/login");
 
   const exact = { count: "exact" } as const;
-  const [expenses, days, investments, assets, workoutLogs, bodyMeasures, settings] = await Promise.all([
+  const [expenses, days, investments, assets, workoutLogs, bodyMeasures, suggestions, settings] = await Promise.all([
     fetchAllRows<ExpenseRow>((from, to) =>
       supabase.from("expenses").select("*", exact).order("created_at").order("id").range(from, to)
     ),
@@ -83,6 +88,9 @@ export async function fetchAppData(): Promise<AppData> {
     fetchAllRows<BodyMeasuresRow>((from, to) =>
       supabase.from("body_measures").select("day, measures", exact).order("day").range(from, to)
     ),
+    fetchAllRows<BuySuggestionRow>((from, to) =>
+      supabase.from("buy_suggestions").select("month, researched_at, items", exact).order("month").range(from, to)
+    ),
     supabase.from("user_settings").select("*").maybeSingle(),
   ]);
   if (settings.error) throw settings.error;
@@ -94,6 +102,7 @@ export async function fetchAppData(): Promise<AppData> {
     portfolio: toPortfolio(settingsRow, investments),
     assets: toAssets(assets),
     workout: toWorkout(workoutLogs, bodyMeasures),
+    suggestions: toSuggestions(suggestions),
   };
 }
 
@@ -171,6 +180,12 @@ export async function upsertBodyMeasures(day: string, measures: DayMeasures): Pr
 
 export async function deleteBodyMeasures(day: string): Promise<void> {
   assertSaved(await createClient().from("body_measures").delete().eq("day", day));
+}
+
+export async function upsertSuggestionBatch(month: MonthKey, batch: SuggestionBatch): Promise<void> {
+  assertSaved(
+    await createClient().from("buy_suggestions").upsert(fromSuggestionBatch(month, batch), { onConflict: "user_id,month" })
+  );
 }
 
 const BATCH_SIZE = 500;

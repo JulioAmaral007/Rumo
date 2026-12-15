@@ -1,0 +1,605 @@
+{
+  "app": "rumo-suggestions",
+  "version": 1,
+  "month": "2026-12",
+  "researchedAt": "2026-12-15",
+  "items": [
+    {
+      "kind": "stock",
+      "ticker": "CPFE3",
+      "name": "CPFL Energia",
+      "price": 41.99,
+      "dividends": 3.62,
+      "eps": 4.76,
+      "bvps": 19.48,
+      "reason": "Distribuidora e geradora de energia com concessões longas e receita previsível, ROE de 24,4% e yield de 8,6% nos últimos 12 meses. É a elétrica que o vídeo 1 compraria hoje. Pelas contas do app a margem é pequena (o Graham pesa), bem menor que os 23% do fluxo de caixa descontado do autor do vídeo 2.",
+      "risks": "Ciclo de grandes investimentos nos próximos anos: dividendos cíclicos e podem cair (o vídeo 1 mostra isso de 2016 a 2019). Setor regulado, sensível a tarifa e a juros. P/VP de 2,0.",
+      "facts": [
+        {
+          "label": "Dividendo 12m (pagos)",
+          "value": "R$ 3,62 por ação"
+        },
+        {
+          "label": "P/L · P/VP",
+          "value": "8,19 · 2,02"
+        },
+        {
+          "label": "ROE (2025)",
+          "value": "24,4%"
+        },
+        {
+          "label": "IPCA+ estimado",
+          "value": "IPCA + 9,2% (Lynch + Fisher)"
+        },
+        {
+          "label": "Já declarado a pagar",
+          "value": "R$ 0,11 em 22/12/2026"
+        }
+      ],
+      "sources": [
+        "Investidor10 (investidor10.com.br/acoes/cpfe3), lido em 15/12/2026, sem horário da cotação",
+        "Meus Dividendos (meusdividendos.com/acao/CPFE3): LPA, VPA e ROE",
+        "Dados de Mercado (dadosdemercado.com.br/bolsa/acoes/CPFE3/dividendos): proventos pagos de 16/12/2025 a 15/12/2026"
+      ]
+    },
+    {
+      "kind": "stock",
+      "ticker": "PSSA3",
+      "name": "Porto Seguro",
+      "price": 40.25,
+      "dividends": 2.87,
+      "eps": null,
+      "bvps": null,
+      "reason": "Seguradora com ROE de 21,6% e dividendos de 7,1% sobre a cotação. Nos dois vídeos aparece como uma das mais descontadas entre as boas empresas (o vídeo 2 cita 28% de margem pelo fluxo de caixa descontado). Pelo Bazin e pelo Gordon do app a margem é curta.",
+      "risks": "Mais volátil que o Itaú (o próprio vídeo 2 avisa). Seguro auto sofre com sinistralidade e juros. Graham não vale para seguradora, por isso LPA e VPA ficam fora da conta. Parte dos proventos está em JCP, tributado.",
+      "facts": [
+        {
+          "label": "Dividendo 12m (pagos)",
+          "value": "R$ 2,87 por ação (JCP e dividendo)"
+        },
+        {
+          "label": "LPA · VPA",
+          "value": "R$ 5,21 · R$ 24,16 (fora da conta)"
+        },
+        {
+          "label": "P/L · P/VP",
+          "value": "7,05 · 1,56"
+        },
+        {
+          "label": "ROE (2025)",
+          "value": "21,6%"
+        },
+        {
+          "label": "IPCA+ estimado",
+          "value": "IPCA + 11,5% (Lynch + Fisher)"
+        }
+      ],
+      "sources": [
+        "Investidor10 (investidor10.com.br/acoes/pssa3), lido em 15/12/2026, sem horário da cotação",
+        "Meus Dividendos (meusdividendos.com/acao/PSSA3): LPA, VPA e ROE",
+        "Dados de Mercado (dadosdemercado.com.br/bolsa/acoes/PSSA3/dividendos): proventos pagos de 16/12/2025 a 15/12/2026"
+      ]
+    },
+    {
+      "kind": "stock",
+      "ticker": "ITUB4",
+      "name": "Itaú Unibanco",
+      "price": 37.61,
+      "dividends": 3.1,
+      "eps": null,
+      "bvps": null,
+      "reason": "Banco com ROE de 21,3% e dividend yield de 8,2% nos últimos 12 meses, citado nos dois vídeos como uma das melhores empresas da bolsa. Pelo Bazin e pelo Gordon do app a margem é de cerca de 19%, acima do mínimo de 10% que o vídeo 1 pede.",
+      "risks": "Banco: lucro depende de crédito e inadimplência. O payout passou de 100% do lucro por ação (110,6% na fonte), o que não se sustenta sempre. Mudança no imposto sobre bancos (CSLL) pode pesar, como diz o vídeo 2. Graham não vale para banco.",
+      "facts": [
+        {
+          "label": "Dividendo 12m (pagos)",
+          "value": "R$ 3,10 por ação (inclui o de dez/2025)"
+        },
+        {
+          "label": "LPA · VPA",
+          "value": "R$ 4,05 · R$ 19,00 (fora da conta)"
+        },
+        {
+          "label": "P/L · P/VP",
+          "value": "8,69 · 1,81"
+        },
+        {
+          "label": "ROE (2025)",
+          "value": "21,3%"
+        },
+        {
+          "label": "IPCA+ estimado",
+          "value": "IPCA + 8,0% (Lynch + Fisher)"
+        }
+      ],
+      "sources": [
+        "Investidor10 (investidor10.com.br/acoes/itub4), lido em 15/12/2026, sem horário da cotação",
+        "Meus Dividendos (meusdividendos.com/acao/ITUB4): LPA, VPA e ROE",
+        "Dados de Mercado (dadosdemercado.com.br/bolsa/acoes/ITUB4/dividendos): proventos pagos de 16/12/2025 a 15/12/2026"
+      ]
+    },
+    {
+      "kind": "stock",
+      "ticker": "BBSE3",
+      "name": "BB Seguridade",
+      "price": 34.56,
+      "dividends": 4.59,
+      "eps": null,
+      "bvps": null,
+      "reason": "Corretora e participações de seguros do BB, com poucos ativos e quase todo o lucro distribuído: 12,9% de dividend yield nos últimos 12 meses. Paga por Bazin e Gordon uma das maiores margens da lista. O vídeo 2 a cita como barata para Bazin e Peter Lynch.",
+      "risks": "Os R$ 4,59 de 12 meses são quase todo o lucro por ação (R$ 4,65): payout perto de 100%, difícil de repetir se o lucro cair. P/VP de 5 e ROE de 105% mostram que o patrimônio é pequeno. Depende do BB, que o vídeo 2 diz estar em recuperação.",
+      "facts": [
+        {
+          "label": "Dividendo 12m (pagos)",
+          "value": "R$ 4,59 por ação"
+        },
+        {
+          "label": "LPA · VPA",
+          "value": "R$ 4,65 · R$ 4,41 (fora da conta)"
+        },
+        {
+          "label": "P/L · P/VP",
+          "value": "7,30 · 4,98"
+        },
+        {
+          "label": "Último provento",
+          "value": "R$ 1,98, com em 06/08/2026"
+        }
+      ],
+      "sources": [
+        "Investidor10 (investidor10.com.br/acoes/bbse3), lido em 15/12/2026, sem horário da cotação",
+        "Meus Dividendos (meusdividendos.com/acao/BBSE3): LPA, VPA e ROE",
+        "Dados de Mercado (dadosdemercado.com.br/bolsa/acoes/BBSE3/dividendos): proventos pagos de 16/12/2025 a 15/12/2026"
+      ]
+    },
+    {
+      "kind": "stock",
+      "ticker": "PETR4",
+      "name": "Petrobras",
+      "price": 39.04,
+      "dividends": 3.34,
+      "eps": 8.54,
+      "bvps": 32.24,
+      "reason": "Dividendos de 8,6% nos últimos 12 meses e preço bem abaixo do valor pelo Graham. No vídeo 2, “Petro” aparece com 35% de margem pelo fluxo de caixa. Ainda há dividendo declarado: R$ 1,21 com pagamento em 23/12/2026 e outros para 2027.",
+      "risks": "Resultado e dividendo dependem do petróleo, do câmbio e da política da União, que controla a empresa. Parte do dividendo vem em JCP e extraordinários, que não se repetem sempre. Os R$ 3,34 contam só o que foi pago na janela.",
+      "facts": [
+        {
+          "label": "Dividendo 12m (pagos)",
+          "value": "R$ 3,34 por ação (JCP e dividendo)"
+        },
+        {
+          "label": "LPA · VPA",
+          "value": "R$ 8,54 · R$ 32,24"
+        },
+        {
+          "label": "ROE (2025)",
+          "value": "26,5%"
+        },
+        {
+          "label": "Já declarado a pagar",
+          "value": "R$ 1,21 em 23/12/2026 e mais"
+        }
+      ],
+      "sources": [
+        "Investidor10 (investidor10.com.br/acoes/petr4), lido em 15/12/2026, sem horário da cotação",
+        "Meus Dividendos (meusdividendos.com/acao/PETR4): LPA, VPA e ROE",
+        "Dados de Mercado (dadosdemercado.com.br/bolsa/acoes/PETR4/dividendos): proventos pagos de 16/12/2025 a 15/12/2026"
+      ]
+    },
+    {
+      "kind": "fii",
+      "ticker": "MXRF11",
+      "name": "Maxi Renda",
+      "price": 8.42,
+      "dividends": 1.18,
+      "eps": null,
+      "bvps": null,
+      "reason": "Fundo de papel (recebíveis) com o maior yield dos seis FIIs que conferi (14,0%), negociando abaixo do patrimônio (P/VP 0,92) e com a maior liquidez do grupo. Entra como o fundo mais acessível para quem aporta valores pequenos.",
+      "risks": "Fundo de papel: o rendimento acompanha juros e inadimplência dos devedores, e cai quando a Selic cai. Rendimento 12m aproximado (DY × cotação). Cota barata pesa pouco em R$ e parte do yield pode ser ganho não recorrente.",
+      "facts": [
+        {
+          "label": "Rendimentos 12m (≈)",
+          "value": "R$ 1,18 por cota"
+        },
+        {
+          "label": "DY 12m",
+          "value": "14,04%"
+        },
+        {
+          "label": "P/VP",
+          "value": "0,92"
+        },
+        {
+          "label": "VP por cota (05/2026)",
+          "value": "R$ 9,37"
+        }
+      ],
+      "sources": [
+        "Investidor10 (investidor10.com.br/fiis/mxrf11): DY 12m, P/VP e cotação, lido em 15/12/2026",
+        "Meus Dividendos (meusdividendos.com/fundo-imobiliario/MXRF11): cotação, VPA de 05/2026, vacância",
+        "Rendimentos 12m = DY 12m × cotação do Investidor10 (aproximação)"
+      ]
+    },
+    {
+      "kind": "fii",
+      "ticker": "KNCR11",
+      "name": "Kinea Rendimentos",
+      "price": 100.19,
+      "dividends": 13.65,
+      "eps": null,
+      "bvps": null,
+      "reason": "Fundo de papel atrelado ao CDI, com 13,5% de yield e cota perto do patrimônio. Rende mais quando a Selic fica alta, como agora (13,75%), então funciona como parte de renda do portfólio.",
+      "risks": "Se a Selic cair, o rendimento cai junto. Não protege contra inflação nem tem teto de preço de crescimento. Risco de crédito dos devedores. Rendimento 12m aproximado (DY × cotação).",
+      "facts": [
+        {
+          "label": "Rendimentos 12m (≈)",
+          "value": "R$ 13,65 por cota"
+        },
+        {
+          "label": "DY 12m",
+          "value": "13,54%"
+        },
+        {
+          "label": "P/VP",
+          "value": "0,98"
+        },
+        {
+          "label": "VP por cota (05/2026)",
+          "value": "R$ 102,38"
+        }
+      ],
+      "sources": [
+        "Investidor10 (investidor10.com.br/fiis/kncr11): DY 12m, P/VP e cotação, lido em 15/12/2026",
+        "Meus Dividendos (meusdividendos.com/fundo-imobiliario/KNCR11): cotação, VPA de 05/2026, vacância",
+        "Rendimentos 12m = DY 12m × cotação do Investidor10 (aproximação)"
+      ]
+    },
+    {
+      "kind": "fii",
+      "ticker": "BTLG11",
+      "name": "BTG Pactual Logística",
+      "price": 95.01,
+      "dividends": 9.66,
+      "eps": null,
+      "bvps": null,
+      "reason": "Galpões logísticos com yield de 10,1% e cota 10% abaixo do patrimônio (P/VP 0,90). É o fundo que o vídeo 2 aporta (a ideia dele era chegar a IPCA + 10 sem crescimento real). Um fundo de tijolo com contratos que se corrigem pela inflação.",
+      "risks": "Vacância de 5,1% e dependência de poucos setores de logística. Juros altos pressionam o preço das cotas de tijolo. Rendimento 12m aproximado (DY × cotação) e VP de 05/2026, não de dezembro.",
+      "facts": [
+        {
+          "label": "Rendimentos 12m (≈)",
+          "value": "R$ 9,66 por cota"
+        },
+        {
+          "label": "DY 12m",
+          "value": "10,11%"
+        },
+        {
+          "label": "P/VP",
+          "value": "0,9"
+        },
+        {
+          "label": "VP por cota (05/2026)",
+          "value": "R$ 102,40"
+        },
+        {
+          "label": "Vacância",
+          "value": "5,1% (por área)"
+        }
+      ],
+      "sources": [
+        "Investidor10 (investidor10.com.br/fiis/btlg11): DY 12m, P/VP e cotação, lido em 15/12/2026",
+        "Meus Dividendos (meusdividendos.com/fundo-imobiliario/BTLG11): cotação, VPA de 05/2026, vacância",
+        "Rendimentos 12m = DY 12m × cotação do Investidor10 (aproximação)"
+      ]
+    },
+    {
+      "kind": "fii",
+      "ticker": "HGLG11",
+      "name": "CSHG Logística",
+      "price": 142.7,
+      "dividends": 13.56,
+      "eps": null,
+      "bvps": null,
+      "reason": "Maior fundo de logística com vacância baixa (3,3%) e P/VP de 0,87, o menor entre os de tijolo da lista. Yield de 9,5%.",
+      "risks": "Yield menor que o dos fundos de papel, e o preço depende da Selic cair. Cota de R$ 142 exige mais caixa por compra. Rendimento 12m aproximado (DY × cotação) e VP de 05/2026.",
+      "facts": [
+        {
+          "label": "Rendimentos 12m (≈)",
+          "value": "R$ 13,56 por cota"
+        },
+        {
+          "label": "DY 12m",
+          "value": "9,49%"
+        },
+        {
+          "label": "P/VP",
+          "value": "0,87"
+        },
+        {
+          "label": "VP por cota (05/2026)",
+          "value": "R$ 166,00"
+        },
+        {
+          "label": "Vacância",
+          "value": "3,3% (por área)"
+        }
+      ],
+      "sources": [
+        "Investidor10 (investidor10.com.br/fiis/hglg11): DY 12m, P/VP e cotação, lido em 15/12/2026",
+        "Meus Dividendos (meusdividendos.com/fundo-imobiliario/HGLG11): cotação, VPA de 05/2026, vacância",
+        "Rendimentos 12m = DY 12m × cotação do Investidor10 (aproximação)"
+      ]
+    },
+    {
+      "kind": "fii",
+      "ticker": "KNRI11",
+      "name": "Kinea Renda Imobiliária",
+      "price": 146.06,
+      "dividends": 13.39,
+      "eps": null,
+      "bvps": null,
+      "reason": "Fundo de tijolo diversificado (lajes e galpões) com vacância quase zero e P/VP de 0,89. Yield de 9,2%, mais baixo, mas com menos risco de inadimplência que os fundos de papel.",
+      "risks": "Parte da receita vem de lajes corporativas, mais sensíveis ao home office e a juros. Liquidez diária menor que a dos outros da lista. Rendimento 12m aproximado (DY × cotação) e VP de 05/2026.",
+      "facts": [
+        {
+          "label": "Rendimentos 12m (≈)",
+          "value": "R$ 13,39 por cota"
+        },
+        {
+          "label": "DY 12m",
+          "value": "9,17%"
+        },
+        {
+          "label": "P/VP",
+          "value": "0,89"
+        },
+        {
+          "label": "VP por cota (05/2026)",
+          "value": "R$ 163,15"
+        },
+        {
+          "label": "Vacância",
+          "value": "0,1% (por área)"
+        }
+      ],
+      "sources": [
+        "Investidor10 (investidor10.com.br/fiis/knri11): DY 12m, P/VP e cotação, lido em 15/12/2026",
+        "Meus Dividendos (meusdividendos.com/fundo-imobiliario/KNRI11): cotação, VPA de 05/2026, vacância",
+        "Rendimentos 12m = DY 12m × cotação do Investidor10 (aproximação)"
+      ]
+    },
+    {
+      "kind": "etf",
+      "ticker": "IMAB11",
+      "name": "It Now IMA-B",
+      "price": 122.23,
+      "dividends": null,
+      "eps": null,
+      "bvps": null,
+      "reason": "Carteira de títulos públicos atrelados à inflação (IMA-B), o jeito de ter IPCA+ em um papel só, com rendimento de 12,3% nos últimos 12 meses. Combina com o raciocínio dos vídeos de comparar tudo em IPCA +.",
+      "risks": "Marca a mercado: se os juros longos subirem, a cota cai, e já houve anos negativos. Não tem vencimento. Sem dado de taxa de administração conferido.",
+      "facts": [
+        {
+          "label": "Rentabilidade 12m",
+          "value": "12,34%"
+        }
+      ],
+      "sources": [
+        "Investidor10 (investidor10.com.br/etfs/imab11), lido em 15/12/2026, sem horário da cotação"
+      ]
+    },
+    {
+      "kind": "etf",
+      "ticker": "IVVB11",
+      "name": "iShares S&P 500",
+      "price": 450.64,
+      "dividends": null,
+      "eps": null,
+      "bvps": null,
+      "reason": "Exposição ao S&P 500 em reais. Conta como internacional nos seus limites (mínimo de 10% do patrimônio) e diversifica fora do Brasil. Rentabilidade 12m de 9,0%.",
+      "risks": "Risco de câmbio e de bolsa americana, com valuations altos. Não paga proventos (DY 0% na fonte). Sem dado de taxa de administração conferido.",
+      "facts": [
+        {
+          "label": "Rentabilidade 12m",
+          "value": "8,95%"
+        }
+      ],
+      "sources": [
+        "Investidor10 (investidor10.com.br/etfs/ivvb11), lido em 15/12/2026, sem horário da cotação"
+      ]
+    },
+    {
+      "kind": "etf",
+      "ticker": "NASD11",
+      "name": "Trend Nasdaq 100",
+      "price": 20.68,
+      "dividends": null,
+      "eps": null,
+      "bvps": null,
+      "reason": "Exposição ao Nasdaq 100 (tecnologia americana) em reais. Conta como internacional nos seus limites e rendeu 10,4% em 12 meses.",
+      "risks": "Concentrado em poucas empresas de tecnologia, mais volátil que o S&P 500. Risco de câmbio. Taxa de 0,50% ao ano na fonte, sem data e não confirmada na gestora.",
+      "facts": [
+        {
+          "label": "Rentabilidade 12m",
+          "value": "10,41%"
+        },
+        {
+          "label": "Taxa adm. (não confirmada)",
+          "value": "0,50% ao ano"
+        }
+      ],
+      "sources": [
+        "Investidor10 (investidor10.com.br/etfs/nasd11), lido em 15/12/2026, sem horário da cotação"
+      ]
+    },
+    {
+      "kind": "etf",
+      "ticker": "DIVO11",
+      "name": "It Now IDIV",
+      "price": 116.51,
+      "dividends": null,
+      "eps": null,
+      "bvps": null,
+      "reason": "Cesta de ações pagadoras de dividendos. Combina com o objetivo de renda, mas a rentabilidade de 12 meses foi de só 0,11%, então só entra para você estudar.",
+      "risks": "Rentabilidade fraca em 12 meses e concentrada em bancos, elétricas e petróleo. Não tem vantagem clara sobre comprar as ações. Sem dado de taxa de administração conferido.",
+      "facts": [
+        {
+          "label": "Rentabilidade 12m",
+          "value": "0,11%"
+        }
+      ],
+      "sources": [
+        "Investidor10 (investidor10.com.br/etfs/divo11), lido em 15/12/2026, sem horário da cotação"
+      ]
+    },
+    {
+      "kind": "etf",
+      "ticker": "BOVA11",
+      "name": "iShares Ibovespa",
+      "price": 160.3,
+      "dividends": null,
+      "eps": null,
+      "bvps": null,
+      "reason": "O ETF mais líquido do Ibovespa, de taxa baixa, para quem quer a bolsa brasileira inteira sem escolher empresa. Rentabilidade de 12 meses de 0,77%.",
+      "risks": "Estar no Ibovespa é aceitar bancos, commodities e estatais no mesmo pacote, e os gringos (60% do índice, diz o vídeo 2) saem rápido. Resultado de 12 meses fraco.",
+      "facts": [
+        {
+          "label": "Rentabilidade 12m",
+          "value": "0,77%"
+        },
+        {
+          "label": "Taxa adm. (não confirmada)",
+          "value": "0,10% ao ano"
+        }
+      ],
+      "sources": [
+        "Investidor10 (investidor10.com.br/etfs/bova11), lido em 15/12/2026, sem horário da cotação"
+      ]
+    },
+    {
+      "kind": "fixed",
+      "name": "Tesouro IPCA+ 2032",
+      "instrument": "Tesouro Direto",
+      "issuer": "Tesouro Nacional",
+      "rate": "IPCA + 7,53%",
+      "maturity": "15/08/2032",
+      "liquidity": "Diária (venda a preço de mercado)",
+      "reason": "Prazo de 6 anos, com juro real de 7,5% acima da inflação garantido se levado ao vencimento. É a referência de renda fixa para comparar com ações que prometem IPCA + 10 nos vídeos: o prêmio da bolsa é de uns 2,5 pontos acima.",
+      "risks": "Marca a mercado: vender antes do vencimento pode dar perda se os juros subirem. Imposto de renda regressivo (de 22,5% a 15%). A taxa muda todo dia.",
+      "facts": [
+        {
+          "label": "IPCA 12 meses (nov/2026)",
+          "value": "4,82%"
+        },
+        {
+          "label": "Selic",
+          "value": "13,75% ao ano"
+        }
+      ],
+      "sources": [
+        "InfoMoney (infomoney.com.br/onde-investir/tesouro-direto-abertura-fechamento-11122026): taxas de abertura de 11/12/2026",
+        "InvestNews (investnews.com.br), tabela de 08/12/2026: vencimentos"
+      ]
+    },
+    {
+      "kind": "fixed",
+      "name": "Tesouro IPCA+ 2040",
+      "instrument": "Tesouro Direto",
+      "issuer": "Tesouro Nacional",
+      "rate": "IPCA + 7,16%",
+      "maturity": "15/08/2040",
+      "liquidity": "Diária (venda a preço de mercado)",
+      "reason": "Prazo longo (14 anos) para travar juro real de 7,2% por muito tempo. Quem quer acumular patrimônio de longo prazo trava a taxa e esquece.",
+      "risks": "Quanto maior o prazo, mais o preço oscila antes do vencimento: uma alta de 1 ponto nos juros derruba bastante o valor. Só para dinheiro que não será usado antes. IR regressivo.",
+      "facts": [
+        {
+          "label": "IPCA 12 meses (nov/2026)",
+          "value": "4,82%"
+        },
+        {
+          "label": "Selic",
+          "value": "13,75% ao ano"
+        }
+      ],
+      "sources": [
+        "InfoMoney (infomoney.com.br/onde-investir/tesouro-direto-abertura-fechamento-11122026): taxas de abertura de 11/12/2026",
+        "InvestNews (investnews.com.br), tabela de 08/12/2026: vencimentos"
+      ]
+    },
+    {
+      "kind": "fixed",
+      "name": "Tesouro IPCA+ com juros semestrais 2037",
+      "instrument": "Tesouro Direto",
+      "issuer": "Tesouro Nacional",
+      "rate": "IPCA + 7,34%",
+      "maturity": "15/05/2037",
+      "liquidity": "Diária (venda a preço de mercado)",
+      "reason": "Paga cupom a cada seis meses e devolve o principal no fim: forma de receber renda enquanto o resto fica corrigido pela inflação. Combina com a meta de viver de renda.",
+      "risks": "O cupom cai na conta, mas o IR incide sobre ele (15% a 22,5%) e você precisa reinvestir, senão perde o efeito dos juros compostos. Marca a mercado.",
+      "facts": [
+        {
+          "label": "IPCA 12 meses (nov/2026)",
+          "value": "4,82%"
+        },
+        {
+          "label": "Selic",
+          "value": "13,75% ao ano"
+        }
+      ],
+      "sources": [
+        "InfoMoney (infomoney.com.br/onde-investir/tesouro-direto-abertura-fechamento-11122026): taxas de abertura de 11/12/2026",
+        "InvestNews (investnews.com.br), tabela de 08/12/2026: vencimentos"
+      ]
+    },
+    {
+      "kind": "fixed",
+      "name": "Tesouro Prefixado 2029",
+      "instrument": "Tesouro Direto",
+      "issuer": "Tesouro Nacional",
+      "rate": "13,83% ao ano",
+      "maturity": "01/01/2029",
+      "liquidity": "Diária (venda a preço de mercado)",
+      "reason": "Trava 13,8% ao ano por 2 anos, bem acima da inflação atual (4,8%). Faz sentido se você acha que a Selic vai cair; o ganho vem da taxa fixa.",
+      "risks": "Se a inflação ou os juros subirem, perde para o CDI e o preço de venda antecipada cai. A rentabilidade só é garantida no vencimento. IR regressivo.",
+      "facts": [
+        {
+          "label": "IPCA 12 meses (nov/2026)",
+          "value": "4,82%"
+        },
+        {
+          "label": "Selic",
+          "value": "13,75% ao ano"
+        }
+      ],
+      "sources": [
+        "InfoMoney (infomoney.com.br/onde-investir/tesouro-direto-abertura-fechamento-11122026): taxas de abertura de 11/12/2026",
+        "InvestNews (investnews.com.br), tabela de 08/12/2026: vencimentos"
+      ]
+    },
+    {
+      "kind": "fixed",
+      "name": "Tesouro Selic 2031",
+      "instrument": "Tesouro Direto",
+      "issuer": "Tesouro Nacional",
+      "rate": "Selic + 0,1121%",
+      "maturity": "01/03/2031",
+      "liquidity": "Diária (venda a preço de mercado)",
+      "reason": "O menor risco de preço entre os títulos: acompanha a Selic (13,75%), pode ser vendido a qualquer hora sem grande perda. É onde fica a reserva de emergência e o caixa para aproveitar quedas, como pede o vídeo 1 (10 a 20% da carteira).",
+      "risks": "Não protege contra inflação de longo prazo e rende menos que o IPCA+ se a Selic cair. IR regressivo sobre o ganho.",
+      "facts": [
+        {
+          "label": "IPCA 12 meses (nov/2026)",
+          "value": "4,82%"
+        },
+        {
+          "label": "Selic",
+          "value": "13,75% ao ano"
+        }
+      ],
+      "sources": [
+        "InfoMoney (infomoney.com.br/onde-investir/tesouro-direto-abertura-fechamento-11122026): taxas de abertura de 11/12/2026",
+        "InvestNews (investnews.com.br), tabela de 08/12/2026: vencimentos"
+      ]
+    }
+  ]
+}

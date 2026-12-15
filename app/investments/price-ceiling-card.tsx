@@ -11,6 +11,7 @@ import { SegmentedControl } from "@/components/ui/segmented-control";
 import { cn, parseCurrencyInput } from "@/lib/utils";
 import {
   calculatePriceCeiling,
+  DEFAULT_ASSUMPTIONS,
   METHODS_BY_ASSET,
   parseDecimalInput,
   type PriceCeilingAsset,
@@ -21,9 +22,9 @@ import { PriceCeilingChecklist } from "./price-ceiling-checklist";
 import { PriceCeilingResults } from "./price-ceiling-results";
 
 /** Os percentuais já vêm com valores de partida (os do exemplo da brapi: Bazin usava 6%); o resto a pessoa digita. */
-const DEFAULT_MIN_YIELD = "6";
-const DEFAULT_REQUIRED_RETURN = "12";
-const DEFAULT_GROWTH = "5";
+const DEFAULT_MIN_YIELD = String(DEFAULT_ASSUMPTIONS.minYield);
+const DEFAULT_REQUIRED_RETURN = String(DEFAULT_ASSUMPTIONS.requiredReturn);
+const DEFAULT_GROWTH = String(DEFAULT_ASSUMPTIONS.growth);
 
 const ASSET_OPTIONS = [
   { value: "stock", label: "Ação" },

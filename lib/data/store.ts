@@ -61,7 +61,9 @@ export function createStore<T>(load: () => Promise<T>): Store<T> {
         if (revision === startedAt) accept(data);
       })
       .catch((error: unknown) => {
-        console.error(error);
+        // O erro do Supabase não é um `Error` e o console o mostra como `{}`: as propriedades vão explícitas.
+        if (error instanceof Error) console.error("[store:load]", error);
+        else console.error("[store:load]", JSON.stringify(error, Object.getOwnPropertyNames(Object(error))));
         // Com a tela já carregada, uma atualização que falha não a derruba.
         if (state.status !== "ready") emit({ status: "error" });
       })

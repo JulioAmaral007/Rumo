@@ -4,6 +4,7 @@ import { assetsSchema } from "./asset.schema";
 import { storedExpensesSchema } from "./expense.schema";
 import { EMPTY_INCOME, incomeSchema } from "./income.schema";
 import { portfolioSchema } from "./investment.schema";
+import { suggestionsSchema } from "./suggestion.schema";
 import { workoutSchema } from "./workout.schema";
 
 /** Versão 3: salário, gastos, valores guardados, ativos e treinos. As versões 1 e 2 são do app antigo e não são aceitas. */
@@ -19,6 +20,8 @@ export const backupFileSchema = z.object({
   assets: assetsSchema.optional(),
   /** Cargas dos treinos e medidas do corpo. Como acima: sem o campo, os atuais ficam. */
   workout: workoutSchema.optional(),
+  /** A pesquisa mensal de sugestões de compra. Como acima: sem o campo, as atuais ficam. */
+  suggestions: suggestionsSchema.optional(),
 });
 
 export type BackupFile = z.output<typeof backupFileSchema>;

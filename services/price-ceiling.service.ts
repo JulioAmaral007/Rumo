@@ -8,6 +8,9 @@ import { round2 } from "@/lib/utils";
 export const PRICE_CEILING_METHOD_IDS = ["bazin", "graham", "gordon"] as const;
 export type PriceCeilingMethodId = (typeof PRICE_CEILING_METHOD_IDS)[number];
 
+/** Os percentuais de partida (% ao ano): os do exemplo da brapi, que a calculadora e as sugestões usam. */
+export const DEFAULT_ASSUMPTIONS = { minYield: 6, requiredReturn: 12, growth: 5 } as const;
+
 /** Graham: P/L até 15 vezes P/VP até 1,5. */
 const GRAHAM_MULTIPLIER = 22.5;
 

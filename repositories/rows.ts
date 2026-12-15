@@ -6,12 +6,14 @@ import { assetsSchema } from "@/schemas/asset.schema";
 import { storedExpensesSchema } from "@/schemas/expense.schema";
 import { EMPTY_INCOME, incomeSchema } from "@/schemas/income.schema";
 import { EMPTY_PORTFOLIO, portfolioSchema } from "@/schemas/investment.schema";
+import { suggestionsSchema } from "@/schemas/suggestion.schema";
 import { workoutSchema } from "@/schemas/workout.schema";
 import type { Asset } from "@/types/asset";
 import type { Expense } from "@/types/expense";
 import type { DayEntry, Income, WorkedHours } from "@/types/income";
 import type { Investment, Portfolio } from "@/types/investment";
 import type { MonthKey } from "@/types/month";
+import type { SuggestionBatch, Suggestions } from "@/types/suggestion";
 import type { DayMeasures, Workout, WorkoutLogEntry } from "@/types/workout";
 
 export interface ExpenseRow {
@@ -194,4 +196,20 @@ export function fromLogEntry(exercise: string, day: string, { kg, reps }: Workou
 
 export function fromMeasures(day: string, measures: DayMeasures): BodyMeasuresRow {
   return { day, measures };
+}
+
+export interface BuySuggestionRow {
+  month: MonthKey;
+  researched_at: string;
+  items: SuggestionBatch["items"];
+}
+
+export function toSuggestions(rows: BuySuggestionRow[]): Suggestions {
+  return suggestionsSchema.parse(
+    Object.fromEntries(rows.map((row) => [row.month, { researchedAt: row.researched_at, items: row.items }]))
+  );
+}
+
+export function fromSuggestionBatch(month: MonthKey, batch: SuggestionBatch): BuySuggestionRow {
+  return { month, researched_at: batch.researchedAt, items: batch.items };
 }

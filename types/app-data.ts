@@ -2,6 +2,7 @@ import type { Asset } from "./asset";
 import type { Expense } from "./expense";
 import type { Income } from "./income";
 import type { Portfolio } from "./investment";
+import type { Suggestions } from "./suggestion";
 import type { Workout } from "./workout";
 
 /** Tudo o que o app guarda de um usuário. */
@@ -13,4 +14,6 @@ export interface AppData {
   assets: Asset[];
   /** Cargas de cada exercício e medidas do corpo. */
   workout: Workout;
+  /** A pesquisa mensal de sugestões de compra, por mês. */
+  suggestions: Suggestions;
 }
