@@ -15,12 +15,11 @@ export function getSecondsOfDay(moment: Date): number {
 
 /**
  * Quanto tempo passou desde a hora em que a pessoa disse que começou. Sem início, ou com um início que ainda não
- * chegou (digitado adiantado), é zero. Para na meta (`limitMinutes`): o relógio não passa de 4h por período.
+ * chegou (digitado adiantado), é zero. Não para na meta: bater as 4h não impede de continuar trabalhando.
  */
-export function getElapsedMs(startMinute: number | null, secondsOfDay: number, limitMinutes: number): number {
+export function getElapsedMs(startMinute: number | null, secondsOfDay: number): number {
   if (startMinute === null) return 0;
-  const elapsedMs = Math.max(0, secondsOfDay - startMinute * SECONDS_PER_MINUTE) * 1000;
-  return Math.min(elapsedMs, Math.max(0, limitMinutes) * MS_PER_MINUTE);
+  return Math.max(0, secondsOfDay - startMinute * SECONDS_PER_MINUTE) * 1000;
 }
 
 /** Minutos trabalhados entre o início e a parada; `null` se a parada não é depois do início. */
@@ -34,6 +33,8 @@ export interface GoalProgress {
   /** Minutos que faltam para a meta (0 depois dela). */
   remainingMinutes: number;
   reached: boolean;
+  /** Minutos além da meta (0 antes dela): o relógio segue contando depois de batida. */
+  extraMinutes: number;
 }
 
 export function getGoalProgress(elapsedMs: number, goalMinutes: number): GoalProgress {
@@ -43,5 +44,6 @@ export function getGoalProgress(elapsedMs: number, goalMinutes: number): GoalPro
     ratio: goal === 0 ? 0 : Math.min(1, elapsedMs / (goal * MS_PER_MINUTE)),
     remainingMinutes: Math.max(0, goal - minutes),
     reached: goal > 0 && minutes >= goal,
+    extraMinutes: goal > 0 ? Math.max(0, minutes - goal) : 0,
   };
 }

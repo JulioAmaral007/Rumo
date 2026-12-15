@@ -34,7 +34,7 @@ export function useTimerTabTitle(counting: boolean, clock: string, label: string
  * O cronômetro de hoje: a hora em que o período começou fica no localStorage (sobrevive a recarregar a página e é a
  * mesma em duas abas) e o tempo é calculado do relógio a cada segundo, nunca somado por ticks.
  */
-export function useWorkTimer(today: string, limitMinutes: number) {
+export function useWorkTimer(today: string) {
   const raw = useSyncExternalStore(subscribeTimer, readRawTimer, () => null);
   const { startMinute } = useMemo(() => parseTimer(raw, today), [raw, today]);
   const counting = startMinute !== null;
@@ -63,7 +63,7 @@ export function useWorkTimer(today: string, limitMinutes: number) {
 
   return {
     startMinute,
-    elapsedMs: workTimerService.getElapsedMs(startMinute, secondsOfDay, limitMinutes),
+    elapsedMs: workTimerService.getElapsedMs(startMinute, secondsOfDay),
     setStart,
   };
 }

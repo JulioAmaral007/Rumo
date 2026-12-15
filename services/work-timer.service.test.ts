@@ -11,16 +11,16 @@ const at = (hours: number, minutes = 0, seconds = 0) => hours * 3600 + minutes *
 
 describe("tempo desde a hora em que começou", () => {
   it("conta do início até agora", () => {
-    expect(getElapsedMs(8 * 60, at(10, 15, 7), GOAL)).toBe(2 * HOUR + 15 * MINUTE + 7_000);
+    expect(getElapsedMs(8 * 60, at(10, 15, 7))).toBe(2 * HOUR + 15 * MINUTE + 7_000);
   });
 
-  it("para na meta do período", () => {
-    expect(getElapsedMs(8 * 60, at(15), GOAL)).toBe(4 * HOUR);
+  it("continua contando depois da meta do período", () => {
+    expect(getElapsedMs(8 * 60, at(15))).toBe(7 * HOUR);
   });
 
   it("sem início, ou com um início que ainda não chegou, é zero", () => {
-    expect(getElapsedMs(null, at(10), GOAL)).toBe(0);
-    expect(getElapsedMs(11 * 60, at(10), GOAL)).toBe(0);
+    expect(getElapsedMs(null, at(10))).toBe(0);
+    expect(getElapsedMs(11 * 60, at(10))).toBe(0);
   });
 
   it("lê as horas do relógio local", () => {
@@ -49,7 +49,16 @@ describe("meta do período", () => {
   });
 
   it("bate a meta com a barra cheia", () => {
-    expect(getGoalProgress(4 * HOUR, GOAL)).toMatchObject({ ratio: 1, remainingMinutes: 0, reached: true });
+    expect(getGoalProgress(4 * HOUR, GOAL)).toMatchObject({
+      ratio: 1,
+      remainingMinutes: 0,
+      reached: true,
+      extraMinutes: 0,
+    });
+  });
+
+  it("depois da meta a barra fica cheia e o excedente aparece", () => {
+    expect(getGoalProgress(4 * HOUR + 25 * MINUTE, GOAL)).toMatchObject({ ratio: 1, reached: true, extraMinutes: 25 });
   });
 
   it("sem meta não há progresso nem meta batida", () => {

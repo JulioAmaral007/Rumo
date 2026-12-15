@@ -62,19 +62,19 @@ interface WorkTimerProps {
   today: string;
   /** O período que está sendo contado: o primeiro é a manhã, depois a tarde. */
   period: TimerPeriod;
-  /** A meta do período, em minutos (4h numa jornada de 8h): o relógio para nela. */
+  /** A meta do período, em minutos (4h numa jornada de 8h): a barra enche até ela, mas o relógio segue. */
   goalMinutes: number;
   /** Põe as horas do período no campo dele. Devolve `false` se a pessoa desistiu (nada mudou). */
   onStop: (minutes: number) => Promise<boolean>;
 }
 
 /**
- * O cronômetro de "Lançar hoje": a pessoa diz a hora em que começou e o relógio conta até a meta do período; ao dizer
+ * O cronômetro de "Lançar hoje": a pessoa diz a hora em que começou e o relógio conta (a barra marca a meta do período, mas o relógio não para nela); ao dizer
  * a hora em que parou, as horas vão para o campo da manhã (ou da tarde) e o relógio zera para o período seguinte. Não
  * grava nada sozinho: quem salva é o "Salvar horas".
  */
 export function WorkTimer({ today, period, goalMinutes, onStop }: WorkTimerProps) {
-  const { startMinute, elapsedMs, setStart } = useWorkTimer(today, goalMinutes);
+  const { startMinute, elapsedMs, setStart } = useWorkTimer(today);
   // Rascunhos: o texto digitado até a hora ser confirmada. Sem rascunho, o campo mostra o que está guardado.
   const [startDraft, setStartDraft] = useState<string | null>(null);
   const [stopDraft, setStopDraft] = useState("");
@@ -87,7 +87,10 @@ export function WorkTimer({ today, period, goalMinutes, onStop }: WorkTimerProps
 
   function describe(): string {
     if (startMinute === null) return `meta ${goalLabel}`;
-    if (progress.reached) return `meta de ${goalLabel} batida`;
+    if (progress.reached) {
+      const extra = progress.extraMinutes > 0 ? ` · +${formatHours(progress.extraMinutes)}` : "";
+      return `meta de ${goalLabel} batida${extra}`;
+    }
     if (elapsedMs === 0) return `começa às ${formatHours(startMinute)}`;
     return `faltam ${formatHours(progress.remainingMinutes)}`;
   }
