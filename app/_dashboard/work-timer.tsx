@@ -1,9 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { Check } from "lucide-react";
 
 import { MAX_DAY_MINUTES, formatClock, formatHours, parseHoursInput } from "@/lib/hours";
+import { formatCurrencyBRL } from "@/lib/utils";
 import * as workTimerService from "@/services/work-timer.service";
 
 import { useTimerTabTitle, useWorkTimer } from "./use-work-timer";
@@ -64,6 +64,8 @@ interface WorkTimerProps {
   period: TimerPeriod;
   /** A meta do período, em minutos (4h numa jornada de 8h): a barra enche até ela, mas o relógio segue. */
   goalMinutes: number;
+  /** O valor da hora: com ele o relógio mostra quanto o tempo contado já rendeu. */
+  hourlyRate: number;
   /** Põe as horas do período no campo dele. Devolve `false` se a pessoa desistiu (nada mudou). */
   onStop: (minutes: number) => Promise<boolean>;
 }
@@ -73,27 +75,17 @@ interface WorkTimerProps {
  * a hora em que parou, as horas vão para o campo da manhã (ou da tarde) e o relógio zera para o período seguinte. Não
  * grava nada sozinho: quem salva é o "Salvar horas".
  */
-export function WorkTimer({ today, period, goalMinutes, onStop }: WorkTimerProps) {
+export function WorkTimer({ today, period, goalMinutes, hourlyRate, onStop }: WorkTimerProps) {
   const { startMinute, elapsedMs, setStart } = useWorkTimer(today);
   // Rascunhos: o texto digitado até a hora ser confirmada. Sem rascunho, o campo mostra o que está guardado.
   const [startDraft, setStartDraft] = useState<string | null>(null);
   const [stopDraft, setStopDraft] = useState("");
   const [error, setError] = useState<string | undefined>();
   const progress = workTimerService.getGoalProgress(elapsedMs, goalMinutes);
+  const earned = workTimerService.getElapsedValue(elapsedMs, hourlyRate);
   const periodLabel = PERIOD_LABEL[period];
-  const goalLabel = formatHours(goalMinutes);
   const startText = startDraft ?? (startMinute === null ? "" : formatHours(startMinute));
   useTimerTabTitle(startMinute !== null, formatClock(elapsedMs), periodLabel);
-
-  function describe(): string {
-    if (startMinute === null) return `meta ${goalLabel}`;
-    if (progress.reached) {
-      const extra = progress.extraMinutes > 0 ? ` · +${formatHours(progress.extraMinutes)}` : "";
-      return `meta de ${goalLabel} batida${extra}`;
-    }
-    if (elapsedMs === 0) return `começa às ${formatHours(startMinute)}`;
-    return `faltam ${formatHours(progress.remainingMinutes)}`;
-  }
 
   function commitStart() {
     if (startDraft === null) return;
@@ -147,15 +139,15 @@ export function WorkTimer({ today, period, goalMinutes, onStop }: WorkTimerProps
         >
           {formatClock(elapsedMs)}
         </span>
-        <p
-          aria-live="polite"
-          className="flex min-w-0 items-center justify-end gap-1.5 text-right text-[12px] leading-tight text-on-deep-muted"
-        >
-          {progress.reached && <Check className="h-3.5 w-3.5 flex-none text-lime" strokeWidth={2.6} aria-hidden />}
-          <span>
-            <span className="font-semibold text-on-deep">{periodLabel}</span> · {describe()}
+        <div className="flex min-w-0 flex-col items-end gap-1">
+          {/* Sem `aria-live`: mudaria a cada poucos segundos. O total do dia é lido em "Lançar horas". */}
+          <span
+            aria-label={`Ganho da ${periodLabel.toLowerCase()}: ${formatCurrencyBRL(earned)}`}
+            className="money text-[16px] font-semibold leading-none tabular-nums text-lime"
+          >
+            {formatCurrencyBRL(earned)}
           </span>
-        </p>
+        </div>
       </div>
 
       <div
