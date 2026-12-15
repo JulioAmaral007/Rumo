@@ -4,16 +4,18 @@ import { currentMonthKey, getDueDate } from "@/lib/month";
 import { dataStore } from "@/repositories/data-store";
 import { readAllExpenses } from "@/repositories/expense.repository";
 import { toIncome } from "@/repositories/rows";
-import type { Occurrence, TimelineRow } from "@/types/expense";
+import type { Expense, Occurrence, TimelineRow } from "@/types/expense";
 import type { BackupFile } from "@/schemas/backup.schema";
 import { EMPTY_INCOME } from "@/schemas/income.schema";
 import { EMPTY_PORTFOLIO } from "@/schemas/investment.schema";
+import { EMPTY_SUGGESTIONS } from "@/schemas/suggestion.schema";
 import { EMPTY_WORKOUT } from "@/schemas/workout.schema";
 import type { AppData } from "@/types/app-data";
 
 import { restoreBackup, createBackup } from "./backup.service";
 import { getAxisScale, getBreakdown, getInsights, getTimeline } from "./chart.service";
 import {
+  averageSingleTotal,
   createExpense,
   editExpense,
   getForecast,
@@ -47,7 +49,7 @@ const remote = vi.hoisted(() => ({ data: undefined as AppData | undefined }));
 
 vi.mock("@/repositories/database", () => ({
   fetchAppData: async () => structuredClone(remote.data),
-  replaceData: async ({ expenses, income, investments, assets, workout }: BackupFile) => {
+  replaceData: async ({ expenses, income, investments, assets, workout, suggestions }: BackupFile) => {
     const portfolio = investments ?? remote.data?.portfolio ?? EMPTY_PORTFOLIO;
     remote.data = structuredClone({
       expenses,
@@ -55,6 +57,7 @@ vi.mock("@/repositories/database", () => ({
       portfolio,
       assets: assets ?? remote.data?.assets ?? [],
       workout: workout ?? remote.data?.workout ?? EMPTY_WORKOUT,
+      suggestions: suggestions ?? remote.data?.suggestions ?? EMPTY_SUGGESTIONS,
     });
   },
   insertExpense: async () => {},
@@ -75,6 +78,7 @@ async function resetData() {
     portfolio: EMPTY_PORTFOLIO,
     assets: [],
     workout: EMPTY_WORKOUT,
+    suggestions: EMPTY_SUGGESTIONS,
   });
   await dataStore.refresh();
 }
@@ -483,5 +487,30 @@ describe("ordem da lista de contas", () => {
     expect(names(sortTimeline(rows, "amount"))).toEqual(["y", "z", "x"]);
     expect(names(sortTimeline(rows, "remaining"))).toEqual(["z", "y", "x"]);
     expect(names(rows)).toEqual(["x", "y", "z"]);
+  });
+});
+
+describe("averageSingleTotal", () => {
+  const single = (id: string, startMonth: string, amount: number): Expense => ({
+    id,
+    name: id,
+    kind: "single",
+    amount,
+    startMonth,
+    endMonth: null,
+    paidMonths: [],
+    createdAt: "2026-01-01T00:00:00.000Z",
+    updatedAt: "2026-01-01T00:00:00.000Z",
+    deletedAt: null,
+  });
+
+  it("divide pelos 6 meses até o mês, contando os sem avulso como zero", () => {
+    const expenses = [single("a", "2026-12", 300), single("b", "2026-09", 600), single("old", "2026-05", 9000)];
+
+    expect(averageSingleTotal(expenses, "2026-12")).toBe(150);
+  });
+
+  it("sem avulsos a média é zero", () => {
+    expect(averageSingleTotal([], "2026-12")).toBe(0);
   });
 });

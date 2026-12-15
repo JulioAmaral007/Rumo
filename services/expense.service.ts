@@ -256,3 +256,15 @@ export async function stopExpense(id: string, month: MonthKey): Promise<RemovalS
 export async function undoRemoval({ id, endMonth, deletedAt }: RemovalSnapshot): Promise<void> {
   await expenseRepository.updateExpense(id, (expense) => ({ ...expense, endMonth, deletedAt }));
 }
+
+/** Quantos meses entram na média dos avulsos: o suficiente para um mês atípico não mandar, sem olhar longe demais. */
+const SINGLE_AVERAGE_MONTHS = 6;
+
+/** O gasto médio com avulsos nos meses até `month` (inclusive), contando os meses sem avulso como zero. */
+export function averageSingleTotal(expenses: Expense[], month: MonthKey): number {
+  let total = 0;
+  for (let offset = 0; offset < SINGLE_AVERAGE_MONTHS; offset++) {
+    total += summarizeMonth(expenses, shiftMonth(month, -offset)).singleTotal;
+  }
+  return round2(total / SINGLE_AVERAGE_MONTHS);
+}
