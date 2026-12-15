@@ -11,7 +11,7 @@ O design completo (grid, tamanhos, movimento, gráficos, cores dos dados) está 
 ## Estrutura
 
 - `page.tsx` é fino: `Suspense` + a view. A view e os cards ficam ao lado, na pasta da página.
-- Header e dock do celular vivem **uma vez** em `app/layout.tsx`. A página registra a ação de adicionar e os atalhos com `usePageChrome` (objeto memoizado, ou `null` enquanto carrega). Não desenhe header nem dock dentro de página.
+- Header e dock do celular vivem **uma vez** em `app/layout.tsx`. A página registra a ação de adicionar com `usePageChrome`; a barra do celular é só o menu de páginas (objeto memoizado, ou `null` enquanto carrega). Não desenhe header nem dock dentro de página.
 - Um componente, uma responsabilidade. Hook só de interface (`use-*.ts` ao lado do componente). Sem acesso ao Supabase em componente nem em hook.
 - A view calcula tudo em **um** `useMemo` e passa por props. Card não lê storage nem relógio ao renderizar.
 - Card é `memo`. O que ele recebe tem que ser estável: dado memoizado, `useCallback`, **sem objeto ou função inline**.

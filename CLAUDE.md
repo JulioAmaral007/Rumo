@@ -433,11 +433,11 @@ design file for this page. No month selector, it is about today and the week):
   `lib/workout/posture.ts` (from web research, 2026-12-06: Healthline, Tua Saúde, HSS, WebMD), in accordions; nothing is
   logged or stored. Doses are the sources' where they gave one, otherwise conservative suggestions. It carries a
   physio-clearance notice (scoliosis); don't present it as medical advice.
-- The header's add button and the dock's `+` open the body-measures **modal** (`measures-form.tsx`, lazy, inside
+- The header's add button opens the body-measures **modal** (`measures-form.tsx`, lazy, inside
   `<Sheet variant="modal">`: centred from `sm`, a bottom sheet on phones; owner's request, 2026-12-09, from their
   design pictures). Tip box, day + weight, the circumferences in a grid (three per row; on phones the weight is the big
   centred number and each measure a row), and from `sm` "Como fica no treino" (`measures-preview.tsx`: what the Peso,
-  Cintura and Braço · coxa cards will show with what is typed). Dock: Resumo · Treino · + · Evolução · Sistema.
+  Cintura and Braço · coxa cards will show with what is typed).
 - Items marked `flag` in the plan (abdominal, serrote) need a physio's clearance (scoliosis): amber, with a badge.
 
 `/investments` (owner's request, 2026-12-08: redone from their design file `Rumo — Investimentos.html`, drawn for the laptop; other sizes are ours):
@@ -508,8 +508,8 @@ Axis/month labels come from `chart-parts.tsx` (a year only goes under a named mo
   an ellipsis.
 - **Shared chrome lives in `app/layout.tsx`, mounted once** (owner's request: what is the same on every page is not
   drawn again per page). The header (`components/layout/header.tsx`, `AppHeader`; hidden on `/login`) and the phone
-  dock (`components/layout/mobile-dock.tsx`, `AppDock`) stay mounted across navigations. A page tells them its add
-  action and dock shortcuts with `usePageChrome`
+  dock (`components/layout/mobile-dock.tsx`, `AppDock`) stay mounted across navigations. A page tells the header its add
+  action with `usePageChrome`
   (`components/layout/page-chrome.tsx`), passing a memoised object (`onAdd` from `useCallback`), or `null` while its
   data isn't ready. Don't render a header or dock inside a page
   again; anything else shared by both pages goes in the layout the same way. Load errors are
@@ -522,8 +522,8 @@ Axis/month labels come from `chart-parts.tsx` (a year only goes under a named mo
 - **Header** (from the owner's design files, 2026-12-08, **in the app's own colours**, not the design's; owner's request):
   logo on the left, page pills in the middle (a `1fr auto 1fr` grid, so they are centred on the page and not between
   the logo and the buttons, which have different widths), then one add button and the account menu. The button reads "Novo
-  lançamento" on every page ("Novo" below `lg`, hidden on phones, where the dock adds); `addLabel` is its `title` and
-  the dock's label. It is **always drawn**: with no page action registered (loading, first visit to a page) it is disabled
+  lançamento" on every page ("Novo" below `lg`, also on phones, where the page pills moved to the bottom bar and the header only holds the logo, this
+  button and the account menu); `addLabel` is its `title`. It is **always drawn**: with no page action registered (loading, first visit to a page) it is disabled
   but looks the same, so the header doesn't blink. There is no second header button: the old "Lançar hoje" one is not in the design, and the card of
   the same name is in the dashboard's first row.
   **Floating page menu** (owner's request, 2026-12-09; `floating-page-nav.tsx`, mounted by `AppHeader`): the header's
@@ -583,18 +583,15 @@ Axis/month labels come from `chart-parts.tsx` (a year only goes under a named mo
   (aligned with the page's side margin; the owner tried centre and went back; on phones full width above the dock). Drawn like the cards: `bg-surface`, 1px
   `border-line`, 20px radius, `shadow-pop`, an icon in a round chip (lime-soft/`good` for success, `bad` for error and
   warning, `raised` for the rest) and the "Desfazer" action as an `ink` pill. Styling lives in `TOAST_CLASS_NAMES`; tokens only.
-- On phones `mobile-dock.tsx` is a fixed bottom bar; each page registers four shortcuts and its add action. It marks the
-  shortcut whose card is being read (`useActiveSection`: the last target whose top passed 40% of the window; the last one
-  at the page's end), so a shortcut's `target` must be a real element id even when it has an `onSelect`. The
-  dashboard's (Mês · Hoje · + · Gastos · Futuro) scrolls to `mes`, `gastos`, `futuro`; "Hoje" (target `hoje`)
-  goes to the "Lançar hoje" card with the cursor in the hours, switching to today's pay month if needed
-  (`openDay` in `dashboard.tsx`; the focus waits for the month to be on screen); investments'
-  (Resumo · Proventos · + · Ativos · Evolução) to `resumo`, `proventos`, `ativos`, `evolucao` (a target that
-  doesn't exist yet falls back to `ativos`); workout's
-  (Resumo · Treino · + · Evolução · Sistema) to `resumo`, `treino`, `evolucao`, `guia`. `main` and the toaster leave room for it. It looks like the header's pills
-  (owner's request, 2026-12-08; it replaced the translucent `.glass` bar): `pill-styles.ts` track plus `shadow-pop`, and
-  one `ink` pill that slides to the marked shortcut. `.glass` stays only on the floating page menu and the rest timer.
-- **First paint on the phone**: only the hero, "Lançar hoje", calendar and salary render at first; the other cards and the dock follow right
+- On phones (below `sm`) `mobile-dock.tsx` is a fixed bottom bar that holds **the header's page links** (owner's request,
+  2026-12-15): Painel · Investimentos · Treino, the same `PageNav` as the header (`isDock`: buttons share the width, label
+  under the icon), carrying `?month` across. It replaced the old dock of per-page shortcuts that scrolled to cards
+  (`useActiveSection`, `DockShortcuts`, `shortcuts` in `PageChrome`, the "Hoje" shortcut): **don't bring them back**. The
+  header's own page pills and the floating page menu are hidden below `sm`, and the header's add button is drawn on
+  phones too ("Novo"), since the dock no longer has a `+`. `main` and the toaster leave room for the bar. It looks like the
+  header's pills (`pill-styles.ts` track plus `shadow-pop`, and one `ink` pill that slides to the current page). `.glass`
+  stays only on the floating page menu and the rest timer.
+- **First paint on the phone**: only the hero, "Lançar hoje", calendar and salary render at first; the other cards follow right
   after it (`use-after-first-paint.ts`, ~25% lower LCP on a throttled phone). New cards below the top row go inside that
   `showRest` block.
 - `/investments` and `/workout` use the same board (see above); `/investments` has its own layout (see its section; its cards
