@@ -288,7 +288,7 @@ Computed, never stored (`services/overview.service.ts`, types in `types/overview
   has ≥2 weeks) and compares the average hours. Weeks, not months, so there is something to compare in the first weeks;
   the card says it's an observation, not a cause.
 - `surplus-card.tsx` ("O que fazer com a sobra", owner's request, 2026-12-08; `services/surplus.service.ts`, only with
-  expenses and a known salary): a suggested split of the month's surplus (the hero's balance; in a closed cycle, what was
+  expenses and a known salary): a suggested split of the month's surplus (the "Sobra prevista" tile of "Salário do ciclo"; in a closed cycle, what was
   actually left). The percentages are **rules of thumb, not research findings** (the card says it's not advice), fixed in
   `SPLITS`, by reserve stage (savings ÷ fixed expenses): under 1 month 70 reserve / 15 lean months / 5 year's costs /
   10 free; 1 to 6 months 50 / 15 invest / 15 / 10 / 10; 6 or more 50 invest / 10 lean / 20 year / 20 free. Without fixed
@@ -393,7 +393,7 @@ Hand-built with HTML/CSS/SVG (no chart library). Designed **for the phone first*
   normal day up, then in its own green, `--cell-full`, with `text-on-lime` — the owner's choice; faint numbers = planned value, dashed border = workday without entry; amber with a dot when that day has already passed). The day's hours are entered in `today-card.tsx` ("Lançar hoje", `earning-form.tsx`: the dark `--deep` card next to the
   hero; it is **the** day form, for today by default and for whatever day is picked in the calendar, then titled "Lançar
   horas"; "Dia normal", Manhã/Tarde, "Não trabalhei", "Apagar"). `accumulated-card.tsx` ("Salário do ciclo") is two columns:
-  the forecast, four number tiles (já ganho, média por dia, a lançar — with the amber "N já passou · lançar" link to the
+  the forecast, four number tiles (sobra prevista — "Sobra no mês" with nothing left to log, "Faltam no mês" in `bad` when short; owner's request, 2026-12-15: it and the hero's big number swapped, so the hero now shows the **salário já ganho** and the surplus lives here —, média por dia, a lançar — with the amber "N já passou · lançar" link to the
   oldest unlogged day —, plano do ciclo; they replaced the old stats strip) and the "já paguei o mês?" message on the left;
   on the right two areas, earned and expected, over horizontal bands for what the salary covers (fixed → installments →
   singles) with the month's expenses as a goal line.
