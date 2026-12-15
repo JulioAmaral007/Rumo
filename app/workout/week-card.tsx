@@ -4,6 +4,8 @@ import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { WEEK_PLAN, getSession } from "@/lib/workout/plan";
 
+import { SESSION_ICONS } from "./session-icons";
+
 interface WeekCardProps {
   today: string;
   /** Segunda a domingo da semana de hoje. */
@@ -46,6 +48,7 @@ export function WeekCard({ today, weekDates, trainedDates, selectedWeekday, onSe
           const date = weekDates[(weekday + 6) % 7];
           const isSelected = weekday === selectedWeekday;
           const isTrained = trainedDates.has(date);
+          const SessionIcon = SESSION_ICONS[session];
           return (
             <button
               key={weekday}
@@ -57,10 +60,11 @@ export function WeekCard({ today, weekDates, trainedDates, selectedWeekday, onSe
                 isSelected ? "bg-lime text-on-lime" : "bg-deep-empty text-on-deep hover:bg-deep-line"
               )}
             >
-              <span className="flex items-center gap-1 text-[11px] font-semibold uppercase tracking-[0.06em] opacity-80">
+              <span className="text-[11px] font-semibold uppercase tracking-[0.06em] opacity-80">
                 {label}
-                {date === today && <span aria-label="hoje" className="h-1.5 w-1.5 rounded-full bg-current" />}
+                {date === today && <span className="sr-only"> (hoje)</span>}
               </span>
+              <SessionIcon className="h-5 w-5 flex-none" strokeWidth={2} aria-hidden />
               <span className="max-w-full truncate text-[11px] font-semibold xl:text-[13px]">{getSession(session).tab}</span>
               <span className="flex h-4 items-center">
                 {isTrained && (
