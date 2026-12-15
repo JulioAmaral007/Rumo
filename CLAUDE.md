@@ -613,7 +613,7 @@ Axis/month labels come from `chart-parts.tsx` (a year only goes under a named mo
   `workout-hero`) carries `.hero-surface` (`globals.css`): a static mesh of glows (lime top right, teal bottom left, mid
   green at the base) over a soft gradient, plus a dot grid that fades from the top-right corner (`::before`, masked).
   Tokens only, so it follows both themes; no motion (cards stay still). It replaced `HERO_GLOW` (lime glow + rings).
-- Font: **Geist** only. `.display` for big numbers and titles, `.money` for amounts in rows, `.eyebrow` for small
+- Font: **Fustat** only (the same as abacatepay.com, owner's request, 2026-12-15; replaced Geist). `.display` for big numbers and titles, `.money` for amounts in rows, `.eyebrow` for small
   uppercase labels. Headline amounts use `components/ui/big-money.tsx` (small "R$" and cents).
 - Row content follows the **card's** width (container queries in the expense list), not the viewport's. Tapping an
   expense row edits it; the hover edit/remove buttons exist only for mouse on a card at least 28rem wide
