@@ -412,7 +412,7 @@ design file for this page. No month selector, it is about today and the week):
 - `workout-header.tsx` (`head`), `workout-hero.tsx` (`hero`: exercises logged on the day being logged, the sentence about
   the day and "a régua da sessão", a thin bar with one segment per exercise sized by its sets, lime when logged; no
   legend, the counters are above it), `week-card.tsx` (`week`, `--deep` card: trained days of the week and the five days,
-  today dotted, trained ones checked, the chosen one lime; tapping switches the session on screen and, on a day that
+  each with its session's icon (`session-icons.ts`: Perna = footprints, Empurrar = open hand, Puxar = gripping hand, Extra = dumbbell; owner's request, 2026-12-15, replacing the dot that marked today, which is now only said to screen readers), trained ones checked, the chosen one lime; tapping switches the session on screen and, on a day that
   already passed, makes it the day logged; on weekends it opens Monday's) and `workout-stats.tsx` (`stats`,
   `components/ui/stat-card.tsx`, shared with `/investments`; owner's goal is **gaining mass**, 2026-12-09): "Constância",
   "Peso" (7-day average and kg/week against the lean-gain band, in words: below / inside / above), "Cintura" and
