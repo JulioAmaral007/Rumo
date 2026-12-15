@@ -197,6 +197,9 @@ types, `rows.ts` and `replace_data` (`supabase/replace-data.sql`). The names bel
     itself**: the usual "Salvar horas" does. Time comes from the clock (`now − start`), not from ticks; no overnight
     shifts. The state is the **one exception to "localStorage only keeps the theme"**: `rumo:work-timer` (just the
     start time, zod-checked, other days' values are ignored, not in the backup), so reloading mid-shift doesn't lose it.
+    While it counts, the clock is also the **tab's title** ("02:15:07 · Manhã", `useTimerTabTitle`); stopping or leaving
+    the page puts the previous title back (only if nobody changed it meanwhile). A hidden tab may update it less often
+    (browsers throttle timers there), but the value is always taken from the clock.
 - `rumo:investments` — `{ cdiRate, cdiPercent, items }` (defaults 13.65% a year and 115%). One rate for all items.
   - An item is `{ id, name, balances }`; `balances[month]` = what there was at the start of that month, effective until
     the next informed value. Editing the value in a month writes that key only if it differs from the estimate, so

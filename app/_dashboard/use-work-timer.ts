@@ -1,11 +1,34 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 
 import { parseTimer, readRawTimer, subscribeTimer, writeTimer } from "@/lib/work-timer-storage";
 import * as workTimerService from "@/services/work-timer.service";
 
 const TICK_MS = 1000;
+
+/**
+ * Põe o relógio no título da guia enquanto ele conta, para acompanhar com outra aba aberta. Ao parar (ou sair da
+ * página) devolve o título de antes, mas só se ninguém o trocou no meio: uma página nova já define o dela.
+ */
+export function useTimerTabTitle(counting: boolean, clock: string, label: string): void {
+  const timerTitle = `${clock} · ${label}`;
+  const titleRef = useRef(timerTitle);
+
+  useEffect(() => {
+    if (!counting) return;
+    const original = document.title;
+    return () => {
+      if (document.title === titleRef.current) document.title = original;
+    };
+  }, [counting]);
+
+  useEffect(() => {
+    if (!counting) return;
+    titleRef.current = timerTitle;
+    document.title = timerTitle;
+  }, [counting, timerTitle]);
+}
 
 /**
  * O cronômetro de hoje: a hora em que o período começou fica no localStorage (sobrevive a recarregar a página e é a

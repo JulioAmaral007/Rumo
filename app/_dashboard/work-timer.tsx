@@ -6,7 +6,7 @@ import { Check } from "lucide-react";
 import { MAX_DAY_MINUTES, formatClock, formatHours, parseHoursInput } from "@/lib/hours";
 import * as workTimerService from "@/services/work-timer.service";
 
-import { useWorkTimer } from "./use-work-timer";
+import { useTimerTabTitle, useWorkTimer } from "./use-work-timer";
 
 /** O período do dia que o relógio está contando: o primeiro fecha na manhã, o seguinte na tarde. */
 export type TimerPeriod = "morning" | "afternoon";
@@ -83,6 +83,7 @@ export function WorkTimer({ today, period, goalMinutes, onStop }: WorkTimerProps
   const periodLabel = PERIOD_LABEL[period];
   const goalLabel = formatHours(goalMinutes);
   const startText = startDraft ?? (startMinute === null ? "" : formatHours(startMinute));
+  useTimerTabTitle(startMinute !== null, formatClock(elapsedMs), periodLabel);
 
   function describe(): string {
     if (startMinute === null) return `meta ${goalLabel}`;
