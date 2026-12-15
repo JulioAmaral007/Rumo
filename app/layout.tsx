@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Geist } from "next/font/google";
+import { Fustat } from "next/font/google";
 
 import { Toaster } from "@/components/feedback/toaster";
 import { AppHeader } from "@/components/layout/header";
@@ -9,9 +9,9 @@ import { ConfirmHost } from "@/components/ui/confirm-dialog";
 import { THEME_INIT_SCRIPT } from "@/lib/theme";
 import "./globals.css";
 
-const geist = Geist({
+const fustat = Fustat({
   subsets: ["latin"],
-  variable: "--font-geist",
+  variable: "--font-fustat",
 });
 
 export const viewport: Viewport = {
@@ -44,7 +44,7 @@ export default function RootLayout({
 }>) {
   return (
     // `suppressHydrationWarning`: o script abaixo pode pôr `data-theme` no <html> antes de o React hidratar.
-    <html lang="pt-BR" className={geist.variable} suppressHydrationWarning>
+    <html lang="pt-BR" className={fustat.variable} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>

@@ -211,7 +211,7 @@
   --color-deep-empty: var(--deep-empty);
   --color-deep-fill: var(--deep-fill);
 
-  --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-fustat), ui-sans-serif, system-ui, sans-serif;
 
   --shadow-pop: var(--elev-pop);
 
@@ -266,7 +266,8 @@
     font-family: var(--font-sans);
     font-size: 14px;
     line-height: 1.45;
-    font-variant-numeric: tabular-nums;
+    /* Algarismos proporcionais: na Fustat, os de largura fixa abrem buracos em valores no meio de frases. */
+    font-variant-numeric: proportional-nums;
     transition: background-color 0.2s ease, color 0.2s ease;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -336,10 +337,10 @@
     mask-image: linear-gradient(to bottom, transparent, black);
   }
 
-  /* Valor em dinheiro: números com largura fixa para colunas alinhadas. */
+  /* Valor em dinheiro: algarismos proporcionais (os de largura fixa abrem buracos demais na Fustat) e um aperto leve. */
   .money {
-    font-variant-numeric: tabular-nums;
-    letter-spacing: -0.01em;
+    font-variant-numeric: proportional-nums;
+    letter-spacing: -0.02em;
   }
 
   /* Números e títulos grandes: apertados, com algarismos proporcionais. */
