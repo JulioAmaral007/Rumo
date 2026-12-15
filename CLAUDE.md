@@ -192,7 +192,9 @@ types, `rows.ts` and `replace_data` (`supabase/replace-data.sql`). The names bel
     clock, bar toward the period's goal (half of `hoursPerDay`: 4h by default; the bar stops at full but **the clock keeps counting** past it, owner's request 2026-12-15, and the text adds the extra time) and two fields,
     **no start button** (owner's request, 2026-12-15): "Comecei às" (the time the person began; the clock counts from it
     to the wall clock) and "Parei às". Confirming the stop time (blur or Enter, which doesn't submit the day) moves
-    stop − start to Manhã, clears the start and zeroes the clock; the next round goes to Tarde. With both filled it
+    stop − start to Manhã, clears the start and zeroes the clock; the next round goes to Tarde. Under the clock a **money counter** (owner's
+    request, 2026-12-15; `getElapsedValue`: elapsed time × today's hourly rate, in lime) shows what the counted time has
+    earned so far; it keeps going past the goal like the clock. With both filled it
     would replace the afternoon, so it asks first. A stop not after the start is refused. It **never saves the day by
     itself**: the usual "Salvar horas" does. Time comes from the clock (`now − start`), not from ticks; no overnight
     shifts. The state is the **one exception to "localStorage only keeps the theme"**: `rumo:work-timer` (just the
