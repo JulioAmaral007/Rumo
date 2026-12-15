@@ -184,9 +184,19 @@ types, `rows.ts` and `replace_data` (`supabase/replace-data.sql`). The names bel
     add, and links to the first one.
   - `CycleEarnings.openDays` (every unlogged workday of the cycle) is the count shown as "sem lançamento";
     `pendingDays` is the part already past. Don't present `pendingDays` as all that counts in the forecast.
-  - "Dia normal (8h)" in the day form logs `hoursPerDay`, split between morning and afternoon. It is **always shown**
-    (owner's request, 2026-12-08): on a day that already has an entry it asks before replacing it, and it is disabled
-    when the day already is a normal day.
+  - "Dia normal (8h)" in the day form logs `hoursPerDay`, split between morning and afternoon. It was **always shown**
+    (owner's request, 2026-12-08); since 2026-12-15 it only shows on days other than today (see the timer below). On a
+    day that already has an entry it asks before replacing it, and it is disabled when the day already is a normal day.
+  - **Work timer** (owner's request, 2026-12-15; `work-timer.tsx`, `use-work-timer.ts`, `services/work-timer.service.ts`,
+    `lib/work-timer-storage.ts`): in "Lançar hoje", **on today only**, it takes the place of the "Dia normal" button:
+    clock, bar toward the period's goal (half of `hoursPerDay`: 4h by default; the clock stops there) and two fields,
+    **no start button** (owner's request, 2026-12-15): "Comecei às" (the time the person began; the clock counts from it
+    to the wall clock) and "Parei às". Confirming the stop time (blur or Enter, which doesn't submit the day) moves
+    stop − start to Manhã, clears the start and zeroes the clock; the next round goes to Tarde. With both filled it
+    would replace the afternoon, so it asks first. A stop not after the start is refused. It **never saves the day by
+    itself**: the usual "Salvar horas" does. Time comes from the clock (`now − start`), not from ticks; no overnight
+    shifts. The state is the **one exception to "localStorage only keeps the theme"**: `rumo:work-timer` (just the
+    start time, zod-checked, other days' values are ignored, not in the backup), so reloading mid-shift doesn't lose it.
 - `rumo:investments` — `{ cdiRate, cdiPercent, items }` (defaults 13.65% a year and 115%). One rate for all items.
   - An item is `{ id, name, balances }`; `balances[month]` = what there was at the start of that month, effective until
     the next informed value. Editing the value in a month writes that key only if it differs from the estimate, so
