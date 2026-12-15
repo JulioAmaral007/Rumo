@@ -256,6 +256,7 @@ export function EarningForm({ day, today, earnings, hourlyRate, hoursPerDay }: E
           period={timerPeriod}
           goalMinutes={timerGoal}
           hourlyRate={hourlyRate}
+          dayComplete={(morningFilled && afternoonFilled) || (day.amount !== null && day.amount > 0 && !day.hours)}
           onStop={applyTimerMinutes}
         />
       ) : (

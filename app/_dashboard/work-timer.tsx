@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { MAX_DAY_MINUTES, formatClock, formatHours, parseHoursInput } from "@/lib/hours";
 import { formatCurrencyBRL } from "@/lib/utils";
@@ -66,6 +66,8 @@ interface WorkTimerProps {
   goalMinutes: number;
   /** O valor da hora: com ele o relógio mostra quanto o tempo contado já rendeu. */
   hourlyRate: number;
+  /** O dia já está completo (manhã e tarde preenchidas, ou lançado): o cronômetro zera. */
+  dayComplete: boolean;
   /** Põe as horas do período no campo dele. Devolve `false` se a pessoa desistiu (nada mudou). */
   onStop: (minutes: number) => Promise<boolean>;
 }
@@ -75,8 +77,17 @@ interface WorkTimerProps {
  * a hora em que parou, as horas vão para o campo da manhã (ou da tarde) e o relógio zera para o período seguinte. Não
  * grava nada sozinho: quem salva é o "Salvar horas".
  */
-export function WorkTimer({ today, period, goalMinutes, hourlyRate, onStop }: WorkTimerProps) {
+export function WorkTimer({ today, period, goalMinutes, hourlyRate, dayComplete, onStop }: WorkTimerProps) {
   const { startMinute, elapsedMs, setStart } = useWorkTimer(today);
+  // Zera quando o dia passa a estar completo (as duas horas preenchidas ou o dia já lançado). Só na mudança: depois
+  // disso a pessoa ainda pode digitar uma hora de início, por exemplo para trocar a tarde.
+  const startRef = useRef(startMinute);
+  useEffect(() => {
+    startRef.current = startMinute;
+  });
+  useEffect(() => {
+    if (dayComplete && startRef.current !== null) setStart(null);
+  }, [dayComplete, setStart]);
   // Rascunhos: o texto digitado até a hora ser confirmada. Sem rascunho, o campo mostra o que está guardado.
   const [startDraft, setStartDraft] = useState<string | null>(null);
   const [stopDraft, setStopDraft] = useState("");
