@@ -602,8 +602,10 @@ Axis/month labels come from `chart-parts.tsx` (a year only goes under a named mo
   (`useActiveSection`, `DockShortcuts`, `shortcuts` in `PageChrome`, the "Hoje" shortcut): **don't bring them back**. The
   header's own page pills and the floating page menu are hidden below `sm`, and the header's add button is drawn on
   phones too ("Novo"), since the dock no longer has a `+`. `main` and the toaster leave room for the bar. It looks like the
-  header's pills (`pill-styles.ts` track plus `shadow-pop`, and one `ink` pill that slides to the current page). `.glass`
-  stays only on the floating page menu and the rest timer.
+  header's pills, but **narrow and centred** (17.5rem, or the window minus 1rem a side) and in translucent glass like
+  iOS's liquid glass (owner's request, 2026-12-15): `.glass-dock` in `globals.css` (strong 24px blur, light edges instead
+  of a border, soft shadow; solid `--surface` without `backdrop-filter` or with reduced transparency), plus one `ink`
+  pill that slides to the current page. `.glass` stays on the floating page menu and the rest timer.
 - **First paint on the phone**: only the hero, "Lançar hoje", calendar and salary render at first; the other cards follow right
   after it (`use-after-first-paint.ts`, ~25% lower LCP on a throttled phone). New cards below the top row go inside that
   `showRest` block.

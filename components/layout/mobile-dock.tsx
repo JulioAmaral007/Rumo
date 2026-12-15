@@ -5,8 +5,13 @@ import { usePathname } from "next/navigation";
 
 import { PageNav, PageNavWithMonth, pageOf } from "./page-nav";
 
-/** As classes que prendem o menu de páginas ao pé da janela, só no celular. */
-const DOCK_CLASS = "fixed inset-x-3 bottom-3 z-30 shadow-pop sm:hidden";
+/**
+ * As classes que prendem o menu de páginas ao pé da janela, só no celular: uma pílula estreita e centrada (17.5rem, ou
+ * a janela menos 1rem de cada lado), em vidro translúcido. `bg-transparent` e `border-transparent` tiram o fundo e o
+ * contorno do trilho padrão; quem os desenha é `.glass-dock`.
+ */
+const DOCK_CLASS =
+  "glass-dock fixed inset-x-0 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 mx-auto w-[min(17.5rem,calc(100%-2rem))] border-transparent bg-transparent sm:hidden";
 
 /**
  * A barra do celular, no layout raiz: as mesmas páginas do menu do cabeçalho (Painel, Investimentos, Treino), no

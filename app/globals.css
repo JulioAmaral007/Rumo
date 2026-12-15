@@ -304,16 +304,40 @@
     backdrop-filter: blur(10px) saturate(190%);
   }
 
+  /*
+   * A barra do celular, no vidro líquido do iOS: mais transparente e com desfoque mais forte que o `.glass`, contorno
+   * só de luz (o brilho da borda de cima e de baixo, em vez de uma linha) e a sombra suave embaixo. A borda do trilho
+   * fica transparente no componente, porque uma classe de utilitário vence a deste arquivo.
+   */
+  .glass-dock {
+    background-color: color-mix(in srgb, var(--glass-bg) 70%, transparent);
+    background-image: linear-gradient(
+      to bottom,
+      color-mix(in srgb, var(--glass-shine) 30%, transparent),
+      color-mix(in srgb, var(--glass-shine) 4%, transparent) 60%
+    );
+    box-shadow:
+      inset 0 0 0 0.5px var(--glass-line),
+      inset 0 1px 0 var(--glass-shine),
+      inset 0 -1px 0 color-mix(in srgb, var(--glass-shine) 35%, transparent),
+      0 12px 32px -10px var(--glass-shade);
+    -webkit-backdrop-filter: blur(24px) saturate(180%);
+    backdrop-filter: blur(24px) saturate(180%);
+  }
+
   /* Sem desfoque, ou com "reduzir transparência" ligado, a barra fica sólida. */
   @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-    .glass {
+    .glass,
+    .glass-dock {
       background-color: var(--surface);
     }
   }
 
   @media (prefers-reduced-transparency: reduce) {
-    .glass {
+    .glass,
+    .glass-dock {
       background-color: var(--surface);
+      background-image: none;
       -webkit-backdrop-filter: none;
       backdrop-filter: none;
     }
