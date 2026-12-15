@@ -1,0 +1,65 @@
+import { describe, expect, it } from "vitest";
+
+import { formatClock } from "@/lib/hours";
+
+import { getElapsedMs, getGoalProgress, getSecondsOfDay, getWorkedMinutes } from "./work-timer.service";
+
+const MINUTE = 60_000;
+const HOUR = 60 * MINUTE;
+const GOAL = 4 * 60;
+const at = (hours: number, minutes = 0, seconds = 0) => hours * 3600 + minutes * 60 + seconds;
+
+describe("tempo desde a hora em que começou", () => {
+  it("conta do início até agora", () => {
+    expect(getElapsedMs(8 * 60, at(10, 15, 7), GOAL)).toBe(2 * HOUR + 15 * MINUTE + 7_000);
+  });
+
+  it("para na meta do período", () => {
+    expect(getElapsedMs(8 * 60, at(15), GOAL)).toBe(4 * HOUR);
+  });
+
+  it("sem início, ou com um início que ainda não chegou, é zero", () => {
+    expect(getElapsedMs(null, at(10), GOAL)).toBe(0);
+    expect(getElapsedMs(11 * 60, at(10), GOAL)).toBe(0);
+  });
+
+  it("lê as horas do relógio local", () => {
+    expect(getSecondsOfDay(new Date(2026, 11, 15, 9, 30, 5))).toBe(at(9, 30, 5));
+  });
+});
+
+describe("horas entre início e parada", () => {
+  it("devolve os minutos trabalhados", () => {
+    expect(getWorkedMinutes(8 * 60, 11 * 60 + 45)).toBe(225);
+  });
+
+  it("recusa uma parada que não é depois do início", () => {
+    expect(getWorkedMinutes(8 * 60, 8 * 60)).toBeNull();
+    expect(getWorkedMinutes(8 * 60, 7 * 60)).toBeNull();
+  });
+});
+
+describe("meta do período", () => {
+  it("mostra quanto falta", () => {
+    expect(getGoalProgress(2 * HOUR + 30 * MINUTE, GOAL)).toMatchObject({
+      ratio: 2.5 / 4,
+      remainingMinutes: 90,
+      reached: false,
+    });
+  });
+
+  it("bate a meta com a barra cheia", () => {
+    expect(getGoalProgress(4 * HOUR, GOAL)).toMatchObject({ ratio: 1, remainingMinutes: 0, reached: true });
+  });
+
+  it("sem meta não há progresso nem meta batida", () => {
+    expect(getGoalProgress(HOUR, 0)).toMatchObject({ ratio: 0, reached: false });
+  });
+});
+
+describe("relógio", () => {
+  it("formata horas, minutos e segundos", () => {
+    expect(formatClock(0)).toBe("00:00:00");
+    expect(formatClock(2 * HOUR + 15 * MINUTE + 7_999)).toBe("02:15:07");
+  });
+});

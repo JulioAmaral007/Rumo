@@ -18,6 +18,8 @@ import { formatCurrencyBRL, round2 } from "@/lib/utils";
 import * as incomeService from "@/services/income.service";
 import type { CycleEarnings, EarningDay, WorkedHours } from "@/types/income";
 
+import { WorkTimer } from "./work-timer";
+
 const FORM_ID = "earning-form";
 const MORNING_ID = "earning-morning";
 const AFTERNOON_ID = "earning-afternoon";
@@ -47,7 +49,7 @@ function HoursField({ id, label, value, onChange }: HoursFieldProps) {
 
   return (
     <div className="min-w-0 flex-1">
-      <label htmlFor={id} className="mb-1.5 block text-[13px] text-on-deep-muted">
+      <label htmlFor={id} className="mb-1 block text-[12px] text-on-deep-muted">
         {label}
       </label>
       <Input
@@ -59,7 +61,7 @@ function HoursField({ id, label, value, onChange }: HoursFieldProps) {
         onChange={(event) => onChange(event.target.value)}
         onFocus={(event) => event.target.select()}
         onBlur={handleBlur}
-        wrapperClassName="h-11 rounded-[12px] bg-deep-empty ring-on-deep-muted/40 focus-within:ring-on-deep"
+        wrapperClassName="h-10 rounded-[12px] bg-deep-empty ring-on-deep-muted/40 focus-within:ring-on-deep"
         className="money font-semibold text-on-deep placeholder:text-on-deep-muted"
       />
     </div>
@@ -105,6 +107,12 @@ export function EarningForm({ day, today, earnings, hourlyRate, hoursPerDay }: E
   const typedTotal = typed ? typed.morning + typed.afternoon : 0;
   const normalDay = incomeService.getNormalDayHours(hoursPerDay);
   const normalTotal = formatHours(normalDay.morning + normalDay.afternoon);
+  // O cronômetro conta um período por vez: a manhã até ela ter horas, depois a tarde. A meta de cada um é a metade
+  // da jornada combinada (4h numa de 8h), a mesma do "Dia normal".
+  const morningFilled = (morningMinutes ?? 0) > 0;
+  const afternoonFilled = (afternoonMinutes ?? 0) > 0;
+  const timerPeriod = morningFilled ? "afternoon" : "morning";
+  const timerGoal = timerPeriod === "morning" ? normalDay.morning : normalDay.afternoon;
   // Já é um dia normal: não há o que trocar.
   const isNormalDay = day.hours?.morning === normalDay.morning && day.hours?.afternoon === normalDay.afternoon;
 
@@ -128,6 +136,25 @@ export function EarningForm({ day, today, earnings, hourlyRate, hoursPerDay }: E
     toast.success(
       `${entry} em ${dayMonthLabel(date)} · previsto de ${monthName(earnings.month)}: ${formatCurrencyBRL(forecast)}${effect}.`
     );
+  }
+
+  /**
+   * A hora em que parou, no cronômetro: a primeira vez as horas vão para a manhã, a segunda para a tarde. Com as
+   * duas já preenchidas, trocaria a tarde: pergunta antes.
+   */
+  async function applyTimerMinutes(minutes: number): Promise<boolean> {
+    if (timerPeriod === "afternoon" && afternoonFilled) {
+      const confirmed = await confirmAction({
+        title: "Trocar as horas da tarde?",
+        description: `A tarde está com ${formatHours(afternoonMinutes ?? 0)} e passa a ter ${formatHours(minutes)}, o tempo do cronômetro.`,
+        confirmLabel: "Trocar",
+      });
+      if (!confirmed) return false;
+    }
+    if (timerPeriod === "morning") setMorning(fieldValue(minutes));
+    else setAfternoon(fieldValue(minutes));
+    setError(undefined);
+    return true;
   }
 
   /** Num dia já lançado, pergunta antes: um toque sem querer apagaria o que foi digitado. */
@@ -205,33 +232,45 @@ export function EarningForm({ day, today, earnings, hourlyRate, hoursPerDay }: E
       id={FORM_ID}
       onSubmit={handleSubmit}
       noValidate
-      className="flex flex-1 scroll-mb-24 flex-col gap-5 sm:scroll-mb-4"
+      // `justify-between`: ao lado do resumo o cartão acompanha a altura dele; a sobra se reparte entre os blocos (o
+      // `gap` é o mínimo) em vez de virar um vazio, e os botões ficam no pé.
+      className="flex flex-1 scroll-mb-24 flex-col justify-between gap-3 sm:scroll-mb-4"
     >
-      <div className="flex flex-col gap-2.5">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-          <span className="display text-[26px] leading-none tracking-[-0.03em] sm:text-[30px]">{dayLabel(date)}</span>
+      <div className="flex flex-col gap-1">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <span className="display text-[20px] leading-none tracking-[-0.03em] sm:text-[22px]">{dayLabel(date)}</span>
           <span className="rounded-full bg-deep-empty px-2.5 py-1 text-[12px] font-semibold text-on-deep">
             {dayStatus(day)}
           </span>
         </div>
-        <p aria-live="polite" className="text-[14px] text-on-deep-muted">
+        <p aria-live="polite" className="text-[13px] text-on-deep-muted">
           {describeDay()}
         </p>
       </div>
 
-      {/* Acima dos campos: continua à vista com o teclado do celular aberto. */}
-      <Button
-        type="button"
-        size="lg"
-        onClick={saveNormalDay}
-        disabled={isNormalDay}
-        className="h-[52px] flex-none rounded-[14px] text-[16px] font-semibold"
-      >
-        <Check className="h-[18px] w-[18px]" strokeWidth={2.4} aria-hidden />
-        Dia normal ({normalTotal})
-      </Button>
+      {/* Acima dos campos: continua à vista com o teclado do celular aberto. Hoje é o cronômetro; nos outros dias
+          (já passados) não há o que contar, então fica o "Dia normal". */}
+      {date === today ? (
+        <WorkTimer
+          today={today}
+          period={timerPeriod}
+          goalMinutes={timerGoal}
+          onStop={applyTimerMinutes}
+        />
+      ) : (
+        <Button
+          type="button"
+          size="lg"
+          onClick={saveNormalDay}
+          disabled={isNormalDay}
+          className="h-[52px] flex-none rounded-[14px] text-[16px] font-semibold"
+        >
+          <Check className="h-[18px] w-[18px]" strokeWidth={2.4} aria-hidden />
+          Dia normal ({normalTotal})
+        </Button>
+      )}
 
-      <p className="flex items-center gap-2.5 text-[12px] text-on-deep-muted" aria-hidden>
+      <p className="flex items-center gap-2.5 text-[11px] text-on-deep-muted" aria-hidden>
         <span className="h-px flex-1 bg-deep-line" />
         ou informe as horas
         <span className="h-px flex-1 bg-deep-line" />
@@ -249,11 +288,11 @@ export function EarningForm({ day, today, earnings, hourlyRate, hoursPerDay }: E
       )}
 
       {/* Ao lado do resumo (notebook) o cartão acompanha a altura dele: os botões descem para o pé. */}
-      <div className="flex flex-wrap gap-x-2.5 gap-y-1 lg:mt-auto">
+      <div className="flex flex-wrap gap-x-2.5 gap-y-0 lg:mt-auto">
         <Button
           type="submit"
           variant="ghost"
-          className="flex-1 text-[15px] font-semibold text-on-deep ring-1 ring-inset ring-on-deep/40 hover:bg-deep-empty hover:text-on-deep"
+          className="h-10 flex-1 text-[14px] font-semibold text-on-deep ring-1 ring-inset ring-on-deep/40 hover:bg-deep-empty hover:text-on-deep"
         >
           Salvar horas
         </Button>
@@ -262,7 +301,7 @@ export function EarningForm({ day, today, earnings, hourlyRate, hoursPerDay }: E
             type="button"
             variant="ghost"
             onClick={() => save({ morning: 0, afternoon: 0 })}
-            className="flex-1 text-[15px] text-on-deep-muted underline hover:bg-transparent hover:text-on-deep"
+            className="h-10 flex-1 text-[14px] text-on-deep-muted underline hover:bg-transparent hover:text-on-deep"
           >
             Não trabalhei
           </Button>
@@ -272,7 +311,7 @@ export function EarningForm({ day, today, earnings, hourlyRate, hoursPerDay }: E
             type="button"
             variant="ghost"
             onClick={handleRemove}
-            className="flex-1 text-[15px] text-on-deep-muted underline hover:bg-transparent hover:text-on-deep"
+            className="h-10 flex-1 text-[14px] text-on-deep-muted underline hover:bg-transparent hover:text-on-deep"
           >
             Apagar
           </Button>

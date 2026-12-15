@@ -22,6 +22,13 @@ export function parseHoursInput(value: string): number | null {
   return minutes < 60 ? Number(clock[1]) * 60 + minutes : null;
 }
 
+/** Relógio do cronômetro: 8_107_000 ms → "02:15:07". */
+export function formatClock(totalMs: number): string {
+  const totalSeconds = Math.floor(Math.max(0, totalMs) / 1000);
+  const pad = (value: number) => String(value).padStart(2, "0");
+  return `${pad(Math.floor(totalSeconds / 3600))}:${pad(Math.floor((totalSeconds % 3600) / 60))}:${pad(totalSeconds % 60)}`;
+}
+
 /** 450 → "7h30"; 480 → "8h". */
 export function formatHours(totalMinutes: number): string {
   const hours = Math.floor(totalMinutes / 60);

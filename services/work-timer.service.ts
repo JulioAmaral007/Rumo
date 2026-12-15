@@ -1,0 +1,47 @@
+import type { WorkTimerState } from "@/schemas/work-timer.schema";
+
+const MS_PER_MINUTE = 60_000;
+const SECONDS_PER_MINUTE = 60;
+
+/** Cronômetro sem hora de início para o dia. */
+export function createTimer(date: string): WorkTimerState {
+  return { date, startMinute: null };
+}
+
+/** Segundos desde a meia-noite, no horário local: é com o relógio que o tempo é contado, não com ticks. */
+export function getSecondsOfDay(moment: Date): number {
+  return moment.getHours() * 3600 + moment.getMinutes() * SECONDS_PER_MINUTE + moment.getSeconds();
+}
+
+/**
+ * Quanto tempo passou desde a hora em que a pessoa disse que começou. Sem início, ou com um início que ainda não
+ * chegou (digitado adiantado), é zero. Para na meta (`limitMinutes`): o relógio não passa de 4h por período.
+ */
+export function getElapsedMs(startMinute: number | null, secondsOfDay: number, limitMinutes: number): number {
+  if (startMinute === null) return 0;
+  const elapsedMs = Math.max(0, secondsOfDay - startMinute * SECONDS_PER_MINUTE) * 1000;
+  return Math.min(elapsedMs, Math.max(0, limitMinutes) * MS_PER_MINUTE);
+}
+
+/** Minutos trabalhados entre o início e a parada; `null` se a parada não é depois do início. */
+export function getWorkedMinutes(startMinute: number, stopMinute: number): number | null {
+  return stopMinute > startMinute ? stopMinute - startMinute : null;
+}
+
+export interface GoalProgress {
+  /** 0 a 1: a barra nunca passa de cheia. */
+  ratio: number;
+  /** Minutos que faltam para a meta (0 depois dela). */
+  remainingMinutes: number;
+  reached: boolean;
+}
+
+export function getGoalProgress(elapsedMs: number, goalMinutes: number): GoalProgress {
+  const minutes = Math.floor(elapsedMs / MS_PER_MINUTE);
+  const goal = Math.max(0, goalMinutes);
+  return {
+    ratio: goal === 0 ? 0 : Math.min(1, elapsedMs / (goal * MS_PER_MINUTE)),
+    remainingMinutes: Math.max(0, goal - minutes),
+    reached: goal > 0 && minutes >= goal,
+  };
+}
