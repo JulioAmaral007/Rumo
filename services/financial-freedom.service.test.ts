@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { getFinancialFreedom, getFreedomLevels, getTimeToGoal } from "./financial-freedom.service";
+import {
+  getBiggestBillInsight,
+  getCoveredDays,
+  getFinancialFreedom,
+  getFreedomLadder,
+  getFreedomLevels,
+  getTimeToGoal,
+} from "./financial-freedom.service";
 
 describe("getFinancialFreedom", () => {
   it("a 4% a meta é 25 vezes o gasto do ano", () => {
@@ -97,5 +104,74 @@ describe("getTimeToGoal", () => {
     expect(getTimeToGoal({ netWorth: 0, target: 10_000_000, monthlyContribution: 100, realReturn: 0.03 })).toEqual({
       kind: "too-long",
     });
+  });
+});
+
+describe("getCoveredDays", () => {
+  it("converte a fatia da meta em dias de um ano de 364", () => {
+    expect(getCoveredDays(0.5)).toBe(182);
+    expect(getCoveredDays(2)).toBe(364);
+    expect(getCoveredDays(-1)).toBe(0);
+  });
+});
+
+describe("getFreedomLadder", () => {
+  const bills = [
+    { id: "c", name: "Casa", monthly: 2000 },
+    { id: "a", name: "Vivo", monthly: 35 },
+    { id: "b", name: "Saúde", monthly: 100 },
+  ];
+  const base = { bills, rate: 0.04, monthlyContribution: 400, realReturn: 0.05 };
+
+  it("ordena das menores às maiores e soma a meta degrau a degrau", () => {
+    const steps = getFreedomLadder({ ...base, netWorth: 5000 });
+    expect(steps.map((step) => step.name)).toEqual(["Vivo", "Saúde", "Casa"]);
+    expect(steps[0].target).toBe(10500);
+    expect(steps[1].target).toBe(40500);
+    expect(steps[2].target).toBe(640500);
+  });
+
+  it("marca como atual só o primeiro degrau não alcançado", () => {
+    const steps = getFreedomLadder({ ...base, netWorth: 12000 });
+    expect(steps.map((step) => step.isReached)).toEqual([true, false, false]);
+    expect(steps.map((step) => step.isCurrent)).toEqual([false, true, false]);
+    expect(steps[0].time).toEqual({ kind: "reached" });
+  });
+
+  it("ignora contas sem valor", () => {
+    const steps = getFreedomLadder({
+      ...base,
+      bills: [...bills, { id: "z", name: "Zero", monthly: 0 }],
+      netWorth: 0,
+    });
+    expect(steps).toHaveLength(3);
+  });
+});
+
+describe("getBiggestBillInsight", () => {
+  const input = { netWorth: 5000, monthlyContribution: 400, realReturn: 0.05 };
+  const ladder = (bills: { id: string; name: string; monthly: number }[]) =>
+    getFreedomLadder({ bills, netWorth: 5000, rate: 0.04, monthlyContribution: 400, realReturn: 0.05 });
+
+  it("aponta a conta que passa de metade da meta e a meta sem ela", () => {
+    const insight = getBiggestBillInsight(
+      ladder([
+        { id: "a", name: "Vivo", monthly: 100 },
+        { id: "c", name: "Casa", monthly: 900 },
+      ]),
+      input,
+    );
+    expect(insight?.name).toBe("Casa");
+    expect(insight?.share).toBeCloseTo(0.9);
+    expect(insight?.targetWithout).toBe(30000);
+  });
+
+  it("não diz nada quando as contas são parecidas ou há uma só", () => {
+    const even = ladder([
+      { id: "a", name: "A", monthly: 500 },
+      { id: "b", name: "B", monthly: 500 },
+    ]);
+    expect(getBiggestBillInsight(even, input)).toBeNull();
+    expect(getBiggestBillInsight(ladder([{ id: "a", name: "A", monthly: 500 }]), input)).toBeNull();
   });
 });

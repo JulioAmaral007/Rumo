@@ -130,3 +130,98 @@ export function getTimeToGoal(input: {
   if (!Number.isFinite(months) || months > MAX_YEARS_TO_GOAL * 12) return { kind: "too-long" };
   return { kind: "months", months: Math.ceil(months) };
 }
+
+/** Quantos dias tem o "ano" do quadro de quadradinhos do card: 52 semanas inteiras, para a grade fechar. */
+export const FREEDOM_YEAR_DAYS = 364;
+
+/** Quantos dias do ano os gastos já são pagos só pelo rendimento (`share` = patrimônio ÷ meta = rendimento ÷ gasto). */
+export function getCoveredDays(share: number): number {
+  return Math.min(Math.max(share, 0), 1) * FREEDOM_YEAR_DAYS;
+}
+
+/** Uma conta do nível escolhido: o que ela custa por mês. */
+export interface FreedomBill {
+  id: string;
+  name: string;
+  monthly: number;
+}
+
+/** Um degrau da escada: a meta somando esta conta às menores. */
+export interface FreedomStep extends FreedomBill {
+  /** Patrimônio que paga esta conta e todas as menores só com o rendimento. */
+  target: number;
+  isReached: boolean;
+  /** O primeiro degrau ainda não alcançado: o que se está subindo agora. */
+  isCurrent: boolean;
+  time: TimeToGoal;
+  /** Patrimônio de hoje contra o patrimônio deste degrau, de 0 a 1. */
+  progress: number;
+}
+
+/**
+ * A meta quebrada conta por conta, das menores às maiores: cada degrau soma a conta às de baixo, então dá para ver
+ * quais já estão cobertas pelo rendimento e quanto falta para a próxima. Contas sem valor ficam de fora.
+ */
+export function getFreedomLadder(input: {
+  bills: FreedomBill[];
+  netWorth: number;
+  rate: number;
+  monthlyContribution: number;
+  realReturn: number;
+}): FreedomStep[] {
+  const { rate, monthlyContribution, realReturn } = input;
+  if (rate <= 0) return [];
+  const netWorth = Math.max(input.netWorth, 0);
+  const bills = input.bills
+    .filter((bill) => bill.monthly > 0)
+    .sort((a, b) => a.monthly - b.monthly || a.name.localeCompare(b.name, "pt-BR"));
+
+  let running = 0;
+  let hasCurrent = false;
+  return bills.map((bill) => {
+    running += bill.monthly;
+    const target = round2((running * 12) / rate);
+    const isReached = netWorth >= target;
+    const isCurrent = !isReached && !hasCurrent;
+    if (isCurrent) hasCurrent = true;
+    return {
+      ...bill,
+      target,
+      isReached,
+      isCurrent,
+      time: getTimeToGoal({ netWorth, target, monthlyContribution, realReturn }),
+      progress: Math.min(netWorth / target, 1),
+    };
+  });
+}
+
+export interface BiggestBillInsight {
+  name: string;
+  /** Quanto da meta é só esta conta (0,83 = 83%). */
+  share: number;
+  /** A meta sem ela. */
+  targetWithout: number;
+  timeWithout: TimeToGoal;
+  timeFull: TimeToGoal;
+}
+
+/** A conta que sozinha passa de metade da meta, e o que mudaria sem ela; `null` quando nenhuma pesa tanto. */
+export const BIGGEST_BILL_MIN_SHARE = 0.5;
+
+export function getBiggestBillInsight(
+  steps: FreedomStep[],
+  input: { netWorth: number; monthlyContribution: number; realReturn: number },
+): BiggestBillInsight | null {
+  if (steps.length < 2) return null;
+  const biggest = steps[steps.length - 1];
+  const without = steps[steps.length - 2];
+  const share = 1 - without.target / biggest.target;
+  if (share <= BIGGEST_BILL_MIN_SHARE) return null;
+  return {
+    name: biggest.name,
+    share,
+    targetWithout: without.target,
+    timeWithout: without.time,
+    timeFull: getTimeToGoal({ ...input, target: biggest.target }),
+  };
+}
