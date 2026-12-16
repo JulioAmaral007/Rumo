@@ -199,6 +199,7 @@ types, `rows.ts` and `replace_data` (`supabase/replace-data.sql`). The names bel
     itself**: the usual "Salvar horas" does. Time comes from the clock (`now − start`), not from ticks; no overnight
     shifts. The state is the **one exception to "localStorage only keeps the theme"**: `rumo:work-timer` (just the
     start time, zod-checked, other days' values are ignored, not in the backup), so reloading mid-shift doesn't lose it.
+    **Today's cell in "Ganhos por dia"** (owner's request, 2026-12-16; `live-today-fill.tsx`) fills as the clock counts: the timer's value is stacked over what is already logged and the cell's number follows; only that child redraws each second; nothing is saved until "Salvar horas". The hero's big "Salário já ganho" (`live-big-money.tsx`) also rises with the clock, only when the selected month's cycle contains today.
     While it counts, the clock is also the **tab's title** ("02:15:07 · Manhã", `useTimerTabTitle`); stopping or leaving
     the page puts the previous title back (only if nobody changed it meanwhile). A hidden tab may update it less often
     (browsers throttle timers there), but the value is always taken from the clock.
@@ -449,7 +450,7 @@ design file for this page. No month selector, it is about today and the week):
 - `workout-header.tsx` (`head`), `workout-hero.tsx` (`hero`: exercises logged on the day being logged, the sentence about
   the day and "a régua da sessão", a thin bar with one segment per exercise sized by its sets, lime when logged; no
   legend, the counters are above it), `week-card.tsx` (`week`, `--deep` card: trained days of the week and the five days,
-  each with its session's icon (`session-icons.ts`: Perna = footprints, Empurrar = open hand, Puxar = gripping hand, Extra = dumbbell; owner's request, 2026-12-15, replacing the dot that marked today, which is now only said to screen readers), trained ones checked, the chosen one lime; tapping switches the session on screen and, on a day that
+  each with its session's icon (`session-icons.ts`: Perna = footprints, Empurrar = open hand, Puxar = gripping hand, Extra = dumbbell; owner's request, 2026-12-15, replacing the dot that marked today, which is now only said to screen readers), trained ones checked, the chosen one lime; the other days fill from the bottom as that day's session exercises are logged (`getWeekProgress`, owner's request 2026-12-16); tapping switches the session on screen and, on a day that
   already passed, makes it the day logged; on weekends it opens Monday's) and `workout-stats.tsx` (`stats`,
   `components/ui/stat-card.tsx`, shared with `/investments`; owner's goal is **gaining mass**, 2026-12-09): "Constância",
   "Peso" (7-day average and kg/week against the lean-gain band, in words: below / inside / above), "Cintura" and
@@ -460,7 +461,7 @@ design file for this page. No month selector, it is about today and the week):
   `advice-note.tsx`: the line under each exercise (raise / hold / stalled).
 - `session-card.tsx` + `exercise-row.tsx`: the exercises ("Exercícios"); from a card width of `@3xl` each is a **table
   row** (what to do, load, reps, rest; labels only for screen readers), stacked below that. Each row is `memo`'d by its
-  own `log`, so typing in one doesn't redraw the others. `rest-timer.tsx` is a fixed glass strip counting by the clock (not ticks), keyed per request.
+  own `log`, so typing in one doesn't redraw the others. `rest-timer.tsx` is a fixed glass strip counting by the clock (not ticks), keyed per request; a ring around the time empties as the rest runs out (owner's request, 2026-12-16).
 - `loads-card.tsx` ("Cargas") and `measures-card.tsx` ("Medidas") share `progress-list.tsx` + `progress-chart.tsx`: a
   list with sparklines, the picked item opens the big chart (drag to read, points placed by date, not evenly spaced;
   `surplus` stroke, a second series in `single`). Arm and calf share one chart. "Cargas" plots the estimated 1RM, not
