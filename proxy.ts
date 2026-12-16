@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
+import { HOME_BY_MODE, MODE_COOKIE, parseAppMode, redirectForMode } from "@/lib/app-mode";
 import { getSupabaseEnv } from "@/lib/supabase/env";
 
 /**
@@ -32,9 +33,14 @@ export async function proxy(request: NextRequest) {
   if (pathname.startsWith("/auth/")) return response;
 
   const isLogin = pathname === "/login";
-  if (isSignedIn !== isLogin) return response;
+  // "Pessoal" ou "Casa", escolhido no login. Só decide que páginas aparecem: quem protege os dados é o RLS.
+  const mode = parseAppMode(request.cookies.get(MODE_COOKIE)?.value);
+  let target: string | null = null;
+  if (!isSignedIn) target = isLogin ? null : "/login";
+  else target = isLogin ? HOME_BY_MODE[mode] : redirectForMode(mode, pathname);
+  if (!target) return response;
 
-  const redirect = NextResponse.redirect(new URL(isSignedIn ? "/" : "/login", request.url));
+  const redirect = NextResponse.redirect(new URL(target, request.url));
   // O redirecionamento leva junto os cookies que a renovação da sessão tenha trocado.
   response.cookies.getAll().forEach((cookie) => redirect.cookies.set(cookie));
   return redirect;

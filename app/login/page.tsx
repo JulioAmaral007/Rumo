@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 
 import { Logo } from "@/components/layout/logo";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
+import { MODE_COOKIE, parseAppMode } from "@/lib/app-mode";
 
 import { LoginShowcase } from "./login-showcase";
 import { SignInForm } from "./sign-in-form";
@@ -10,7 +12,10 @@ export const metadata: Metadata = {
   title: "Entrar · Rumo",
 };
 
-export default function LoginPage() {
+export default async function LoginPage() {
+  // A última escolha já vem marcada.
+  const mode = parseAppMode((await cookies()).get(MODE_COOKIE)?.value);
+
   return (
     // Ocupa a janela inteira, por cima da moldura do painel.
     <div className="fixed inset-0 overflow-y-auto bg-shell">
@@ -30,11 +35,11 @@ export default function LoginPage() {
               Bom te ver de novo
             </h1>
             <p className="mt-3 max-w-[36ch] text-balance text-[15px] text-muted">
-              Lance as horas trabalhadas, acompanhe os gastos e veja se o mês fecha.
+              Escolha o que abrir: as suas finanças ou as contas da casa.
             </p>
 
             <div className="mt-10 w-full">
-              <SignInForm />
+              <SignInForm initialMode={mode} />
             </div>
           </div>
         </div>

@@ -9,13 +9,21 @@ import { signInAction } from "@/actions/auth.actions";
 import { FormField } from "@/components/forms/form-field";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { SegmentedControl } from "@/components/ui/segmented-control";
+import { HOME_BY_MODE, rememberAppMode, type AppMode } from "@/lib/app-mode";
 import { signInSchema, type SignInInput } from "@/schemas/auth.schema";
 
 import { PasswordField } from "./password-field";
 
 const FORM_ERROR_ID = "sign-in-error";
 
-export function SignInForm() {
+const MODE_OPTIONS = [
+  { value: "personal", label: "Pessoal" },
+  { value: "house", label: "Casa" },
+] as const;
+
+export function SignInForm({ initialMode }: { initialMode: AppMode }) {
+  const [mode, setMode] = useState<AppMode>(initialMode);
   const [error, setError] = useState<string | undefined>();
   const [isWrongCredentials, setIsWrongCredentials] = useState(false);
   const [isLeaving, setIsLeaving] = useState(false);
@@ -38,14 +46,16 @@ export function SignInForm() {
       }
       return;
     }
-    // O botão continua travado até o painel abrir. A carga completa faz o proxy ler a sessão nova.
+    // O botão continua travado até a página abrir. A carga completa faz o proxy ler a sessão nova.
     setIsLeaving(true);
-    window.location.replace("/");
+    rememberAppMode(mode);
+    window.location.replace(HOME_BY_MODE[mode]);
   }
 
   return (
     // `method="post"`: um envio antes de o JavaScript carregar não pode pôr a senha no endereço.
     <form method="post" onSubmit={handleSubmit(onSubmit)} noValidate className="flex w-full flex-col gap-4 text-left">
+      <SegmentedControl aria-label="O que abrir" options={MODE_OPTIONS} value={mode} onChange={setMode} stretch />
       <FormField label="E-mail" htmlFor="email" error={formState.errors.email?.message}>
         <Input
           id="email"

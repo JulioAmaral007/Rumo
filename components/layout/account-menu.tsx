@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useState } from "react";
 import dynamic from "next/dynamic";
+import { usePathname } from "next/navigation";
 import { createPortal } from "react-dom";
 import { LogOut, Settings, UserRound } from "lucide-react";
 
@@ -10,6 +11,7 @@ import { confirmAction } from "@/components/ui/confirm-dialog";
 import { FormLoading } from "@/components/ui/form-loading";
 import { Sheet } from "@/components/ui/sheet";
 import { useAnchoredPopover } from "@/components/ui/use-anchored-popover";
+import { HOME_BY_MODE } from "@/lib/app-mode";
 
 // Os formulários das configurações só chegam quando o painel abre: não entram na primeira carga.
 const SettingsPanel = dynamic(
@@ -48,6 +50,7 @@ const ITEM =
  */
 export function AccountMenu() {
   const menuId = useId();
+  const isHouse = usePathname() === HOME_BY_MODE.house;
   const { icon: ThemeIcon, label, nextLabel, toggle } = useThemeToggle();
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const { isOpen, position, popoverRef, bindTrigger, show, hide } = useAnchoredPopover({ width: 232, height: 176 });
@@ -134,12 +137,12 @@ export function AccountMenu() {
       {isSettingsOpen && (
         <Sheet
           variant="modal"
-          size="xl"
+          size={isHouse ? "md" : "xl"}
           title="Configurações"
-          subtitle="Salário, investimentos e seus dados"
+          subtitle={isHouse ? "A casa e seus dados" : "Salário, investimentos e seus dados"}
           onClose={() => setIsSettingsOpen(false)}
         >
-          <SettingsPanel />
+          <SettingsPanel isHouse={isHouse} />
         </Sheet>
       )}
     </>

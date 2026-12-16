@@ -1,14 +1,16 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { Clock, DatabaseBackup, Sparkles, TrendingUp } from "lucide-react";
+import { Clock, DatabaseBackup, House, Sparkles, TrendingUp } from "lucide-react";
 import { toast } from "sonner";
 
 import { dataStore } from "@/repositories/data-store";
 
 import { WorkSettingsForm } from "../_dashboard/work-settings-form";
+import { HouseSettingsForm } from "../house/house-settings-form";
 import { YieldSettingsForm } from "../investments/yield-settings-form";
 import { AiAnalysis } from "./ai-analysis";
+import { BackupBlock } from "./backup-block";
 import { DataSection } from "./data-section";
 import { SettingsSection } from "./settings-section";
 
@@ -16,7 +18,7 @@ import { SettingsSection } from "./settings-section";
  * Tudo o que se ajusta no app, num lugar só: o que cada página pedia em botões próprios (valor da hora no painel, taxa
  * do CDI nos investimentos, backup no rodapé, importação do treino) vive aqui e em mais nenhum outro.
  */
-export function SettingsPanel() {
+export function SettingsPanel({ isHouse = false }: { isHouse?: boolean }) {
   const state = useSyncExternalStore(dataStore.subscribe, dataStore.getState, dataStore.getServerState);
 
   if (state.status !== "ready") {
@@ -29,6 +31,21 @@ export function SettingsPanel() {
   const { income, portfolio, assets, expenses, workout } = state.data;
   // Cada formulário grava sozinho e a janela continua aberta: o aviso diz que foi salvo.
   const saved = () => toast.success("Configuração salva.");
+
+  // Na casa só aparecem os ajustes dela e o backup.
+  if (isHouse) {
+    const { settings } = state.data.house;
+    return (
+      <div className="flex flex-col gap-4">
+        <SettingsSection icon={House} title="Casa" description="Quem divide as contas, as metas do cartão e o limite da semana.">
+          <HouseSettingsForm key={JSON.stringify(settings)} settings={settings} onDone={saved} />
+        </SettingsSection>
+        <SettingsSection icon={DatabaseBackup} title="Seus dados" description="Ficam salvos na conta da casa.">
+          <BackupBlock />
+        </SettingsSection>
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col gap-4 lg:grid lg:grid-cols-2">

@@ -10,6 +10,8 @@ import { FloatingPageNav } from "@/components/layout/floating-page-nav";
 import { Logo } from "@/components/layout/logo";
 import { PageNav, PageNavWithMonth, pageOf } from "@/components/layout/page-nav";
 import { Button } from "@/components/ui/button";
+import { HOME_BY_MODE } from "@/lib/app-mode";
+import { cn } from "@/lib/utils";
 
 import { usePageChromeValue } from "./page-chrome";
 
@@ -32,7 +34,11 @@ function AddButton() {
     >
       <Plus className="h-4 w-4" strokeWidth={2.2} />
       <span>
-        Novo<span className="hidden lg:inline"> lançamento</span>
+        {chrome?.buttonLabel ?? (
+          <>
+            Novo<span className="hidden lg:inline"> lançamento</span>
+          </>
+        )}
       </span>
     </Button>
   );
@@ -48,6 +54,8 @@ export function AppHeader() {
   // O login cobre a janela inteira e tem a própria marca.
   if (pathname === "/login") return null;
   const current = pageOf(pathname);
+  // A casa é uma página só: sem menu de páginas.
+  const isHouse = pathname === HOME_BY_MODE.house;
 
   return (
     // Do `sm` para cima, três colunas, a do meio no tamanho do menu e as laterais iguais: o menu fica no centro da
@@ -55,25 +63,32 @@ export function AppHeader() {
     // couber, ela cresce. No celular o menu está na barra de baixo: só a marca e os botões.
     <header
       ref={headerRef}
-      className="grid grid-cols-[1fr_auto] items-center gap-2 pb-4 pt-3.5 sm:grid-cols-[1fr_auto_1fr] sm:gap-4 sm:pb-6 sm:pt-5"
+      className={cn(
+        "grid grid-cols-[1fr_auto] items-center gap-2 pb-4 pt-3.5 sm:gap-4 sm:pb-6 sm:pt-5",
+        !isHouse && "sm:grid-cols-[1fr_auto_1fr]"
+      )}
     >
-      <Link href="/" aria-label="Rumo, início" className="flex min-h-11 flex-none items-center gap-2.5 justify-self-start rounded-md">
+      <Link href={isHouse ? HOME_BY_MODE.house : "/"} aria-label="Rumo, início" className="flex min-h-11 flex-none items-center gap-2.5 justify-self-start rounded-md">
         <Logo className="h-[30px] w-[30px]" />
         <span className="text-[24px] font-bold leading-none tracking-[-0.03em] text-ink">rumo</span>
       </Link>
-      <Suspense fallback={<PageNav current={current} className="max-sm:hidden" />}>
-        <PageNavWithMonth current={current} className="max-sm:hidden" />
-      </Suspense>
+      {!isHouse && (
+        <Suspense fallback={<PageNav current={current} className="max-sm:hidden" />}>
+          <PageNavWithMonth current={current} className="max-sm:hidden" />
+        </Suspense>
+      )}
       <div className="flex flex-none items-center gap-2.5 justify-self-end">
         <AddButton />
         <AccountMenu />
       </div>
       {/* Fixo na janela: onde fica no JSX não muda o lugar, só vem depois do cabeçalho. */}
-      <FloatingPageNav anchorRef={headerRef}>
-        <Suspense fallback={null}>
-          <PageNavWithMonth current={current} className="border-transparent bg-transparent" />
-        </Suspense>
-      </FloatingPageNav>
+      {!isHouse && (
+        <FloatingPageNav anchorRef={headerRef}>
+          <Suspense fallback={null}>
+            <PageNavWithMonth current={current} className="border-transparent bg-transparent" />
+          </Suspense>
+        </FloatingPageNav>
+      )}
     </header>
   );
 }
