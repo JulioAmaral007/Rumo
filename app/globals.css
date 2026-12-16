@@ -25,6 +25,10 @@
   --accent: #0f5f55;
   --parcel: #3fa987;
   --single: #5b6fc4;
+  /* Casa: a carne no cartão da casa. */
+  --meat: #d9705a;
+  /* Casa: a cor da primeira pessoa (a segunda é o lima). */
+  --partner: #e58fc4;
 
   --slice-1: #14806f;
   --slice-2: #4dba8c;
@@ -93,6 +97,8 @@
     --accent: #2b9a86;
     --parcel: #6fcf9b;
     --single: #8c9bf0;
+    --meat: #e8907a;
+    --partner: #f2a6d3;
 
     --good: #a3f26b;
     --bad: #ffb454;
@@ -141,6 +147,8 @@
   --accent: #2b9a86;
   --parcel: #6fcf9b;
   --single: #8c9bf0;
+  --meat: #e8907a;
+  --partner: #f2a6d3;
 
   --good: #a3f26b;
   --bad: #ffb454;
@@ -186,6 +194,8 @@
   --color-accent: var(--accent);
   --color-parcel: var(--parcel);
   --color-single: var(--single);
+  --color-meat: var(--meat);
+  --color-partner: var(--partner);
   --color-slice-1: var(--slice-1);
   --color-slice-2: var(--slice-2);
   --color-slice-3: var(--slice-3);

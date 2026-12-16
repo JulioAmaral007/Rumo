@@ -9,6 +9,8 @@ import { createContext, use, useLayoutEffect, useState } from "react";
 export interface PageChrome {
   /** O que a ação de adicionar cria nesta página ("Novo gasto"): vai na dica do botão do cabeçalho. */
   addLabel: string;
+  /** O texto do botão, quando não é "Novo lançamento". */
+  buttonLabel?: string;
   onAdd: () => void;
 }
 
