@@ -7,10 +7,10 @@ interface FoldButtonProps {
   isCollapsed: boolean;
   /** O que é recolhido ("Ações", "Pagamentos"): entra no nome do botão para o leitor de tela. */
   subject: string;
-  /** Quantos itens a lista tem. */
-  count: number;
+  /** Quantos itens a lista tem; sem isso (um card inteiro) o nome do botão não leva a contagem. */
+  count?: number;
   /** O que cada item é, no singular e no plural ("ativo", "ativos"). */
-  unit: readonly [singular: string, plural: string];
+  unit?: readonly [singular: string, plural: string];
   onToggle: () => void;
 }
 
@@ -22,8 +22,8 @@ export function FoldButton({ isCollapsed, subject, count, unit, onToggle }: Fold
       type="button"
       onClick={onToggle}
       aria-expanded={!isCollapsed}
-      aria-label={`${isCollapsed ? "Mostrar" : "Recolher"} ${subject} (${count} ${count === 1 ? unit[0] : unit[1]})`}
-      title={isCollapsed ? `Mostrar ${unit[1]}` : `Recolher ${unit[1]}`}
+      aria-label={`${isCollapsed ? "Mostrar" : "Recolher"} ${subject}${count !== undefined && unit ? ` (${count} ${count === 1 ? unit[0] : unit[1]})` : ""}`}
+      title={isCollapsed ? `Mostrar ${unit?.[1] ?? subject}` : `Recolher ${unit?.[1] ?? subject}`}
       className={cn(
         "relative flex h-6 w-6 flex-none cursor-pointer items-center justify-center rounded-full text-muted transition-colors hover:bg-sunken hover:text-ink before:absolute before:-inset-2.5 before:content-['']",
         isCollapsed && "bg-sunken text-ink"
@@ -60,5 +60,24 @@ export function FoldPanel({ isCollapsed, children, className, innerClassName }: 
     >
       <div className={cn("min-h-0 overflow-hidden", innerClassName)}>{children}</div>
     </div>
+  );
+}
+
+interface FoldableBodyProps {
+  isCollapsed: boolean;
+  /** O espaço entre os blocos e acima do primeiro (o do card, que fica sem `gap` para o título não deixar vão). */
+  className?: string;
+  children: ReactNode;
+}
+
+/**
+ * O corpo de um card inteiro que recolhe, tudo abaixo do título. Aberto, ocupa a altura que sobra (os cards esticados
+ * da linha continuam repartindo o espaço); recolhido, fica só o título.
+ */
+export function FoldableBody({ isCollapsed, className, children }: FoldableBodyProps) {
+  return (
+    <FoldPanel isCollapsed={isCollapsed} className={cn(!isCollapsed && "min-h-0 flex-1")} innerClassName="flex flex-col">
+      <div className={cn("flex flex-1 flex-col", className)}>{children}</div>
+    </FoldPanel>
   );
 }

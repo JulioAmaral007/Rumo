@@ -24,6 +24,10 @@ interface MiniBarsProps {
   selectedIndex: number;
   /** A leitura ao lado do título: da coluna apontada, ou `null` em repouso. */
   readout: (index: number | null) => ReactNode;
+  /** O valor da altura cheia; sem ele vale o maior total. Com uma meta, é o degrau dela que a barra alcança. */
+  scaleMax?: number;
+  /** Linhas tracejadas atravessando as barras, na altura de cada valor. */
+  markers?: number[];
   /** A altura da área das barras, em pixels. */
   height?: number;
   className?: string;
@@ -33,11 +37,11 @@ interface MiniBarsProps {
  * Barras pequenas, uma por mês, sem eixo: a leitura (arrastar no celular, passar o mouse) aparece ao lado do título,
  * num lugar fixo. As colunas são botões, então o teclado também chega nelas. Todas na mesma escala.
  */
-export function MiniBars({ title, columns, selectedIndex, readout, height = 72, className }: MiniBarsProps) {
+export function MiniBars({ title, columns, selectedIndex, readout, scaleMax, markers = [], height = 72, className }: MiniBarsProps) {
   const count = columns.length;
   const scrub = useScrub(count);
   const totals = columns.map((column) => column.segments.reduce((sum, segment) => sum + segment.value, 0));
-  const max = Math.max(...totals, 0);
+  const max = scaleMax ?? Math.max(...totals, 0);
 
   return (
     <div className={cn("flex flex-col gap-3", className)}>
@@ -60,14 +64,21 @@ export function MiniBars({ title, columns, selectedIndex, readout, height = 72, 
               scrub.index === index && "bg-ink/[0.06]"
             )}
           >
-            <span className="flex w-full items-end justify-center" style={{ height }} aria-hidden>
+            <span className="relative flex w-full items-end justify-center" style={{ height }} aria-hidden>
+              {markers.map((marker) => (
+                <span
+                  key={marker}
+                  className="absolute inset-x-0 border-t border-dashed border-ink/45"
+                  style={{ bottom: `${Math.min(100, (marker / max) * 100)}%` }}
+                />
+              ))}
               <span
                 className={cn(
                   "flex w-full max-w-9 flex-col-reverse gap-0.5 overflow-hidden rounded-t-[4px] rounded-b-[2px] motion-size",
                   totals[index] === 0 && "bg-line"
                 )}
                 // Um mês sem nada ainda mostra um traço no chão; com valor, a barra nunca some por ser pequena.
-                style={{ height: totals[index] > 0 && max > 0 ? `max(${(totals[index] / max) * 100}%, 3px)` : "2px" }}
+                style={{ height: totals[index] > 0 && max > 0 ? `max(${Math.min(100, (totals[index] / max) * 100)}%, 3px)` : "2px" }}
               >
                 {column.segments.map((segment, position) =>
                   segment.value > 0 ? (

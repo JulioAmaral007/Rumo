@@ -14,19 +14,7 @@ import { BOARD_CLASS, getBoardStyle } from "@/lib/board";
 
 import { INVESTMENTS_BOARD } from "./board-layout";
 
-const PRESENT = new Set(["head", "hero", "work", "stats", "assets", "div", "limits", "freedom", "evolution", "suggestions", "ceiling"]);
-
-/** O contorno de um dos três cards de baixo com barras. */
-function SkeletonChartCard({ className }: { className: string }) {
-  return (
-    <SkeletonCard className={className}>
-      <SkeletonHeading />
-      <Bone className="h-12 w-44 rounded-[12px]" />
-      <SkeletonColumns count={8} className="h-28" />
-      <SkeletonRows count={2} />
-    </SkeletonCard>
-  );
-}
+const PRESENT = new Set(["head", "hero", "work", "stats", "assets", "div", "limits", "freedom", "suggestions", "ceiling"]);
 
 /** O contorno da página de investimentos enquanto os dados não chegam. */
 export function InvestmentsSkeleton() {
@@ -70,7 +58,6 @@ export function InvestmentsSkeleton() {
           ))}
         </SkeletonCard>
 
-        <SkeletonChartCard className="[grid-area:evolution]" />
 
         <SkeletonCard className="[grid-area:freedom]">
           <SkeletonHeading />

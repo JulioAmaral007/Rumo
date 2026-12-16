@@ -6,16 +6,14 @@ import { Coins, Loader2, Plus, RotateCw, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Sheet } from "@/components/ui/sheet";
-import { dayMonthLabel, monthLabel, monthName, monthShortLabel } from "@/lib/month";
+import { dayMonthLabel, monthLabel, monthName } from "@/lib/month";
 import { capitalize, cn, formatCurrencyBRL, round2 } from "@/lib/utils";
+import { getPassiveCoverage } from "@/services/overview.service";
 import type { Asset, DividendPayment, DividendSummary } from "@/types/asset";
 import type { DividendEvent, DividendsResult } from "@/types/market";
-import type { PassiveCoverage as PassiveCoverageData } from "@/types/overview";
 
 import { describeDividendProblems, formatQuantity, formatRate } from "./asset-format";
-import { FoldButton, FoldPanel } from "./fold";
 import { DividendForm } from "./lazy-forms";
-import { MiniBars, type MiniBarColumn } from "./mini-bars";
 import { PanelHeader } from "./panel-header";
 import { PassiveCoverage } from "./passive-coverage";
 
@@ -159,40 +157,22 @@ function MonthTotal({ month, received, upcoming }: { month: DividendSummary["mon
 
 interface DividendsCardProps {
   summary: DividendSummary;
-  /** Quanto dos gastos fixos do mês os proventos cobrem. */
-  coverage: PassiveCoverageData;
   assets: Asset[];
   status: DividendsStatus;
+  /** Os gastos fixos do mês escolhido, para dizer quanto os proventos cobrem. */
+  fixedMonthly: number;
   className?: string;
 }
 
-/** Dividendos, JCP e rendimentos do mês escolhido no topo e dos 11 anteriores. */
-export function DividendsCard({ summary, coverage, assets, status, className }: DividendsCardProps) {
+/** Dividendos, JCP e rendimentos do mês escolhido no topo: o total e os pagamentos. */
+export function DividendsCard({ summary, assets, status, fixedMonthly, className }: DividendsCardProps) {
   const [isAdding, setIsAdding] = useState(false);
-  // Só da tela, não é guardado: a lista de pagamentos volta aberta ao recarregar.
-  const [isListCollapsed, setIsListCollapsed] = useState(false);
-  const { month, payments, history, historyReceived, announced, received, upcoming } = summary;
-  const hasHistory = history.some((item) => item.received + item.upcoming > 0);
-  const since = status.result?.since;
+  const { month, payments, received, upcoming } = summary;
   const recordDate = sharedRecordDate(payments);
-
-  const columns = useMemo<MiniBarColumn[]>(
-    () =>
-      history.map((item) => ({
-        key: item.month,
-        label: monthName(item.month).slice(0, 3),
-        description: `${monthShortLabel(item.month)}: recebido ${formatCurrencyBRL(item.received)}; a receber ${formatCurrencyBRL(item.upcoming)}`,
-        segments: [
-          { value: item.received, className: "bg-surplus" },
-          { value: item.upcoming, className: "bg-planned" },
-        ],
-      })),
-    [history]
-  );
+  const coverage = useMemo(() => getPassiveCoverage(summary, fixedMonthly), [summary, fixedMonthly]);
 
   return (
-    // Com altura máxima a partir de 1024px: o título e o total do mês ficam; o resto rola.
-    <Card id="proventos" className={cn("flex flex-col gap-5 sm:p-7 lg:max-h-[56rem]", className)}>
+    <Card id="proventos" className={cn("flex flex-col gap-5 sm:p-7", className)}>
       <PanelHeader title="Proventos" icon={Coins}>
         <Button variant="outline" size="sm" onClick={() => setIsAdding(true)}>
           <Plus className="h-4 w-4" /> Anotar
@@ -201,27 +181,19 @@ export function DividendsCard({ summary, coverage, assets, status, className }: 
 
       <MonthTotal month={month} received={received} upcoming={upcoming} />
 
-      {/* Só a lista de pagamentos rola (a partir de 1024px); o aviso, o gráfico e a cobertura ficam fixos no card. */}
-      <div className="flex flex-col gap-5 lg:min-h-0 lg:flex-1">
+      <div className="flex flex-col gap-5">
         <Notice status={status} />
 
         {payments.length > 0 && (
-          <div className="flex flex-col lg:min-h-0 lg:flex-1">
+          <div className="flex flex-col">
             <h3 className="flex items-center gap-2 pb-1.5 text-[13px] font-semibold text-muted">
               <span>Pagamentos do mês</span>
-              <FoldButton
-                isCollapsed={isListCollapsed}
-                subject="pagamentos do mês"
-                count={payments.length}
-                unit={["pagamento", "pagamentos"]}
-                onToggle={() => setIsListCollapsed((current) => !current)}
-              />
               <span className="money ml-auto font-medium">
                 {payments.length} {payments.length === 1 ? "pagamento" : "pagamentos"}
               </span>
             </h3>
-            <FoldPanel isCollapsed={isListCollapsed} className="lg:min-h-0 lg:flex-1" innerClassName="flex flex-col">
-              <ul className="scroll-pill lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-3">
+            <div className="flex flex-col">
+              <ul className="scroll-pill max-h-56 overflow-y-auto pr-3">
                 {payments.map((payment, index) => (
                   <PaymentRow
                     key={`${payment.assetId}-${payment.paymentDate}-${payment.label}-${index}`}
@@ -230,50 +202,12 @@ export function DividendsCard({ summary, coverage, assets, status, className }: 
                   />
                 ))}
               </ul>
-              <p className="flex-none border-t border-line pt-2 text-[12px] text-muted">
-                {describePayments(payments, recordDate)}
-              </p>
-            </FoldPanel>
+            </div>
           </div>
         )}
 
-        {hasHistory ? (
-          <>
-            <MiniBars
-              key={month}
-              title="Últimos 12 meses"
-              columns={columns}
-              selectedIndex={columns.length - 1}
-              readout={(index) => {
-                const shown = index === null ? null : history[index];
-                if (!shown) return `${formatCurrencyBRL(historyReceived)} recebidos`;
-                return `${monthShortLabel(shown.month)}: ${formatCurrencyBRL(shown.received)}${
-                  shown.upcoming > 0 ? ` + ${formatCurrencyBRL(shown.upcoming)} a receber` : ""
-                }`;
-              }}
-            />
-            {announced > 0 && (
-              <p className="-mt-2 text-[13px] text-muted">
-                <strong className="money font-semibold text-ink">{formatCurrencyBRL(announced)}</strong> anunciados ainda por
-                receber.
-              </p>
-            )}
-            <PassiveCoverage coverage={coverage} />
-          </>
-        ) : (
-          <div className="flex flex-1 items-center justify-center rounded-[20px] border border-dashed border-ink/20 px-4 py-8 text-center">
-            <p className="max-w-sm text-[13px] text-muted">
-              Nenhum provento nos 12 meses até {monthName(month)}.
-              {announced > 0 && ` Há ${formatCurrencyBRL(announced)} anunciados para depois.`}
-            </p>
-          </div>
-        )}
+        {payments.length > 0 && <PassiveCoverage coverage={coverage} note={describePayments(payments, recordDate)} />}
 
-        {since && (
-          <p className="text-[12px] text-faint">
-            A brapi é consultada de {dayMonthLabel(since)}/{since.slice(0, 4)} em diante.
-          </p>
-        )}
       </div>
 
       {isAdding && (

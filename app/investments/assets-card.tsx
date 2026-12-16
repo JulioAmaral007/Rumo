@@ -288,8 +288,8 @@ export function AssetsCard({ summary, reserve, reserveProjection, quotes, onAdd,
   const falling = priced.filter((position) => position.gain < 0).length;
 
   return (
-    // Com altura máxima a partir de 1024px: só a lista de posições rola; a reserva e o rodapé ficam à vista.
-    <Card id="ativos" className={cn("@container flex flex-col gap-4 lg:max-h-[56rem]", className)}>
+    // A lista rola a partir de 1024px (altura máxima só nela, para o card esticar até a altura do vizinho, os limites); a reserva e o rodapé ficam à vista.
+    <Card id="ativos" className={cn("@container flex flex-col gap-4", className)}>
       <PanelHeader
         title="Ativos"
         icon={Briefcase}
@@ -323,7 +323,7 @@ export function AssetsCard({ summary, reserve, reserveProjection, quotes, onAdd,
       ) : (
         <>
           {(groups.length > 0 || closed.length > 0) && (
-            <div className="scroll-pill flex flex-col gap-4 lg:-mr-3 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-3 [&>*]:flex-none">
+            <div className="scroll-pill flex flex-col gap-4 lg:-mr-3 lg:max-h-[44rem] lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-3 [&>*]:flex-none">
               <QuoteNotice quotes={quotes} />
               {groups.length > 0 && (
                 <div>

@@ -16,7 +16,8 @@ import * as overviewService from "@/services/overview.service";
 import * as suggestionService from "@/services/suggestion.service";
 import * as wealthService from "@/services/wealth-history.service";
 import type { Asset } from "@/types/asset";
-import type { Expense } from "@/types/expense";
+import type { Expense, Occurrence } from "@/types/expense";
+import type { FreedomBill } from "@/services/financial-freedom.service";
 import type { DividendsResult, QuotesResult } from "@/types/market";
 
 import { DataError } from "../_dashboard/data-status";
@@ -28,7 +29,7 @@ import { INVESTMENTS_BOARD } from "./board-layout";
 import { DividendsCard } from "./dividends-card";
 import { latestQuoteReference } from "./asset-format";
 import { FreedomCard } from "./freedom-card";
-import { InvestmentsHeader } from "./investments-header";
+import { InvestmentsHeader, type InvestmentsTab } from "./investments-header";
 import { InvestmentsHero } from "./investments-hero";
 import { InvestmentsSkeleton } from "./investments-skeleton";
 import { InvestmentsStats } from "./investments-stats";
@@ -39,11 +40,15 @@ import type { WealthSnapshot } from "./purchase-preview";
 import { PriceCeilingCard } from "./price-ceiling-card";
 import { SuggestionsCard } from "./suggestions-card";
 import { useMarketData } from "./use-market-data";
-import { WealthCard } from "./wealth-card";
 import { WorkMoneyCard } from "./work-money-card";
 
 /** Quantos meses a reserva e a evolução olham. */
 const PROJECTION_MONTHS = 12;
+
+/** As contas do mês como degraus do "Viver de renda": nome e quanto custam por mês. */
+function toBills(occurrences: Occurrence[]): FreedomBill[] {
+  return occurrences.map(({ expense, amount }) => ({ id: expense.id, name: expense.name, monthly: amount }));
+}
 
 const NO_ASSETS: Asset[] = [];
 const NO_EXPENSES: Expense[] = [];
@@ -54,6 +59,8 @@ const BELOW = "min-w-0 self-start";
 export function InvestmentsView() {
   const [month, setMonth] = useSelectedMonth();
   const [isAddingAsset, setIsAddingAsset] = useState(false);
+  // Não é guardada: a página abre sempre na carteira.
+  const [tab, setTab] = useState<InvestmentsTab>("portfolio");
   const state = useStoredData();
   const today = todayDateValue();
   const currentMonth = currentMonthKey(today);
@@ -96,11 +103,6 @@ export function InvestmentsView() {
   );
   const dividendSummary = useMemo(() => assetService.summarizeDividends(payments, month), [payments, month]);
   const expenses = stored?.expenses ?? NO_EXPENSES;
-  const coverage = useMemo(
-    () =>
-      overviewService.getPassiveCoverage(dividendSummary, expenseService.summarizeMonth(expenses, month).fixedTotal),
-    [dividendSummary, expenses, month]
-  );
   // Os limites medem o patrimônio todo: os ativos de hoje mais o guardado a CDI do mês do calendário.
   const savingsToday = data?.reserveToday.total ?? 0;
   const limits = useMemo(() => assetService.getAllocationChecks(market, savingsToday), [market, savingsToday]);
@@ -128,6 +130,10 @@ export function InvestmentsView() {
   );
   // Os gastos de hoje (mês do calendário) contra o patrimônio de hoje: o card "Viver de renda".
   const currentCosts = useMemo(() => expenseService.summarizeMonth(expenses, currentMonth), [expenses, currentMonth]);
+  // Os fixos do mês escolhido: o que os proventos cobrem em "Proventos".
+  const selectedCosts = useMemo(() => expenseService.summarizeMonth(expenses, month), [expenses, month]);
+  const fixedBills = useMemo(() => toBills(currentCosts.fixed), [currentCosts]);
+  const installmentBills = useMemo(() => toBills(currentCosts.installments), [currentCosts]);
   const singleAverage = useMemo(() => expenseService.averageSingleTotal(expenses, currentMonth), [expenses, currentMonth]);
   // O ritmo de aporte do card "Viver de renda": a média de compras de ativos nos últimos 12 meses.
   const monthlyContribution = useMemo(
@@ -147,6 +153,7 @@ export function InvestmentsView() {
         : [],
     [pickedSuggestions, assets]
   );
+  const studyCount = useMemo(() => suggestionGroups.reduce((sum, group) => sum + group.items.length, 0), [suggestionGroups]);
   const outdatedPrices = useMemo(() => assetService.getOutdatedPrices(market, today), [market, today]);
   const performance = useMemo(
     () => performanceService.getPerformance(assets, market, payments, portfolio?.cdiRate ?? 0, today),
@@ -178,15 +185,19 @@ export function InvestmentsView() {
   const isLoadingQuotes = quotes.isLoading && !quotes.data;
   // Os cards que existem agora: a disposição de cada tamanho de tela se refaz sem os que faltam. O topo (patrimônio,
   // dinheiro trabalhando, faixa de números) já entra no primeiro desenho; o que vem depois, junto das colunas de baixo.
-  const present = new Set(["head", "hero"]);
-  if (hasAny) present.add("work");
-  if (hasAssets) present.add("stats");
-  if (showRest) {
+  const present = new Set(["head"]);
+  const isStudy = tab === "study";
+  if (!isStudy) present.add("hero");
+  if (!isStudy && hasAny) present.add("work");
+  if (!isStudy && hasAssets) present.add("stats");
+  if (showRest && isStudy) {
+    present.add("suggestions");
+    present.add("ceiling");
+  } else if (showRest) {
     present.add("assets");
     present.add("freedom");
     present.add("suggestions");
     present.add("ceiling");
-    if (hasAny) present.add("evolution");
     if (hasAssets) {
       present.add("div");
       if (limits.length > 0) present.add("limits");
@@ -202,6 +213,9 @@ export function InvestmentsView() {
       {/* A mesma prancha do painel: uma disposição por tamanho de tela, cada card só diz o nome da sua área. */}
       <div className={BOARD_CLASS} style={getBoardStyle(INVESTMENTS_BOARD, present)}>
         <InvestmentsHeader
+          tab={tab}
+          onTabChange={setTab}
+          studyCount={studyCount}
           month={month}
           currentMonth={currentMonth}
           onMonthChange={setMonth}
@@ -210,19 +224,21 @@ export function InvestmentsView() {
           isLoadingQuotes={isLoadingQuotes}
           className="min-w-0 [grid-area:head]"
         />
-        <InvestmentsHero
-          month={month}
-          currentMonth={currentMonth}
-          assets={market}
-          savings={data.reserveToday.total}
-          passive={work}
-          isFirstUse={!hasAny}
-          className="min-w-0 [grid-area:hero]"
-        />
+        {!isStudy && (
+          <InvestmentsHero
+            month={month}
+            currentMonth={currentMonth}
+            assets={market}
+            savings={data.reserveToday.total}
+            passive={work}
+            isFirstUse={!hasAny}
+            className="min-w-0 [grid-area:hero]"
+          />
+        )}
 
-        {hasAny && <WorkMoneyCard work={work} workDays={workDays} income={stored.income} className="min-w-0 [grid-area:work]" />}
+        {!isStudy && hasAny && <WorkMoneyCard work={work} workDays={workDays} income={stored.income} className="min-w-0 [grid-area:work]" />}
 
-        {hasAssets && (
+        {!isStudy && hasAssets && (
           <InvestmentsStats
             assets={market}
             performance={performance}
@@ -232,7 +248,8 @@ export function InvestmentsView() {
           />
         )}
 
-        {showRest && (
+
+        {showRest && !isStudy && (
           <>
             <AssetsCard
               summary={market}
@@ -253,7 +270,6 @@ export function InvestmentsView() {
               <>
                 <DividendsCard
                   summary={dividendSummary}
-                  coverage={coverage}
                   assets={assets}
                   status={{
                     result: dividends.data,
@@ -261,6 +277,7 @@ export function InvestmentsView() {
                     failed: dividends.failed,
                     onReload: dividends.reload,
                   }}
+                  fixedMonthly={selectedCosts.fixedTotal}
                   className={cn(BELOW, "lg:self-stretch [grid-area:div]")}
                 />
                 {/* Limites, aportes e evolução terminam juntos: esticam até a altura do maior. */}
@@ -275,17 +292,24 @@ export function InvestmentsView() {
                 )}
               </>
             )}
-            {hasAny && <WealthCard history={wealthHistory}className={cn(BELOW, "sm:self-stretch [grid-area:evolution]")} />}
             {/* Gastos fixos do painel contra o patrimônio de hoje: a conta é local, sem brapi além das cotações já pedidas. */}
             <FreedomCard
               month={currentMonth}
               fixedMonthly={currentCosts.fixedTotal}
               installmentMonthly={currentCosts.installmentTotal}
+              fixedBills={fixedBills}
+              installmentBills={installmentBills}
               singleAverage={singleAverage}
               monthlyContribution={monthlyContribution}
+              history={wealthHistory}
               netWorth={round2(market.value + savingsToday)}
-              className={cn(BELOW, "[grid-area:freedom]")}
+              className={cn(BELOW, "lg:self-stretch [grid-area:freedom]")}
             />
+          </>
+        )}
+
+        {showRest && isStudy && (
+          <>
             {/* Só mostra o que foi importado: não precisa de ativos nem de dados da brapi. */}
             <SuggestionsCard
               picked={pickedSuggestions}
@@ -295,7 +319,6 @@ export function InvestmentsView() {
             />
             {/* Só conta com números digitados: não precisa de ativos nem de dados da brapi. */}
             <PriceCeilingCard className={cn(BELOW, "[grid-area:ceiling]")} />
-
           </>
         )}
       </div>

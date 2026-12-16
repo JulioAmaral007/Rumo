@@ -1,12 +1,20 @@
 import { Loader2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import { cn } from "@/lib/utils";
 import type { MonthKey } from "@/types/month";
 
 import { MonthSwitcher } from "../_dashboard/month-switcher";
 
+export type InvestmentsTab = "portfolio" | "study";
+
 interface InvestmentsHeaderProps {
+  /** A aba aberta: a carteira (o que já se tem) ou o que se estuda comprar. */
+  tab: InvestmentsTab;
+  onTabChange: (tab: InvestmentsTab) => void;
+  /** Quantas sugestões a pesquisa do mês traz (a bolinha ao lado de "Estudar"); 0 não mostra nada. */
+  studyCount: number;
   month: MonthKey;
   /** O mês do calendário, o padrão do app. */
   currentMonth: MonthKey;
@@ -60,6 +68,9 @@ function QuotePill({ reference, usage, isLoadingQuotes }: Pick<InvestmentsHeader
 
 /** O topo da página: o mês escolhido (o único seletor, que todos os cards seguem) e a origem das cotações. */
 export function InvestmentsHeader({
+  tab,
+  onTabChange,
+  studyCount,
   month,
   currentMonth,
   onMonthChange,
@@ -81,7 +92,28 @@ export function InvestmentsHeader({
           )}
         </div>
       </div>
-      <QuotePill reference={reference} usage={usage} isLoadingQuotes={isLoadingQuotes} />
+      <div className="flex flex-wrap items-center gap-3">
+        <SegmentedControl
+          options={[
+            { value: "portfolio", label: "Carteira" },
+            {
+              value: "study",
+              label: (
+                <span className="flex items-center gap-2">
+                  Estudar
+                  {studyCount > 0 && (
+                    <span className="money rounded-full bg-lime-soft px-1.5 text-[11px] leading-5 text-good">{studyCount}</span>
+                  )}
+                </span>
+              ),
+            },
+          ]}
+          value={tab}
+          onChange={onTabChange}
+          aria-label="Parte da página"
+        />
+        {tab === "portfolio" && <QuotePill reference={reference} usage={usage} isLoadingQuotes={isLoadingQuotes} />}
+      </div>
     </div>
   );
 }
