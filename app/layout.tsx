@@ -56,11 +56,11 @@ export default function RootLayout({
         <PageChromeProvider>
           {/*
             Sem moldura atrás dos cards (pedido do dono): os cards ficam direto sobre o fundo. O cabeçalho e as páginas
-            param em 1440px e se centram: além disso os cards esticam demais. Quantas colunas cabem é com a grade de cada
+            param em 1620px e se centram: além disso os cards esticam demais. Quantas colunas cabem é com a grade de cada
             página (`lib/board.ts`).
           */}
           <main className="min-h-screen overflow-x-clip px-3 pb-24 sm:px-[clamp(16px,2vw,48px)] sm:pb-[clamp(16px,3vw,40px)]">
-            <div className="mx-auto w-full max-w-[1440px]">
+            <div className="mx-auto w-full max-w-[1620px]">
               <AppHeader />
               {children}
             </div>

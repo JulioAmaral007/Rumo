@@ -17,7 +17,7 @@ type BoardStyle = CSSProperties & Record<`--board-${BoardTier}`, string>;
 
 /**
  * Celular: 1 coluna. Tablet: 2. Notebook e tela larga: 12 (a matriz de cada um decide as larguras).
- * O `gap` cresce com a tela. Os cortes: sm 640, lg 1024 e 2xl 1536. A largura para em 1440px (`app/layout.tsx`),
+ * O `gap` cresce com a tela. Os cortes: sm 640, lg 1024 e 2xl 1536. A largura para em 1620px (`app/layout.tsx`),
  * então não há uma disposição própria para telas maiores.
  */
 const PHONE_CLASS = "grid grid-cols-1 gap-3 [grid-template-areas:var(--board-phone)] sm:gap-5 ";
