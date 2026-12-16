@@ -4,12 +4,14 @@
  */
 import { assetsSchema } from "@/schemas/asset.schema";
 import { storedExpensesSchema } from "@/schemas/expense.schema";
+import { DEFAULT_HOUSE_SETTINGS, houseSchema } from "@/schemas/house.schema";
 import { EMPTY_INCOME, incomeSchema } from "@/schemas/income.schema";
 import { EMPTY_PORTFOLIO, portfolioSchema } from "@/schemas/investment.schema";
 import { suggestionsSchema } from "@/schemas/suggestion.schema";
 import { workoutSchema } from "@/schemas/workout.schema";
 import type { Asset } from "@/types/asset";
 import type { Expense } from "@/types/expense";
+import type { House, HouseBill, HouseBox, HousePurchase, HouseSettings } from "@/types/house";
 import type { DayEntry, Income, WorkedHours } from "@/types/income";
 import type { Investment, Portfolio } from "@/types/investment";
 import type { MonthKey } from "@/types/month";
@@ -212,4 +214,150 @@ export function toSuggestions(rows: BuySuggestionRow[]): Suggestions {
 
 export function fromSuggestionBatch(month: MonthKey, batch: SuggestionBatch): BuySuggestionRow {
   return { month, researched_at: batch.researchedAt, items: batch.items };
+}
+
+export interface HouseSettingsRow {
+  person_a: string;
+  person_b: string;
+  goal_market: number;
+  goal_meat: number;
+  goal_fuel: number;
+  weekly_limit: number;
+  paid: HouseSettings["paid"];
+}
+
+export interface HouseBillRow {
+  id: string;
+  flow: HouseBill["flow"];
+  name: string;
+  parent_id: string | null;
+  is_variable: boolean;
+  start_month: MonthKey;
+  end_month: MonthKey | null;
+  amounts: HouseBill["amounts"];
+  overrides: HouseBill["overrides"];
+  created_at: string;
+}
+
+export interface HousePurchaseRow {
+  id: string;
+  day: string;
+  category: HousePurchase["category"];
+  amount: number;
+  note: string;
+  installments: number;
+  checked_months: MonthKey[];
+  created_at: string;
+}
+
+export interface HouseBoxRow {
+  id: string;
+  name: string;
+  opening_balance: number;
+  target: number | null;
+  covers_bill_id: string | null;
+  entries: HouseBox["entries"];
+  created_at: string;
+}
+
+export function toHouse(
+  settings: HouseSettingsRow | null,
+  bills: HouseBillRow[],
+  purchases: HousePurchaseRow[],
+  boxes: HouseBoxRow[]
+): House {
+  return houseSchema.parse({
+    // Sem a linha, a casa usa os ajustes padrão.
+    settings: settings
+      ? {
+          people: [settings.person_a, settings.person_b],
+          goals: { market: settings.goal_market, meat: settings.goal_meat, fuel: settings.goal_fuel },
+          weeklyLimit: settings.weekly_limit,
+          paid: settings.paid,
+        }
+      : DEFAULT_HOUSE_SETTINGS,
+    bills: bills.map((row) => ({
+      id: row.id,
+      flow: row.flow,
+      name: row.name,
+      parentId: row.parent_id,
+      isVariable: row.is_variable,
+      startMonth: row.start_month,
+      endMonth: row.end_month,
+      amounts: row.amounts,
+      overrides: row.overrides,
+      createdAt: row.created_at,
+    })),
+    purchases: purchases.map((row) => ({
+      id: row.id,
+      date: row.day,
+      category: row.category,
+      amount: row.amount,
+      note: row.note,
+      installments: row.installments,
+      checkedMonths: row.checked_months,
+      createdAt: row.created_at,
+    })),
+    boxes: boxes.map((row) => ({
+      id: row.id,
+      name: row.name,
+      openingBalance: row.opening_balance,
+      target: row.target,
+      coversBillId: row.covers_bill_id,
+      entries: row.entries,
+      createdAt: row.created_at,
+    })),
+  });
+}
+
+export function fromHouseSettings({ people, goals, weeklyLimit, paid }: HouseSettings): HouseSettingsRow {
+  return {
+    person_a: people[0],
+    person_b: people[1],
+    goal_market: goals.market,
+    goal_meat: goals.meat,
+    goal_fuel: goals.fuel,
+    weekly_limit: weeklyLimit,
+    paid,
+  };
+}
+
+export function fromHouseBill(bill: HouseBill): HouseBillRow {
+  return {
+    id: bill.id,
+    flow: bill.flow,
+    name: bill.name,
+    parent_id: bill.parentId,
+    is_variable: bill.isVariable,
+    start_month: bill.startMonth,
+    end_month: bill.endMonth,
+    amounts: bill.amounts,
+    overrides: bill.overrides,
+    created_at: bill.createdAt,
+  };
+}
+
+export function fromHousePurchase(purchase: HousePurchase): HousePurchaseRow {
+  return {
+    id: purchase.id,
+    day: purchase.date,
+    category: purchase.category,
+    amount: purchase.amount,
+    note: purchase.note,
+    installments: purchase.installments,
+    checked_months: purchase.checkedMonths,
+    created_at: purchase.createdAt,
+  };
+}
+
+export function fromHouseBox(box: HouseBox): HouseBoxRow {
+  return {
+    id: box.id,
+    name: box.name,
+    opening_balance: box.openingBalance,
+    target: box.target,
+    covers_bill_id: box.coversBillId,
+    entries: box.entries,
+    created_at: box.createdAt,
+  };
 }

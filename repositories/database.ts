@@ -9,6 +9,7 @@ import type { YieldSettingsInput } from "@/schemas/investment.schema";
 import type { AppData } from "@/types/app-data";
 import type { Asset } from "@/types/asset";
 import type { Expense } from "@/types/expense";
+import type { HouseBill, HouseBox, HousePurchase, HouseSettings } from "@/types/house";
 import type { DayEntry } from "@/types/income";
 import type { Investment } from "@/types/investment";
 import type { MonthKey } from "@/types/month";
@@ -19,12 +20,17 @@ import {
   fromAsset,
   fromDayEntry,
   fromExpense,
+  fromHouseBill,
+  fromHouseBox,
+  fromHousePurchase,
+  fromHouseSettings,
   fromInvestment,
   fromLogEntry,
   fromMeasures,
   fromSuggestionBatch,
   toAssets,
   toExpenses,
+  toHouse,
   toIncome,
   toPortfolio,
   toSuggestions,
@@ -33,6 +39,10 @@ import {
   type BodyMeasuresRow,
   type BuySuggestionRow,
   type ExpenseRow,
+  type HouseBillRow,
+  type HouseBoxRow,
+  type HousePurchaseRow,
+  type HouseSettingsRow,
   type InvestmentRow,
   type SettingsRow,
   type WorkDayRow,
@@ -69,7 +79,20 @@ export async function fetchAppData(): Promise<AppData> {
   if (!auth.session && !authError) window.location.replace("/login");
 
   const exact = { count: "exact" } as const;
-  const [expenses, days, investments, assets, workoutLogs, bodyMeasures, suggestions, settings] = await Promise.all([
+  const [
+    expenses,
+    days,
+    investments,
+    assets,
+    workoutLogs,
+    bodyMeasures,
+    suggestions,
+    settings,
+    houseBills,
+    housePurchases,
+    houseBoxes,
+    houseSettings,
+  ] = await Promise.all([
     fetchAllRows<ExpenseRow>((from, to) =>
       supabase.from("expenses").select("*", exact).order("created_at").order("id").range(from, to)
     ),
@@ -92,8 +115,19 @@ export async function fetchAppData(): Promise<AppData> {
       supabase.from("buy_suggestions").select("month, researched_at, items", exact).order("month").range(from, to)
     ),
     supabase.from("user_settings").select("*").maybeSingle(),
+    fetchAllRows<HouseBillRow>((from, to) =>
+      supabase.from("house_bills").select("*", exact).order("created_at").order("id").range(from, to)
+    ),
+    fetchAllRows<HousePurchaseRow>((from, to) =>
+      supabase.from("house_purchases").select("*", exact).order("day").order("id").range(from, to)
+    ),
+    fetchAllRows<HouseBoxRow>((from, to) =>
+      supabase.from("house_boxes").select("*", exact).order("created_at").order("id").range(from, to)
+    ),
+    supabase.from("house_settings").select("*").maybeSingle(),
   ]);
   if (settings.error) throw settings.error;
+  if (houseSettings.error) throw houseSettings.error;
   const settingsRow = settings.data as SettingsRow | null;
 
   return {
@@ -103,6 +137,7 @@ export async function fetchAppData(): Promise<AppData> {
     assets: toAssets(assets),
     workout: toWorkout(workoutLogs, bodyMeasures),
     suggestions: toSuggestions(suggestions),
+    house: toHouse(houseSettings.data as HouseSettingsRow | null, houseBills, housePurchases, houseBoxes),
   };
 }
 
@@ -186,6 +221,36 @@ export async function upsertSuggestionBatch(month: MonthKey, batch: SuggestionBa
   assertSaved(
     await createClient().from("buy_suggestions").upsert(fromSuggestionBatch(month, batch), { onConflict: "user_id,month" })
   );
+}
+
+export async function upsertHouseSettings(settings: HouseSettings): Promise<void> {
+  assertSaved(
+    await createClient().from("house_settings").upsert(fromHouseSettings(settings), { onConflict: "user_id" })
+  );
+}
+
+export async function upsertHouseBill(bill: HouseBill): Promise<void> {
+  assertSaved(await createClient().from("house_bills").upsert(fromHouseBill(bill)));
+}
+
+export async function deleteHouseBill(id: string): Promise<void> {
+  assertSaved(await createClient().from("house_bills").delete().eq("id", id));
+}
+
+export async function upsertHousePurchase(purchase: HousePurchase): Promise<void> {
+  assertSaved(await createClient().from("house_purchases").upsert(fromHousePurchase(purchase)));
+}
+
+export async function deleteHousePurchase(id: string): Promise<void> {
+  assertSaved(await createClient().from("house_purchases").delete().eq("id", id));
+}
+
+export async function upsertHouseBox(box: HouseBox): Promise<void> {
+  assertSaved(await createClient().from("house_boxes").upsert(fromHouseBox(box)));
+}
+
+export async function deleteHouseBox(id: string): Promise<void> {
+  assertSaved(await createClient().from("house_boxes").delete().eq("id", id));
 }
 
 const BATCH_SIZE = 500;

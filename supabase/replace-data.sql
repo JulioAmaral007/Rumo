@@ -16,6 +16,7 @@ declare
   assets jsonb := backup -> 'assets';
   workout jsonb := backup -> 'workout';
   picks jsonb := backup -> 'suggestions';
+  house jsonb := backup -> 'house';
 begin
   if owner is null then
     raise exception 'É preciso estar logado.';
@@ -133,6 +134,72 @@ begin
       (entry.value ->> 'researchedAt')::date,
       coalesce(entry.value -> 'items', '[]'::jsonb)
     from jsonb_each(picks) as entry;
+  end if;
+
+  -- E a casa (`add-house.sql`): sem ela no arquivo, fica a atual.
+  if jsonb_typeof(house) = 'object' then
+    delete from public.house_settings where user_id = owner;
+    delete from public.house_bills where user_id = owner;
+    delete from public.house_purchases where user_id = owner;
+    delete from public.house_boxes where user_id = owner;
+
+    insert into public.house_settings (
+      user_id, person_a, person_b, goal_market, goal_meat, goal_fuel, weekly_limit, paid
+    )
+    select
+      owner,
+      settings -> 'people' ->> 0,
+      settings -> 'people' ->> 1,
+      (settings -> 'goals' ->> 'market')::numeric,
+      (settings -> 'goals' ->> 'meat')::numeric,
+      (settings -> 'goals' ->> 'fuel')::numeric,
+      (settings ->> 'weeklyLimit')::numeric,
+      settings -> 'paid'
+    from (select house -> 'settings' as settings) as source;
+
+    insert into public.house_bills (
+      id, user_id, flow, name, parent_id, is_variable, start_month, end_month, amounts, overrides, created_at
+    )
+    select
+      (item ->> 'id')::uuid,
+      owner,
+      item ->> 'flow',
+      item ->> 'name',
+      (item ->> 'parentId')::uuid,
+      (item ->> 'isVariable')::boolean,
+      (item ->> 'startMonth')::public.month_key,
+      (item ->> 'endMonth')::public.month_key,
+      item -> 'amounts',
+      item -> 'overrides',
+      (item ->> 'createdAt')::timestamptz
+    from jsonb_array_elements(house -> 'bills') as item;
+
+    insert into public.house_purchases (
+      id, user_id, day, category, amount, note, installments, checked_months, created_at
+    )
+    select
+      (item ->> 'id')::uuid,
+      owner,
+      (item ->> 'date')::date,
+      item ->> 'category',
+      (item ->> 'amount')::numeric,
+      item ->> 'note',
+      (item ->> 'installments')::smallint,
+      array(select jsonb_array_elements_text(item -> 'checkedMonths'))::public.month_key[],
+      (item ->> 'createdAt')::timestamptz
+    from jsonb_array_elements(house -> 'purchases') as item;
+
+    insert into public.house_boxes (id, user_id, name, opening_balance, target, covers_bill_id, entries, created_at)
+    select
+      (item ->> 'id')::uuid,
+      owner,
+      item ->> 'name',
+      (item ->> 'openingBalance')::numeric,
+      (item ->> 'target')::numeric,
+      (item ->> 'coversBillId')::uuid,
+      item -> 'entries',
+      (item ->> 'createdAt')::timestamptz
+    from jsonb_array_elements(house -> 'boxes') as item;
   end if;
 end
 $$;

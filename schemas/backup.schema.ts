@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { assetsSchema } from "./asset.schema";
 import { storedExpensesSchema } from "./expense.schema";
+import { houseSchema } from "./house.schema";
 import { EMPTY_INCOME, incomeSchema } from "./income.schema";
 import { portfolioSchema } from "./investment.schema";
 import { suggestionsSchema } from "./suggestion.schema";
@@ -22,6 +23,8 @@ export const backupFileSchema = z.object({
   workout: workoutSchema.optional(),
   /** A pesquisa mensal de sugestões de compra. Como acima: sem o campo, as atuais ficam. */
   suggestions: suggestionsSchema.optional(),
+  /** A casa dividida. Como acima: sem o campo, a atual fica. */
+  house: houseSchema.optional(),
 });
 
 export type BackupFile = z.output<typeof backupFileSchema>;

@@ -1,5 +1,6 @@
 import type { Asset } from "./asset";
 import type { Expense } from "./expense";
+import type { House } from "./house";
 import type { Income } from "./income";
 import type { Portfolio } from "./investment";
 import type { Suggestions } from "./suggestion";
@@ -16,4 +17,6 @@ export interface AppData {
   workout: Workout;
   /** A pesquisa mensal de sugestões de compra, por mês. */
   suggestions: Suggestions;
+  /** A casa dividida: contas, cartão e caixinhas. */
+  house: House;
 }

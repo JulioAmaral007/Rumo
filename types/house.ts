@@ -1,0 +1,76 @@
+/**
+ * A casa dividida entre duas pessoas: contas do mês, entradas que abatem, o cartão da casa (fecha no dia 26) e as
+ * caixinhas. Tudo mora na conta própria da casa.
+ */
+import type { MonthKey } from "./month";
+import type { MonthlySchedule } from "./income";
+
+export type PurchaseCategory = "market" | "meat" | "fuel" | "installment";
+/** As categorias com meta mensal. Parcelas são compras antigas: não têm meta. */
+export type GoalCategory = Exclude<PurchaseCategory, "installment">;
+
+export interface HouseSettings {
+  people: [string, string];
+  goals: Record<GoalCategory, number>;
+  /** Limite semanal de mercado + carne. */
+  weeklyLimit: number;
+  /** Quem já pagou a parte de cada mês (0 e 1 são as posições em `people`). */
+  paid: Record<MonthKey, number[]>;
+}
+
+export type BillFlow = "expense" | "income";
+
+export interface HouseBill extends MonthlySchedule {
+  id: string;
+  flow: BillFlow;
+  name: string;
+  /** Item de outra conta: o valor dela passa a ser a soma dos itens. */
+  parentId: string | null;
+  /** Muda todo mês: só vale o que foi informado no próprio mês (luz, água, extra). */
+  isVariable: boolean;
+  startMonth: MonthKey;
+  /** Último mês em que conta, quando foi removida. */
+  endMonth: MonthKey | null;
+  createdAt: string;
+}
+
+export interface HousePurchase {
+  id: string;
+  date: string;
+  category: PurchaseCategory;
+  /** O valor de cada fatura (numa compra parcelada, o de uma parcela). */
+  amount: number;
+  note: string;
+  /** Em quantas faturas entra, a começar pela da data. */
+  installments: number;
+  /** Faturas em que já foi conferida. */
+  checkedMonths: MonthKey[];
+  createdAt: string;
+}
+
+export interface BoxEntry {
+  id: string;
+  month: MonthKey;
+  date: string;
+  /** Negativo é retirada. */
+  amount: number;
+}
+
+export interface HouseBox {
+  id: string;
+  name: string;
+  /** O que já havia ao criar: não conta como guardado em mês nenhum. */
+  openingBalance: number;
+  target: number | null;
+  /** A conta que a caixinha cobre numa emergência ("12 meses de Unimed"). */
+  coversBillId: string | null;
+  entries: BoxEntry[];
+  createdAt: string;
+}
+
+export interface House {
+  settings: HouseSettings;
+  bills: HouseBill[];
+  purchases: HousePurchase[];
+  boxes: HouseBox[];
+}
