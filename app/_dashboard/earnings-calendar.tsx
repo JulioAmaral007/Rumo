@@ -11,6 +11,7 @@ import type { CycleEarnings, EarningDay } from "@/types/income";
 
 import { CalendarLegend } from "./calendar-legend";
 import { focusDayForm } from "./earning-form";
+import { LiveTodayFill } from "./live-today-fill";
 
 interface EarningsCalendarProps {
   earnings: CycleEarnings;
@@ -169,7 +170,7 @@ export function EarningsCalendar(props: EarningsCalendarProps) {
               {late && <span aria-hidden className="absolute top-1 right-1 h-1.5 w-1.5 rounded-full bg-bad" />}
               <span
                 className={cn(
-                  "relative whitespace-nowrap text-[10px] leading-none sm:text-[11px]",
+                  "relative z-10 whitespace-nowrap text-[10px] leading-none sm:text-[11px]",
                   worked || recovered > 0 ? "text-ink" : isOff ? "text-muted" : "text-faint",
                   isToday && "font-bold text-ink underline underline-offset-2",
                   complete && "text-on-lime",
@@ -178,17 +179,29 @@ export function EarningsCalendar(props: EarningsCalendarProps) {
               >
                 {index === 0 || day.day === 1 ? dayMonthLabel(day.date) : day.day}
               </span>
-              <span
-                className={cn(
+              {(() => {
+                const valueClassName = cn(
                   "money relative max-w-full truncate font-semibold leading-none",
                   isOff ? "text-[11px] sm:text-[12px]" : "text-[12px] sm:text-[13px]",
                   worked || recovered > 0 ? "text-ink" : isOff ? "text-muted" : "text-faint",
                   complete && "text-on-lime",
                   isOnRecovered(VALUE_HEIGHT) && "text-on-cell-recovered"
-                )}
-              >
-                {cellValue({ ...day, planned })}
-              </span>
+                );
+                const idleText = cellValue({ ...day, planned });
+                // Hoje enche junto com o cronômetro de "Lançar hoje".
+                return isToday ? (
+                  <LiveTodayFill
+                    today={today}
+                    hourlyRate={hourlyRate}
+                    base={day.amount ?? 0}
+                    full={full}
+                    idleText={idleText}
+                    valueClassName={valueClassName}
+                  />
+                ) : (
+                  <span className={valueClassName}>{idleText}</span>
+                );
+              })()}
             </button>
           );
         })}

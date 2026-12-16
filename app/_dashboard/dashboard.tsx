@@ -196,6 +196,9 @@ export function Dashboard() {
             previousTotal={data.previousTotal}
             balance={data.balance}
             currentMonth={currentMonth}
+            today={todayDate}
+            hourlyRate={data.work.hourlyRate}
+            isTodayInCycle={inCycle(todayDate)}
             className="min-w-0 [grid-area:hero]"
           />
           {/* O lançamento diário é a ação mais frequente: fica ao lado do resumo, e é ele o formulário do dia escolhido no calendário. */}
