@@ -15,11 +15,10 @@ import {
   WITHDRAWAL_RATES,
   getBiggestBillInsight,
   getCoveredDays,
+  getCurrentStandard,
   getFinancialFreedom,
   getFreedomLadder,
-  getFreedomLevels,
   type FreedomBill,
-  type FreedomLevel,
   type RealReturn,
   type WithdrawalRate,
 } from "@/services/financial-freedom.service";
@@ -58,22 +57,6 @@ const RETURN_TEXT: Record<RealReturn, string> = {
   0.07: "7% ao ano acima da inflação: pede juro real alto por muitos anos.",
 };
 
-/** O que cada nível de gasto cobre, em uma frase. */
-const LEVEL_TEXT: Record<FreedomLevel, (singleAverage: number) => string> = {
-  fixed: () => "Só o que se repete todo mês: o mínimo para viver.",
-  installments: () =>
-    "Os fixos mais as parcelas de hoje (elas acabam, então a meta cai depois).",
-  usual: (singleAverage) =>
-    `Fixos, parcelas e o gasto médio com avulsos nos últimos 6 meses (${formatCurrencyBRL(singleAverage)} por mês).`,
-};
-
-/** Como cada nível é chamado na frase "contra R$ X de ...". */
-const LEVEL_NOUN: Record<FreedomLevel, string> = {
-  fixed: "gastos fixos",
-  installments: "fixos e parcelas",
-  usual: "gastos do padrão atual",
-};
-
 const SINGLES_BILL_ID = "singles-average";
 
 interface FreedomCardProps {
@@ -95,7 +78,7 @@ interface FreedomCardProps {
 }
 
 /**
- * "Viver de renda": quanto precisa estar investido para os gastos fixos serem pagos só pelo rendimento, quanto disso
+ * "Viver de renda": quanto precisa estar investido para o padrão de vida atual ser pago só pelo rendimento, quanto disso
  * já existe e o que fazer a seguir. Só conta: nada é buscado nem guardado (a taxa volta à padrão ao recarregar).
  */
 export const FreedomCard = memo(function FreedomCard({
@@ -112,25 +95,15 @@ export const FreedomCard = memo(function FreedomCard({
 }: FreedomCardProps) {
   const [rate, setRate] = useState<WithdrawalRate>(DEFAULT_WITHDRAWAL_RATE);
   const [realReturn, setRealReturn] = useState<RealReturn>(DEFAULT_REAL_RETURN);
-  const [chosenLevel, setChosenLevel] = useState<FreedomLevel>("fixed");
-  const levels = useMemo(
-    () => getFreedomLevels({ fixedMonthly, installmentMonthly, singleAverage }),
-    [fixedMonthly, installmentMonthly, singleAverage],
-  );
-  // O nível escolhido pode deixar de existir (a parcela acabou): volta ao primeiro.
-  const level =
-    levels.find((option) => option.level === chosenLevel) ?? levels[0];
-  const freedom = useMemo(
-    () => getFinancialFreedom({ monthly: level.monthly, netWorth, rate }),
-    [level.monthly, netWorth, rate],
-  );
-  // As contas do nível escolhido: os avulsos entram como uma só, a média dos últimos 6 meses.
+  const monthly = getCurrentStandard({ fixedMonthly, installmentMonthly, singleAverage });
+  const freedom = useMemo(() => getFinancialFreedom({ monthly, netWorth, rate }), [monthly, netWorth, rate]);
+  // As contas do padrão atual: os avulsos entram como uma só, a média dos últimos 6 meses.
   const bills = useMemo<FreedomBill[]>(() => {
-    const list = level.level === "fixed" ? fixedBills : [...fixedBills, ...installmentBills];
-    return level.level === "usual"
+    const list = [...fixedBills, ...installmentBills];
+    return singleAverage > 0
       ? [...list, { id: SINGLES_BILL_ID, name: "Avulsos (média)", monthly: singleAverage }]
       : list;
-  }, [level.level, fixedBills, installmentBills, singleAverage]);
+  }, [fixedBills, installmentBills, singleAverage]);
   const steps = useMemo(
     () => getFreedomLadder({ bills, netWorth, rate, monthlyContribution, realReturn }),
     [bills, netWorth, rate, monthlyContribution, realReturn],
@@ -141,35 +114,19 @@ export const FreedomCard = memo(function FreedomCard({
   );
   const [isAdjusting, setIsAdjusting] = useState(false);
   const toggleAdjust = useCallback(() => setIsAdjusting((value) => !value), []);
-  const levelOptions = useMemo(
-    () => levels.map(({ level: value, label }) => ({ value, label })),
-    [levels],
-  );
 
   return (
     <Card id="viver-de-renda" className={cn("@container flex flex-col sm:p-7", className)}>
-      <PanelHeader
-        title="Viver de renda"
-        icon={Palmtree}
-        aside={`gastos de ${monthName(month)}`}
-      >
-        {freedom && levels.length > 1 && (
-          <SegmentedControl
-            options={levelOptions}
-            value={level.level}
-            onChange={setChosenLevel}
-            aria-label="Quais gastos a meta cobre"
-          />
-        )}
-      </PanelHeader>
+      <PanelHeader title="Viver de renda" icon={Palmtree} aside={`gastos de ${monthName(month)}`} />
 
       <div className="flex flex-1 flex-col gap-5 pt-5">
         {freedom ? (
           <div className="grid gap-x-10 gap-y-6 @3xl:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
             <div className="flex min-w-0 flex-col gap-5">
-            {levels.length > 1 && (
-              <p className="text-[12.5px] leading-snug text-muted">{LEVEL_TEXT[level.level](singleAverage)}</p>
-            )}
+            <p className="text-[12.5px] leading-snug text-muted">
+              Seu padrão de vida atual: fixos, parcelas e o gasto médio com avulsos nos últimos 6 meses (
+              {formatCurrencyBRL(singleAverage)} por mês).
+            </p>
 
             <div className="flex flex-col gap-3.5">
               <p className="text-[14px] text-muted">Seu rendimento já paga</p>
@@ -187,10 +144,10 @@ export const FreedomCard = memo(function FreedomCard({
               )}
               <YearGrid days={getCoveredDays(freedom.share)} />
               <p className="text-[13px] leading-snug text-muted">
-                Cada quadradinho é um dia de {LEVEL_NOUN[level.level]}.{" "}
+                Cada quadradinho é um dia de gastos do padrão atual.{" "}
                 <span className="money">{formatCurrencyBRL(freedom.passiveMonthly)}</span> por mês de rendimento, a{" "}
                 {percentFormat.format(freedom.rate * 100)}%, contra{" "}
-                <span className="money">{formatCurrencyBRL(level.monthly)}</span>.
+                <span className="money">{formatCurrencyBRL(monthly)}</span>.
               </p>
             </div>
 
@@ -202,7 +159,8 @@ export const FreedomCard = memo(function FreedomCard({
               <div className="flex flex-wrap items-center gap-x-2 gap-y-2.5 @2xl:flex-nowrap">
                 <ul className="flex flex-wrap gap-2 @2xl:flex-nowrap">
                   <li className="whitespace-nowrap rounded-full border border-line px-3 py-1.5 text-[13px] text-muted">
-                    Saque <strong className="font-semibold text-ink">{percentFormat.format(rate * 100)}%</strong> ao ano
+                    Saque <strong className="money font-semibold text-ink">{formatCurrencyBRL(monthly)}</strong>/mês (
+                    {percentFormat.format(rate * 100)}% ao ano)
                   </li>
                   <li className="whitespace-nowrap rounded-full border border-line px-3 py-1.5 text-[13px] text-muted">
                     Retorno <strong className="font-semibold text-ink">{percentFormat.format(realReturn * 100)}%</strong>{" "}
@@ -251,7 +209,7 @@ export const FreedomCard = memo(function FreedomCard({
         ) : (
           <div className="flex flex-1 flex-col items-center justify-center gap-1.5 rounded-[20px] border border-dashed border-ink/20 px-4 py-8 text-center">
             <p className="max-w-sm text-[13px] text-muted">
-              Sem gastos fixos em {monthName(month)} não há o que cobrir.
+              Sem gastos em {monthName(month)} não há o que cobrir.
               Cadastre-os no{" "}
               <Link
                 href="/"

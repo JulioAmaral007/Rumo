@@ -10,6 +10,9 @@ import { formatShareExact } from "./asset-format";
 
 const percentFormat = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 0 });
 
+/** Só as próximas metas: as de depois estão longe demais para dizer algo hoje. */
+const VISIBLE_STEPS = 5;
+
 /** O prazo em poucas palavras: "~3 anos"; no degrau atual, o mês em que chega ("nov/27"). */
 function formatEta(time: TimeToGoal, month: MonthKey, isCurrent: boolean): string {
   switch (time.kind) {
@@ -80,6 +83,12 @@ function Step({ step, index, month, netWorth }: { step: FreedomStep; index: numb
 /** "Conta por conta": a meta em degraus, das menores às maiores, cada um somando a conta às de baixo. */
 export function FreedomLadder({ steps, month, netWorth }: { steps: FreedomStep[]; month: MonthKey; netWorth: number }) {
   if (steps.length === 0) return null;
+  // Começa na meta atual; perto do fim (ou com tudo pago), completa com as já alcançadas.
+  const lastStart = Math.max(steps.length - VISIBLE_STEPS, 0);
+  const current = steps.findIndex((step) => step.isCurrent);
+  const start = current < 0 ? lastStart : Math.min(current, lastStart);
+  const visible = steps.slice(start, start + VISIBLE_STEPS);
+  const later = steps.length - start - visible.length;
   return (
     <div className="flex flex-col gap-2.5">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3">
@@ -88,10 +97,15 @@ export function FreedomLadder({ steps, month, netWorth }: { steps: FreedomStep[]
       </div>
       <ol className="relative flex flex-col">
         <div aria-hidden className="absolute top-6 bottom-6 left-[13px] w-0.5 bg-line" />
-        {steps.map((step, index) => (
-          <Step key={step.id} step={step} index={index} month={month} netWorth={netWorth} />
+        {visible.map((step, index) => (
+          <Step key={step.id} step={step} index={start + index} month={month} netWorth={netWorth} />
         ))}
       </ol>
+      {later > 0 && (
+        <p className="text-[12.5px] text-muted">
+          Mais {later} {later === 1 ? "meta" : "metas"} depois destas.
+        </p>
+      )}
     </div>
   );
 }

@@ -54,37 +54,13 @@ export function getFinancialFreedom({ monthly, netWorth, rate }: FinancialFreedo
   };
 }
 
-/**
- * O padrão de vida que a meta cobre: só os fixos (o mínimo que se repete), os fixos com as parcelas de hoje, ou o
- * padrão atual, que soma também o gasto médio com avulsos.
- */
-export type FreedomLevel = "fixed" | "installments" | "usual";
-
-export interface FreedomLevelOption {
-  level: FreedomLevel;
-  label: string;
-  monthly: number;
-}
-
-/** Só os níveis que mudam a conta: sem parcelas ou sem avulsos, o nível seguinte seria igual ao anterior. */
-export function getFreedomLevels(input: {
+/** O padrão de vida que a meta cobre: os fixos, as parcelas de hoje e o gasto médio com avulsos. */
+export function getCurrentStandard(input: {
   fixedMonthly: number;
   installmentMonthly: number;
   singleAverage: number;
-}): FreedomLevelOption[] {
-  const { fixedMonthly, installmentMonthly, singleAverage } = input;
-  const options: FreedomLevelOption[] = [{ level: "fixed", label: "Fixos", monthly: round2(fixedMonthly) }];
-  if (installmentMonthly > 0) {
-    options.push({ level: "installments", label: "Com parcelas", monthly: round2(fixedMonthly + installmentMonthly) });
-  }
-  if (singleAverage > 0) {
-    options.push({
-      level: "usual",
-      label: "Padrão atual",
-      monthly: round2(fixedMonthly + installmentMonthly + singleAverage),
-    });
-  }
-  return options;
+}): number {
+  return round2(input.fixedMonthly + input.installmentMonthly + input.singleAverage);
 }
 
 /** Os retornos reais anuais oferecidos (acima da inflação): referências, não previsões. */

@@ -5,7 +5,7 @@ import {
   getCoveredDays,
   getFinancialFreedom,
   getFreedomLadder,
-  getFreedomLevels,
+  getCurrentStandard,
   getTimeToGoal,
 } from "./financial-freedom.service";
 
@@ -57,13 +57,9 @@ describe("getFinancialFreedom", () => {
   });
 });
 
-describe("getFreedomLevels", () => {
-  it("só oferece os níveis que mudam a conta", () => {
-    const only = getFreedomLevels({ fixedMonthly: 3000, installmentMonthly: 0, singleAverage: 0 });
-    expect(only.map((option) => option.level)).toEqual(["fixed"]);
-
-    const all = getFreedomLevels({ fixedMonthly: 3000, installmentMonthly: 500, singleAverage: 250.5 });
-    expect(all.map((option) => option.monthly)).toEqual([3000, 3500, 3750.5]);
+describe("getCurrentStandard", () => {
+  it("soma fixos, parcelas e a média de avulsos", () => {
+    expect(getCurrentStandard({ fixedMonthly: 3000, installmentMonthly: 500, singleAverage: 250.5 })).toBe(3750.5);
   });
 });
 
