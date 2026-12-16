@@ -216,6 +216,7 @@ export function Dashboard() {
             earnings={data.earnings}
             summary={data.summary}
             dailyPlan={data.dailyPlan}
+            hourlyRate={data.work.hourlyRate}
             today={todayDate}
             selectedDate={selectedDate}
             onSelectDate={setPickedDate}
