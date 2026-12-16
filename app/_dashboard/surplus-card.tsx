@@ -141,9 +141,8 @@ export function SurplusCard({ plan, className }: SurplusCardProps) {
   const label = surplus < 0 ? (isClosed ? "Faltou" : "Vai faltar") : isClosed ? "Sobrou" : "Vai sobrar";
 
   return (
-    // A partir de 1024px o conteúdo não conta para a altura da linha (`contain: size`): quem manda é o gráfico dos
-    // próximos meses, ao lado, com este mínimo; o que não couber rola aqui dentro, com o título parado.
-    <Card className={cn("@container flex flex-col lg:min-h-[40rem] lg:[contain:size]", className)}>
+    // Ao lado da reserva (não mais dos próximos meses), a altura é a do próprio conteúdo: sem mínimo nem `contain`.
+    <Card className={cn("@container flex flex-col", className)}>
       <CardHeader variant="panel" icon={PiggyBank} title="O que fazer com a sobra" aside={`de ${monthName(month)}`} />
 
       <div className="scroll-pill lg:-mr-3 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-3">

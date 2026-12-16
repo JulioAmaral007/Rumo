@@ -1,6 +1,5 @@
 "use client";
 
-import { useMemo } from "react";
 import { CircleCheck, TrendingUp, TriangleAlert } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
@@ -16,8 +15,6 @@ import type { MonthKey } from "@/types/month";
 
 import { AxisTicks, GridLines, monthColumns, wholeCurrency } from "./chart-parts";
 import { useScrub } from "./use-scrub";
-import { useWorkTimer } from "./use-work-timer";
-import * as workTimerService from "@/services/work-timer.service";
 
 interface AccumulatedCardProps {
   earnings: CycleEarnings;
@@ -26,7 +23,6 @@ interface AccumulatedCardProps {
   /** Quanto vale um dia normal de trabalho. */
   dailyPlan: number;
   /** Quanto rende uma hora: o cronômetro de "Lançar hoje" é contado com ela. */
-  hourlyRate: number;
   /** "YYYY-MM-DD" de hoje. */
   today: string;
   selectedDate: string;
@@ -81,40 +77,6 @@ function seriesPaths(values: number[], end: number, toY: (value: number) => numb
  * o que ele já paga a cada altura.
  */
 function AccumulatedChart(props: AccumulatedCardProps) {
-  const { elapsedMs } = useWorkTimer(props.today);
-  const live = workTimerService.getElapsedValue(elapsedMs, props.hourlyRate);
-  const earnings = useMemo(() => withLiveTime(props.earnings, props.today, live), [props.earnings, props.today, live]);
-  return <ChartView {...props} earnings={earnings} />;
-}
-
-/**
- * O ciclo com o tempo do cronômetro somado ao dia de hoje: o ganho e o previsto sobem a partir dele, como o número
- * grande e a casa do calendário. Só mexe no ciclo que contém hoje; nada é gravado.
- */
-function withLiveTime(earnings: CycleEarnings, today: string, live: number): CycleEarnings {
-  const todayIndex = earnings.days.findIndex((day) => day.date === today);
-  if (live <= 0 || todayIndex < 0) return earnings;
-  const todayDay = earnings.days[todayIndex];
-  // Num dia sem lançamento o previsto já contava o plano dele: o que o relógio rende o substitui.
-  const projectedDelta = todayDay.amount === null ? live - todayDay.planned : live;
-  return {
-    ...earnings,
-    total: earnings.total + live,
-    forecast: earnings.forecast + projectedDelta,
-    days: earnings.days.map((day, index) =>
-      index < todayIndex
-        ? day
-        : {
-            ...day,
-            accumulated: day.accumulated + live,
-            projected: day.projected + projectedDelta,
-            ...(index === todayIndex ? { amount: (day.amount ?? 0) + live } : {}),
-          }
-    ),
-  };
-}
-
-function ChartView(props: AccumulatedCardProps) {
   const { earnings, summary, today, selectedDate, onSelectDate } = props;
   const { days, total, forecast, end } = earnings;
   const count = days.length;
@@ -420,7 +382,7 @@ export function AccumulatedCard(props: AccumulatedCardProps) {
     <Card className={cn("@container flex flex-col", className)}>
       <CardHeader variant="panel" icon={TrendingUp} title="Salário do ciclo" />
 
-      <div className="grid gap-x-10 gap-y-8 @4xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+      <div className="grid gap-x-10 gap-y-8 @2xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
         <div className="flex min-w-0 flex-col gap-5">
           <div>
             <p className="text-[13px] text-muted">Salário previsto</p>

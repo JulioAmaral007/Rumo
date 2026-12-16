@@ -11,6 +11,7 @@ import type { CycleEarnings, EarningDay } from "@/types/income";
 
 import { CalendarLegend } from "./calendar-legend";
 import { focusDayForm } from "./earning-form";
+import { useDraftHours } from "./draft-hours";
 import { LiveTodayFill } from "./live-today-fill";
 
 interface EarningsCalendarProps {
@@ -67,6 +68,8 @@ function PendingDaysNotice({ earnings, onLogDay }: { earnings: CycleEarnings; on
 export function EarningsCalendar(props: EarningsCalendarProps) {
   const { earnings, hourlyRate, hoursPerDay, today, selectedDate, onSelectDate, className } = props;
   const { month, days, start, end, isUnknown, pendingDays } = earnings;
+  // Horas digitadas ou do cronômetro parado, ainda sem salvar: a casa de hoje as trata como lançadas (borda, cor, valor).
+  const draft = useDraftHours();
   const recovery = incomeService.getRecovery(days);
   const catchUp = incomeService.getCatchUp(days, recovery, { hourlyRate, hoursPerDay }, today);
   // Do dia 26 em diante, hoje já é do ciclo seguinte ao que está na tela.
@@ -103,7 +106,11 @@ export function EarningsCalendar(props: EarningsCalendarProps) {
         {Array.from({ length: leadingBlanks }, (_, index) => (
           <span key={`blank-${index}`} />
         ))}
-        {days.map((day, index) => {
+        {days.map((savedDay, index) => {
+          const day =
+            draft && draft.date === savedDay.date && savedDay.date === today
+              ? { ...savedDay, amount: incomeService.getHoursValue(draft.hours, hourlyRate) }
+              : savedDay;
           // Sem salário no mês, não há previsto para mostrar nos dias.
           const planned = isUnknown ? 0 : day.planned;
           const disabled = day.date > today;

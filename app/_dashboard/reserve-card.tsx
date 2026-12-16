@@ -153,11 +153,6 @@ function ReserveBody({
           />
         )}
       </ul>
-      <p className="mt-4 text-[12.5px] text-faint">
-        As marcas de 3, 6 e 12 meses são só uma referência comum, não uma meta: com renda estável costuma-se falar em
-        3 a 6 meses, e com renda variável, como a de quem ganha por hora, em 6 a 12. Ações e fundos oscilam e podem não
-        estar disponíveis na hora de uma emergência: por isso o número principal conta só o guardado.
-      </p>
     </>
   );
 }

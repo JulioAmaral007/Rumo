@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Check } from "lucide-react";
 import { toast } from "sonner";
 
@@ -18,6 +18,7 @@ import { formatCurrencyBRL, round2 } from "@/lib/utils";
 import * as incomeService from "@/services/income.service";
 import type { CycleEarnings, EarningDay, WorkedHours } from "@/types/income";
 
+import { setDraftHours } from "./draft-hours";
 import { WorkTimer } from "./work-timer";
 
 const FORM_ID = "earning-form";
@@ -105,6 +106,16 @@ export function EarningForm({ day, today, earnings, hourlyRate, hoursPerDay }: E
       ? { morning: morningMinutes, afternoon: afternoonMinutes }
       : null;
   const typedTotal = typed ? typed.morning + typed.afternoon : 0;
+  // Horas ainda não salvas aparecem já na casa do dia no calendário (só quando diferem do que está gravado).
+  const savedMorning = day.hours?.morning ?? 0;
+  const savedAfternoon = day.hours?.afternoon ?? 0;
+  const draftMorning = typed?.morning ?? null;
+  const draftAfternoon = typed?.afternoon ?? null;
+  useEffect(() => {
+    const differs = draftMorning !== null && draftAfternoon !== null && (draftMorning !== savedMorning || draftAfternoon !== savedAfternoon);
+    setDraftHours(differs ? { date, hours: { morning: draftMorning, afternoon: draftAfternoon } } : null);
+  }, [date, draftMorning, draftAfternoon, savedMorning, savedAfternoon]);
+  useEffect(() => () => setDraftHours(null), []);
   const normalDay = incomeService.getNormalDayHours(hoursPerDay);
   const normalTotal = formatHours(normalDay.morning + normalDay.afternoon);
   // O cronômetro conta um período por vez: a manhã até ela ter horas, depois a tarde. A meta de cada um é a metade

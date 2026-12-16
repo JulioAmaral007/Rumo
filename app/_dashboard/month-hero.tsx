@@ -10,7 +10,6 @@ import type { MonthSummary } from "@/types/expense";
 import type { MonthBalance } from "@/types/income";
 import type { MonthKey } from "@/types/month";
 
-import { LiveBigMoney } from "./live-big-money";
 import { MonthRuler } from "./month-ruler";
 
 interface MonthHeroProps {
@@ -21,10 +20,7 @@ interface MonthHeroProps {
   /** O mês do calendário em que estamos. */
   currentMonth: MonthKey;
   /** "YYYY-MM-DD" de hoje e o valor da hora, para o número subir com o cronômetro. */
-  today: string;
-  hourlyRate: number;
   /** O ciclo do mês escolhido contém hoje: só nele o cronômetro soma. */
-  isTodayInCycle: boolean;
   className?: string;
 }
 
@@ -101,7 +97,7 @@ function describeResult(total: number, balance: MonthBalance) {
 
 /** O resumo do mês escolhido: o salário já ganho, a frase que o explica e pra onde vai o salário. */
 export function MonthHero(props: MonthHeroProps) {
-  const { summary, previousTotal, balance, currentMonth, today, hourlyRate, isTodayInCycle, className } = props;
+  const { summary, previousTotal, balance, currentMonth, className } = props;
   const { month, total, fixedTotal, installmentTotal, singleTotal } = summary;
   const difference = previousTotal > 0 && total > 0 ? round2(total - previousTotal) : 0;
   const result = describeResult(total, balance);
@@ -115,11 +111,7 @@ export function MonthHero(props: MonthHeroProps) {
       <div className="flex flex-col gap-3">
         <p className="eyebrow text-[13px] font-semibold text-muted">{result.label}</p>
         <p className="display text-[clamp(52px,7vw,76px)] leading-none tracking-[-0.045em] text-ink">
-          {isTodayInCycle ? (
-            <LiveBigMoney today={today} hourlyRate={hourlyRate} value={result.value} />
-          ) : (
-            <BigMoney value={result.value} />
-          )}
+          <BigMoney value={result.value} />
         </p>
         <p className="mt-1 max-w-[34em] text-[16px] leading-relaxed text-muted sm:text-[18px]">
           <Headline total={total} balance={balance} isPast={month < currentMonth} /> {result.detail}
