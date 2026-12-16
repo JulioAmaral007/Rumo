@@ -1,0 +1,231 @@
+/** As contas da casa em cada mês: fatura do cartão, semanas, divisão entre as duas pessoas e caixinhas. Tudo calculado. */
+import { addDaysToDate, daysBetweenDates, monthsBetween, shiftMonth, dateInMonth, weekdayOfDate } from "@/lib/month";
+import { round2 } from "@/lib/utils";
+import type { House, HouseBill, HouseBox, HousePurchase, PurchaseCategory } from "@/types/house";
+import type { MonthKey } from "@/types/month";
+
+import { amountInMonth } from "./schedule.service";
+
+/** O cartão da casa fecha no dia 26: a fatura de um mês vai de 27 do anterior a 26 dele. */
+export const INVOICE_CLOSING_DAY = 26;
+const SATURDAY = 6;
+/** Sobra de semana menor que isto se junta à vizinha, em vez de virar uma "semana" de dois dias. */
+const MIN_WEEK_DAYS = 4;
+/** As compras que contam no limite semanal de comida. */
+const WEEKLY_CATEGORIES: readonly PurchaseCategory[] = ["market", "meat"];
+
+export function getInvoiceCycle(month: MonthKey): { start: string; end: string } {
+  return {
+    start: dateInMonth(shiftMonth(month, -1), INVOICE_CLOSING_DAY + 1),
+    end: dateInMonth(month, INVOICE_CLOSING_DAY),
+  };
+}
+
+export function getInvoiceMonth(date: string): MonthKey {
+  const month = date.slice(0, 7);
+  return Number(date.slice(8)) > INVOICE_CLOSING_DAY ? shiftMonth(month, 1) : month;
+}
+
+export interface InvoiceItem {
+  purchase: HousePurchase;
+  /** Qual parcela cai nesta fatura (1 numa compra à vista). */
+  number: number;
+  isChecked: boolean;
+}
+
+/** O que entra na fatura do mês, do mais recente para o mais antigo. */
+export function getInvoiceItems(purchases: HousePurchase[], month: MonthKey): InvoiceItem[] {
+  return purchases
+    .flatMap((purchase) => {
+      const index = monthsBetween(getInvoiceMonth(purchase.date), month);
+      if (index < 0 || index >= purchase.installments) return [];
+      return [{ purchase, number: index + 1, isChecked: purchase.checkedMonths.includes(month) }];
+    })
+    .sort(
+      (a, b) =>
+        b.purchase.date.localeCompare(a.purchase.date) || b.purchase.createdAt.localeCompare(a.purchase.createdAt)
+    );
+}
+
+export interface CategoryTotal {
+  category: PurchaseCategory;
+  total: number;
+  count: number;
+}
+
+export function getCategoryTotals(items: InvoiceItem[]): Record<PurchaseCategory, CategoryTotal> {
+  const totals: Record<PurchaseCategory, CategoryTotal> = {
+    market: { category: "market", total: 0, count: 0 },
+    meat: { category: "meat", total: 0, count: 0 },
+    fuel: { category: "fuel", total: 0, count: 0 },
+    installment: { category: "installment", total: 0, count: 0 },
+  };
+  for (const { purchase } of items) {
+    const entry = totals[purchase.category];
+    entry.total = round2(entry.total + purchase.amount);
+    entry.count += 1;
+  }
+  return totals;
+}
+
+export function sumItems(items: InvoiceItem[]): number {
+  return round2(items.reduce((total, { purchase }) => total + purchase.amount, 0));
+}
+
+/** Quanto a conta vale no mês; `null` quando ainda não há valor (conta que não chegou). */
+export function getBillValue(bill: HouseBill, month: MonthKey): number | null {
+  if (month < bill.startMonth || (bill.endMonth !== null && month > bill.endMonth)) return null;
+  if (bill.isVariable) return bill.overrides[month] ?? null;
+  return amountInMonth(bill, month);
+}
+
+export function isBillActive(bill: HouseBill, month: MonthKey): boolean {
+  return month >= bill.startMonth && (bill.endMonth === null || month <= bill.endMonth);
+}
+
+export interface BillLine {
+  bill: HouseBill;
+  value: number | null;
+  children: { bill: HouseBill; value: number | null }[];
+}
+
+function toBillLines(bills: HouseBill[], month: MonthKey): BillLine[] {
+  const active = bills
+    .filter((bill) => isBillActive(bill, month))
+    .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+
+  return active
+    .filter((bill) => bill.parentId === null)
+    .map((bill) => {
+      const children = active
+        .filter((child) => child.parentId === bill.id)
+        .map((child) => ({ bill: child, value: getBillValue(child, month) }));
+      const value =
+        children.length > 0
+          ? round2(children.reduce((total, child) => total + (child.value ?? 0), 0))
+          : getBillValue(bill, month);
+      return { bill, value, children };
+    });
+}
+
+/** O que foi guardado nas caixinhas no mês (retiradas não abatem). */
+export function getSavedInMonth(boxes: HouseBox[], month: MonthKey): number {
+  return round2(
+    boxes
+      .flatMap((box) => box.entries)
+      .filter((entry) => entry.month === month && entry.amount > 0)
+      .reduce((total, entry) => total + entry.amount, 0)
+  );
+}
+
+export interface HouseMonth {
+  expenses: BillLine[];
+  incomes: BillLine[];
+  /** A fatura do cartão da casa e o guardado nas caixinhas entram sozinhos nas contas. */
+  invoice: number;
+  saved: number;
+  total: number;
+  incomeTotal: number;
+  /** O que se divide entre as duas pessoas. */
+  net: number;
+  share: number;
+}
+
+export function getHouseMonth(house: House, month: MonthKey): HouseMonth {
+  const expenses = toBillLines(
+    house.bills.filter((bill) => bill.flow === "expense"),
+    month
+  );
+  const incomes = toBillLines(
+    house.bills.filter((bill) => bill.flow === "income"),
+    month
+  );
+  const invoice = sumItems(getInvoiceItems(house.purchases, month));
+  const saved = getSavedInMonth(house.boxes, month);
+  const sum = (lines: BillLine[]) => lines.reduce((total, line) => total + (line.value ?? 0), 0);
+  const total = round2(sum(expenses) + invoice + saved);
+  const incomeTotal = round2(sum(incomes));
+  const net = round2(Math.max(total - incomeTotal, 0));
+
+  return { expenses, incomes, invoice, saved, total, incomeTotal, net, share: round2(net / 2) };
+}
+
+export interface HouseWeek {
+  number: number;
+  start: string;
+  end: string;
+  spent: number;
+  status: "past" | "current" | "future";
+}
+
+/** As semanas (domingo a sábado) da fatura do mês, com o que se gastou em mercado e carne em cada uma. */
+export function getWeeks(purchases: HousePurchase[], month: MonthKey, today: string): HouseWeek[] {
+  const { start, end } = getInvoiceCycle(month);
+  const ranges: { start: string; end: string }[] = [];
+  let from = start;
+  while (from <= end) {
+    const saturday = addDaysToDate(from, SATURDAY - weekdayOfDate(from));
+    const to = saturday > end ? end : saturday;
+    ranges.push({ start: from, end: to });
+    from = addDaysToDate(to, 1);
+  }
+
+  const length = (range: { start: string; end: string }) => daysBetweenDates(range.start, range.end) + 1;
+  const [first, second] = ranges;
+  if (first && second && length(first) < MIN_WEEK_DAYS) ranges.splice(0, 2, { start: first.start, end: second.end });
+  const last = ranges.at(-1);
+  const beforeLast = ranges.at(-2);
+  if (last && beforeLast && length(last) < MIN_WEEK_DAYS) {
+    ranges.splice(-2, 2, { start: beforeLast.start, end: last.end });
+  }
+
+  return ranges.map((range, index) => ({
+    number: index + 1,
+    ...range,
+    // Pela data da compra: parcela não é compra da semana.
+    spent: round2(
+      purchases
+        .filter(
+          (purchase) =>
+            WEEKLY_CATEGORIES.includes(purchase.category) && purchase.date >= range.start && purchase.date <= range.end
+        )
+        .reduce((total, purchase) => total + purchase.amount, 0)
+    ),
+    status: today < range.start ? "future" : today > range.end ? "past" : "current",
+  }));
+}
+
+/** O limite semanal que as metas de mercado e carne permitem. */
+export function getPlannedWeeklyLimit(goals: { market: number; meat: number }, month: MonthKey): number {
+  const { start, end } = getInvoiceCycle(month);
+  const weeks = (daysBetweenDates(start, end) + 1) / 7;
+  return Math.round((goals.market + goals.meat) / weeks);
+}
+
+export interface BoxView {
+  box: HouseBox;
+  balance: number;
+  /** Meses da conta coberta que o saldo paga; `null` sem conta escolhida ou sem valor. */
+  coveredMonths: number | null;
+  coveredName: string | null;
+}
+
+export function getBoxes(house: House, month: MonthKey): BoxView[] {
+  return [...house.boxes]
+    .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+    .map((box) => {
+      const balance = round2(
+        box.entries
+          .filter((entry) => entry.month <= month)
+          .reduce((total, entry) => total + entry.amount, box.openingBalance)
+      );
+      const bill = house.bills.find((item) => item.id === box.coversBillId);
+      const value = bill ? getBillValue(bill, month) : null;
+      return {
+        box,
+        balance,
+        coveredMonths: value ? balance / value : null,
+        coveredName: bill?.name ?? null,
+      };
+    });
+}

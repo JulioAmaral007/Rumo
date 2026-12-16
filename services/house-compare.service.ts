@@ -1,0 +1,154 @@
+/** A casa mês a mês: quanto custou, o que mudou, o ritmo do cartão e cada categoria. Tudo calculado. */
+import { addDaysToDate, daysBetweenDates, shiftMonth } from "@/lib/month";
+import { round2 } from "@/lib/utils";
+import type { House, PurchaseCategory } from "@/types/house";
+import type { MonthKey } from "@/types/month";
+
+import {
+  getCategoryTotals,
+  getHouseMonth,
+  getInvoiceCycle,
+  getInvoiceItems,
+  type HouseMonth,
+} from "./house-summary.service";
+
+/** O ritmo compara o mês na tela com os dois anteriores. */
+const PACE_MONTHS = 3;
+/** O dia a dia do cartão: as parcelas são compras antigas e não mudam o ritmo. */
+const DAILY_CATEGORIES: readonly PurchaseCategory[] = ["market", "meat", "fuel"];
+
+export interface MonthSnapshot {
+  month: MonthKey;
+  summary: HouseMonth;
+  categories: Record<PurchaseCategory, number>;
+  /** As partes do total: fatura, contas simples (e caixinhas) e contas com itens. */
+  invoice: number;
+  bills: number;
+  grouped: number;
+}
+
+function toSnapshot(house: House, month: MonthKey): MonthSnapshot {
+  const summary = getHouseMonth(house, month);
+  const totals = getCategoryTotals(getInvoiceItems(house.purchases, month));
+  const grouped = round2(
+    summary.expenses.filter((line) => line.children.length > 0).reduce((total, line) => total + (line.value ?? 0), 0)
+  );
+  return {
+    month,
+    summary,
+    categories: {
+      market: totals.market.total,
+      meat: totals.meat.total,
+      fuel: totals.fuel.total,
+      installment: totals.installment.total,
+    },
+    invoice: summary.invoice,
+    bills: round2(summary.total - summary.invoice - grouped),
+    grouped,
+  };
+}
+
+/** Os últimos `count` meses até `month`, só os que têm alguma conta ou compra, do mais antigo ao mais novo. */
+export function getHistory(house: House, month: MonthKey, count: number): MonthSnapshot[] {
+  return Array.from({ length: count }, (_, index) => toSnapshot(house, shiftMonth(month, index - count + 1))).filter(
+    (snapshot) => snapshot.summary.total > 0
+  );
+}
+
+export interface Change {
+  id: string;
+  name: string;
+  delta: number;
+}
+
+/** O que subiu e o que caiu de um mês para o outro, do maior aumento à maior queda. */
+export function getChanges(previous: MonthSnapshot, current: MonthSnapshot, names: Record<PurchaseCategory, string>): Change[] {
+  const toValues = (snapshot: MonthSnapshot) => {
+    const values = new Map<string, { name: string; value: number }>();
+    for (const [key, value] of Object.entries(snapshot.categories)) {
+      values.set(key, { name: names[key as PurchaseCategory], value });
+    }
+    for (const line of snapshot.summary.expenses) values.set(line.bill.id, { name: line.bill.name, value: line.value ?? 0 });
+    values.set("boxes", { name: "Caixinhas", value: snapshot.summary.saved });
+    return values;
+  };
+  const before = toValues(previous);
+  const after = toValues(current);
+
+  return [...new Set([...before.keys(), ...after.keys()])]
+    .map((id) => {
+      const old = before.get(id);
+      const now = after.get(id);
+      return {
+        id,
+        name: now?.name ?? old?.name ?? "",
+        delta: round2((now?.value ?? 0) - (old?.value ?? 0)),
+        isEmpty: !old?.value && !now?.value,
+      };
+    })
+    .filter((change) => !change.isEmpty)
+    .map(({ id, name, delta }) => ({ id, name, delta }))
+    .sort((a, b) => b.delta - a.delta);
+}
+
+export interface PaceLine {
+  month: MonthKey;
+  /** O acumulado ao fim de cada dia da fatura; o mês em aberto para em hoje. */
+  points: number[];
+}
+
+export interface Pace {
+  lines: PaceLine[];
+  /** Quantos dias a fatura do mês na tela tem, e quantos já passaram. */
+  days: number;
+  elapsed: number;
+  goal: number;
+  spent: number;
+  /** O gasto do mês anterior até o mesmo dia; `null` sem mês anterior. */
+  previousAtSameDay: number | null;
+  /** Onde a fatura fecha no ritmo atual, e quanto dá para gastar por dia até a meta. */
+  projected: number;
+  perDayLeft: number | null;
+}
+
+function getCumulative(house: House, month: MonthKey, until: string): number[] {
+  const { start, end } = getInvoiceCycle(month);
+  const last = until < end ? until : end;
+  const points: number[] = [];
+  let total = 0;
+  for (let day = start; day <= last; day = addDaysToDate(day, 1)) {
+    for (const purchase of house.purchases) {
+      if (purchase.date === day && DAILY_CATEGORIES.includes(purchase.category)) total = round2(total + purchase.amount);
+    }
+    points.push(total);
+  }
+  return points;
+}
+
+export function getPace(house: House, month: MonthKey, today: string): Pace {
+  const { start, end } = getInvoiceCycle(month);
+  const days = daysBetweenDates(start, end) + 1;
+  const lines = Array.from({ length: PACE_MONTHS }, (_, index) => shiftMonth(month, -index))
+    .map((item) => ({ month: item, points: getCumulative(house, item, today) }))
+    .filter((line, index) => index === 0 || (line.points.at(-1) ?? 0) > 0);
+
+  const current = lines[0]?.points ?? [];
+  const previous = lines.find((line) => line.month === shiftMonth(month, -1));
+  const elapsed = current.length;
+  const spent = current.at(-1) ?? 0;
+  const goals = house.settings.goals;
+  const goal = round2(goals.market + goals.meat + goals.fuel);
+  const left = days - elapsed;
+
+  return {
+    lines,
+    days,
+    elapsed,
+    goal,
+    spent,
+    previousAtSameDay:
+      previous && elapsed > 0 ? (previous.points[Math.min(elapsed, previous.points.length) - 1] ?? null) : null,
+    projected: elapsed > 0 ? round2((spent / elapsed) * days) : 0,
+    perDayLeft: left > 0 && goal > spent ? round2((goal - spent) / left) : null,
+  };
+}
