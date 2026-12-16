@@ -4,7 +4,8 @@ import {
   calculatePriceCeiling,
   METHODS_BY_ASSET,
   parseDecimalInput,
-  readChecklist,
+  countChecklist,
+  getGordonSensitivity,
   type PriceCeilingInput,
 } from "./price-ceiling.service";
 
@@ -113,24 +114,44 @@ describe("por tipo de papel", () => {
   });
 });
 
-describe("readChecklist", () => {
-  it("dá nome à fração que passou", () => {
-    expect(readChecklist(0, 10).level).toBe("none");
-    expect(readChecklist(3, 10).level).toBe("low");
-    expect(readChecklist(5, 10).level).toBe("half");
-    expect(readChecklist(7, 10).level).toBe("half");
-    expect(readChecklist(8, 10).level).toBe("most");
-    expect(readChecklist(10, 10).level).toBe("all");
+describe("countChecklist", () => {
+  it("separa o que passou, o que pede atenção e o que falta verificar", () => {
+    expect(countChecklist(["pass", "warn", undefined, "pass", undefined])).toEqual({
+      pass: 2,
+      warn: 1,
+      pending: 2,
+      total: 5,
+    });
   });
 
-  it("o corte de três quartos entra em 'a maior parte'", () => {
-    expect(readChecklist(3, 4).level).toBe("most");
+  it("sem indicadores não quebra", () => {
+    expect(countChecklist([])).toEqual({ pass: 0, warn: 0, pending: 0, total: 0 });
+  });
+});
+
+describe("método tirado da conta", () => {
+  it("mostra o valor, mas o menor vem dos outros", () => {
+    const result = calculatePriceCeiling(EXAMPLE, METHODS_BY_ASSET.stock, ["gordon"]);
+    expect(byId(result, "gordon").value).toBe(36);
+    expect(byId(result, "gordon").isIgnored).toBe(true);
+    expect(result.lowest?.id).toBe("bazin");
+  });
+});
+
+describe("getGordonSensitivity", () => {
+  it("calcula o Gordon com o crescimento menor, o atual e o maior", () => {
+    const rows = getGordonSensitivity(EXAMPLE);
+    expect(rows.map((row) => row.growth)).toEqual([3, 5, 7]);
+    expect(rows[1].value).toBe(byId(calculatePriceCeiling(EXAMPLE), "gordon").value);
+    expect((rows[2].value ?? 0) > (rows[0].value ?? 0)).toBe(true);
   });
 
-  it("não quebra sem indicadores nem com contagem fora do intervalo", () => {
-    expect(readChecklist(0, 0)).toEqual({ done: 0, total: 0, ratio: 0, level: "none" });
-    expect(readChecklist(12, 10).done).toBe(10);
-    expect(readChecklist(-1, 10).level).toBe("none");
+  it("deixa sem valor o crescimento que alcança o retorno exigido", () => {
+    expect(getGordonSensitivity({ ...EXAMPLE, growth: 10 })[2].value).toBeNull();
+  });
+
+  it("sem crescimento não há o que comparar", () => {
+    expect(getGordonSensitivity({ ...EXAMPLE, growth: null })).toEqual([]);
   });
 });
 

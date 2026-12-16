@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { suggestionFileSchema } from "@/schemas/suggestion.schema";
 import type { Suggestion, SuggestionBatch } from "@/types/suggestion";
 
-import { getMargin, pickBatch, rankSuggestions } from "./suggestion.service";
+import { getMargin, pickBatch, rankSuggestions, getRankPosition } from "./suggestion.service";
 
 function priced(kind: "stock" | "fii", ticker: string, price: number, dividends: number | null): Suggestion {
   return {
@@ -100,5 +100,18 @@ describe("suggestionFileSchema", () => {
   it("recusa o mesmo código duas vezes", () => {
     const item = { kind: "etf", ticker: "IVVB11", name: "x", price: 10, reason: "a", risks: "b" };
     expect(suggestionFileSchema.safeParse(file([item, item])).success).toBe(false);
+  });
+});
+
+describe("getRankPosition", () => {
+  it("põe a cotação na régua de 60% de margem até o teto", () => {
+    expect(getRankPosition(0.5)).toBeCloseTo(16.67, 1);
+    expect(getRankPosition(0.22)).toBeCloseTo(63.3, 1);
+    expect(getRankPosition(0)).toBe(100);
+  });
+
+  it("encosta nas pontas quando passa da escala", () => {
+    expect(getRankPosition(0.9)).toBe(0);
+    expect(getRankPosition(-0.3)).toBe(100);
   });
 });

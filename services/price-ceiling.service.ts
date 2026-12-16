@@ -37,6 +37,8 @@ export interface PriceCeilingMethod {
   margin: number | null;
   /** valor ÷ cotação − 1: quanto a cotação teria de subir (ou cair) até o valor. */
   upside: number | null;
+  /** A pessoa tirou este método da conta: o valor aparece, mas não disputa o menor. */
+  isIgnored: boolean;
 }
 
 export interface PriceCeilingResult {
@@ -45,28 +47,22 @@ export interface PriceCeilingResult {
   lowest: PriceCeilingMethod | null;
 }
 
-export const CHECKLIST_LEVELS = ["none", "low", "half", "most", "all"] as const;
-export type ChecklistLevel = (typeof CHECKLIST_LEVELS)[number];
+/** A marca de um indicador: sem marca ele está "a verificar", nunca "passou". */
+export type ChecklistMark = "pass" | "warn";
 
-/** Os cortes são convenção do app, não de pesquisa: servem só para dar nome ao quanto da análise passou. */
-const MOST_RATIO = 0.75;
-const HALF_RATIO = 0.5;
-
-export interface ChecklistReading {
-  done: number;
+export interface ChecklistCount {
+  pass: number;
+  warn: number;
+  /** Os que ainda não têm marca. */
+  pending: number;
   total: number;
-  ratio: number;
-  level: ChecklistLevel;
 }
 
-/** Quantos indicadores foram marcados como "passou", de quantos, e o nome dessa fração. Não é recomendação. */
-export function readChecklist(done: number, total: number): ChecklistReading {
-  const safeTotal = Math.max(0, total);
-  const safeDone = Math.min(Math.max(0, done), safeTotal);
-  const ratio = safeTotal === 0 ? 0 : safeDone / safeTotal;
-  const level: ChecklistLevel =
-    safeDone === 0 ? "none" : ratio === 1 ? "all" : ratio >= MOST_RATIO ? "most" : ratio >= HALF_RATIO ? "half" : "low";
-  return { done: safeDone, total: safeTotal, ratio, level };
+/** Quantos indicadores passaram, pedem atenção ou faltam verificar. Contagem simples, sem pesos: não é recomendação. */
+export function countChecklist(marks: readonly (ChecklistMark | undefined)[]): ChecklistCount {
+  const pass = marks.filter((mark) => mark === "pass").length;
+  const warn = marks.filter((mark) => mark === "warn").length;
+  return { pass, warn, pending: marks.length - pass - warn, total: marks.length };
 }
 
 /** Lê "2,40", "2.40" ou "-1,5". Vazio ou que não é número vira `null`. */
@@ -120,13 +116,17 @@ export const METHODS_BY_ASSET: Record<PriceCeilingAsset, readonly PriceCeilingMe
 
 export function calculatePriceCeiling(
   input: PriceCeilingInput,
-  methodIds: readonly PriceCeilingMethodId[] = PRICE_CEILING_METHOD_IDS
+  methodIds: readonly PriceCeilingMethodId[] = PRICE_CEILING_METHOD_IDS,
+  ignored: readonly PriceCeilingMethodId[] = []
 ): PriceCeilingResult {
   const price = isPositive(input.price) ? input.price : null;
 
   const methods = methodIds.map<PriceCeilingMethod>((id) => {
     const calculation = CALCULATIONS[id](input);
-    if ("missing" in calculation) return { id, value: null, missing: calculation.missing, margin: null, upside: null };
+    const isIgnored = ignored.includes(id);
+    if ("missing" in calculation) {
+      return { id, value: null, missing: calculation.missing, margin: null, upside: null, isIgnored };
+    }
     const value = round2(calculation.value);
     return {
       id,
@@ -134,12 +134,30 @@ export function calculatePriceCeiling(
       missing: null,
       margin: price === null ? null : (value - price) / value,
       upside: price === null ? null : value / price - 1,
+      isIgnored,
     };
   });
 
   const lowest = methods.reduce<PriceCeilingMethod | null>(
-    (best, method) => (method.value !== null && (best === null || method.value < (best.value ?? Infinity)) ? method : best),
+    (best, method) => (!method.isIgnored && method.value !== null && (best === null || method.value < (best.value ?? Infinity)) ? method : best),
     null
   );
   return { methods, lowest };
+}
+
+/** Quanto o Gordon muda se o crescimento for um pouco menor ou maior: ele é o método mais sensível a esse número. */
+export const GORDON_GROWTH_STEP = 2;
+
+export interface GordonSensitivity {
+  growth: number;
+  value: number | null;
+}
+
+export function getGordonSensitivity(input: PriceCeilingInput): GordonSensitivity[] {
+  if (input.growth === null) return [];
+  const { growth } = input;
+  return [growth - GORDON_GROWTH_STEP, growth, growth + GORDON_GROWTH_STEP].map((value) => {
+    const calculation = gordon({ ...input, growth: value });
+    return { growth: value, value: "value" in calculation ? round2(calculation.value) : null };
+  });
 }

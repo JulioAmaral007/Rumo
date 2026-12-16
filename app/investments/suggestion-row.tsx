@@ -1,146 +1,123 @@
 import { cn, formatCurrencyBRL } from "@/lib/utils";
-import type { PriceCeilingMethodId } from "@/services/price-ceiling.service";
-import { getMargin, type RankedSuggestion } from "@/services/suggestion.service";
-import type { Suggestion } from "@/types/suggestion";
+import { getMargin, getRankPosition, type RankedSuggestion } from "@/services/suggestion.service";
 
 const percentFormat = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 0 });
 
-const METHOD_NAMES: Record<PriceCeilingMethodId, string> = { bazin: "Bazin", graham: "Graham", gordon: "Gordon" };
+/** A chave de um candidato dentro da classe: o ticker, ou o nome na renda fixa. */
+export function getSuggestionKey(ranked: RankedSuggestion): string {
+  const { suggestion } = ranked;
+  return "ticker" in suggestion ? suggestion.ticker : suggestion.name;
+}
 
-/** Em palavras, para a cor só reforçar: com margem ou acima do valor. */
-function MarginPill({ margin }: { margin: number }) {
-  const hasMargin = margin > 0;
+/** Os números da régua: de 60% de margem até o teto. O traço claro é o teto, o ponto é a cotação. */
+const RULER_TICKS = [
+  { left: 0, label: "60% abaixo" },
+  { left: 33.3, label: "40%" },
+  { left: 66.7, label: "20%" },
+] as const;
+
+const ROW_GRID = "grid grid-cols-[28px_minmax(0,1fr)_auto] items-center gap-x-3.5 gap-y-2 @xl:grid-cols-[28px_minmax(88px,118px)_minmax(0,1fr)_64px]";
+
+/** O cabeçalho da régua: só onde cabe a régua ao lado do nome. */
+export function RankHeader() {
   return (
-    <span
-      className={cn(
-        "rounded-full px-2.5 py-0.5 text-[12px] font-semibold",
-        hasMargin ? "bg-lime-soft text-good" : "bg-raised text-bad"
-      )}
-    >
-      {hasMargin
-        ? `Margem de ${percentFormat.format(margin * 100)}%`
-        : `Sem margem · ${percentFormat.format(Math.abs(margin) * 100)}% acima`}
+    <div aria-hidden className={cn(ROW_GRID, "hidden px-3.5 pb-1.5 text-[11px] text-muted @xl:grid")}>
+      <span />
+      <span />
+      <div className="relative h-3.5">
+        {RULER_TICKS.map((tick) => (
+          <span key={tick.label} className="absolute -translate-x-1/2 first:translate-x-0" style={{ left: `${tick.left}%` }}>
+            {tick.label}
+          </span>
+        ))}
+        <span className="absolute right-0 font-semibold text-ink">teto</span>
+      </div>
+      <span className="text-right">margem</span>
+    </div>
+  );
+}
+
+/** A régua de uma linha: quanto mais longo o trecho verde, mais desconto até o teto. */
+function RankRuler({ position, hasMargin, isSelected }: { position: number; hasMargin: boolean; isSelected: boolean }) {
+  return (
+    <span aria-hidden className="relative block h-4">
+      <span className="absolute inset-x-0 top-[5px] h-1.5 rounded-full bg-ink/5" />
+      <span
+        className={cn("motion-size absolute top-[5px] right-0 h-1.5 rounded-l-full", hasMargin ? "bg-slice-1/45" : "bg-bad/45")}
+        style={{ left: `${position}%` }}
+      />
+      <span className="absolute inset-y-0 right-0 w-0.5 rounded-[1px] bg-ink" />
+      <span
+        className={cn(
+          "motion-size absolute top-px box-border h-3.5 w-3.5 rounded-full border-[3px] bg-ink",
+          isSelected ? "border-good" : "border-surface",
+        )}
+        style={{ left: `calc(${position}% - 7px)` }}
+      />
     </span>
   );
 }
 
-function Headline({ suggestion }: { suggestion: Suggestion }) {
-  if (suggestion.kind === "fixed") {
-    return (
-      <p className="money text-[17px] font-semibold text-ink">
-        {suggestion.rate}
-        <span className="block text-right text-[12px] font-normal text-muted">{suggestion.maturity}</span>
-      </p>
-    );
-  }
-  return (
-    <p className="money text-[17px] font-semibold text-ink">
-      {formatCurrencyBRL(suggestion.price)}
-      <span className="block text-right text-[12px] font-normal text-muted">cotação na pesquisa</span>
-    </p>
-  );
+interface SuggestionRowProps {
+  ranked: RankedSuggestion;
+  isSelected: boolean;
+  onSelect: (key: string) => void;
 }
 
-function Ceiling({ ranked }: { ranked: RankedSuggestion }) {
-  const lowest = ranked.ceiling?.lowest;
-  if (!ranked.ceiling) return null;
+/** Um candidato em linha: posição, nome, a régua cotação × teto e a margem. Tocar abre os detalhes ao lado. */
+export function SuggestionRow({ ranked, isSelected, onSelect }: SuggestionRowProps) {
+  const { suggestion } = ranked;
+  const key = getSuggestionKey(ranked);
   const margin = getMargin(ranked);
-  if (!lowest || lowest.value === null || margin === null) {
-    return <p className="text-[13px] text-muted">Sem preço teto: faltam dividendos, LPA ou VPA na pesquisa.</p>;
-  }
-  return (
-    <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-muted">
-      <span>
-        {METHOD_NAMES[lowest.id]} (o menor valor): <span className="money font-semibold text-ink">{formatCurrencyBRL(lowest.value)}</span>
-      </span>
-      <MarginPill margin={margin} />
-    </p>
-  );
-}
-
-function Details({ ranked }: { ranked: RankedSuggestion }) {
-  const { suggestion } = ranked;
-  const facts =
+  const ceiling = ranked.ceiling?.lowest?.value ?? null;
+  const hasRuler = suggestion.kind !== "fixed" && margin !== null && ceiling !== null && ceiling > 0;
+  const hasMargin = margin !== null && margin > 0;
+  const subtitle = "ticker" in suggestion ? suggestion.name : `${suggestion.instrument} · ${suggestion.issuer}`;
+  const caption =
     suggestion.kind === "fixed"
-      ? [
-          { label: "Tipo", value: suggestion.instrument },
-          { label: "Emissor", value: suggestion.issuer },
-          { label: "Liquidez", value: suggestion.liquidity },
-          ...suggestion.facts,
-        ]
-      : suggestion.facts;
-  return (
-    <details className="group text-[13px] text-muted">
-      <summary className="inline-flex min-h-[44px] cursor-pointer items-center text-[13px] font-medium text-ink underline-offset-4 hover:underline">
-        Detalhes e riscos
-      </summary>
-      <div className="flex flex-col gap-3 pb-2">
-        {ranked.ceiling && (
-          <ul className="flex flex-col gap-1">
-            {ranked.ceiling.methods.map((method) => (
-              <li key={method.id} className="flex justify-between gap-3">
-                <span>{METHOD_NAMES[method.id]}</span>
-                <span className="money text-ink">{method.value === null ? "—" : formatCurrencyBRL(method.value)}</span>
-              </li>
-            ))}
-          </ul>
-        )}
-        {facts.length > 0 && (
-          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
-            {facts.map((fact) => (
-              <div key={fact.label} className="contents">
-                <dt>{fact.label}</dt>
-                <dd className="text-right text-ink">{fact.value}</dd>
-              </div>
-            ))}
-          </dl>
-        )}
-        <p>
-          <span className="font-semibold text-ink">Riscos: </span>
-          {suggestion.risks}
-        </p>
-        {suggestion.sources.length > 0 && (
-          <p className="break-words text-[12px] text-faint">Fontes: {suggestion.sources.join(" · ")}</p>
-        )}
-      </div>
-    </details>
-  );
-}
+      ? `${suggestion.rate} · ${suggestion.maturity}`
+      : hasRuler
+        ? `${formatCurrencyBRL(suggestion.price)} · teto ${formatCurrencyBRL(ceiling)}`
+        : `${formatCurrencyBRL(suggestion.price)} · ${ranked.ceiling ? "faltam dados para o teto" : "sem preço teto"}`;
 
-/** Um candidato: posição, nome, o que o torna interessante e, abaixo, os detalhes a conferir. */
-export function SuggestionRow({ ranked }: { ranked: RankedSuggestion }) {
-  const { suggestion } = ranked;
-  const title = "ticker" in suggestion ? suggestion.ticker : suggestion.name;
   return (
-    <li className="flex gap-3 border-t border-line pt-4 first:border-t-0 first:pt-0">
-      <span
-        aria-label={`Posição ${ranked.position}`}
-        className="mt-0.5 flex h-7 w-7 flex-none items-center justify-center rounded-full bg-raised text-[13px] font-semibold text-ink"
+    <li>
+      <button
+        type="button"
+        aria-pressed={isSelected}
+        onClick={() => onSelect(key)}
+        className={cn(
+          ROW_GRID,
+          "min-h-[72px] w-full cursor-pointer rounded-[14px] border px-3.5 py-2.5 text-left transition-colors",
+          isSelected ? "border-good bg-sunken" : "border-line hover:border-muted",
+        )}
       >
-        {ranked.position}
-      </span>
-      <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <h3 className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[15px] font-semibold text-ink">
-              {title}
-              {ranked.isOwned && (
-                <span className="rounded-full bg-raised px-2 py-0.5 text-[11px] font-medium text-muted">Na carteira</span>
-              )}
-            </h3>
-            {"ticker" in suggestion && <p className="text-[12.5px] text-muted">{suggestion.name}</p>}
-            {suggestion.kind === "fixed" && (
-              <p className="text-[12.5px] text-muted">
-                {suggestion.instrument} · {suggestion.issuer}
-              </p>
+        <span
+          aria-label={`Posição ${ranked.position}`}
+          className={cn(
+            "grid h-7 w-7 place-items-center rounded-full text-[12px] font-bold",
+            isSelected ? "bg-ink text-on-ink" : "bg-raised text-ink",
+          )}
+        >
+          {ranked.position}
+        </span>
+        <span className="flex min-w-0 flex-col gap-0.5">
+          <span className="flex items-center gap-2">
+            <span className="display truncate text-[16px] font-bold text-ink">{key}</span>
+            {ranked.isOwned && (
+              <span className="flex-none rounded-full bg-raised px-2 py-0.5 text-[10px] font-medium text-muted">Na carteira</span>
             )}
-          </div>
-          <Headline suggestion={suggestion} />
-        </div>
-        <Ceiling ranked={ranked} />
-        <p className="text-[13.5px] leading-relaxed text-ink">{suggestion.reason}</p>
-        <Details ranked={ranked} />
-      </div>
+          </span>
+          <span className="truncate text-[12px] text-muted">{subtitle}</span>
+        </span>
+        <span className="col-span-3 order-last flex min-w-0 flex-col gap-1.5 @xl:order-none @xl:col-span-1">
+          {hasRuler && margin !== null && <RankRuler position={getRankPosition(margin)} hasMargin={hasMargin} isSelected={isSelected} />}
+          <span className="text-[12px] text-muted">{caption}</span>
+        </span>
+        <span className={cn("money text-right text-[20px] font-bold tracking-[-0.02em]", hasMargin ? "text-good" : margin !== null ? "text-bad" : "text-muted")}>
+          {margin === null ? "—" : `${margin < 0 ? "−" : ""}${percentFormat.format(Math.abs(margin) * 100)}%`}
+        </span>
+      </button>
     </li>
   );
 }

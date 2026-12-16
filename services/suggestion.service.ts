@@ -72,6 +72,14 @@ function getCeiling(suggestion: Suggestion): PriceCeilingResult | null {
   );
 }
 
+/** A régua do ranking vai de 60% de margem (esquerda) ao teto (direita): mais que isso encosta na ponta. */
+export const RANK_SCALE_MARGIN = 0.6;
+
+/** Onde a cotação cai na régua, de 0 (60% ou mais abaixo do teto) a 100 (no teto ou acima). */
+export function getRankPosition(margin: number): number {
+  return Math.min(Math.max(((RANK_SCALE_MARGIN - margin) / RANK_SCALE_MARGIN) * 100, 0), 100);
+}
+
 /** A margem de segurança do menor valor: a leitura conservadora. Sem preço teto, `null`. */
 export function getMargin(ranked: Pick<RankedSuggestion, "ceiling">): number | null {
   return ranked.ceiling?.lowest?.margin ?? null;
