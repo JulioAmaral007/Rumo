@@ -11,7 +11,8 @@ already have committed, and whether the income covers them. The dashboard is one
 `app/_dashboard/`), investments have their own (`/investments`, `app/investments/`, owner's request: savings at a
 share of the CDI plus stocks, FIIs, ETFs and Tesouro Direto, with quotes and dividends from **brapi.dev**), a **workout** page (`/workout`, `app/workout/`, owner's request: the
 sessions, loads and body measures of their old standalone "Treino" app), plus an
-**email and password login** screen (Supabase Auth, `/login`). All data lives in the
+**email and password login** screen (Supabase Auth, `/login`), where the user picks **Pessoal** (the pages above) or
+**Casa** (only the shared household page, `/house`, `app/house/`, owner's request, 2026-12-16). All data lives in the
 user's account in **Supabase** (Postgres with row level security); only the theme stays in `localStorage`.
 
 > History: earlier versions had Supabase auth (email/password) + Postgres, workspaces/profiles, a salary split between
@@ -21,6 +22,8 @@ user's account in **Supabase** (Postgres with row level security); only the them
 > smaller take on investments (savings yielding a share of the CDI, `rumo:investments`); the other features
 > **stay removed** — don't restore them. Old localStorage keys (`financy:*`) are left
 > untouched and unused, and so are the `rumo:*` data keys from before the database (nothing reads or migrates them).
+> The **house split between two people with card categories and goals** came back at the owner's explicit request
+> (2026-12-16), only inside `/house`; the personal pages still don't have them.
 
 ## Commands
 
@@ -43,7 +46,7 @@ them in Vercel as well. In Supabase, run `supabase/schema.sql` and then
 confirmed. A database created before crypto needs `supabase/add-crypto.sql`, and one created before international assets needs
 `supabase/add-international.sql` (each widens the `asset_class` check) **before** the new version is used to add one. A database created before the international kind (stock/ETF/BDR) needs `supabase/add-international-kind.sql` **before** the new version opens (without the column the assets don't load or save), and then `replace-data.sql` again. A database created before the assets needs `supabase/add-assets.sql` and then `replace-data.sql` again:
 without the table the data doesn't load. The same goes for the workout tables: a database created before them needs
-`supabase/add-workout.sql` **before** the new version opens, and then `replace-data.sql` again. A database created before the buy suggestions needs `supabase/add-suggestions.sql` **before** the new version opens (without the table the data doesn't load), and then `replace-data.sql` again. `supabase/merge-elevlat-history.sql` (run once, safe to repeat) folds the Monday lateral raise history (`cp-elevlat`) into `pu-elevlat`; until it runs, those old records are only hidden, not lost. `supabase/clear-before-december.sql` is a one-off clean-up (hours up to 25/11,
+`supabase/add-workout.sql` **before** the new version opens, and then `replace-data.sql` again. A database created before the buy suggestions needs `supabase/add-suggestions.sql` **before** the new version opens (without the table the data doesn't load), and then `replace-data.sql` again. A database created before the house page needs `supabase/add-house.sql` **before** the new version opens (without the tables no account loads its data), and then `replace-data.sql` again. `supabase/merge-elevlat-history.sql` (run once, safe to repeat) folds the Monday lateral raise history (`cp-elevlat`) into `pu-elevlat`; until it runs, those old records are only hidden, not lost. `supabase/clear-before-december.sql` is a one-off clean-up (hours up to 25/11,
 old expenses) for starting fresh in December 2026; it destroys data, so back up first.
 
 ## Auth
@@ -54,6 +57,11 @@ old expenses) for starting fresh in December 2026; it destroys data, so back up 
 - Sign-in: `app/login/sign-in-form.tsx` → `actions/auth.actions.ts` → `services/auth.service.ts`
   (`signInWithPassword`), then a full page load of `/`. **No sign-up or password reset screens**: the account is made
   in the Supabase dashboard, where new sign-ups should be turned off.
+- **Pessoal or Casa** (`lib/app-mode.ts`): the login has a segmented control; the choice goes in the `rumo-mode` cookie
+  and `proxy.ts` keeps each mode on its own pages. It only hides screens, **it protects nothing**: the house is meant to
+  be a **separate account** (created in the Supabase dashboard) used by both people, so RLS keeps the owner's personal
+  data away from it. On `/house` the header has no page menu or dock, the add button reads "Nova compra", and
+  Configurações shows only the house settings and the backup.
 - Sign-out: `signOut()` (`components/layout/account-menu.tsx`) asks with `confirmAction()` and then POSTs to
   `app/auth/sign-out/route.ts` (this device only), so the dashboard doesn't ship the Supabase client. The header's last
   button, at every width, is the **account menu** (`AccountMenu`: theme, Configurações, Sair); with the three page links,
@@ -291,6 +299,23 @@ types, `rows.ts` and `replace_data` (`supabase/replace-data.sql`). The names bel
   order, which is Claude's ranking. Every item has `reason`, `risks`, optional `facts` (label/value pairs) and `sources`:
   the numbers must come from sources that can be checked, and a figure that wasn't found is left `null`, never guessed.
   Importing a month again replaces it. Part of the backup (`suggestions`, optional like `workout`).
+- `house` — `House` (`types/house.ts`, tables `house_settings`, `house_bills`, `house_purchases`, `house_boxes`; writes
+  in `house.service.ts`, every number computed in `house-summary.service.ts`, tested).
+  - **Card invoice closes on the 26th** (owner's answer): month M covers 27 of M−1 to 26 of M. A purchase is `{ date,
+    category: market | meat | fuel | installment, amount, note, installments, checkedMonths }`. **Whose card** (two cards, one per person): a tap on the check cycles empty → lime (second person) → pink
+    (`--partner`, first person) → empty. **Standard across the house page** (owner's request): the first person (Thais) is
+    pink and the second (Julio) green, everywhere a person has a colour (`PERSON_COLORS`). No column and no other control (owner's request: only the check's colour, no new
+    SQL): pink is a `[0]` prefix in `note`, read and written only through `lib/house-card.ts`; an installment one
+    repeats on the next invoices with `amount` each.
+  - Bills have `flow: expense | income` (incomes are deducted before the split: the father's INSS, an extra). Fixed ones
+    carry forward like fixed expenses (`amounts`/`overrides`); **variable** ones count only the month typed ("conta não
+    chegou"). A bill with items (`parentId`) is worth their sum. "Cartão da casa" (the invoice) and "Caixinhas" (deposits
+    of the month) are automatic lines. **Each person pays half** of `total − incomes`; `settings.paid[month]` marks it.
+  - Boxes: `openingBalance` never counts as a month's bill, deposits do, withdrawals don't. A box may cover a bill
+    ("12 meses de Unimed") or have a target.
+  - "Comida da semana": market + meat by purchase date, Sunday–Saturday weeks inside the invoice cycle (a piece under 4
+    days joins its neighbour), against `settings.weeklyLimit`.
+  - The house share is **not** added to the dashboard's expenses (owner's answer): the two are independent.
 - **Backup** (`schemas/backup.schema.ts`): `{ app: "rumo", version: 3, expenses, income, investments, assets, workout, suggestions }`; import
   calls the `replace_data` database function, which replaces everything **in one transaction**, except that a file
   without `investments`, `assets` or `workout` (older v3) keeps the current ones. Never replace data with separate requests. Versions 1/2 (old app)
@@ -435,6 +460,15 @@ Hand-built with HTML/CSS/SVG (no chart library). Designed **for the phone first*
   oldest unlogged day —, plano do ciclo; they replaced the old stats strip) and the "já paguei o mês?" message on the left;
   on the right two areas, earned and expected, over horizontal bands for what the salary covers (fixed → installments →
   singles) with the month's expenses as a goal line.
+
+`/house` (owner's request, 2026-12-16, from their design `Casa · dezembro`, in the app's colours and font): board
+`head split boxes card week bills buys` (`app/house/board-layout.ts`; phone order: split, buys, week, card, bills,
+boxes). `split-card` (hero: what each pays and who pays the house), `boxes-card` (dark), `invoice-card`,
+`food-week-card`, `bills-card`, `purchases-card` (quick entry, category filter, "conferida" check). At the end, **"Mês a mês"** (areas `history cost changes pace cats`, `house-compare.service.ts`, tested; 3/6/12 months up to
+the selected one, only months with something, never example numbers): `cost-history-card`, `changes-card` (selected month
+against the one before), `pace-card` (daily market + meat + fuel, drag to read, projection) and
+`category-history-card`. Category colours:
+`parcel` market, `--meat` meat, `slice-5` fuel, `single` installments, always beside the name.
 
 `/workout` (owner's request, 2026-12-08: redrawn in the language of the dashboard and investments designs; there is no
 design file for this page. No month selector, it is about today and the week):
