@@ -12,6 +12,8 @@ interface WeekCardProps {
   weekDates: readonly string[];
   /** Os dias com algum registro de carga. */
   trainedDates: ReadonlySet<string>;
+  /** Por data, quanto da sessão do dia já foi registrado (0 a 1): enche o botão do dia. */
+  weekProgress: Readonly<Record<string, number>>;
   /** O dia da semana (1 a 5) cuja sessão está na tela. */
   selectedWeekday: number;
   /** Um toque num dia: o dia da semana (1 a 5) e a data dele nesta semana. */
@@ -23,7 +25,7 @@ interface WeekCardProps {
  * A semana no card escuro de destaque (o lugar da ação de todo dia, como "Lançar hoje" no painel): os cinco dias de
  * treino, o de hoje marcado, os já treinados com um visto, e um toque troca a sessão na tela.
  */
-export function WeekCard({ today, weekDates, trainedDates, selectedWeekday, onSelectDay, className }: WeekCardProps) {
+export function WeekCard({ today, weekDates, trainedDates, weekProgress, selectedWeekday, onSelectDay, className }: WeekCardProps) {
   const trained = weekDates.filter((date) => trainedDates.has(date)).length;
 
   return (
@@ -49,6 +51,9 @@ export function WeekCard({ today, weekDates, trainedDates, selectedWeekday, onSe
           const isSelected = weekday === selectedWeekday;
           const isTrained = trainedDates.has(date);
           const SessionIcon = SESSION_ICONS[session];
+          // O dia escolhido já é todo lime: o preenchimento só aparece nos outros, e só enquanto a sessão não fechou.
+          const progress = weekProgress[date] ?? 0;
+          const isFilling = !isSelected && progress > 0 && progress < 1;
           return (
             <button
               key={weekday}
@@ -56,22 +61,33 @@ export function WeekCard({ today, weekDates, trainedDates, selectedWeekday, onSe
               aria-pressed={isSelected}
               onClick={() => onSelectDay(weekday, date)}
               className={cn(
-                "flex min-h-[78px] min-w-0 cursor-pointer flex-col items-center justify-center gap-1 rounded-[14px] px-0.5 py-2 transition-[background-color,color,transform] active:scale-[0.97]",
+                "relative flex min-h-[78px] min-w-0 cursor-pointer flex-col overflow-hidden items-center justify-center gap-1 rounded-[14px] px-0.5 py-2 transition-[background-color,color,transform] active:scale-[0.97]",
                 isSelected ? "bg-lime text-on-lime" : "bg-deep-empty text-on-deep hover:bg-deep-line"
               )}
             >
-              <span className="text-[11px] font-semibold uppercase tracking-[0.06em] opacity-80">
+              {/* Sobe de baixo para cima conforme os exercícios do dia são registrados. */}
+              {isFilling && (
+                <span
+                  aria-hidden
+                  className="motion-size absolute inset-x-0 bottom-0 bg-lime/35"
+                  style={{ height: `${progress * 100}%` }}
+                />
+              )}
+              <span className="relative text-[11px] font-semibold uppercase tracking-[0.06em] opacity-80">
                 {label}
                 {date === today && <span className="sr-only"> (hoje)</span>}
               </span>
-              <SessionIcon className="h-5 w-5 flex-none" strokeWidth={2} aria-hidden />
-              <span className="max-w-full truncate text-[11px] font-semibold xl:text-[13px]">{getSession(session).tab}</span>
-              <span className="flex h-4 items-center">
+              <SessionIcon className="relative h-5 w-5 flex-none" strokeWidth={2} aria-hidden />
+              <span className="relative max-w-full truncate text-[11px] font-semibold xl:text-[13px]">{getSession(session).tab}</span>
+              <span className="relative flex h-4 items-center">
                 {isTrained && (
                   <>
                     <Check className="h-4 w-4" strokeWidth={3} aria-hidden />
                     <span className="sr-only">treinou</span>
                   </>
+                )}
+                {isFilling && (
+                  <span className="sr-only">{Math.round(progress * 100)}% da sessão registrada</span>
                 )}
               </span>
             </button>

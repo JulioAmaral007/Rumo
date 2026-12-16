@@ -56,6 +56,7 @@ export function WorkoutView() {
   const session = getSession(WEEK_PLAN.find((day) => day.weekday === selectedWeekday)?.session ?? "cp");
   const weekDates = useMemo(() => workoutService.getWeekDates(today), [today]);
   const trainedDates = useMemo(() => workoutService.getTrainedDates(workout), [workout]);
+  const weekProgress = useMemo(() => workoutService.getWeekProgress(workout, weekDates), [workout, weekDates]);
   const logDate = pickedDate ?? today;
   const loggedOnDate = useMemo(
     () => session.exercises.map((exercise) => workout.logs[exerciseIdOf(session.id, exercise.key)]?.[logDate] !== undefined),
@@ -121,6 +122,7 @@ export function WorkoutView() {
           today={today}
           weekDates={weekDates}
           trainedDates={trainedDates}
+          weekProgress={weekProgress}
           selectedWeekday={selectedWeekday}
           onSelectDay={selectDay}
           className="min-w-0 [grid-area:week]"

@@ -2,7 +2,7 @@
 import { parseDecimal } from "@/lib/decimal";
 import { addDaysToDate, dayMonthLabel, isDateValue, weekdayOfDate } from "@/lib/month";
 import { roundToHalf } from "@/lib/utils";
-import { EXERCISE_INDEX, storedExerciseId } from "@/lib/workout/plan";
+import { EXERCISE_INDEX, WEEK_PLAN, exerciseIdOf, getSession, storedExerciseId } from "@/lib/workout/plan";
 import * as workoutRepository from "@/repositories/workout.repository";
 import { legacyBackupSchema, type LogEntryInput, type MeasuresInput } from "@/schemas/workout.schema";
 import type {
@@ -90,6 +90,22 @@ export function getTrainedDates(workout: Workout): ReadonlySet<string> {
     for (const date of Object.keys(log)) dates.add(date);
   }
   return dates;
+}
+
+/**
+ * Quanto da sessão de cada dia útil da semana já foi registrado (0 a 1: exercícios com registro no dia ÷ exercícios da
+ * sessão), por data. Sábado e domingo não têm sessão e ficam de fora.
+ */
+export function getWeekProgress(workout: Workout, weekDates: readonly string[]): Record<string, number> {
+  const progress: Record<string, number> = {};
+  for (const { weekday, session } of WEEK_PLAN) {
+    const date = weekDates[(weekday + 6) % 7];
+    const { exercises, id } = getSession(session);
+    if (!date || exercises.length === 0) continue;
+    const logged = exercises.filter((exercise) => workout.logs[exerciseIdOf(id, exercise.key)]?.[date] !== undefined);
+    progress[date] = logged.length / exercises.length;
+  }
+  return progress;
 }
 
 /** Os últimos `limit` dias de treino, com o que foi feito em cada um, na ordem do plano. */

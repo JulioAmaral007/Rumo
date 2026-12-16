@@ -14,6 +14,9 @@ export interface RestRequest {
 
 const nowMs = () => Date.now();
 
+const RING_RADIUS = 31;
+const RING_LENGTH = 2 * Math.PI * RING_RADIUS;
+
 function formatClock(seconds: number): string {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 }
@@ -55,23 +58,35 @@ function RestTimer({ seconds, onStop }: RestTimerProps) {
       )}
     >
       <div className="flex items-center justify-between gap-4">
-        <div className="min-w-0">
+        <div className="flex min-w-0 items-center gap-3.5">
+          {/* O anel esvazia até o fim do descanso: dá para ler o tempo que falta sem ler o número. */}
+          <div className="relative h-[72px] w-[72px] flex-none">
+            <svg viewBox="0 0 72 72" aria-hidden className="h-full w-full -rotate-90">
+              <circle cx="36" cy="36" r={RING_RADIUS} fill="none" strokeWidth="5" className="stroke-line" />
+              <circle
+                cx="36"
+                cy="36"
+                r={RING_RADIUS}
+                fill="none"
+                strokeWidth="5"
+                strokeLinecap="round"
+                className="stroke-lime transition-[stroke-dashoffset] duration-300 ease-linear"
+                strokeDasharray={RING_LENGTH}
+                strokeDashoffset={RING_LENGTH * (1 - left / seconds)}
+              />
+            </svg>
+            <p aria-hidden className="display absolute inset-0 flex items-center justify-center text-[20px] leading-none text-ink">
+              {formatClock(left)}
+            </p>
+          </div>
           <p role="status" className="eyebrow flex items-center gap-1.5">
             <Timer className="h-3.5 w-3.5" aria-hidden /> {isDone ? "Pode ir" : "Descanso"}
-          </p>
-          <p aria-hidden className="display mt-1 text-[40px] leading-none text-ink">
-            {formatClock(left)}
           </p>
         </div>
         <Button variant={isDone ? "primary" : "outline"} size="sm" onClick={onStop}>
           {isDone ? "Fechar" : "Parar"}
         </Button>
       </div>
-      <span
-        aria-hidden
-        className="absolute inset-x-0 bottom-0 h-1 origin-left bg-lime transition-[width] duration-300 ease-linear"
-        style={{ width: `${(left / seconds) * 100}%` }}
-      />
     </div>
   );
 }
