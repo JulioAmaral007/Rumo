@@ -4,8 +4,10 @@ import { useEffect, useState, type RefObject } from "react";
 
 import { cn } from "@/lib/utils";
 
-/** A distância do alto da janela em que o menu fica preso: é o `top-3` da pílula flutuante, em px. */
+/** A distância do alto da janela em que o menu fica preso, em px. */
 const STUCK_TOP = 12;
+/** A moldura de vidro em volta do menu (borda de 1px + `p-0.5`): sobe isso para o menu de dentro cair no lugar exato. */
+const GLASS_FRAME = 3;
 
 interface FloatingPageNavProps {
   /** O cabeçalho da página, onde está o menu de páginas que "vira" este. */
@@ -59,10 +61,10 @@ export function FloatingPageNav({ anchorRef, children }: FloatingPageNavProps) {
       inert={!isStuck}
       className={cn(
         // Só do `sm` para cima: no celular o menu de páginas é a barra de baixo, e o do cabeçalho nem está na tela.
-        "glass fixed inset-x-0 z-30 mx-auto flex w-fit items-center rounded-full p-0.5 transition-[opacity,transform] max-sm:hidden",
-        isStuck ? "translate-y-0 opacity-100" : "pointer-events-none -translate-y-1.5 opacity-0"
+        "glass fixed inset-x-0 z-30 mx-auto flex w-fit items-center rounded-full p-0.5 transition-opacity max-sm:hidden",
+        isStuck ? "opacity-100" : "pointer-events-none opacity-0"
       )}
-      style={{ top: STUCK_TOP }}
+      style={{ top: STUCK_TOP - GLASS_FRAME }}
     >
       {children}
     </div>
