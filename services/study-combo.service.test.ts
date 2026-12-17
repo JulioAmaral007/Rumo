@@ -8,11 +8,11 @@ import { getStudyCombos } from "./study-combo.service";
 const etfGroup = (prices: number[]): SuggestionGroup => ({
   kind: "etf",
   items: prices.map((price, index) => ({
-    suggestion: { kind: "etf", ticker: `ETF${index}11`, name: "ETF", price, reason: "r", risks: "r", facts: [], sources: [] },
+    suggestion: { kind: "etf", ticker: `ETF${index}11`, name: "ETF", price, dividends: null, eps: null, bvps: null, reason: "r", risks: "r", facts: [], sources: [] },
     position: index + 1,
     isOwned: false,
     ceiling: null,
-  })) as SuggestionGroup["items"],
+  })),
 });
 
 const fiiGroup: SuggestionGroup = {
