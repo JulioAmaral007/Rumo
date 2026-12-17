@@ -107,9 +107,9 @@ export interface Pace {
   spent: number;
   /** O gasto do mês anterior até o mesmo dia; `null` sem mês anterior. */
   previousAtSameDay: number | null;
-  /** Onde a fatura fecha no ritmo atual, e quanto dá para gastar por dia até a meta. */
+  /** Onde a fatura fecha no ritmo atual, e quanto dá para gastar por semana até a meta. */
   projected: number;
-  perDayLeft: number | null;
+  perWeekLeft: number | null;
 }
 
 function getCumulative(house: House, month: MonthKey, until: string): number[] {
@@ -150,6 +150,7 @@ export function getPace(house: House, month: MonthKey, today: string): Pace {
     previousAtSameDay:
       previous && elapsed > 0 ? (previous.points[Math.min(elapsed, previous.points.length) - 1] ?? null) : null,
     projected: elapsed > 0 ? round2((spent / elapsed) * days) : 0,
-    perDayLeft: left > 0 && goal > spent ? round2((goal - spent) / left) : null,
+    // Com menos de uma semana pela frente, cabe o que sobrou, e não uma semana inteira no mesmo ritmo.
+    perWeekLeft: left > 0 && goal > spent ? round2((goal - spent) / Math.max(1, left / 7)) : null,
   };
 }

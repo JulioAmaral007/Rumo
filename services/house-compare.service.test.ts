@@ -27,7 +27,7 @@ describe("casa mês a mês", () => {
     const pace = getPace(house, "2026-12", "2026-12-06");
     expect([pace.elapsed, pace.days, pace.spent]).toEqual([10, 30, 150]);
     expect(pace.projected).toBe(450);
-    expect(pace.perDayLeft).toBe(92.5);
+    expect(pace.perWeekLeft).toBe(647.5);
     expect(pace.previousAtSameDay).toBe(100);
   });
 });

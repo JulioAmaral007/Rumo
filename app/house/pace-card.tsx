@@ -17,7 +17,7 @@ interface PaceCardProps {
 
 /** O dia a dia do cartão numa frase e numa barra: quanto foi da meta e se está adiantado ou não para o dia. */
 export const PaceCard = memo(function PaceCard({ pace, className }: PaceCardProps) {
-  const { lines, days, elapsed, goal, spent, perDayLeft } = pace;
+  const { lines, days, elapsed, goal, spent, perWeekLeft } = pace;
   const isRunning = elapsed > 0 && elapsed < days;
   // Com a fatura aberta compara com o que caberia até hoje; fechada, com a meta inteira.
   const expected = isRunning ? round2((goal * elapsed) / days) : goal;
@@ -73,11 +73,11 @@ export const PaceCard = memo(function PaceCard({ pace, className }: PaceCardProp
 
           {isRunning && (
             <p className="mt-auto rounded-[16px] bg-sunken px-4 py-3.5 text-[13px] text-muted">
-              {perDayLeft === null ? (
+              {perWeekLeft === null ? (
                 "A meta do mês já foi alcançada."
               ) : (
                 <>
-                  Dá para gastar <strong className="money text-ink">{formatCurrencyBRL(perDayLeft)}</strong> por dia até fechar.
+                  Dá para gastar <strong className="money text-ink">{formatCurrencyBRL(perWeekLeft)}</strong> por semana até fechar.
                 </>
               )}
             </p>
