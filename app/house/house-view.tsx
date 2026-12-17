@@ -198,7 +198,7 @@ export function HouseView() {
               isOpen={isOpen}
               className="min-w-0 [grid-area:changes]"
             />
-            <PaceCard pace={comparison.pace} start={cycle.start} className="min-w-0 [grid-area:pace]" />
+            <PaceCard pace={comparison.pace} className="min-w-0 [grid-area:pace]" />
             <CategoryHistoryCard history={comparison.history} goals={settings.goals} className="min-w-0 [grid-area:cats]" />
           </>
         )}

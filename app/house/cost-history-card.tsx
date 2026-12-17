@@ -3,12 +3,9 @@
 import { memo } from "react";
 
 import { Card } from "@/components/ui/card";
-import { monthName, monthShortLabel } from "@/lib/month";
+import { monthName } from "@/lib/month";
 import { capitalize, cn, formatCurrencyBRL, round2 } from "@/lib/utils";
 import type { MonthSnapshot } from "@/services/house-compare.service";
-
-/** Até aqui cabe o valor escrito sobre cada coluna; com mais meses, os números vão para uma lista. */
-const LABELLED_COLUMNS = 3;
 
 const PARTS = [
   { key: "invoice", label: "Cartão da casa", color: "bg-parcel/70" },
@@ -28,7 +25,6 @@ interface CostHistoryCardProps {
 /** Quanto a casa custou em cada mês, em quê, e a diferença para o anterior. */
 export const CostHistoryCard = memo(function CostHistoryCard({ history, isOpen, className }: CostHistoryCardProps) {
   const highest = Math.max(1, ...history.map((item) => item.summary.total));
-  const isLabelled = history.length <= LABELLED_COLUMNS;
   const rows = history.map((item, index) => ({
     ...item,
     difference: index > 0 ? round2(item.summary.total - (history[index - 1]?.summary.total ?? 0)) : null,
@@ -53,60 +49,37 @@ export const CostHistoryCard = memo(function CostHistoryCard({ history, isOpen, 
       {history.length === 0 ? (
         <p className="py-10 text-center text-[13px] text-muted">Sem contas nestes meses.</p>
       ) : (
-        <div className="flex flex-1 items-end justify-around gap-2">
+        // Com poucos meses as linhas se espalham pela altura do card ao lado.
+        <ul className="flex flex-1 flex-col justify-around gap-3">
           {rows.map((item) => (
-            <div key={item.month} className="flex min-w-0 max-w-28 flex-1 flex-col items-center gap-1.5">
-              {isLabelled && (
-                <>
-                  <strong className="money text-[14px] text-ink sm:text-[16px]">{formatCurrencyBRL(item.summary.total)}</strong>
-                  <span className={cn("text-center text-[11px]", item.difference !== null && item.difference > 0 ? "text-bad" : "text-good")}>
-                    {item.difference === null ? " " : signed(item.difference)}
-                  </span>
-                </>
-              )}
-              <div aria-hidden className="flex h-44 w-full max-w-20 flex-col justify-end gap-0.5">
+            <li key={item.month} className="flex flex-col gap-1.5">
+              <p className="flex items-baseline justify-between gap-3">
+                <span className="text-[14px] font-semibold text-ink">
+                  {capitalize(monthName(item.month))}
+                  {item.isPartial && <span className="ml-2 text-[11px] font-normal text-faint">parcial</span>}
+                </span>
+                <strong className="money text-[16px] text-ink">{formatCurrencyBRL(item.summary.total)}</strong>
+              </p>
+              <div aria-hidden className="flex h-5 gap-0.5">
                 {PARTS.map((part) => (
                   <span
                     key={part.key}
-                    className={cn("w-full rounded-[5px] motion-size", part.color)}
-                    style={{ height: `${(item[part.key] / highest) * 100}%` }}
+                    className={cn("h-full rounded-[5px] motion-size", part.color)}
+                    style={{ width: `${(item[part.key] / highest) * 100}%` }}
                   />
                 ))}
               </div>
-              <span className="text-[12px] text-muted">
-                {isLabelled ? capitalize(monthName(item.month)) : monthShortLabel(item.month).slice(0, 3)}
-              </span>
-              {isLabelled && item.isPartial && <span className="text-[11px] text-faint">parcial</span>}
-            </div>
-          ))}
-        </div>
-      )}
-
-      {history.length > 0 && (
-        <ul
-          className={cn(
-            "grid gap-2",
-            isLabelled ? "grid-cols-[repeat(auto-fit,minmax(150px,1fr))]" : "grid-cols-1"
-          )}
-        >
-          {rows.map((item) => (
-            <li
-              key={item.month}
-              className={cn(
-                "rounded-[14px] bg-sunken px-3.5 py-2.5",
-                !isLabelled && "flex flex-wrap items-baseline justify-between gap-x-3"
-              )}
-            >
-              <p className="text-[12px] text-muted">
-                Cada um {item.isPartial ? "paga" : "pagou"} em {monthName(item.month)}
-              </p>
-              <strong className="money text-[16px] text-ink">{formatCurrencyBRL(item.summary.share)}</strong>
-              {!isLabelled && (
-                <span className="money text-[12px] text-faint">
-                  casa {formatCurrencyBRL(item.summary.total)}
-                  {item.difference !== null && ` (${signed(item.difference)})`}
+              <p className="flex flex-wrap justify-between gap-x-3 text-[12px] text-muted">
+                <span>
+                  Cada um {item.isPartial ? "paga" : "pagou"}{" "}
+                  <span className="money font-semibold text-ink">{formatCurrencyBRL(item.summary.share)}</span>
                 </span>
-              )}
+                {item.difference !== null && item.difference !== 0 && (
+                  <span className={cn("money", item.difference > 0 ? "text-bad" : "text-good")}>
+                    {signed(item.difference)} que no mês anterior
+                  </span>
+                )}
+              </p>
             </li>
           ))}
         </ul>
