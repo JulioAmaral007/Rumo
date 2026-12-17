@@ -59,6 +59,7 @@ export function getCategoryTotals(items: InvoiceItem[]): Record<PurchaseCategory
     meat: { category: "meat", total: 0, count: 0 },
     fuel: { category: "fuel", total: 0, count: 0 },
     installment: { category: "installment", total: 0, count: 0 },
+    other: { category: "other", total: 0, count: 0 },
   };
   for (const { purchase } of items) {
     const entry = totals[purchase.category];

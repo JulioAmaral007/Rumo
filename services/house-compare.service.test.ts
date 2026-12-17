@@ -10,7 +10,7 @@ function purchase(id: string, date: string, amount: number): HousePurchase {
 }
 
 const house: House = { ...EMPTY_HOUSE, purchases: [purchase("a", "2026-11-05", 100), purchase("b", "2026-12-01", 150)] };
-const NAMES = { market: "Mercado", meat: "Carne", fuel: "Gasolina", installment: "Parcelas" };
+const NAMES = { market: "Mercado", meat: "Carne", fuel: "Gasolina", installment: "Parcelas", other: "Outros" };
 
 describe("casa mês a mês", () => {
   it("deixa de fora os meses sem nada", () => {

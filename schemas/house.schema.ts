@@ -11,7 +11,7 @@ const money = z.number().positive("Informe um valor maior que zero");
 const monthAmounts = z.record(monthKeySchema, z.number().nonnegative());
 const personName = z.string().trim().min(1, "Informe o nome").max(30, "Use até 30 caracteres");
 
-export const PURCHASE_CATEGORIES = ["market", "meat", "fuel", "installment"] as const;
+export const PURCHASE_CATEGORIES = ["market", "meat", "fuel", "installment", "other"] as const;
 
 export const houseSettingsSchema = z.object({
   people: z.tuple([personName, personName]),

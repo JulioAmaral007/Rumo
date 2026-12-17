@@ -46,6 +46,7 @@ const CATEGORY_NAMES = {
   meat: CATEGORY_META.meat.plural,
   fuel: CATEGORY_META.fuel.plural,
   installment: CATEGORY_META.installment.plural,
+  other: CATEGORY_META.other.plural,
 };
 
 /** A janela aberta; `id` ausente é criar. */

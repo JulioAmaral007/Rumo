@@ -9,7 +9,7 @@ import { PURCHASE_CATEGORIES } from "@/schemas/house.schema";
 import type { MonthSnapshot } from "@/services/house-compare.service";
 import type { HouseSettings } from "@/types/house";
 
-import { CATEGORY_META } from "./category";
+import { CATEGORY_META, getCategoryGoal } from "./category";
 
 /** Até aqui cabe o valor escrito sobre cada coluna. */
 const LABELLED_COLUMNS = 3;
@@ -32,9 +32,9 @@ export const CategoryHistoryCard = memo(function CategoryHistoryCard({ history, 
         <h3 className="text-[20px] font-semibold text-ink">Cada categoria, mês a mês</h3>
         <p className="text-[13px] text-faint">A linha tracejada é a meta. Valores em reais.</p>
       </div>
-      <ul className="grid flex-1 grid-cols-1 gap-2.5 @sm:grid-cols-2">
+      <ul className="grid flex-1 grid-cols-1 gap-2.5 @sm:grid-cols-2 @2xl:grid-cols-3">
         {PURCHASE_CATEGORIES.map((key) => {
-          const goal = key === "installment" ? null : goals[key];
+          const goal = getCategoryGoal(goals, key);
           const latest = history.at(-1)?.categories[key] ?? 0;
           const highest = 1.2 * Math.max(1, goal ?? 0, ...history.map((item) => item.categories[key]));
           return (

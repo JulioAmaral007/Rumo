@@ -345,7 +345,7 @@ create table public.house_purchases (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
   day date not null,
-  category text not null check (category in ('market', 'meat', 'fuel', 'installment')),
+  category text not null check (category in ('market', 'meat', 'fuel', 'installment', 'other')),
   amount numeric(12, 2) not null check (amount > 0),
   note text not null default '' check (char_length(note) <= 60),
   installments smallint not null default 1 check (installments between 1 and 48),

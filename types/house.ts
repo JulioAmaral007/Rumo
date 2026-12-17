@@ -5,9 +5,9 @@
 import type { MonthKey } from "./month";
 import type { MonthlySchedule } from "./income";
 
-export type PurchaseCategory = "market" | "meat" | "fuel" | "installment";
+export type PurchaseCategory = "market" | "meat" | "fuel" | "installment" | "other";
 /** As categorias com meta mensal. Parcelas são compras antigas: não têm meta. */
-export type GoalCategory = Exclude<PurchaseCategory, "installment">;
+export type GoalCategory = Exclude<PurchaseCategory, "installment" | "other">;
 
 export interface HouseSettings {
   people: [string, string];

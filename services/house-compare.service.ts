@@ -41,6 +41,7 @@ function toSnapshot(house: House, month: MonthKey): MonthSnapshot {
       meat: totals.meat.total,
       fuel: totals.fuel.total,
       installment: totals.installment.total,
+      other: totals.other.total,
     },
     invoice: summary.invoice,
     bills: round2(summary.total - summary.invoice - grouped),

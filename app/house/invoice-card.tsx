@@ -10,9 +10,9 @@ import type { CategoryTotal } from "@/services/house-summary.service";
 import type { HouseSettings, PurchaseCategory } from "@/types/house";
 import type { MonthKey } from "@/types/month";
 
-import { CATEGORY_META } from "./category";
+import { CATEGORY_META, getCategoryGoal } from "./category";
 
-const CATEGORIES: readonly PurchaseCategory[] = ["market", "fuel", "meat", "installment"];
+const CATEGORIES: readonly PurchaseCategory[] = ["market", "fuel", "meat", "installment", "other"];
 /** Folga acima do maior valor, para a marca da meta não encostar na ponta da barra. */
 const SCALE_ROOM = 1.15;
 
@@ -65,7 +65,7 @@ export const InvoiceCard = memo(function InvoiceCard({ month, totals, invoice, g
       <ul>
         {CATEGORIES.map((key) => {
           const { total, count } = totals[key];
-          const goal = key === "installment" ? null : goals[key];
+          const goal = getCategoryGoal(goals, key);
           const difference = goal === null ? 0 : round2(goal - total);
           const isOver = difference < 0;
           return (
@@ -76,7 +76,7 @@ export const InvoiceCard = memo(function InvoiceCard({ month, totals, invoice, g
                   <span className="flex min-w-0 flex-col">
                     <span className="text-[15px] font-semibold text-ink">{CATEGORY_META[key].plural}</span>
                     <span className="text-[12px] text-faint">
-                      {goal === null ? "compras antigas" : `meta ${formatCurrencyBRL(goal)}`} · {count}{" "}
+                      {goal !== null ? `meta ${formatCurrencyBRL(goal)}` : key === "installment" ? "compras antigas" : "fora das metas"} · {count}{" "}
                       {count === 1 ? "compra" : "compras"}
                     </span>
                   </span>
