@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { ChartColumn, Dumbbell, LayoutDashboard } from "lucide-react";
@@ -36,6 +36,26 @@ function markSoftNavigation() {
   document.documentElement.dataset.nav = "soft";
 }
 
+type PendingClick = { from: PageId | null; to: PageId } | null;
+
+// O clique ainda sem página nova é um só para todos os menus (cabeçalho, flutuante e barra do celular): assim as
+// pílulas andam juntas, e a que assume o lugar da outra já está no botão certo.
+let pendingClick: PendingClick = null;
+const pendingListeners = new Set<() => void>();
+
+function setPendingClick(next: PendingClick) {
+  if (next === pendingClick) return;
+  pendingClick = next;
+  pendingListeners.forEach((listener) => listener());
+}
+
+function subscribePendingClick(listener: () => void) {
+  pendingListeners.add(listener);
+  return () => {
+    pendingListeners.delete(listener);
+  };
+}
+
 interface PageNavProps {
   /** `null` fora das páginas do menu: nenhum botão fica marcado. */
   current: PageId | null;
@@ -65,7 +85,7 @@ export function PageNav({ current, month, className, isDock = false }: PageNavPr
   const navRef = useRef<HTMLElement>(null);
   const pillRef = useRef<HTMLSpanElement>(null);
   // O clique move a pílula na hora, sem esperar a página nova chegar. Vale enquanto a página ainda é a de origem.
-  const [pending, setPending] = useState<{ from: PageId | null; to: PageId } | null>(null);
+  const pending = useSyncExternalStore(subscribePendingClick, () => pendingClick, () => null);
   const shown = pending !== null && pending.from === current ? pending.to : current;
   const shownRef = useRef(shown);
 
@@ -78,6 +98,11 @@ export function PageNav({ current, month, className, isDock = false }: PageNavPr
     placePill(pill, findLink(nav, shown), nav.dataset.ready !== undefined);
     nav.dataset.ready = "";
   }, [shown]);
+
+  // A página chegou: o clique deixa de valer, senão o "voltar" do navegador marcaria o destino antigo.
+  useEffect(() => {
+    if (pendingClick && pendingClick.from !== current) setPendingClick(null);
+  }, [current]);
 
   // A largura dos botões muda com a janela (abaixo de 768px só ficam os ícones) e quando a fonte chega.
   useEffect(() => {
@@ -98,7 +123,7 @@ export function PageNav({ current, month, className, isDock = false }: PageNavPr
       return;
     }
     markSoftNavigation();
-    if (target !== current) setPending({ from: current, to: target });
+    setPendingClick(target === current ? null : { from: current, to: target });
   }
 
   // O mês atual é o padrão: não precisa ir na URL.
