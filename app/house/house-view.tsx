@@ -31,6 +31,7 @@ import { FoodWeekCard } from "./food-week-card";
 import { HouseSkeleton } from "./house-skeleton";
 import { InvoiceCard } from "./invoice-card";
 import { PaceCard } from "./pace-card";
+import { PurchaseEntryCard } from "./purchase-entry-card";
 import { PurchaseForm } from "./purchase-form";
 import { PurchasesCard } from "./purchases-card";
 import { SplitCard } from "./split-card";
@@ -121,9 +122,9 @@ export function HouseView() {
   const isOpen = today <= cycle.end;
   const lastPurchase = view.items[0]?.purchase.date;
 
-  const present = new Set(["head", "split", "boxes"]);
+  const present = new Set(["head", "split", "entry"]);
   if (showRest) {
-    for (const name of ["card", "week", "bills", "buys", "history", "cost", "changes", "pace", "cats"]) present.add(name);
+    for (const name of ["card", "week", "bills", "boxes", "buys", "history", "cost", "changes", "pace", "cats"]) present.add(name);
   }
 
   return (
@@ -151,15 +152,7 @@ export function HouseView() {
           isOpen={isOpen}
           className="min-w-0 [grid-area:split]"
         />
-        <BoxesCard
-          month={month}
-          boxes={view.boxes}
-          saved={view.summary.saved}
-          onNew={newBox}
-          onEdit={editBox}
-          onSave={moveBox}
-          className="min-w-0 [grid-area:boxes]"
-        />
+        <PurchaseEntryCard month={month} today={today} className="min-w-0 [grid-area:entry]" />
 
         {showRest && (
           <>
@@ -178,7 +171,16 @@ export function HouseView() {
               className="min-w-0 [grid-area:week]"
             />
             <BillsCard summary={view.summary} onNew={newBill} onEdit={editBill} className="min-w-0 [grid-area:bills]" />
-            <PurchasesCard month={month} today={today} items={view.items} people={settings.people} onEdit={editPurchase} className="min-w-0 [grid-area:buys]" />
+            <BoxesCard
+              month={month}
+              boxes={view.boxes}
+              saved={view.summary.saved}
+              onNew={newBox}
+              onEdit={editBox}
+              onSave={moveBox}
+              className="min-w-0 [grid-area:boxes]"
+            />
+            <PurchasesCard month={month} items={view.items} people={settings.people} onEdit={editPurchase} className="min-w-0 [grid-area:buys]" />
 
             <div className="mt-3 flex min-w-0 flex-wrap items-end justify-between gap-3 [grid-area:history]">
               <div>

@@ -40,17 +40,17 @@ export const BoxesCard = memo(function BoxesCard({ month, boxes, saved, onNew, o
   const total = round2(boxes.reduce((sum, item) => sum + item.balance, 0));
 
   return (
-    <Card className={cn("flex flex-col gap-4 border-deep bg-deep text-on-deep", className)}>
+    <Card className={cn("flex flex-col gap-4", className)}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="flex items-center gap-2.5 text-[20px] font-semibold">
+        <h2 className="flex items-center gap-2.5 text-[20px] font-semibold text-ink">
           <PiggyBank className="h-5 w-5" strokeWidth={1.8} aria-hidden />
           Caixinhas
         </h2>
-        <span className="money text-[13px] text-on-deep-muted">{formatCurrencyBRL(total)} guardados</span>
+        <span className="money text-[13px] text-muted">{formatCurrencyBRL(total)} guardados</span>
       </div>
 
       {boxes.length === 0 && (
-        <p className="text-[14px] text-on-deep-muted">Crie uma caixinha para separar o dinheiro de saúde, IPVA ou Natal.</p>
+        <p className="text-[14px] text-muted">Crie uma caixinha para separar o dinheiro de saúde, IPVA ou Natal.</p>
       )}
 
       <ul className="flex flex-col gap-3">
@@ -66,15 +66,15 @@ export const BoxesCard = memo(function BoxesCard({ month, boxes, saved, onNew, o
               <button
                 type="button"
                 onClick={() => onEdit(item.box.id)}
-                className="flex w-full cursor-pointer flex-col gap-1.5 rounded-[18px] bg-deep-empty p-4 text-left transition-[filter] hover:brightness-110"
+                className="flex w-full cursor-pointer flex-col gap-1.5 rounded-[18px] bg-sunken p-4 text-left ring-1 ring-inset ring-line transition-colors hover:bg-raised"
               >
                 <span className="flex w-full flex-wrap items-baseline justify-between gap-x-3">
-                  <span className="text-[15px] font-semibold">{item.box.name}</span>
-                  <strong className="money text-[22px]">{formatCurrencyBRL(item.balance)}</strong>
+                  <span className="text-[15px] font-semibold text-ink">{item.box.name}</span>
+                  <strong className="money text-[22px] text-ink">{formatCurrencyBRL(item.balance)}</strong>
                 </span>
-                <span className="text-[13px] text-on-deep-muted">{describe(item)}</span>
+                <span className="text-[13px] text-muted">{describe(item)}</span>
                 {fraction !== null && (
-                  <span aria-hidden className="mt-1 h-2 w-full overflow-hidden rounded-full bg-deep-empty">
+                  <span aria-hidden className="mt-1 h-2 w-full overflow-hidden rounded-full bg-raised">
                     <span
                       className="block h-full rounded-full bg-lime motion-size"
                       style={{ width: `${Math.min(Math.max(fraction, 0), 1) * 100}%` }}
@@ -87,15 +87,15 @@ export const BoxesCard = memo(function BoxesCard({ month, boxes, saved, onNew, o
         })}
       </ul>
 
-      <div className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-deep-line pt-3.5">
-        <p className="text-[13px] text-on-deep-muted">
-          Guardado em {monthName(month)}: <strong className="money text-on-deep">{formatCurrencyBRL(saved)}</strong>
+      <div className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3.5">
+        <p className="text-[13px] text-muted">
+          Guardado em {monthName(month)}: <strong className="money text-ink">{formatCurrencyBRL(saved)}</strong>
         </p>
         <div className="flex gap-2">
           <button
             type="button"
             onClick={onNew}
-            className="flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full border border-deep-line px-4 text-[13px] font-semibold"
+            className="flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full border border-line px-4 text-[13px] font-semibold text-ink hover:bg-raised"
           >
             <Plus className="h-4 w-4" aria-hidden /> Caixinha
           </button>

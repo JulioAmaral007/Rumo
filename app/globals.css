@@ -385,6 +385,19 @@
   }
 
   /* Rótulo pequeno em caixa alta. */
+  /* Formulário comum dentro de um card `--deep`: os campos passam a usar os tons do fundo escuro, nos dois temas. */
+  .deep-scope {
+    --ink: var(--on-deep);
+    --muted: var(--on-deep-muted);
+    --faint: var(--on-deep-muted);
+    --surface: var(--deep-empty);
+    --sunken: var(--deep-empty);
+    --raised: var(--deep-line);
+    --line: var(--deep-line);
+    --lime-soft: var(--deep-line);
+    --bad: #ffb454;
+  }
+
   .eyebrow {
     font-size: 11.5px;
     font-weight: 500;

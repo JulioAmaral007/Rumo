@@ -31,10 +31,12 @@ interface PurchaseFormProps {
   /** Prefixo dos ids: o lançamento rápido e a janela podem estar na tela juntos. */
   idPrefix: string;
   className?: string;
+  /** O card de lançamento rápido: descrição só em Parcela e Outros, e o formulário preenche a altura do card. */
+  isQuick?: boolean;
 }
 
 /** Lançar ou editar uma compra no cartão da casa. */
-export function PurchaseForm({ today, month, purchase, onDone, idPrefix, className }: PurchaseFormProps) {
+export function PurchaseForm({ today, month, purchase, onDone, idPrefix, className, isQuick = false }: PurchaseFormProps) {
   const [value, setValue] = useState(() => (purchase ? String(Math.round(purchase.amount * 100)) : ""));
   const saved = purchase ? splitCardNote(purchase.note) : null;
   const [category, setCategory] = useState(purchase?.category ?? "market");
@@ -43,6 +45,8 @@ export function PurchaseForm({ today, month, purchase, onDone, idPrefix, classNa
   const [installments, setInstallments] = useState(String(purchase?.installments ?? 1));
   const [error, setError] = useState<string | undefined>();
   const [isSaving, setIsSaving] = useState(false);
+  // No lançamento rápido a descrição só aparece onde a categoria não diz o que foi comprado.
+  const hasNote = !isQuick || category === "installment" || category === "other";
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
@@ -50,7 +54,8 @@ export function PurchaseForm({ today, month, purchase, onDone, idPrefix, classNa
       date,
       category,
       amount: parseCurrencyInput(value),
-      note: joinCardNote(saved?.card ?? null, note),
+      // Trocar de categoria esconde o campo: o que foi digitado nele não vai junto.
+      note: joinCardNote(saved?.card ?? null, hasNote ? note : ""),
       installments: category === "installment" ? Number(installments) : 1,
     };
     setIsSaving(true);
@@ -89,7 +94,7 @@ export function PurchaseForm({ today, month, purchase, onDone, idPrefix, classNa
       onSubmit={(event) => void handleSubmit(event)}
       noValidate
       aria-label={purchase ? "Editar compra" : "Lançar compra"}
-      className={cn("flex flex-col gap-3", className)}
+      className={cn("flex flex-col gap-3", isQuick && "flex-1", className)}
     >
       <div className="grid grid-cols-1 gap-3 @md:grid-cols-2">
         <FormField label="Valor" htmlFor={`${idPrefix}-amount`} error={error}>
@@ -100,40 +105,55 @@ export function PurchaseForm({ today, month, purchase, onDone, idPrefix, classNa
         </FormField>
       </div>
 
-      <div role="radiogroup" aria-label="Categoria" className="grid grid-cols-2 gap-1.5 @md:grid-cols-4">
-        {PURCHASE_CATEGORIES.map((key) => (
-          <button
-            key={key}
-            type="button"
-            role="radio"
-            aria-checked={category === key}
-            onClick={() => setCategory(key)}
-            className={cn(
-              "flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-[14px] text-[14px] font-semibold text-ink ring-1 ring-inset transition-[background-color,box-shadow]",
-              category === key ? "bg-lime-soft ring-2 ring-ink" : "bg-surface ring-line hover:bg-raised"
-            )}
-          >
-            <span aria-hidden className={cn("h-2 w-2 rounded-[2px]", CATEGORY_META[key].dot)} />
-            {CATEGORY_META[key].label}
-          </button>
-        ))}
+      <div role="radiogroup"
+        aria-label="Categoria"
+        // No card, dois por dois e do tamanho que sobrar.
+        className={cn("grid grid-cols-2 gap-1.5", isQuick ? "flex-1 auto-rows-fr" : "@md:grid-cols-5")}>
+        {PURCHASE_CATEGORIES.map((key) => {
+          const { label, icon: Icon, tone } = CATEGORY_META[key];
+          return (
+            <button
+              key={key}
+              type="button"
+              role="radio"
+              aria-checked={category === key}
+              onClick={() => setCategory(key)}
+              className={cn(
+                "flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-[14px] text-[14px] font-semibold text-ink ring-1 ring-inset transition-[background-color,box-shadow]",
+                isQuick && "min-h-14 flex-col text-[15px]",
+              // São cinco: a última ocupa a linha que sobraria pela metade.
+              key === "other" && (isQuick ? "col-span-2" : "col-span-2 @md:col-span-1"),
+                category === key ? "bg-lime-soft ring-2 ring-ink" : "bg-surface ring-line hover:bg-raised",
+              // No card verde, a escolhida é lima, como o botão que as caixinhas tinham ali.
+              isQuick && category === key && "bg-lime text-on-lime ring-lime hover:bg-lime"
+              )}
+            >
+              <Icon className={cn("flex-none", isQuick ? cn("h-6 w-6", category !== key && "text-lime") : cn("h-4 w-4", tone))} strokeWidth={1.8} aria-hidden />
+              {label}
+            </button>
+          );
+        })}
       </div>
 
-      <div className={cn("grid grid-cols-1 gap-3", category === "installment" && "@md:grid-cols-2")}>
-        <FormField label="Descrição (opcional)" htmlFor={`${idPrefix}-note`}>
-          <Input id={`${idPrefix}-note`} value={note} maxLength={MAX_NOTE_TEXT} autoComplete="off" onChange={(event) => setNote(event.target.value)} />
-        </FormField>
-        {category === "installment" && (
-          <FormField label="Faturas que faltam, com esta" htmlFor={`${idPrefix}-installments`}>
-            <Input
-              id={`${idPrefix}-installments`}
-              inputMode="numeric"
-              value={installments}
-              onChange={(event) => setInstallments(event.target.value.replace(/\D/g, ""))}
-            />
-          </FormField>
-        )}
-      </div>
+      {hasNote && (
+        <div className={cn("grid grid-cols-1 gap-3", category === "installment" && "@md:grid-cols-2")}>
+          {hasNote && (
+            <FormField label="Descrição (opcional)" htmlFor={`${idPrefix}-note`}>
+              <Input id={`${idPrefix}-note`} value={note} maxLength={MAX_NOTE_TEXT} autoComplete="off" onChange={(event) => setNote(event.target.value)} />
+            </FormField>
+          )}
+          {category === "installment" && (
+            <FormField label="Faturas que faltam, com esta" htmlFor={`${idPrefix}-installments`}>
+              <Input
+                id={`${idPrefix}-installments`}
+                inputMode="numeric"
+                value={installments}
+                onChange={(event) => setInstallments(event.target.value.replace(/\D/g, ""))}
+              />
+            </FormField>
+          )}
+        </div>
+      )}
 
       <div className="flex flex-wrap items-center justify-end gap-2.5">
         {purchase && (
@@ -141,7 +161,7 @@ export function PurchaseForm({ today, month, purchase, onDone, idPrefix, classNa
             <Trash2 className="h-4 w-4" aria-hidden /> Excluir
           </Button>
         )}
-        <Button type="submit" disabled={isSaving} className="max-sm:w-full">
+        <Button type="submit" disabled={isSaving} className={isQuick ? "h-12 w-full" : "max-sm:w-full"}>
           {purchase ? "Salvar compra" : "Lançar compra"}
         </Button>
       </div>
