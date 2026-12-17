@@ -302,7 +302,7 @@ types, `rows.ts` and `replace_data` (`supabase/replace-data.sql`). The names bel
 - `house` — `House` (`types/house.ts`, tables `house_settings`, `house_bills`, `house_purchases`, `house_boxes`; writes
   in `house.service.ts`, every number computed in `house-summary.service.ts`, tested).
   - **Card invoice closes on the 26th** (owner's answer): month M covers 27 of M−1 to 26 of M. A purchase is `{ date,
-    category: market | meat | fuel | installment, amount, note, installments, checkedMonths }`. **Whose card** (two cards, one per person): a tap on the check cycles empty → lime (second person) → pink
+    category: market | meat | fuel | installment | other ("Outros": no goal, not in the weekly food; a database from before it needs `supabase/add-house-other.sql`), amount, note, installments, checkedMonths }`. **Whose card** (two cards, one per person): a tap on the check cycles empty → lime (second person) → pink
     (`--partner`, first person) → empty. **Standard across the house page** (owner's request): the first person (Thais) is
     pink and the second (Julio) green, everywhere a person has a colour (`PERSON_COLORS`). No column and no other control (owner's request: only the check's colour, no new
     SQL): pink is a `[0]` prefix in `note`, read and written only through `lib/house-card.ts`; an installment one
@@ -462,11 +462,17 @@ Hand-built with HTML/CSS/SVG (no chart library). Designed **for the phone first*
   singles) with the month's expenses as a goal line.
 
 `/house` (owner's request, 2026-12-16, from their design `Casa · dezembro`, in the app's colours and font): board
-`head split boxes card week bills buys` (`app/house/board-layout.ts`; phone order: split, buys, week, card, bills,
-boxes). `split-card` (hero: what each pays and who pays the house), `boxes-card` (dark), `invoice-card`,
-`food-week-card`, `bills-card`, `purchases-card` (quick entry, category filter, "conferida" check). At the end, **"Mês a mês"** (areas `history cost changes pace cats`, `house-compare.service.ts`, tested; 3/6/12 months up to
+`head split entry card week buys bills boxes` (`app/house/board-layout.ts`; phone order: split, entry, card, week, buys,
+bills, boxes; from `lg` the week sits under the card and the purchases list, titled "Compras da casa", is beside both,
+scrolling inside their height; bills and boxes share the row below, half each, at the boxes' height: the bills card is minimal (no dots or subtitle,
+incomes in the same list, only the list scrolls). Owner's request, 2026-12-17). `split-card` (hero: what each pays and who pays the house),
+`purchase-entry-card` (quick entry beside the hero, **description field only for Parcela and Outros** (the edit and header forms always have it);
+owner's request, 2026-12-17; it is the page's `--deep` card, with `.deep-scope` in `globals.css` retoning the form
+fields), `boxes-card` (a plain card like the others), `invoice-card`,
+`food-week-card`, `bills-card`, `purchases-card` (category filter, "conferida" check). At the end, **"Mês a mês"** (areas `history cost changes pace cats`, `house-compare.service.ts`, tested; 3/6/12 months up to
 the selected one, only months with something, never example numbers): `cost-history-card`, `changes-card` (selected month
-against the one before), `pace-card` (daily market + meat + fuel, drag to read, projection) and
+against the one before), `pace-card` (market + meat + fuel against the goal: one bar with a mark at today's share, the months at the same day, and
+what fits per day; the line chart was replaced at the owner's request, 2026-12-17; narrower than the categories card) and
 `category-history-card`. Category colours:
 `parcel` market, `--meat` meat, `slice-5` fuel, `single` installments, always beside the name.
 
