@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import { STALE_PRICE_DAYS } from "@/services/asset.service";
 import { getContributionPlan } from "@/services/contribution-plan.service";
 import type { AllocationCheck, OutdatedPrices } from "@/types/asset";
+import type { MonthKey } from "@/types/month";
 import type { ReserveCheck } from "@/types/overview";
 
 import { formatShareExact } from "./asset-format";
@@ -64,6 +65,9 @@ interface LimitsCardProps {
   /** O piso da reserva em meses de gasto fixo; `null` sem gastos fixos. */
   reserveCheck: ReserveCheck | null;
   outdated: OutdatedPrices;
+  /** A fatia de investir da sobra do mês do calendário; `null` sem salário conhecido. */
+  investBudget: number | null;
+  month: MonthKey;
   /** Primeira busca das cotações em andamento: o veredito ainda pode mudar. */
   isLoadingQuotes: boolean;
   className?: string;
@@ -77,13 +81,18 @@ export const LimitsCard = memo(function LimitsCard({
   checks,
   reserveCheck,
   outdated,
+  investBudget,
+  month,
   isLoadingQuotes,
   className,
 }: LimitsCardProps) {
   const outside =
     checks.filter((check) => !check.isOk).length +
     (reserveCheck && !reserveCheck.isOk ? 1 : 0);
-  const plan = useMemo(() => getContributionPlan(checks, reserveCheck), [checks, reserveCheck]);
+  const plan = useMemo(
+    () => getContributionPlan(checks, reserveCheck, investBudget),
+    [checks, reserveCheck, investBudget],
+  );
   const rows = useMemo(() => getRulerRows(checks, reserveCheck), [checks, reserveCheck]);
   const chips = useMemo(() => getInsideChips(checks, reserveCheck), [checks, reserveCheck]);
   // O ouro fica fora do piso dos internacionais e é dito, com a fatia, para não parecer esquecido.
@@ -128,7 +137,7 @@ export const LimitsCard = memo(function LimitsCard({
       <div className="flex flex-1 flex-col gap-[22px] pt-[22px]">
         <PriceNotice outdated={outdated} isLoading={isLoadingQuotes} />
 
-        {plan && <NextContribution plan={plan} />}
+        {plan && <NextContribution plan={plan} month={month} />}
         <LimitsRuler rows={rows} />
         <div className="mt-auto">
           <InsideLimits chips={chips} excluded={excluded} />

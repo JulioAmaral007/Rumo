@@ -46,30 +46,30 @@ describe("getContributionPlan", () => {
   });
 
   it("pede o maior dos aportes, que resolve os outros por diluição", () => {
-    const plan = getContributionPlan([international, visc, crypto], null);
+    const plan = getContributionPlan([international, visc, crypto], null, null);
     expect(plan?.amount).toBe(1000);
     expect(plan?.driver).toBe("Criptoativos");
     expect(plan?.fixes.map((fix) => fix.name)).toEqual(["Internacionais", "VISC11", "Criptoativos"]);
   });
 
   it("manda para internacionais quando o piso deles está fora", () => {
-    expect(getContributionPlan([international, crypto], null)?.destination).toBe("international");
-    expect(getContributionPlan([crypto], null)?.destination).toBe("free");
+    expect(getContributionPlan([international, crypto], null, null)?.destination).toBe("international");
+    expect(getContributionPlan([crypto], null, null)?.destination).toBe("free");
   });
 
   it("manda para internacionais quando a reserva estouraria o piso", () => {
     const squeezed = check({ ...crypto, fix: { contribute: 1000, reserveBreaksFloor: true } });
-    expect(getContributionPlan([squeezed], null)?.destination).toBe("international");
+    expect(getContributionPlan([squeezed], null, null)?.destination).toBe("international");
   });
 
   it("conta a reserva como alerta à parte", () => {
-    const plan = getContributionPlan([crypto], reserve());
+    const plan = getContributionPlan([crypto], reserve(), null);
     expect(plan?.alerts).toBe(2);
     expect(plan?.reserve).toEqual({ missing: 13000, floorMonths: 6 });
-    expect(getContributionPlan([crypto], reserve({ isOk: true }))?.reserve).toBeNull();
+    expect(getContributionPlan([crypto], reserve({ isOk: true }), null)?.reserve).toBeNull();
   });
 
   it("devolve null sem limite de fatia fora", () => {
-    expect(getContributionPlan([check({})], reserve())).toBeNull();
+    expect(getContributionPlan([check({})], reserve(), null)).toBeNull();
   });
 });

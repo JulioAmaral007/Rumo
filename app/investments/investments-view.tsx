@@ -12,6 +12,7 @@ import * as performanceService from "@/services/asset-performance.service";
 import * as expenseService from "@/services/expense.service";
 import * as incomeService from "@/services/income.service";
 import * as investmentService from "@/services/investment.service";
+import { getMonthSurplusPlan } from "@/services/month-surplus.service";
 import * as overviewService from "@/services/overview.service";
 import * as suggestionService from "@/services/suggestion.service";
 import * as wealthService from "@/services/wealth-history.service";
@@ -114,20 +115,22 @@ export function InvestmentsView() {
     }),
     [market, savingsToday]
   );
-  const reserveCheck = useMemo(
+  // A cobertura da reserva de hoje: o piso do card "Limites" e a fase da divisão da sobra.
+  const coverage = useMemo(
     () =>
       portfolio
-        ? overviewService.getReserveCheck(
-            overviewService.getReserve(
-              portfolio,
-              assets,
-              expenseService.summarizeMonth(expenses, currentMonth),
-              currentMonth
-            )
-          )
+        ? overviewService.getReserve(portfolio, assets, expenseService.summarizeMonth(expenses, currentMonth), currentMonth)
         : null,
     [portfolio, assets, expenses, currentMonth]
   );
+  const reserveCheck = useMemo(() => (coverage ? overviewService.getReserveCheck(coverage) : null), [coverage]);
+  // A fatia de investir da sobra deste mês: o valor do próximo aporte nos limites.
+  const income = stored?.income;
+  const investBudget = useMemo(() => {
+    if (!income || !coverage) return null;
+    const plan = getMonthSurplusPlan({ income, expenses, reserve: coverage, month: currentMonth, today });
+    return plan ? (plan.shares.find((share) => share.bucket === "invest")?.amount ?? 0) : null;
+  }, [income, expenses, coverage, currentMonth, today]);
   // Os gastos de hoje (mês do calendário) contra o patrimônio de hoje: o card "Viver de renda".
   const currentCosts = useMemo(() => expenseService.summarizeMonth(expenses, currentMonth), [expenses, currentMonth]);
   // Os fixos do mês escolhido: o que os proventos cobrem em "Proventos".
@@ -286,6 +289,8 @@ export function InvestmentsView() {
                     checks={limits}
                     reserveCheck={reserveCheck}
                     outdated={outdatedPrices}
+                    investBudget={investBudget}
+                    month={currentMonth}
                     isLoadingQuotes={isLoadingQuotes}
                     className={cn(BELOW, "lg:self-stretch [grid-area:limits]")}
                   />
