@@ -203,7 +203,10 @@ types, `rows.ts` and `replace_data` (`supabase/replace-data.sql`). The names bel
     stop − start to Manhã, clears the start and zeroes the clock; the next round goes to Tarde. Under the clock a **money counter** (owner's
     request, 2026-12-15; `getElapsedValue`: elapsed time × today's hourly rate, in lime) shows what the counted time has
     earned so far; it keeps going past the goal like the clock. With both filled it
-    would replace the afternoon, so it asks first. A stop not after the start is refused. It **never saves the day by
+    would replace the afternoon, so it asks first. A stop not after the start is refused. **The afternoon continues from the morning** (owner's
+    request, 2026-12-17; `getDayElapsedMs`): in the afternoon round the clock, the money counter and the tab title start
+    at the morning's hours and the bar's goal is the whole day; a complete day with the clock stopped shows zero; what goes
+    to Tarde is still only that round (and the calendar fill adds only it over the morning). It **never saves the day by
     itself**: the usual "Salvar horas" does. Time comes from the clock (`now − start`), not from ticks; no overnight
     shifts. The state is the **one exception to "localStorage only keeps the theme"**: `rumo:work-timer` (just the
     start time, zod-checked, other days' values are ignored, not in the backup), so reloading mid-shift doesn't lose it.
@@ -345,7 +348,8 @@ Computed, never stored (`services/overview.service.ts`, types in `types/overview
   expenses and a known salary): a suggested split of the month's surplus (the "Sobra prevista" tile of "Salário do ciclo"; in a closed cycle, what was
   actually left). The percentages are **rules of thumb, not research findings** (the card says it's not advice), fixed in
   `SPLITS`, by reserve stage (savings ÷ fixed expenses): under 1 month 70 reserve / 20 time off and year's costs /
-  10 free; 1 to 6 months 50 / 20 invest / 20 / 10; 6 or more 50 invest / 30 / 20 free (lean months and year's costs
+  10 free; 1 to 6 months 70 reserve / 20 invest / 10 free (the time-off slice went into the reserve, owner's request,
+  2026-12-17); 6 or more 50 invest / 30 / 20 free (lean months and year's costs
   are one slice, owner's request, 2026-12-17). Without fixed
   expenses the middle one is used. The reserve never gets more than what is missing for 6 months (the rest goes to
   invest). The card's text shows **one reserve goal at a time** (owner's request, 2026-12-08): 3 months of fixed expenses,
