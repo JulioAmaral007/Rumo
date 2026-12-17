@@ -623,7 +623,9 @@ Axis/month labels come from `chart-parts.tsx` (a year only goes under a named mo
   **Floating page menu** (owner's request, 2026-12-09; `floating-page-nav.tsx`, mounted by `AppHeader`): the header's
   page pills "become" floating: when they reach the top of the window (12px) a `.glass` copy takes their exact place and
   stays pinned there while the header's own pills fade out (`data-nav-floating` on the header, `globals.css`); scrolling
-  back up reverses it, so the two are never both visible. The copy stays mounted and is `inert` while hidden. It
+  back up reverses it, so the two are never both visible. The copy stays mounted and is `inert` while hidden. Its
+  inner menu lands exactly on the header's (the glass frame is offset, no slide on entry), and every `PageNav` shares the
+  pending click, so the pills move together. It
   replaced the floating month selector.
 - **Pill choices** (page nav, `SegmentedControl` and the phone dock; the thumb is placed by `place-pill.ts`) share one look in `components/ui/pill-styles.ts`: a `bg-surface`
   track with a border, 44px options, the chosen one a solid `ink` pill with `on-ink` text. Same letter weight chosen or
