@@ -32,11 +32,7 @@ const BUCKETS: Record<SurplusBucket, { color: string; hint: React.ReactNode }> =
   },
   buffer: {
     color: "bg-slice-6",
-    hint: "Feriado, férias e doença não pagam hora. Guarde separado da reserva.",
-  },
-  plans: {
-    color: "bg-slice-rest",
-    hint: "IPVA, IPTU, presentes, viagem ou a troca do celular.",
+    hint: "Feriado, férias, doença, IPVA, IPTU, presentes ou viagem. Guarde separado da reserva.",
   },
   free: { color: "bg-slice-3", hint: "Para gastar com o que quiser, sem culpa." },
 };

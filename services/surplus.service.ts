@@ -21,8 +21,7 @@ import type {
 export const SURPLUS_BUCKET_LABELS: Record<SurplusBucket, string> = {
   reserve: "Reserva de emergência",
   invest: "Investir para longe",
-  buffer: "Folgas e meses fracos",
-  plans: "Gastos do ano e planos",
+  buffer: "Folgas e gastos do ano",
   free: "Livre",
 };
 
@@ -45,21 +44,18 @@ interface Slice {
 const SPLITS: Record<SurplusStage, Slice[]> = {
   start: [
     { bucket: "reserve", percent: 70 },
-    { bucket: "buffer", percent: 15 },
-    { bucket: "plans", percent: 5 },
+    { bucket: "buffer", percent: 20 },
     { bucket: "free", percent: 10 },
   ],
   building: [
     { bucket: "reserve", percent: 50 },
-    { bucket: "invest", percent: 15 },
-    { bucket: "buffer", percent: 15 },
-    { bucket: "plans", percent: 10 },
+    { bucket: "invest", percent: 20 },
+    { bucket: "buffer", percent: 20 },
     { bucket: "free", percent: 10 },
   ],
   ready: [
     { bucket: "invest", percent: 50 },
-    { bucket: "buffer", percent: 10 },
-    { bucket: "plans", percent: 20 },
+    { bucket: "buffer", percent: 30 },
     { bucket: "free", percent: 20 },
   ],
 };

@@ -61,7 +61,7 @@ export interface ReserveCheck {
 export type SurplusStage = "start" | "building" | "ready";
 
 /** Os destinos da sobra: reserva, folgas e meses fracos, investimento, gastos do ano e dinheiro livre. */
-export type SurplusBucket = "reserve" | "buffer" | "invest" | "plans" | "free";
+export type SurplusBucket = "reserve" | "buffer" | "invest" | "free";
 
 export interface SurplusShare {
   bucket: SurplusBucket;

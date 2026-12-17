@@ -35,7 +35,7 @@ describe("getSurplusPlan", () => {
     const plan = planOf(1000, reserveOf(0));
 
     expect(plan?.stage).toBe("start");
-    expect(amounts(plan)).toEqual({ reserve: 700, buffer: 150, plans: 50, free: 100 });
+    expect(amounts(plan)).toEqual({ reserve: 700, buffer: 200, free: 100 });
     expect(plan?.monthsToGoal).toBe(5);
   });
 
@@ -43,14 +43,14 @@ describe("getSurplusPlan", () => {
     const plan = planOf(1000, reserveOf(2000));
 
     expect(plan?.stage).toBe("building");
-    expect(amounts(plan)).toEqual({ reserve: 500, invest: 150, buffer: 150, plans: 100, free: 100 });
+    expect(amounts(plan)).toEqual({ reserve: 500, invest: 200, buffer: 200, free: 100 });
   });
 
   it("stops feeding a full reserve", () => {
     const plan = planOf(1000, reserveOf(6000));
 
     expect(plan?.stage).toBe("ready");
-    expect(amounts(plan)).toEqual({ invest: 500, buffer: 100, plans: 200, free: 200 });
+    expect(amounts(plan)).toEqual({ invest: 500, buffer: 300, free: 200 });
     expect(plan?.monthsToGoal).toBeNull();
   });
 
@@ -67,7 +67,7 @@ describe("getSurplusPlan", () => {
   it("sends to investments what the reserve doesn't need", () => {
     const plan = planOf(1000, reserveOf(5800));
 
-    expect(amounts(plan)).toEqual({ reserve: 200, invest: 450, buffer: 150, plans: 100, free: 100 });
+    expect(amounts(plan)).toEqual({ reserve: 200, invest: 500, buffer: 200, free: 100 });
   });
 
   it("adds up to the surplus to the cent", () => {

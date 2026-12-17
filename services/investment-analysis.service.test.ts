@@ -132,9 +132,8 @@ describe("buildAnalysisPrompt", () => {
       stage: "building",
       shares: [
         { bucket: "reserve", percent: 50, amount: 561.03 },
-        { bucket: "invest", percent: 15, amount: 168.3 },
-        { bucket: "buffer", percent: 15, amount: 168.3 },
-        { bucket: "plans", percent: 10, amount: 112.2 },
+        { bucket: "invest", percent: 20, amount: 224.4 },
+        { bucket: "buffer", percent: 20, amount: 224.4 },
         { bucket: "free", percent: 10, amount: 112.2 },
       ],
       saved: 3611.89,
@@ -144,9 +143,9 @@ describe("buildAnalysisPrompt", () => {
     };
     const withSurplus = buildAnalysisPrompt(makeInput({ surplus }));
     expect(withSurplus).toContain("- Sobra de dezembro: R$ 1.122,03 (previsão, parte do salário ainda vai entrar).");
-    expect(withSurplus).toContain("| Folgas e meses fracos | R$ 168,30 | 15% |");
+    expect(withSurplus).toContain("| Folgas e gastos do ano | R$ 224,40 | 20% |");
     expect(withSurplus).toContain(
-      "**Para aportar em dezembro: R$ 561,03 na reserva de emergência (liquidez diária, a CDI) e R$ 168,30 em investimentos de longo prazo, R$ 729,33 no total.**"
+      "**Para aportar em dezembro: R$ 561,03 na reserva de emergência (liquidez diária, a CDI) e R$ 224,40 em investimentos de longo prazo, R$ 785,43 no total.**"
     );
   });
 
