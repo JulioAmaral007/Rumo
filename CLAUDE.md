@@ -472,7 +472,7 @@ fields), `boxes-card` (a plain card like the others), `invoice-card`,
 `food-week-card`, `bills-card`, `purchases-card` (category filter, "conferida" check). At the end, **"Mês a mês"** (areas `history cost changes pace cats`, `house-compare.service.ts`, tested; 3/6/12 months up to
 the selected one, only months with something, never example numbers): `cost-history-card`, `changes-card` (selected month
 against the one before), `pace-card` (market + meat + fuel against the goal: one bar with a mark at today's share, the months at the same day, and
-what fits per day; the line chart was replaced at the owner's request, 2026-12-17; narrower than the categories card) and
+what fits per week, never per day, owner's request; the line chart was replaced at the owner's request, 2026-12-17; narrower than the categories card) and
 `category-history-card`. Category colours:
 `parcel` market, `--meat` meat, `slice-5` fuel, `single` installments, always beside the name.
 
