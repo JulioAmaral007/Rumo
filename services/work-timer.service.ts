@@ -23,6 +23,11 @@ export function getElapsedMs(startMinute: number | null, secondsOfDay: number): 
   return Math.max(0, secondsOfDay - startMinute * SECONDS_PER_MINUTE) * 1000;
 }
 
+/** O tempo que o relógio mostra: o que o dia já tinha (a manhã, à tarde) mais o do período em andamento. */
+export function getDayElapsedMs(carriedMinutes: number, elapsedMs: number): number {
+  return carriedMinutes * MS_PER_MINUTE + elapsedMs;
+}
+
 /** Quanto o tempo contado até agora já rende, com o valor da hora de hoje (o mesmo cálculo de `getHoursValue`). */
 export function getElapsedValue(elapsedMs: number, hourlyRate: number): number {
   return round2((elapsedMs / MS_PER_MINUTE / 60) * hourlyRate);

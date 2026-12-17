@@ -118,12 +118,13 @@ export function EarningForm({ day, today, earnings, hourlyRate, hoursPerDay }: E
   useEffect(() => () => setDraftHours(null), []);
   const normalDay = incomeService.getNormalDayHours(hoursPerDay);
   const normalTotal = formatHours(normalDay.morning + normalDay.afternoon);
-  // O cronômetro conta um período por vez: a manhã até ela ter horas, depois a tarde. A meta de cada um é a metade
-  // da jornada combinada (4h numa de 8h), a mesma do "Dia normal".
+  // O cronômetro conta um período por vez: a manhã até ela ter horas, depois a tarde, que continua do tempo da manhã.
+  // A meta é a metade da jornada combinada de manhã (4h numa de 8h) e a jornada inteira à tarde.
   const morningFilled = (morningMinutes ?? 0) > 0;
   const afternoonFilled = (afternoonMinutes ?? 0) > 0;
   const timerPeriod = morningFilled ? "afternoon" : "morning";
-  const timerGoal = timerPeriod === "morning" ? normalDay.morning : normalDay.afternoon;
+  const timerCarried = timerPeriod === "afternoon" ? (morningMinutes ?? 0) : 0;
+  const timerGoal = timerPeriod === "morning" ? normalDay.morning : normalDay.morning + normalDay.afternoon;
   // Já é um dia normal: não há o que trocar.
   const isNormalDay = day.hours?.morning === normalDay.morning && day.hours?.afternoon === normalDay.afternoon;
 
@@ -265,6 +266,7 @@ export function EarningForm({ day, today, earnings, hourlyRate, hoursPerDay }: E
         <WorkTimer
           today={today}
           period={timerPeriod}
+          carriedMinutes={timerCarried}
           goalMinutes={timerGoal}
           hourlyRate={hourlyRate}
           dayComplete={(morningFilled && afternoonFilled) || (day.amount !== null && day.amount > 0 && !day.hours)}

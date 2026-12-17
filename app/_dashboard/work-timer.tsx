@@ -62,7 +62,9 @@ interface WorkTimerProps {
   today: string;
   /** O período que está sendo contado: o primeiro é a manhã, depois a tarde. */
   period: TimerPeriod;
-  /** A meta do período, em minutos (4h numa jornada de 8h): a barra enche até ela, mas o relógio segue. */
+  /** Os minutos que o relógio já traz: à tarde, os da manhã. O relógio e o dinheiro continuam deles. */
+  carriedMinutes: number;
+  /** A meta, em minutos (4h de manhã, o dia inteiro à tarde): a barra enche até ela, mas o relógio segue. */
   goalMinutes: number;
   /** O valor da hora: com ele o relógio mostra quanto o tempo contado já rendeu. */
   hourlyRate: number;
@@ -77,7 +79,7 @@ interface WorkTimerProps {
  * a hora em que parou, as horas vão para o campo da manhã (ou da tarde) e o relógio zera para o período seguinte. Não
  * grava nada sozinho: quem salva é o "Salvar horas".
  */
-export function WorkTimer({ today, period, goalMinutes, hourlyRate, dayComplete, onStop }: WorkTimerProps) {
+export function WorkTimer({ today, period, carriedMinutes, goalMinutes, hourlyRate, dayComplete, onStop }: WorkTimerProps) {
   const { startMinute, elapsedMs, setStart } = useWorkTimer(today);
   // Zera quando o dia passa a estar completo (as duas horas preenchidas ou o dia já lançado). Só na mudança: depois
   // disso a pessoa ainda pode digitar uma hora de início, por exemplo para trocar a tarde.
@@ -92,11 +94,14 @@ export function WorkTimer({ today, period, goalMinutes, hourlyRate, dayComplete,
   const [startDraft, setStartDraft] = useState<string | null>(null);
   const [stopDraft, setStopDraft] = useState("");
   const [error, setError] = useState<string | undefined>();
-  const progress = workTimerService.getGoalProgress(elapsedMs, goalMinutes);
-  const earned = workTimerService.getElapsedValue(elapsedMs, hourlyRate);
+  // Com o dia completo e o relógio parado, ele fica zerado.
+  const carried = dayComplete && startMinute === null ? 0 : carriedMinutes;
+  const totalMs = workTimerService.getDayElapsedMs(carried, elapsedMs);
+  const progress = workTimerService.getGoalProgress(totalMs, goalMinutes);
+  const earned = workTimerService.getElapsedValue(totalMs, hourlyRate);
   const periodLabel = PERIOD_LABEL[period];
   const startText = startDraft ?? (startMinute === null ? "" : formatHours(startMinute));
-  useTimerTabTitle(startMinute !== null, formatClock(elapsedMs), periodLabel);
+  useTimerTabTitle(startMinute !== null, formatClock(totalMs), periodLabel);
 
   function commitStart() {
     if (startDraft === null) return;
@@ -148,7 +153,7 @@ export function WorkTimer({ today, period, goalMinutes, hourlyRate, dayComplete,
           aria-label={`Tempo da ${periodLabel.toLowerCase()}`}
           className="display money text-[26px] leading-none tracking-[-0.03em] tabular-nums"
         >
-          {formatClock(elapsedMs)}
+          {formatClock(totalMs)}
         </span>
         <div className="flex min-w-0 flex-col items-end gap-1">
           {/* Sem `aria-live`: mudaria a cada poucos segundos. O total do dia é lido em "Lançar horas". */}

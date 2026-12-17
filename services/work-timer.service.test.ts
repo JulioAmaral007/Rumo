@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { formatClock } from "@/lib/hours";
 
-import { getElapsedMs, getElapsedValue, getGoalProgress, getSecondsOfDay, getWorkedMinutes } from "./work-timer.service";
+import { getDayElapsedMs, getElapsedMs, getElapsedValue, getGoalProgress, getSecondsOfDay, getWorkedMinutes } from "./work-timer.service";
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
@@ -82,5 +82,13 @@ describe("relógio", () => {
   it("formata horas, minutos e segundos", () => {
     expect(formatClock(0)).toBe("00:00:00");
     expect(formatClock(2 * HOUR + 15 * MINUTE + 7_999)).toBe("02:15:07");
+  });
+});
+
+describe("getDayElapsedMs", () => {
+  it("continues from the time the morning stopped at", () => {
+    expect(getDayElapsedMs(240, 0)).toBe(4 * 3_600_000);
+    expect(getDayElapsedMs(240, 60_000)).toBe(4 * 3_600_000 + 60_000);
+    expect(getDayElapsedMs(0, 1000)).toBe(1000);
   });
 });
