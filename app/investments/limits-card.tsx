@@ -7,7 +7,8 @@ import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { STALE_PRICE_DAYS } from "@/services/asset.service";
 import { getContributionPlan } from "@/services/contribution-plan.service";
-import type { AllocationCheck, OutdatedPrices } from "@/types/asset";
+import type { SuggestionGroup } from "@/services/suggestion.service";
+import type { AllocationCheck, AssetSummary, OutdatedPrices } from "@/types/asset";
 import type { MonthKey } from "@/types/month";
 import type { ReserveCheck } from "@/types/overview";
 
@@ -15,6 +16,7 @@ import { formatShareExact } from "./asset-format";
 import { getInsideChips, getRulerRows, InsideLimits, LimitsRuler } from "./limits-ruler";
 import { NextContribution } from "./limits-plan";
 import { PanelHeader } from "./panel-header";
+import { StudyCombos } from "./study-combos";
 
 const listFormat = new Intl.ListFormat("pt-BR", { type: "conjunction" });
 
@@ -68,6 +70,10 @@ interface LimitsCardProps {
   /** A fatia de investir da sobra do mês do calendário; `null` sem salário conhecido. */
   investBudget: number | null;
   month: MonthKey;
+  /** A pesquisa de sugestões mais recente; `null` sem nenhuma. */
+  study: { groups: SuggestionGroup[]; researchedAt: string } | null;
+  summary: AssetSummary;
+  savings: number;
   /** Primeira busca das cotações em andamento: o veredito ainda pode mudar. */
   isLoadingQuotes: boolean;
   className?: string;
@@ -83,6 +89,9 @@ export const LimitsCard = memo(function LimitsCard({
   outdated,
   investBudget,
   month,
+  study,
+  summary,
+  savings,
   isLoadingQuotes,
   className,
 }: LimitsCardProps) {
@@ -138,6 +147,15 @@ export const LimitsCard = memo(function LimitsCard({
         <PriceNotice outdated={outdated} isLoading={isLoadingQuotes} />
 
         {plan && <NextContribution plan={plan} month={month} />}
+        {study && investBudget !== null && investBudget > 0 && (
+          <StudyCombos
+            groups={study.groups}
+            researchedAt={study.researchedAt}
+            budget={investBudget}
+            summary={summary}
+            savings={savings}
+          />
+        )}
         <LimitsRuler rows={rows} />
         <div className="mt-auto">
           <InsideLimits chips={chips} excluded={excluded} />

@@ -157,6 +157,13 @@ export function InvestmentsView() {
     [pickedSuggestions, assets]
   );
   const studyCount = useMemo(() => suggestionGroups.reduce((sum, group) => sum + group.items.length, 0), [suggestionGroups]);
+  // Os combos do card "Limites" são sobre o aporte de agora: a pesquisa do mês do calendário, não a do mês na tela.
+  const studyToday = useMemo(() => {
+    const picked = suggestions ? suggestionService.pickBatch(suggestions, currentMonth) : null;
+    if (!picked) return null;
+    const groups = suggestionService.rankSuggestions(picked.batch, suggestionService.getOwnedTickers(assets));
+    return { groups, researchedAt: picked.batch.researchedAt };
+  }, [suggestions, currentMonth, assets]);
   const outdatedPrices = useMemo(() => assetService.getOutdatedPrices(market, today), [market, today]);
   const performance = useMemo(
     () => performanceService.getPerformance(assets, market, payments, portfolio?.cdiRate ?? 0, today),
@@ -291,6 +298,9 @@ export function InvestmentsView() {
                     outdated={outdatedPrices}
                     investBudget={investBudget}
                     month={currentMonth}
+                    study={studyToday}
+                    summary={market}
+                    savings={savingsToday}
                     isLoadingQuotes={isLoadingQuotes}
                     className={cn(BELOW, "lg:self-stretch [grid-area:limits]")}
                   />
