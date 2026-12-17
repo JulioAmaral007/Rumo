@@ -105,30 +105,35 @@ export function PurchaseForm({ today, month, purchase, onDone, idPrefix, classNa
         </FormField>
       </div>
 
-      <div role="radiogroup"
+      <div
+        role="radiogroup"
         aria-label="Categoria"
-        // No card, dois por dois e do tamanho que sobrar.
-        className={cn("grid grid-cols-2 gap-1.5", isQuick ? "flex-1 auto-rows-fr" : "@md:grid-cols-5")}>
+        // No card, duas em cima e três embaixo; na janela, uma coluna para cada.
+        className={cn("gap-1.5", "grid", isQuick ? "grid-cols-6" : "grid-cols-2 @md:grid-cols-5")}
+      >
         {PURCHASE_CATEGORIES.map((key) => {
           const { label, icon: Icon, tone } = CATEGORY_META[key];
+          const isChosen = category === key;
           return (
             <button
               key={key}
               type="button"
               role="radio"
-              aria-checked={category === key}
+              aria-checked={isChosen}
               onClick={() => setCategory(key)}
               className={cn(
-                "flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-[14px] text-[14px] font-semibold text-ink ring-1 ring-inset transition-[background-color,box-shadow]",
-                isQuick && "min-h-14 flex-col text-[15px]",
-              // São cinco: a última ocupa a linha que sobraria pela metade.
-              key === "other" && (isQuick ? "col-span-2" : "col-span-2 @md:col-span-1"),
-                category === key ? "bg-lime-soft ring-2 ring-ink" : "bg-surface ring-line hover:bg-raised",
-              // No card verde, a escolhida é lima, como o botão que as caixinhas tinham ali.
-              isQuick && category === key && "bg-lime text-on-lime ring-lime hover:bg-lime"
+                "flex min-h-11 cursor-pointer items-center justify-center text-ink ring-1 ring-inset transition-[background-color,box-shadow]",
+                isQuick ? "gap-1.5 rounded-full px-1.5 text-[13px] font-medium" : "gap-2 rounded-[14px] text-[14px] font-semibold",
+                // Em seis colunas: as duas primeiras ocupam metade, as outras três um terço.
+                isQuick && (key === "market" || key === "meat" ? "col-span-3" : "col-span-2"),
+                // São cinco: na janela estreita a última ocupa a linha que sobraria pela metade.
+                !isQuick && key === "other" && "col-span-2 @md:col-span-1",
+                isChosen ? "bg-lime-soft ring-2 ring-ink" : "bg-surface ring-line hover:bg-raised",
+                // No card verde, a escolhida é lima.
+                isQuick && isChosen && "bg-lime text-on-lime ring-lime hover:bg-lime"
               )}
             >
-              <Icon className={cn("flex-none", isQuick ? cn("h-6 w-6", category !== key && "text-lime") : cn("h-4 w-4", tone))} strokeWidth={1.8} aria-hidden />
+              <Icon className={cn("h-4 w-4 flex-none", isQuick ? !isChosen && "text-lime" : tone)} strokeWidth={1.8} aria-hidden />
               {label}
             </button>
           );
@@ -155,7 +160,7 @@ export function PurchaseForm({ today, month, purchase, onDone, idPrefix, classNa
         </div>
       )}
 
-      <div className="flex flex-wrap items-center justify-end gap-2.5">
+      <div className={cn("flex flex-wrap items-center justify-end gap-2.5", isQuick && "mt-auto")}>
         {purchase && (
           <Button variant="danger" onClick={() => void handleDelete()} className="mr-auto">
             <Trash2 className="h-4 w-4" aria-hidden /> Excluir
