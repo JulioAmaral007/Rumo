@@ -27,7 +27,7 @@ const KIND_LABELS: Record<SuggestionKind, string> = {
 
 const KIND_HINTS: Record<SuggestionKind, string> = {
   stock: "ordenada pela margem até o preço teto (o menor entre Bazin, Graham e Gordon)",
-  fii: "ordenada pela margem até o preço teto de Bazin, o único método que serve a um fundo",
+  fii: "ordenada pela margem até o preço teto (o menor entre yield mensal, yield anual e P/VP)",
   etf: "sem preço teto: um ETF não tem lucro nem dividendo próprios para medir. Na ordem da pesquisa",
   fixed: "sem preço teto: o que importa é a taxa, o prazo, a liquidez e quem garante. Na ordem da pesquisa",
 };
@@ -123,7 +123,8 @@ export const SuggestionsCard = memo(function SuggestionsCard({
               fontes antes de qualquer compra. O preço teto usa{" "}
               {DEFAULT_ASSUMPTIONS.minYield}% de yield mínimo (Bazin) e{" "}
               {DEFAULT_ASSUMPTIONS.requiredReturn}% de retorno com{" "}
-              {DEFAULT_ASSUMPTIONS.growth}% de crescimento (Gordon). É uma lista
+              {DEFAULT_ASSUMPTIONS.growth}% de crescimento (Gordon). Nos FIIs, {DEFAULT_ASSUMPTIONS.fiiMonthlyYield}% de yield ao mês,{" "}
+              {DEFAULT_ASSUMPTIONS.fiiAnnualYield}% ao ano e P/VP de {DEFAULT_ASSUMPTIONS.fiiPvp}. É uma lista
               para estudar, não uma recomendação de compra.
             </p>
           </>

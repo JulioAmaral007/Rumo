@@ -1,14 +1,13 @@
 import { ArrowRight } from "lucide-react";
 
 import { cn, formatCurrencyBRL } from "@/lib/utils";
-import { METHODS_BY_ASSET, type PriceCeilingMethodId } from "@/services/price-ceiling.service";
+import { METHOD_NAMES, METHODS_BY_ASSET } from "@/services/price-ceiling.service";
 import type { RankedSuggestion } from "@/services/suggestion.service";
 
 import { CeilingAxis, type AxisMethod } from "./ceiling-axis";
 import { sendToCeiling } from "./ceiling-prefill";
 import { getSuggestionKey } from "./suggestion-row";
 
-const METHOD_NAMES: Record<PriceCeilingMethodId, string> = { bazin: "Bazin", graham: "Graham", gordon: "Gordon" };
 const yieldFormat = new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
 /** Leva os números da sugestão para a calculadora e rola até ela. Só ação e FII têm calculadora. */
@@ -100,7 +99,7 @@ export function SuggestionDetail({ ranked, researchedAt }: { ranked: RankedSugge
       {hasAxis && ranked.ceiling && !isFixed && (
         <figure className="flex flex-col gap-2">
           <figcaption className="text-[13px] font-semibold text-muted">
-            {METHODS_BY_ASSET[suggestion.kind === "fii" ? "fii" : "stock"].length > 1 ? "Três métodos, um teto" : "O teto de Bazin"}
+            {"Três métodos, um teto"}
           </figcaption>
           <CeilingAxis price={suggestion.price} methods={ceilingAxisMethods(ranked)} />
           {unavailable.length > 0 && (

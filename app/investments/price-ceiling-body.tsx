@@ -29,6 +29,9 @@ function toMoneyDigits(value: number | null | undefined): string {
   return value == null ? "" : String(Math.round(value * 100));
 }
 
+/** A pesquisa traz 12 meses; o rendimento mensal de partida é a média. */
+const MONTHS_IN_YEAR = 12;
+
 /** O valor para um campo decimal, com vírgula. */
 function toDecimalText(value: number | null | undefined): string {
   return value == null ? "" : String(value).replace(".", ",");
@@ -48,6 +51,10 @@ export function PriceCeilingBody({ asset, prefill }: PriceCeilingBodyProps) {
   const [price, setPrice] = useState(toMoneyDigits(prefill?.price));
   const [dividends, setDividends] = useState(toMoneyDigits(prefill?.dividends));
   const [minYield, setMinYield] = useState(String(DEFAULT_ASSUMPTIONS.minYield));
+  const [fiiYield, setFiiYield] = useState(String(DEFAULT_ASSUMPTIONS.fiiAnnualYield));
+  const [monthlyDividend, setMonthlyDividend] = useState(toDecimalText(prefill?.dividends == null ? null : Math.round((prefill.dividends / MONTHS_IN_YEAR) * 10000) / 10000));
+  const [monthlyYield, setMonthlyYield] = useState(String(DEFAULT_ASSUMPTIONS.fiiMonthlyYield).replace(".", ","));
+  const [targetPvp, setTargetPvp] = useState(String(DEFAULT_ASSUMPTIONS.fiiPvp).replace(".", ","));
   const [eps, setEps] = useState(toDecimalText(prefill?.eps));
   const [bvps, setBvps] = useState(toDecimalText(prefill?.bvps));
   const [requiredReturn, setRequiredReturn] = useState(String(DEFAULT_ASSUMPTIONS.requiredReturn));
@@ -58,13 +65,16 @@ export function PriceCeilingBody({ asset, prefill }: PriceCeilingBodyProps) {
     () => ({
       price: parseMoney(price),
       dividends: parseMoney(dividends),
-      minYield: parseDecimalInput(minYield),
+      minYield: parseDecimalInput(asset === "fii" ? fiiYield : minYield),
       eps: parseDecimalInput(eps),
       bvps: parseDecimalInput(bvps),
       requiredReturn: parseDecimalInput(requiredReturn),
       growth: parseDecimalInput(growth),
+      monthlyDividend: parseDecimalInput(monthlyDividend),
+      monthlyYield: parseDecimalInput(monthlyYield),
+      targetPvp: parseDecimalInput(targetPvp),
     }),
-    [price, dividends, minYield, eps, bvps, requiredReturn, growth],
+    [asset, price, dividends, minYield, fiiYield, eps, bvps, requiredReturn, growth, monthlyDividend, monthlyYield, targetPvp],
   );
   const result = useMemo(
     () => calculatePriceCeiling(input, METHODS_BY_ASSET[asset], ignored),
@@ -101,23 +111,42 @@ export function PriceCeilingBody({ asset, prefill }: PriceCeilingBodyProps) {
       <CeilingHero
         result={result}
         price={input.price !== null && input.price > 0 ? input.price : null}
-        asset={asset}
         priceField={<MoneyField id="ceiling-price" label={`Cotação hoje da ${unit}`} value={price} onChange={setPrice} />}
       />
 
       <div className="grid items-stretch gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))]">
-        {card(
-          "bazin",
-          <>
-            <MoneyField
-              id="ceiling-dividends"
-              label={isFii ? "Rendimentos 12m" : "Dividendos 12m"}
-              value={dividends}
-              onChange={setDividends}
-            />
-            <PercentField id="ceiling-min-yield" label="Yield mínimo" value={minYield} onChange={setMinYield} />
-          </>,
-        )}
+        {!isFii &&
+          card(
+            "bazin",
+            <>
+              <MoneyField id="ceiling-dividends" label="Dividendos 12m" value={dividends} onChange={setDividends} />
+              <PercentField id="ceiling-min-yield" label="Yield mínimo" value={minYield} onChange={setMinYield} />
+            </>,
+          )}
+        {isFii &&
+          card(
+            "dyMonthly",
+            <>
+              <DecimalField id="ceiling-monthly-dividend" label="Rendimento mensal" value={monthlyDividend} onChange={setMonthlyDividend} prefix="R$" />
+              <DecimalField id="ceiling-monthly-yield" label="Yield mensal desejado" value={monthlyYield} onChange={setMonthlyYield} suffix="% a.m." />
+            </>,
+          )}
+        {isFii &&
+          card(
+            "dyAnnual",
+            <>
+              <MoneyField id="ceiling-dividends" label="Rendimentos 12m" value={dividends} onChange={setDividends} />
+              <PercentField id="ceiling-fii-yield" label="Yield anual desejado" value={fiiYield} onChange={setFiiYield} />
+            </>,
+          )}
+        {isFii &&
+          card(
+            "pvp",
+            <>
+              <DecimalField id="ceiling-nav" label="Valor patrimonial (VP)" value={bvps} onChange={setBvps} prefix="R$" />
+              <DecimalField id="ceiling-pvp" label="P/VP desejado" value={targetPvp} onChange={setTargetPvp} />
+            </>,
+          )}
         {!isFii &&
           card(
             "graham",

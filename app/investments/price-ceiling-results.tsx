@@ -1,13 +1,13 @@
 import type { ReactNode } from "react";
 
 import { cn, formatCurrencyBRL } from "@/lib/utils";
-import type {
-  GordonSensitivity,
-  PriceCeilingAsset,
-  PriceCeilingInput,
-  PriceCeilingMethod,
-  PriceCeilingMethodId,
-  PriceCeilingResult,
+import {
+  METHOD_NAMES,
+  type GordonSensitivity,
+  type PriceCeilingInput,
+  type PriceCeilingMethod,
+  type PriceCeilingMethodId,
+  type PriceCeilingResult,
 } from "@/services/price-ceiling.service";
 
 import { CeilingAxis, type AxisMethod } from "./ceiling-axis";
@@ -15,18 +15,15 @@ import { CeilingAxis, type AxisMethod } from "./ceiling-axis";
 const percentFormat = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 0 });
 const numberFormat = new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 0, maximumFractionDigits: 2 });
 
-const METHOD_NAMES: Record<PriceCeilingMethodId, string> = { bazin: "Bazin", graham: "Graham", gordon: "Gordon" };
 
 /** Lê o resultado de cima: o menor valor entre os métodos que contam, o quanto a cotação está abaixo e o eixo. */
 export function CeilingHero({
   result,
   price,
-  asset,
   priceField,
 }: {
   result: PriceCeilingResult;
   price: number | null;
-  asset: PriceCeilingAsset;
   /** O campo da cotação, que fica sob o número. */
   priceField: ReactNode;
 }) {
@@ -44,7 +41,7 @@ export function CeilingHero({
     <div className="flex flex-wrap items-stretch gap-x-10 gap-y-5 rounded-[18px] border border-lime-line bg-lime-soft p-5 sm:p-6">
       <div className="flex min-w-0 flex-[1_1_300px] flex-col gap-3.5">
         <div className="flex flex-col gap-1.5">
-          <span className="eyebrow text-good">{asset === "fii" ? "Preço teto (Bazin)" : "Preço teto"}</span>
+          <span className="eyebrow text-good">Preço teto</span>
           <span className="display text-[clamp(38px,5vw,52px)] leading-none tracking-[-0.04em] text-ink">
             {lowest?.value != null ? formatCurrencyBRL(lowest.value) : "—"}
           </span>
@@ -91,6 +88,12 @@ function getCalculation(id: PriceCeilingMethodId, input: PriceCeilingInput): str
   switch (id) {
     case "bazin":
       return `${num(input.dividends)} ÷ ${num(input.minYield)}%`;
+    case "dyMonthly":
+      return `${num(input.monthlyDividend)} ÷ ${num(input.monthlyYield)}%`;
+    case "dyAnnual":
+      return `${num(input.dividends)} ÷ ${num(input.minYield)}%`;
+    case "pvp":
+      return `${num(input.bvps)} × ${num(input.targetPvp)}`;
     case "graham":
       return `√(22,5 × ${num(input.eps)} × ${num(input.bvps)})`;
     case "gordon":
@@ -106,6 +109,9 @@ function getNote(method: PriceCeilingMethod, input: PriceCeilingInput): string |
       ? `Usa o que já foi pago. Yield de ${percentFormat.format(dividendYield * 100)}% pede conferir se houve pagamento extraordinário.`
       : "Usa o que já foi pago.";
   }
+  if (method.id === "dyMonthly") return "Rendimento de um mês típico: se o fundo oscila, use a média, não o melhor mês.";
+  if (method.id === "dyAnnual") return "Mesma conta do yield mensal em escala anual: usa o que já foi pago nos 12 meses.";
+  if (method.id === "pvp") return "Mede desconto sobre o patrimônio, não retorno: P/VP baixo não quer dizer barato.";
   if (method.id === "graham") return "Pede lucro e patrimônio normais: perde o sentido com patrimônio muito pequeno.";
   return "Pede dividendos que crescem de forma estável. Sensível ao crescimento escolhido.";
 }

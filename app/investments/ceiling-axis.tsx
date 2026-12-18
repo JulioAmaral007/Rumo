@@ -1,7 +1,5 @@
 import { cn, formatCurrencyBRL } from "@/lib/utils";
-import type { PriceCeilingMethodId } from "@/services/price-ceiling.service";
-
-const METHOD_NAMES: Record<PriceCeilingMethodId, string> = { bazin: "Bazin", graham: "Graham", gordon: "Gordon" };
+import { METHOD_NAMES, type PriceCeilingMethodId } from "@/services/price-ceiling.service";
 
 export interface AxisMethod {
   id: PriceCeilingMethodId;

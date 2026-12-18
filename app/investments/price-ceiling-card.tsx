@@ -18,7 +18,7 @@ const ASSET_OPTIONS = [
 ] as const;
 
 /**
- * Calculadora de preço teto (Bazin) e preço justo (Graham e Gordon), a da brapi. Os números são digitados aqui ou
+ * Calculadora de preço teto. Ação: Bazin, Graham e Gordon (a da brapi). FII: yield mensal, yield anual e P/VP desejados. Os números são digitados aqui ou
  * vêm de uma sugestão de "Para estudar" ("Abrir no Preço teto"): nada é buscado, guardado nem entra no backup, e
  * fechar a página limpa tudo.
  */
@@ -57,7 +57,7 @@ export const PriceCeilingCard = memo(function PriceCeilingCard({ className }: { 
 
         <p className="mt-auto text-[12px] leading-relaxed text-muted">
           {asset === "fii"
-            ? "Uma simulação com os números que você digita, não uma recomendação: nada é buscado nem guardado. Em FII vale só o Bazin: Graham pede lucro por ação e Gordon, dividendos que crescem de forma estável, e um fundo não tem nenhum dos dois. Olhe também o P/VP, a vacância e a qualidade dos imóveis ou recebíveis, e tire do cálculo rendimentos extraordinários, como a venda de um imóvel."
+            ? "Uma simulação com os números que você digita, não uma recomendação: nada é buscado nem guardado. Em FII valem o yield mensal, o yield anual e o P/VP desejados: Graham pede lucro por ação e Gordon, dividendos que crescem de forma estável, e um fundo não tem nenhum dos dois. Os dois yields são a mesma conta em escalas diferentes, e o P/VP mede desconto sobre o patrimônio, não retorno. Olhe também a vacância e a qualidade dos imóveis ou recebíveis, e tire do cálculo rendimentos extraordinários, como a venda de um imóvel."
             : "Uma simulação com os números que você digita, não uma recomendação: nada é buscado nem guardado. Use mais de um método e confira dívida, setor e se o lucro e os dividendos se repetem. Empresas de crescimento, cíclicas e bancos distorcem os três; dividendos extraordinários inflam Bazin e Gordon."}
         </p>
       </div>
