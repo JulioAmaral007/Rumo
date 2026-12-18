@@ -18,6 +18,9 @@ const EXAMPLE: PriceCeilingInput = {
   bvps: 20,
   requiredReturn: 12,
   growth: 5,
+  monthlyDividend: 0.9,
+  monthlyYield: 0.8,
+  targetPvp: 0.9,
 };
 
 function byId(result: ReturnType<typeof calculatePriceCeiling>, id: string) {
@@ -90,6 +93,9 @@ describe("calculatePriceCeiling", () => {
       bvps: null,
       requiredReturn: null,
       growth: null,
+      monthlyDividend: null,
+      monthlyYield: null,
+      targetPvp: null,
     };
     const result = calculatePriceCeiling(empty);
     expect(result.lowest).toBeNull();
@@ -102,11 +108,21 @@ describe("calculatePriceCeiling", () => {
 });
 
 describe("por tipo de papel", () => {
-  it("FII só calcula o Bazin, e o menor valor é o dele", () => {
-    const result = calculatePriceCeiling(EXAMPLE, METHODS_BY_ASSET.fii);
-    expect(result.methods.map((method) => method.id)).toEqual(["bazin"]);
-    expect(result.lowest?.id).toBe("bazin");
-    expect(result.lowest?.value).toBe(40);
+  it("FII calcula yield mensal, yield anual e P/VP, e o menor valor é o do P/VP no exemplo", () => {
+    // Exemplo do texto: 0,90 ÷ 0,8% = 112,50; 10,80 ÷ 10% = 108; VP 100 × 0,90 = 90.
+    const fiiExample = { ...EXAMPLE, price: 95, dividends: 10.8, minYield: 10, bvps: 100 };
+    const result = calculatePriceCeiling(fiiExample, METHODS_BY_ASSET.fii);
+    expect(result.methods.map((method) => method.id)).toEqual(["dyMonthly", "dyAnnual", "pvp"]);
+    expect(byId(result, "dyMonthly").value).toBe(112.5);
+    expect(byId(result, "dyAnnual").value).toBe(108);
+    expect(byId(result, "pvp").value).toBe(90);
+    expect(result.lowest?.id).toBe("pvp");
+  });
+
+  it("P/VP sem VP não tem resultado e não disputa o menor", () => {
+    const result = calculatePriceCeiling({ ...EXAMPLE, dividends: 10.8, minYield: 10, bvps: null }, METHODS_BY_ASSET.fii);
+    expect(byId(result, "pvp").value).toBeNull();
+    expect(result.lowest?.id).toBe("dyAnnual");
   });
 
   it("ação calcula os três", () => {

@@ -1,15 +1,28 @@
 /**
- * Preço teto e preço justo, os três métodos da calculadora da brapi (https://brapi.dev/calculadoras/preco-teto).
+ * Preço teto e preço justo. Ação: os três métodos da calculadora da brapi (https://brapi.dev/calculadoras/preco-teto).
+ * FII: dividend yield mensal, dividend yield anual e P/VP desejados (owner's request, 2026-12-18), no lugar do Bazin.
  * Conta pura, feita no navegador com o que a pessoa digita: nada é buscado nem guardado. É uma simulação, não uma
  * recomendação: cada método tem limites (ver `PRICE_CEILING_METHODS`).
  */
 import { round2 } from "@/lib/utils";
 
-export const PRICE_CEILING_METHOD_IDS = ["bazin", "graham", "gordon"] as const;
+export const STOCK_METHOD_IDS = ["bazin", "graham", "gordon"] as const;
+export const FII_METHOD_IDS = ["dyMonthly", "dyAnnual", "pvp"] as const;
+export const PRICE_CEILING_METHOD_IDS = [...STOCK_METHOD_IDS, ...FII_METHOD_IDS] as const;
 export type PriceCeilingMethodId = (typeof PRICE_CEILING_METHOD_IDS)[number];
 
-/** Os percentuais de partida (% ao ano): os do exemplo da brapi, que a calculadora e as sugestões usam. */
-export const DEFAULT_ASSUMPTIONS = { minYield: 6, requiredReturn: 12, growth: 5 } as const;
+/**
+ * Os números de partida: os da ação são os do exemplo da brapi (% ao ano); os do FII, os do exemplo do texto que o
+ * dono trouxe (yield de 0,8% ao mês, 10% ao ano e P/VP 0,90), que a calculadora e as sugestões usam.
+ */
+export const DEFAULT_ASSUMPTIONS = {
+  minYield: 6,
+  requiredReturn: 12,
+  growth: 5,
+  fiiAnnualYield: 10,
+  fiiMonthlyYield: 0.8,
+  fiiPvp: 0.9,
+} as const;
 
 /** Graham: P/L até 15 vezes P/VP até 1,5. */
 const GRAHAM_MULTIPLIER = 22.5;
@@ -26,6 +39,12 @@ export interface PriceCeilingInput {
   bvps: number | null;
   requiredReturn: number | null;
   growth: number | null;
+  /** FII: rendimento por cota de um mês típico. */
+  monthlyDividend: number | null;
+  /** FII: yield mensal desejado, em % ao mês (0,8 = 0,8%). */
+  monthlyYield: number | null;
+  /** FII: o P/VP máximo que se aceita pagar (0,9 = 90% do valor patrimonial). O VP por cota é `bvps`. */
+  targetPvp: number | null;
 }
 
 export interface PriceCeilingMethod {
@@ -100,23 +119,56 @@ function gordon({ dividends, requiredReturn, growth }: PriceCeilingInput): Calcu
   return { value: nextDividend / ((requiredReturn - growth) / 100) };
 }
 
+/** FII, yield mensal: rendimento mensal ÷ yield mensal desejado. */
+function dyMonthly({ monthlyDividend, monthlyYield }: PriceCeilingInput): Calculation {
+  if (!isPositive(monthlyDividend)) return { missing: "Informe o rendimento mensal por cota." };
+  if (!isPositive(monthlyYield)) return { missing: "Informe o yield mensal desejado, maior que zero." };
+  return { value: monthlyDividend / (monthlyYield / 100) };
+}
+
+/** FII, yield anual: rendimentos de 12 meses ÷ yield anual desejado (a mesma conta do Bazin, com a meta do fundo). */
+function dyAnnual({ dividends, minYield }: PriceCeilingInput): Calculation {
+  if (!isPositive(dividends)) return { missing: "Informe os rendimentos por cota dos últimos 12 meses." };
+  if (!isPositive(minYield)) return { missing: "Informe o yield anual desejado, maior que zero." };
+  return { value: dividends / (minYield / 100) };
+}
+
+/** FII, P/VP: valor patrimonial por cota × P/VP desejado. Mede desconto sobre o patrimônio, não retorno. */
+function pvp({ bvps, targetPvp }: PriceCeilingInput): Calculation {
+  if (!isPositive(bvps)) return { missing: "Informe o valor patrimonial por cota (VP)." };
+  if (!isPositive(targetPvp)) return { missing: "Informe o P/VP desejado, maior que zero." };
+  return { value: bvps * targetPvp };
+}
+
 const CALCULATIONS: Record<PriceCeilingMethodId, (input: PriceCeilingInput) => Calculation> = {
   bazin,
   graham,
   gordon,
+  dyMonthly,
+  dyAnnual,
+  pvp,
 };
 
-/** Que tipo de papel se avalia: em FII só o Bazin faz sentido (Graham pede lucro por ação, Gordon, dividendo que cresce). */
+export const METHOD_NAMES: Record<PriceCeilingMethodId, string> = {
+  bazin: "Bazin",
+  graham: "Graham",
+  gordon: "Gordon",
+  dyMonthly: "Yield mensal",
+  dyAnnual: "Yield anual",
+  pvp: "P/VP",
+};
+
+/** Que tipo de papel se avalia: Graham pede lucro por ação e Gordon, dividendo que cresce, e um fundo não tem nenhum dos dois. */
 export type PriceCeilingAsset = "stock" | "fii";
 
 export const METHODS_BY_ASSET: Record<PriceCeilingAsset, readonly PriceCeilingMethodId[]> = {
-  stock: PRICE_CEILING_METHOD_IDS,
-  fii: ["bazin"],
+  stock: STOCK_METHOD_IDS,
+  fii: FII_METHOD_IDS,
 };
 
 export function calculatePriceCeiling(
   input: PriceCeilingInput,
-  methodIds: readonly PriceCeilingMethodId[] = PRICE_CEILING_METHOD_IDS,
+  methodIds: readonly PriceCeilingMethodId[] = STOCK_METHOD_IDS,
   ignored: readonly PriceCeilingMethodId[] = []
 ): PriceCeilingResult {
   const price = isPositive(input.price) ? input.price : null;

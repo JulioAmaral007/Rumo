@@ -56,17 +56,24 @@ export function getOwnedTickers(assets: readonly Asset[]): Set<string> {
   );
 }
 
+const MONTHS_IN_YEAR = 12;
+
 function getCeiling(suggestion: Suggestion): PriceCeilingResult | null {
   if (suggestion.kind !== "stock" && suggestion.kind !== "fii") return null;
+  const isFii = suggestion.kind === "fii";
   return calculatePriceCeiling(
     {
       price: suggestion.price,
       dividends: suggestion.dividends,
-      minYield: DEFAULT_ASSUMPTIONS.minYield,
+      minYield: isFii ? DEFAULT_ASSUMPTIONS.fiiAnnualYield : DEFAULT_ASSUMPTIONS.minYield,
       eps: suggestion.eps,
       bvps: suggestion.bvps,
       requiredReturn: DEFAULT_ASSUMPTIONS.requiredReturn,
       growth: DEFAULT_ASSUMPTIONS.growth,
+      // A média dos 12 meses é o rendimento mensal da pesquisa (ela não traz o último mês).
+      monthlyDividend: isFii && suggestion.dividends !== null ? suggestion.dividends / MONTHS_IN_YEAR : null,
+      monthlyYield: DEFAULT_ASSUMPTIONS.fiiMonthlyYield,
+      targetPvp: DEFAULT_ASSUMPTIONS.fiiPvp,
     },
     METHODS_BY_ASSET[suggestion.kind]
   );

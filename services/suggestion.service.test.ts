@@ -60,13 +60,14 @@ describe("rankSuggestions", () => {
     expect(getMargin(group.items[2])).toBeNull();
   });
 
-  it("FII só usa Bazin e marca o que já está na carteira", () => {
+  it("FII usa os métodos de fundo e marca o que já está na carteira", () => {
     const batch: SuggestionBatch = { researchedAt: "2026-12-15", items: [fii("MXRF11", 10, 1.2)] };
     const [group] = rankSuggestions(batch, new Set(["MXRF11"]));
     expect(group.kind).toBe("fii");
     expect(group.items[0].isOwned).toBe(true);
-    expect(group.items[0].ceiling?.methods.map((method) => method.id)).toEqual(["bazin"]);
-    expect(group.items[0].ceiling?.lowest?.value).toBe(20);
+    expect(group.items[0].ceiling?.methods.map((method) => method.id)).toEqual(["dyMonthly", "dyAnnual", "pvp"]);
+    // 1,2 ÷ 10% = 12 no anual; o mensal (0,1 ÷ 0,8% = 12,5) é maior; sem VP o P/VP não conta.
+    expect(group.items[0].ceiling?.lowest?.value).toBe(12);
   });
 
   it("não devolve grupos vazios", () => {
