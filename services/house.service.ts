@@ -4,6 +4,7 @@ import { joinCardNote, MAX_NOTE_TEXT, splitCardNote } from "@/lib/house-card";
 import { shiftMonth } from "@/lib/month";
 import * as houseRepository from "@/repositories/house.repository";
 import type {
+  AddPurchaseInput,
   BillInput,
   BoxEntryInput,
   BoxInput,
@@ -76,8 +77,17 @@ export async function stopBill(id: string, month: MonthKey): Promise<void> {
   );
 }
 
-export async function addPurchase(input: NewPurchaseInput): Promise<void> {
-  await houseRepository.savePurchase({ ...newStamp(), ...input, checkedMonths: [] });
+/**
+ * Compra nova. De quem é o cartão é a cor do check, como o toque nele faz (`cyclePurchaseCheck`): marcado na fatura da
+ * compra, sem marca na descrição é a segunda pessoa (verde) e com `[0]` a primeira (rosa). Sem escolha, fica vazio.
+ */
+export async function addPurchase({ card, ...input }: AddPurchaseInput): Promise<void> {
+  await houseRepository.savePurchase({
+    ...newStamp(),
+    ...input,
+    note: card === 0 ? joinCardNote(0, input.note) : input.note,
+    checkedMonths: card === null ? [] : [getInvoiceMonth(input.date)],
+  });
 }
 
 export async function updatePurchase(id: string, input: NewPurchaseInput): Promise<void> {

@@ -8,13 +8,13 @@ import { Button } from "@/components/ui/button";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import type { CardHolder } from "@/lib/house-card";
 import { dayLabel, monthName } from "@/lib/month";
-import { cn, formatCurrencyBRL } from "@/lib/utils";
+import { formatCurrencyBRL } from "@/lib/utils";
 import type { ParsedReceipt } from "@/schemas/house.schema";
 import { getInvoiceMonth } from "@/services/house-summary.service";
 import { findLinkCandidates, findReceiptByKey } from "@/services/receipt-metrics.service";
 import type { House } from "@/types/house";
 
-import { PERSON_COLORS } from "./category";
+import { CardChoice } from "./card-choice";
 import { ReceiptItems } from "./receipt-items";
 import { NEW_PURCHASE, ReceiptLinkChoice } from "./receipt-link-choice";
 
@@ -100,7 +100,7 @@ export function ReceiptReview({ house, receipt, onBack, onDone }: ReceiptReviewP
               />
             </div>
           )}
-          {isNew && <CardChoice people={house.settings.people} value={card} onChange={setCard} />}
+          {isNew && <CardChoice people={house.settings.people} value={card} onChange={setCard} idPrefix="receipt" hasHint />}
         </>
       )}
 
@@ -118,51 +118,6 @@ export function ReceiptReview({ house, receipt, onBack, onDone }: ReceiptReviewP
           {isSaving ? "Lançando…" : "Lançar nota"}
         </Button>
       </div>
-    </div>
-  );
-}
-
-interface CardChoiceProps {
-  people: House["settings"]["people"];
-  value: CardHolder | null;
-  onChange: (value: CardHolder | null) => void;
-}
-
-/**
- * De quem é o cartão da compra nova: a mesma cor do check da lista de compras (Thais rosa, Julio verde). Opcional:
- * sem escolha o check fica vazio, e um toque de novo na escolhida desfaz.
- */
-function CardChoice({ people, value, onChange }: CardChoiceProps) {
-  return (
-    <div className="flex flex-col gap-1.5">
-      <p id="receipt-card-choice" className="eyebrow">
-        De quem é o cartão?
-      </p>
-      <div role="radiogroup" aria-labelledby="receipt-card-choice" className="grid grid-cols-2 gap-1.5">
-        {people.map((name, index) => {
-          const holder: CardHolder = index === 0 ? 0 : 1;
-          const isChosen = value === holder;
-          return (
-            <button
-              key={holder}
-              type="button"
-              role="radio"
-              aria-checked={isChosen}
-              onClick={() => onChange(isChosen ? null : holder)}
-              className={cn(
-                "flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-[14px] px-3 text-[14px] font-medium text-ink ring-1 ring-inset transition-[background-color,box-shadow]",
-                isChosen ? "bg-lime-soft ring-2 ring-ink" : "bg-surface ring-line hover:bg-raised"
-              )}
-            >
-              <span aria-hidden className={cn("h-3 w-3 flex-none rounded-full", PERSON_COLORS[holder])} />
-              {name}
-            </button>
-          );
-        })}
-      </div>
-      <p className="text-[12px] text-muted">
-        {value === null ? "Sem escolher, o check fica vazio e dá para marcar depois na lista." : "A compra já entra conferida, com a cor desse cartão."}
-      </p>
     </div>
   );
 }

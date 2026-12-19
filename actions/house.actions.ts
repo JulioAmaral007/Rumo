@@ -1,10 +1,12 @@
 import {
+  addPurchaseSchema,
   billInputSchema,
   boxEntrySchema,
   boxInputSchema,
   houseRulesSchema,
   newPurchaseSchema,
   newReceiptSchema,
+  type AddPurchaseInput,
   type BillInput,
   type BoxEntryInput,
   type BoxInput,
@@ -52,8 +54,8 @@ export const saveBillAction = (input: BillInput) =>
 export const stopBillAction = (id: string, month: MonthKey) =>
   run("stop-bill", () => houseService.stopBill(id, month));
 
-export const addPurchaseAction = (input: NewPurchaseInput) =>
-  parseAndRun("add-purchase", newPurchaseSchema, input, houseService.addPurchase);
+export const addPurchaseAction = (input: AddPurchaseInput) =>
+  parseAndRun("add-purchase", addPurchaseSchema, input, houseService.addPurchase);
 
 export const updatePurchaseAction = (id: string, input: NewPurchaseInput) =>
   parseAndRun("update-purchase", newPurchaseSchema, input, (data) => houseService.updatePurchase(id, data));

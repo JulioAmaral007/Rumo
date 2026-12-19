@@ -11,20 +11,23 @@ import { confirmAction } from "@/components/ui/confirm-dialog";
 import { CurrencyInput } from "@/components/ui/currency-input";
 import { DatePicker } from "@/components/ui/date-picker";
 import { Input } from "@/components/ui/input";
-import { joinCardNote, splitCardNote, MAX_NOTE_TEXT } from "@/lib/house-card";
+import { joinCardNote, splitCardNote, MAX_NOTE_TEXT, type CardHolder } from "@/lib/house-card";
 import { monthName } from "@/lib/month";
 import { cn, parseCurrencyInput } from "@/lib/utils";
 import { PURCHASE_CATEGORIES } from "@/schemas/house.schema";
 import { getInvoiceMonth } from "@/services/house-summary.service";
-import type { HousePurchase } from "@/types/house";
+import type { HousePurchase, HouseSettings } from "@/types/house";
 import type { MonthKey } from "@/types/month";
 
+import { CardChoice } from "./card-choice";
 import { CATEGORY_META } from "./category";
 
 interface PurchaseFormProps {
   today: string;
   /** A fatura na tela, para avisar quando a compra cai em outra. */
   month: MonthKey;
+  /** As duas pessoas da casa, para dizer de quem é o cartão da compra nova. */
+  people: HouseSettings["people"];
   /** Presente ao editar. */
   purchase?: HousePurchase;
   onDone?: () => void;
@@ -36,12 +39,14 @@ interface PurchaseFormProps {
 }
 
 /** Lançar ou editar uma compra no cartão da casa. */
-export function PurchaseForm({ today, month, purchase, onDone, idPrefix, className, isQuick = false }: PurchaseFormProps) {
+export function PurchaseForm({ today, month, people, purchase, onDone, idPrefix, className, isQuick = false }: PurchaseFormProps) {
   const [value, setValue] = useState(() => (purchase ? String(Math.round(purchase.amount * 100)) : ""));
   const saved = purchase ? splitCardNote(purchase.note) : null;
   const [category, setCategory] = useState(purchase?.category ?? "market");
   const [date, setDate] = useState(purchase?.date ?? today);
   const [note, setNote] = useState(saved?.text ?? "");
+  // Só na compra nova: numa compra lançada, quem pagou é a cor do check na lista.
+  const [card, setCard] = useState<CardHolder | null>(null);
   const [installments, setInstallments] = useState(String(purchase?.installments ?? 1));
   const [error, setError] = useState<string | undefined>();
   const [isSaving, setIsSaving] = useState(false);
@@ -59,7 +64,7 @@ export function PurchaseForm({ today, month, purchase, onDone, idPrefix, classNa
       installments: category === "installment" ? Number(installments) : 1,
     };
     setIsSaving(true);
-    const result = purchase ? await updatePurchaseAction(purchase.id, input) : await addPurchaseAction(input);
+    const result = purchase ? await updatePurchaseAction(purchase.id, input) : await addPurchaseAction({ ...input, card });
     setIsSaving(false);
     if (result.error) {
       setError(result.error);
@@ -70,6 +75,7 @@ export function PurchaseForm({ today, month, purchase, onDone, idPrefix, classNa
     if (!purchase) {
       setValue("");
       setNote("");
+      setCard(null);
       if (invoiceMonth !== month) toast.success(`Entrou na fatura de ${monthName(invoiceMonth)}.`);
     }
     onDone?.();
@@ -139,6 +145,8 @@ export function PurchaseForm({ today, month, purchase, onDone, idPrefix, classNa
           );
         })}
       </div>
+
+      {!purchase && <CardChoice people={people} value={card} onChange={setCard} idPrefix={idPrefix} isOnDeep={isQuick} />}
 
       {hasNote && (
         <div className={cn("grid grid-cols-1 gap-3", category === "installment" && "@md:grid-cols-2")}>

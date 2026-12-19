@@ -129,6 +129,11 @@ export const newPurchaseSchema = z.object({
   installments: installmentCount,
 });
 
+/** Compra nova: além dos dados, de quem é o cartão (a posição em `people`); `null` deixa o check vazio. */
+export const addPurchaseSchema = newPurchaseSchema.extend({
+  card: z.union([z.literal(0), z.literal(1)]).nullable(),
+});
+
 export const parsedReceiptSchema = receiptBodySchema;
 
 /** O que a tela manda ao guardar uma nota lida: a nota, a categoria da compra e, se houver, a compra já lançada. */
@@ -174,6 +179,7 @@ export const houseRulesSchema = houseSettingsSchema.omit({ paid: true });
 export type ParsedReceipt = z.infer<typeof parsedReceiptSchema>;
 export type NewReceiptInput = z.infer<typeof newReceiptSchema>;
 export type NewPurchaseInput = z.infer<typeof newPurchaseSchema>;
+export type AddPurchaseInput = z.infer<typeof addPurchaseSchema>;
 export type BillInput = z.infer<typeof billInputSchema>;
 export type BoxInput = z.infer<typeof boxInputSchema>;
 export type BoxEntryInput = z.infer<typeof boxEntrySchema>;

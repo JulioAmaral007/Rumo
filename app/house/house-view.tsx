@@ -170,7 +170,7 @@ export function HouseView() {
           isOpen={isOpen}
           className="min-w-0 [grid-area:split]"
         />
-        <PurchaseEntryCard month={month} today={today} onScan={scanReceipt} className="min-w-0 [grid-area:entry]" />
+        <PurchaseEntryCard month={month} today={today} people={settings.people} onScan={scanReceipt} className="min-w-0 [grid-area:entry]" />
 
         {showRest && (
           <>
@@ -247,6 +247,7 @@ export function HouseView() {
             <PurchaseForm
               today={today}
               month={month}
+              people={settings.people}
               purchase={house.purchases.find((purchase) => purchase.id === sheet.id)}
               idPrefix="sheet-purchase"
               onDone={closeSheet}
