@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 import { EMPTY_HOUSE } from "@/schemas/house.schema";
 import * as compareService from "@/services/house-compare.service";
 import * as summaryService from "@/services/house-summary.service";
+import * as receiptService from "@/services/receipt-metrics.service";
 
 import { DataError } from "../_dashboard/data-status";
 import { MonthSwitcher } from "../_dashboard/month-switcher";
@@ -33,7 +34,11 @@ import { InvoiceCard } from "./invoice-card";
 import { PaceCard } from "./pace-card";
 import { PurchaseEntryCard } from "./purchase-entry-card";
 import { PurchaseForm } from "./purchase-form";
+import { PurchaseReceipt } from "./purchase-receipt";
+import { PricesCard } from "./prices-card";
 import { PurchasesCard } from "./purchases-card";
+import { ReceiptSheet } from "./receipt-sheet";
+import { ReceiptsCard } from "./receipts-card";
 import { SplitCard } from "./split-card";
 
 const PERIOD_OPTIONS = [
@@ -55,13 +60,15 @@ type OpenSheet =
   | { kind: "bill"; id?: string }
   | { kind: "box"; id?: string }
   | { kind: "entry" }
-  | { kind: "purchase"; id?: string };
+  | { kind: "purchase"; id?: string }
+  | { kind: "receipt" };
 
 const SHEET_TITLES = {
   bill: ["Nova conta", "Editar conta"],
   box: ["Nova caixinha", "Editar caixinha"],
   entry: ["Caixinha", "Caixinha"],
   purchase: ["Nova compra", "Editar compra"],
+  receipt: ["Ler nota fiscal", "Ler nota fiscal"],
 } as const;
 
 export function HouseView() {
@@ -96,6 +103,7 @@ export function HouseView() {
       current: pair?.current ?? null,
       changes: pair ? compareService.getChanges(pair.previous, pair.current, CATEGORY_NAMES) : [],
       pace: compareService.getPace(house, month, today),
+      receipts: receiptService.getReceiptStats(house, month, period),
     };
   }, [house, month, today, period]);
 
@@ -106,6 +114,7 @@ export function HouseView() {
   const editBox = useCallback((id: string) => setSheet({ kind: "box", id }), []);
   const moveBox = useCallback(() => setSheet({ kind: "entry" }), []);
   const newPurchase = useCallback(() => setSheet({ kind: "purchase" }), []);
+  const scanReceipt = useCallback(() => setSheet({ kind: "receipt" }), []);
   const editPurchase = useCallback((id: string) => setSheet({ kind: "purchase", id }), []);
 
   const isReady = stored !== null;
@@ -122,9 +131,18 @@ export function HouseView() {
   const isOpen = today <= cycle.end;
   const lastPurchase = view.items[0]?.purchase.date;
 
+  const hasReceipts = house.receipts.length > 0;
+  // A nota da compra aberta na janela de editar, com os itens e "Desligar nota".
+  const sheetReceipt =
+    sheet?.kind === "purchase" && sheet.id ? house.receipts.find((receipt) => receipt.purchaseId === sheet.id) : undefined;
   const present = new Set(["head", "split", "entry"]);
   if (showRest) {
     for (const name of ["card", "week", "bills", "boxes", "buys", "history", "cost", "changes", "pace", "cats"]) present.add(name);
+    // Sem nenhuma nota lida, os dois cartões de métricas só ocupariam lugar.
+    if (hasReceipts) {
+      present.add("notes");
+      present.add("prices");
+    }
   }
 
   return (
@@ -152,7 +170,7 @@ export function HouseView() {
           isOpen={isOpen}
           className="min-w-0 [grid-area:split]"
         />
-        <PurchaseEntryCard month={month} today={today} className="min-w-0 [grid-area:entry]" />
+        <PurchaseEntryCard month={month} today={today} onScan={scanReceipt} className="min-w-0 [grid-area:entry]" />
 
         {showRest && (
           <>
@@ -200,6 +218,13 @@ export function HouseView() {
             />
             <PaceCard pace={comparison.pace} className="min-w-0 [grid-area:pace]" />
             <CategoryHistoryCard history={comparison.history} goals={settings.goals} className="min-w-0 [grid-area:cats]" />
+            {/* Só com notas lidas: um card de área que não está no `present` cria colunas implícitas e estreita a grade. */}
+            {hasReceipts && (
+              <>
+                <ReceiptsCard stats={comparison.receipts} months={period} className="min-w-0 [grid-area:notes]" />
+                <PricesCard changes={comparison.receipts.priceChanges} months={period} className="min-w-0 [grid-area:prices]" />
+              </>
+            )}
           </>
         )}
       </div>
@@ -217,6 +242,7 @@ export function HouseView() {
             <BoxForm bills={house.bills} box={house.boxes.find((box) => box.id === sheet.id)} onClose={closeSheet} />
           )}
           {sheet.kind === "entry" && <BoxEntryForm month={month} today={today} boxes={house.boxes} onClose={closeSheet} />}
+          {sheet.kind === "receipt" && <ReceiptSheet house={house} onDone={closeSheet} />}
           {sheet.kind === "purchase" && (
             <PurchaseForm
               today={today}
@@ -226,6 +252,7 @@ export function HouseView() {
               onDone={closeSheet}
             />
           )}
+          {sheet.kind === "purchase" && sheetReceipt && <PurchaseReceipt receipt={sheetReceipt} />}
         </Sheet>
       )}
     </>
