@@ -120,7 +120,7 @@ export function storeKey(receipt: Pick<HouseReceipt, "storeCnpj" | "storeName">)
 }
 
 /** O produto é da rede: o código interno de uma não diz nada na outra. Sem código, vale o nome. */
-function itemKey(receipt: HouseReceipt, item: HouseReceipt["items"][number]): string {
+export function productKey(receipt: HouseReceipt, item: HouseReceipt["items"][number]): string {
   return `${storeKey(receipt)}|${item.code || item.name}`;
 }
 
@@ -133,15 +133,19 @@ interface Purchased {
   visits: { date: string; quantity: number; spent: number }[];
 }
 
-/** As notas das últimas `count` faturas, até a do mês na tela. */
-export function getReceiptStats(house: House, month: MonthKey, count: number): ReceiptStats {
+/** As notas das últimas `count` faturas, até a do mês na tela, da mais antiga para a mais nova. */
+export function getPeriodReceipts(house: House, month: MonthKey, count: number): HouseReceipt[] {
   const first = shiftMonth(month, -(count - 1));
-  const receipts = house.receipts
+  return house.receipts
     .filter((receipt) => {
       const invoice = getInvoiceMonth(receipt.date);
       return invoice >= first && invoice <= month;
     })
     .sort((a, b) => a.date.localeCompare(b.date));
+}
+
+export function getReceiptStats(house: House, month: MonthKey, count: number): ReceiptStats {
+  const receipts = getPeriodReceipts(house, month, count);
 
   const stores = new Map<string, Omit<StoreStat, "branches"> & { cnpjs: Set<string> }>();
   const products = new Map<string, Purchased>();
@@ -165,7 +169,7 @@ export function getReceiptStats(house: House, month: MonthKey, count: number): R
     for (const item of receipt.items) {
       itemLines += 1;
       itemsSpent += item.total;
-      const key = itemKey(receipt, item);
+      const key = productKey(receipt, item);
       const line = thisReceipt.get(key) ?? { name: item.name, unit: item.unit, quantity: 0, spent: 0 };
       line.quantity += item.quantity;
       line.spent += item.total;

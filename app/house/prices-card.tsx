@@ -1,21 +1,24 @@
 "use client";
 
 import { memo } from "react";
-import { ArrowDownRight, ArrowUpRight, Tag } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, Tag, TriangleAlert } from "lucide-react";
 
 import { Card } from "@/components/ui/card";
 import { dayMonthLabel } from "@/lib/month";
 import { cn, formatCurrencyBRL } from "@/lib/utils";
 import type { PriceChange } from "@/services/receipt-metrics.service";
+import { PRICE_ALERT_THRESHOLD, type PriceAlert } from "@/services/receipt-products.service";
 
 interface PricesCardProps {
   changes: PriceChange[];
+  /** O que ficou mais caro desde a compra anterior. */
+  alerts: PriceAlert[];
   months: number;
   className?: string;
 }
 
 /** Os produtos cujo preço mudou entre a primeira e a última nota do período, no mesmo mercado (filiais da mesma rede contam juntas). */
-export const PricesCard = memo(function PricesCard({ changes, months, className }: PricesCardProps) {
+export const PricesCard = memo(function PricesCard({ changes, alerts, months, className }: PricesCardProps) {
   return (
     <Card className={cn("flex flex-col gap-4", className)}>
       <div className="flex flex-col gap-1">
@@ -27,6 +30,35 @@ export const PricesCard = memo(function PricesCard({ changes, months, className 
           Da primeira à última nota em {months} {months === 1 ? "fatura" : "faturas"}
         </p>
       </div>
+
+      {alerts.length > 0 && (
+        <section aria-labelledby="price-alerts" className="flex flex-col gap-2.5 rounded-[16px] bg-sunken px-4 py-3.5">
+          <h4 id="price-alerts" className="flex items-center gap-2 text-[13px] font-semibold text-bad">
+            <TriangleAlert className="h-4 w-4 flex-none" aria-hidden />
+            Subiu desde a última compra
+          </h4>
+          <ul className="flex flex-col gap-2">
+            {alerts.map((alert) => (
+              <li key={alert.key} className="flex items-baseline justify-between gap-3 text-[13px]">
+                <span className="min-w-0">
+                  <span className="block truncate text-ink">{alert.name}</span>
+                  <span className="text-[12px] text-faint">
+                    {formatCurrencyBRL(alert.previous.price)} em {dayMonthLabel(alert.previous.date)} →{" "}
+                    {formatCurrencyBRL(alert.latest.price)} em {dayMonthLabel(alert.latest.date)} (por {alert.unit})
+                  </span>
+                </span>
+                <span className="money flex-none font-semibold text-bad">
+                  +{(alert.change * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%
+                  <span className="sr-only"> mais caro</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+          <p className="text-[12px] text-faint">
+            Avisa a partir de {Math.round(PRICE_ALERT_THRESHOLD * 100)}% de alta, no mesmo mercado.
+          </p>
+        </section>
+      )}
 
       {changes.length === 0 ? (
         <p className="py-8 text-center text-[13px] leading-relaxed text-muted">

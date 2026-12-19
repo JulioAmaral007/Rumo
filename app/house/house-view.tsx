@@ -12,6 +12,7 @@ import { EMPTY_HOUSE } from "@/schemas/house.schema";
 import * as compareService from "@/services/house-compare.service";
 import * as summaryService from "@/services/house-summary.service";
 import * as receiptService from "@/services/receipt-metrics.service";
+import * as productService from "@/services/receipt-products.service";
 
 import { DataError } from "../_dashboard/data-status";
 import { MonthSwitcher } from "../_dashboard/month-switcher";
@@ -36,10 +37,12 @@ import { PurchaseEntryCard } from "./purchase-entry-card";
 import { PurchaseForm } from "./purchase-form";
 import { PurchaseReceipt } from "./purchase-receipt";
 import { PricesCard } from "./prices-card";
+import { ProductTypesCard } from "./product-types-card";
 import { PurchasesCard } from "./purchases-card";
 import { ReceiptSheet } from "./receipt-sheet";
 import { ReceiptsCard } from "./receipts-card";
 import { SplitCard } from "./split-card";
+import { StoreCompareCard } from "./store-compare-card";
 
 const PERIOD_OPTIONS = [
   { value: 3, label: "3 meses" },
@@ -83,17 +86,21 @@ export function HouseView() {
 
   const view = useMemo(() => {
     const items = summaryService.getInvoiceItems(house.purchases, month);
+    const weeks = summaryService.getWeeks(house.purchases, month, today);
     return {
       summary: summaryService.getHouseMonth(house, month),
       boxes: summaryService.getBoxes(house, month),
       items,
       totals: summaryService.getCategoryTotals(items),
-      weeks: summaryService.getWeeks(house.purchases, month, today),
+      weeks,
+      // De que cada semana foi feita, pelas notas lidas.
+      weekMixes: productService.getWeekMixes(house.receipts, weeks),
       plannedLimit: summaryService.getPlannedWeeklyLimit(house.settings.goals, month),
     };
   }, [house, month, today]);
 
   const comparison = useMemo(() => {
+    const periodReceipts = receiptService.getPeriodReceipts(house, month, period);
     const [previous, current] = compareService.getHistory(house, month, 2);
     // Só compara meses seguidos: o segundo precisa ser o mês na tela.
     const pair = previous && current?.month === month ? { previous, current } : null;
@@ -104,6 +111,9 @@ export function HouseView() {
       changes: pair ? compareService.getChanges(pair.previous, pair.current, CATEGORY_NAMES) : [],
       pace: compareService.getPace(house, month, today),
       receipts: receiptService.getReceiptStats(house, month, period),
+      groups: productService.getGroupBreakdown(periodReceipts),
+      alerts: productService.getPriceAlerts(periodReceipts),
+      stores: productService.getStoreComparison(periodReceipts),
     };
   }, [house, month, today, period]);
 
@@ -141,7 +151,9 @@ export function HouseView() {
     // Sem nenhuma nota lida, os dois cartões de métricas só ocupariam lugar.
     if (hasReceipts) {
       present.add("notes");
+      present.add("types");
       present.add("prices");
+      present.add("compare");
     }
   }
 
@@ -184,6 +196,7 @@ export function HouseView() {
             />
             <FoodWeekCard
               weeks={view.weeks}
+              mixes={view.weekMixes}
               limit={settings.weeklyLimit}
               plannedLimit={view.plannedLimit}
               className="min-w-0 [grid-area:week]"
@@ -222,7 +235,14 @@ export function HouseView() {
             {hasReceipts && (
               <>
                 <ReceiptsCard stats={comparison.receipts} months={period} className="min-w-0 [grid-area:notes]" />
-                <PricesCard changes={comparison.receipts.priceChanges} months={period} className="min-w-0 [grid-area:prices]" />
+                <ProductTypesCard groups={comparison.groups} months={period} className="min-w-0 [grid-area:types]" />
+                <PricesCard
+                  changes={comparison.receipts.priceChanges}
+                  alerts={comparison.alerts}
+                  months={period}
+                  className="min-w-0 [grid-area:prices]"
+                />
+                <StoreCompareCard comparison={comparison.stores} months={period} className="min-w-0 [grid-area:compare]" />
               </>
             )}
           </>

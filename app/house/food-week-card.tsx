@@ -7,9 +7,16 @@ import { Card } from "@/components/ui/card";
 import { dayMonthLabel } from "@/lib/month";
 import { cn, formatCurrencyBRL, round2 } from "@/lib/utils";
 import type { HouseWeek } from "@/services/house-summary.service";
+import { PRODUCT_GROUP_LABELS } from "@/services/product-group.service";
+import type { WeekMix } from "@/services/receipt-products.service";
+
+import { GroupBar } from "./group-bar";
+import { PRODUCT_GROUP_META } from "./product-group-meta";
 
 interface FoodWeekCardProps {
   weeks: HouseWeek[];
+  /** De que cada semana foi feita, pelas notas lidas (só as semanas que têm nota). */
+  mixes: WeekMix[];
   limit: number;
   /** O limite semanal que as metas de mercado e carne permitem. */
   plannedLimit: number;
@@ -17,7 +24,7 @@ interface FoodWeekCardProps {
 }
 
 /** Comida da semana: mercado e carne de cada semana da fatura contra o limite. */
-export const FoodWeekCard = memo(function FoodWeekCard({ weeks, limit, plannedLimit, className }: FoodWeekCardProps) {
+export const FoodWeekCard = memo(function FoodWeekCard({ weeks, mixes, limit, plannedLimit, className }: FoodWeekCardProps) {
   const started = weeks.filter((week) => week.status !== "future");
   const within = started.filter((week) => week.spent <= limit).length;
   const scale = Math.max(limit * 1.5, ...weeks.map((week) => week.spent));
@@ -49,6 +56,9 @@ export const FoodWeekCard = memo(function FoodWeekCard({ weeks, limit, plannedLi
         {weeks.map((week) => {
           const over = round2(week.spent - limit);
           const isFuture = week.status === "future";
+          const mix = mixes.find((item) => item.number === week.number);
+          // As notas podem somar um pouco mais que a compra (desconto no cartão): a barra não passa do total.
+          const uncovered = mix ? Math.max(0, round2(week.spent - mix.covered)) : 0;
           return (
             <li key={week.number} className="flex flex-col gap-1.5">
               <div className="flex flex-wrap items-baseline justify-between gap-x-3 text-[13px]">
@@ -87,6 +97,26 @@ export const FoodWeekCard = memo(function FoodWeekCard({ weeks, limit, plannedLi
                 )}
                 <span className="absolute -top-1 h-5 w-0.5 bg-ink" style={{ left: limitAt }} />
               </div>
+              {mix && (
+                <div className="mt-1 flex flex-col gap-1.5">
+                  <GroupBar groups={mix.groups} rest={uncovered} />
+                  <ul className="flex flex-wrap gap-x-3 gap-y-1 text-[12px] text-muted">
+                    {mix.groups.map((group) => (
+                      <li key={group.group} className="flex items-center gap-1.5">
+                        <span aria-hidden className={cn("h-2 w-2 flex-none rounded-[2px]", PRODUCT_GROUP_META[group.group].fill)} />
+                        {PRODUCT_GROUP_LABELS[group.group]}{" "}
+                        <span className="money font-semibold text-ink">{formatCurrencyBRL(group.spent)}</span>
+                      </li>
+                    ))}
+                    {uncovered > 0 && (
+                      <li className="flex items-center gap-1.5 text-faint">
+                        <span aria-hidden className="h-2 w-2 flex-none rounded-[2px] bg-sunken ring-1 ring-line" />
+                        Sem nota <span className="money font-semibold">{formatCurrencyBRL(uncovered)}</span>
+                      </li>
+                    )}
+                  </ul>
+                </div>
+              )}
             </li>
           );
         })}
