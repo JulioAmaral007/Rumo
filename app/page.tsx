@@ -1,19 +1,14 @@
-import { Suspense } from "react";
-import { preconnect } from "react-dom";
+import type { Metadata } from "next";
 
-import { getSupabaseEnv } from "@/lib/supabase/env";
+import { LandingPage } from "./_landing/landing-page";
 
-import { Dashboard } from "./_dashboard/dashboard";
-import { DashboardSkeleton } from "./_dashboard/dashboard-skeleton";
+export const metadata: Metadata = {
+  title: "Rumo · Saiba quanto vai sobrar antes do mês acabar",
+  description:
+    "Para quem ganha por hora, por dia ou por projeto: lance as horas e veja quanto vai entrar, quando as contas ficam cobertas e o que fazer com a sobra.",
+};
 
-export default function DashboardPage() {
-  // Abre a conexão com o banco enquanto o JavaScript ainda baixa; a primeira consulta já a encontra pronta.
-  preconnect(getSupabaseEnv().url, { crossOrigin: "anonymous" });
-
-  return (
-    // O cabeçalho vem do layout, já no HTML; o painel depende do mês na URL, lido no navegador.
-    <Suspense fallback={<DashboardSkeleton />}>
-      <Dashboard />
-    </Suspense>
-  );
+// Pública e sem dado de ninguém: a página é a mesma para todos.
+export default function LandingRoute() {
+  return <LandingPage />;
 }

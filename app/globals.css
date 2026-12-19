@@ -62,6 +62,9 @@
   --deep-line: rgb(255 255 255 / 0.14);
   --deep-empty: rgb(255 255 255 / 0.09);
   --deep-fill: #e8f2dc;
+  /* Faixas escuras da landing page: a de investimentos é mais funda, e o âmbar dela é claro para ler no escuro. */
+  --deep-strong: #0e211a;
+  --on-deep-warn: #f2a65e;
 
   /* Vidro da barra do celular: fundo, contorno, brilho das bordas e sombra. */
   --glass-bg: rgb(255 255 255 / 0.42);
@@ -119,6 +122,8 @@
   --deep-line: rgb(255 255 255 / 0.14);
   --deep-empty: rgb(255 255 255 / 0.09);
   --deep-fill: #e8f2dc;
+  --deep-strong: #0c2a1f;
+  --on-deep-warn: #f2a65e;
 
     --glass-bg: rgb(29 48 41 / 0.42);
     --glass-line: rgb(255 255 255 / 0.12);
@@ -169,6 +174,8 @@
   --deep-line: rgb(255 255 255 / 0.14);
   --deep-empty: rgb(255 255 255 / 0.09);
   --deep-fill: #e8f2dc;
+  --deep-strong: #0c2a1f;
+  --on-deep-warn: #f2a65e;
 
   --glass-bg: rgb(29 48 41 / 0.42);
   --glass-line: rgb(255 255 255 / 0.12);
@@ -220,6 +227,8 @@
   --color-deep-line: var(--deep-line);
   --color-deep-empty: var(--deep-empty);
   --color-deep-fill: var(--deep-fill);
+  --color-deep-strong: var(--deep-strong);
+  --color-on-deep-warn: var(--on-deep-warn);
 
   --font-sans: var(--font-fustat), ui-sans-serif, system-ui, sans-serif;
 
@@ -657,5 +666,32 @@ header[data-nav-floating] > [data-page-nav] {
   *::after {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+/*
+ * A grade de recursos da landing page ("Tudo num painel"): duas linhas de seis colunas no computador, duas colunas no
+ * tablet e uma no celular (cinco cards).
+ */
+.landing-bento {
+  display: grid;
+  gap: 20px;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-areas:
+    "cal cal cal bills bills bills"
+    "inst inst forecast forecast sobra sobra";
+}
+
+@media (max-width: 1023px) {
+  .landing-bento {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas: "cal cal" "bills bills" "forecast forecast" "inst sobra";
+  }
+}
+
+@media (max-width: 719px) {
+  .landing-bento {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "cal" "bills" "forecast" "inst" "sobra";
   }
 }

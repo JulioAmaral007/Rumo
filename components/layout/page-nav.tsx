@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 import type { MonthKey } from "@/types/month";
 
 const PAGES = [
-  { id: "dashboard", href: "/", label: "Painel", icon: LayoutDashboard },
+  { id: "dashboard", href: "/home", label: "Painel", icon: LayoutDashboard },
   { id: "investments", href: "/investments", label: "Investimentos", icon: ChartColumn },
   { id: "workout", href: "/workout", label: "Treino", icon: Dumbbell },
 ] as const;
@@ -21,7 +21,7 @@ export type PageId = (typeof PAGES)[number]["id"];
 
 /** A página do menu a que um caminho pertence; `null` fora delas (o login, por exemplo). */
 export function pageOf(pathname: string): PageId | null {
-  if (pathname === "/") return "dashboard";
+  if (pathname === "/home") return "dashboard";
   if (pathname === "/investments" || pathname.startsWith("/investments/")) return "investments";
   if (pathname === "/workout" || pathname.startsWith("/workout/")) return "workout";
   return null;

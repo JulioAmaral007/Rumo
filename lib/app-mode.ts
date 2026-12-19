@@ -6,9 +6,12 @@ export type AppMode = "personal" | "house";
 
 export const MODE_COOKIE = "rumo-mode";
 
-export const HOME_BY_MODE: Record<AppMode, string> = { personal: "/", house: "/house" };
+/** A landing page, aberta a todos: não é de nenhum modo e não pede sessão. */
+export const LANDING_PATH = "/";
 
-const PERSONAL_PATHS = ["/", "/investments", "/workout"];
+export const HOME_BY_MODE: Record<AppMode, string> = { personal: "/home", house: "/house" };
+
+const PERSONAL_PATHS = ["/home", "/investments", "/workout"];
 const ONE_YEAR_SECONDS = 60 * 60 * 24 * 365;
 
 export function parseAppMode(value: string | undefined): AppMode {

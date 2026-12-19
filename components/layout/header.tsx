@@ -68,7 +68,7 @@ export function AppHeader() {
         !isHouse && "sm:grid-cols-[1fr_auto_1fr]"
       )}
     >
-      <Link href={isHouse ? HOME_BY_MODE.house : "/"} aria-label="Rumo, início" className="flex min-h-11 flex-none items-center gap-2.5 justify-self-start rounded-md">
+      <Link href={isHouse ? HOME_BY_MODE.house : HOME_BY_MODE.personal} aria-label="Rumo, início" className="flex min-h-11 flex-none items-center gap-2.5 justify-self-start rounded-md">
         <Logo className="h-[30px] w-[30px]" />
         <span className="text-[24px] font-bold leading-none tracking-[-0.03em] text-ink">rumo</span>
       </Link>

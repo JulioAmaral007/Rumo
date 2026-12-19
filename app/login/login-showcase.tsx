@@ -1,4 +1,17 @@
-import { ChartColumn, CreditCard, Dumbbell, Repeat, ShoppingBag, Wallet, type LucideIcon } from "lucide-react";
+import {
+  ChartColumn,
+  CreditCard,
+  Dumbbell,
+  House,
+  ReceiptText,
+  Repeat,
+  ShoppingBag,
+  Sparkles,
+  Target,
+  Timer,
+  Wallet,
+  type LucideIcon,
+} from "lucide-react";
 
 import { Logo } from "@/components/layout/logo";
 import { cn } from "@/lib/utils";
@@ -8,15 +21,21 @@ const RINGS = [240, 380, 540, 720, 920, 1140];
 
 /**
  * Os gastos e a sobra usam a cor que o painel dá a cada um; as outras páginas, a do texto. As posições deixam a
- * bússola livre na menor largura em que o painel aparece (1024px).
+ * bússola livre na menor largura e altura em que o painel aparece (1024 × 768): à esquerda e à direita dela só há
+ * etiquetas encostadas na borda, e a do meio fica abaixo do último anel visível.
  */
 const TAGS: { label: string; icon: LucideIcon; color: string; position: string }[] = [
-  { label: "Fixos", icon: Repeat, color: "text-accent", position: "left-[14%] top-[17%]" },
-  { label: "Investimentos", icon: ChartColumn, color: "text-ink", position: "right-[12%] top-[9%]" },
-  { label: "Parcelas", icon: CreditCard, color: "text-parcel", position: "right-[6%] top-[38%]" },
-  { label: "Avulsos", icon: ShoppingBag, color: "text-single", position: "left-[6%] top-[53%]" },
-  { label: "Sobra", icon: Wallet, color: "text-good", position: "right-[8%] top-[70%]" },
-  { label: "Treino", icon: Dumbbell, color: "text-ink", position: "left-[16%] top-[79%]" },
+  { label: "Horas do dia", icon: Timer, color: "text-good", position: "left-[7%] top-[6%]" },
+  { label: "Investimentos", icon: ChartColumn, color: "text-ink", position: "right-[9%] top-[9%]" },
+  { label: "Fixos", icon: Repeat, color: "text-accent", position: "left-[24%] top-[21%]" },
+  { label: "Preço teto", icon: Target, color: "text-ink", position: "right-[4%] top-[25%]" },
+  { label: "Avulsos", icon: ShoppingBag, color: "text-single", position: "left-[4%] top-[39%]" },
+  { label: "Parcelas", icon: CreditCard, color: "text-parcel", position: "right-[3%] top-[42%]" },
+  { label: "Notas fiscais", icon: ReceiptText, color: "text-ink", position: "left-[6%] top-[56%]" },
+  { label: "Sobra", icon: Wallet, color: "text-good", position: "right-[7%] top-[59%]" },
+  { label: "Treino", icon: Dumbbell, color: "text-ink", position: "left-[15%] top-[72%]" },
+  { label: "Casa", icon: House, color: "text-ink", position: "right-[13%] top-[75%]" },
+  { label: "Análise com IA", icon: Sparkles, color: "text-ink", position: "left-1/2 top-[87%] -translate-x-1/2" },
 ];
 
 /** Painel ao lado do login, só em telas largas: a bússola no centro e, em volta, o que o app acompanha. */
@@ -58,7 +77,7 @@ export function LoginShowcase({ className }: { className?: string }) {
           Veja <span className="text-good">pra onde vai o salário</span> antes de ele chegar
         </p>
         <p className="mx-auto mt-3 max-w-[46ch] text-balance text-[15px] text-muted">
-          O que este mês custa e quanto sobra, com os investimentos e os treinos no mesmo lugar.
+          O que este mês custa e quanto sobra, com os investimentos, os treinos e as contas da casa no mesmo lugar.
         </p>
       </div>
     </aside>

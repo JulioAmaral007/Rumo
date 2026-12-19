@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
+import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
 
 import { Logo } from "@/components/layout/logo";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
-import { MODE_COOKIE, parseAppMode } from "@/lib/app-mode";
+import { LANDING_PATH, MODE_COOKIE, parseAppMode } from "@/lib/app-mode";
 
 import { LoginShowcase } from "./login-showcase";
 import { SignInForm } from "./sign-in-form";
@@ -22,7 +24,15 @@ export default async function LoginPage() {
       <div className="grid min-h-full lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:p-3">
         <div className="relative isolate flex flex-col items-center justify-center px-6 py-20">
           <div className="dot-field absolute inset-x-0 bottom-0 -z-10 h-2/5" aria-hidden />
-          <div className="absolute right-4 top-4 lg:left-4 lg:right-auto">
+          {/* A volta para a landing page e o tema: um em cada canto no celular, juntos à esquerda do `lg` para cima. */}
+          <div className="absolute inset-x-4 top-4 flex items-center justify-between gap-2 lg:justify-start">
+            <Link
+              href={LANDING_PATH}
+              className="flex h-11 items-center gap-2 rounded-full px-4 text-[14px] font-medium text-muted transition-colors hover:bg-raised hover:text-ink"
+            >
+              <ArrowLeft className="h-4 w-4" aria-hidden />
+              Início
+            </Link>
             <ThemeToggle />
           </div>
 

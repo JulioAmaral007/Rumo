@@ -1,14 +1,17 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-import { HOME_BY_MODE, MODE_COOKIE, parseAppMode, redirectForMode } from "@/lib/app-mode";
+import { HOME_BY_MODE, LANDING_PATH, MODE_COOKIE, parseAppMode, redirectForMode } from "@/lib/app-mode";
 import { getSupabaseEnv } from "@/lib/supabase/env";
 
 /**
- * Roda antes de cada página: renova a sessão e decide quem entra. Sem sessão, só o login e as rotas de
- * autenticação respondem; com sessão, o login leva direto ao painel.
+ * Roda antes de cada página: renova a sessão e decide quem entra. Sem sessão, só a landing page, o login e as rotas
+ * de autenticação respondem; com sessão, o login leva direto ao painel.
  */
 export async function proxy(request: NextRequest) {
+  // A landing page é pública e não lê dado nenhum: nem precisa perguntar ao Supabase quem está ali.
+  if (request.nextUrl.pathname === LANDING_PATH) return NextResponse.next({ request });
+
   const { url, key } = getSupabaseEnv();
   let response = NextResponse.next({ request });
 
@@ -47,5 +50,7 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|assets/).*)"],
+  // `api/` fica de fora: cada rota confere a sessão ela mesma (e renova o cookie), e passar por aqui antes seria
+  // conferir o token duas vezes a cada chamada. Sem sessão, a rota responde 401 em vez de um redirecionamento.
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|assets/|api/).*)"],
 };

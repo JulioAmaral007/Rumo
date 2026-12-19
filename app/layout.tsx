@@ -2,8 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Fustat } from "next/font/google";
 
 import { Toaster } from "@/components/feedback/toaster";
-import { AppHeader } from "@/components/layout/header";
-import { AppDock } from "@/components/layout/mobile-dock";
+import { AppFrame } from "@/components/layout/app-frame";
 import { PageChromeProvider } from "@/components/layout/page-chrome";
 import { ConfirmHost } from "@/components/ui/confirm-dialog";
 import { THEME_INIT_SCRIPT } from "@/lib/theme";
@@ -50,22 +49,12 @@ export default function RootLayout({
       </head>
       <body className="antialiased">
         {/*
-          O cabeçalho e a barra do celular ficam aqui, montados uma vez: trocar de página só troca o que está entre
-          eles. Cada página registra a própria ação de adicionar com `usePageChrome`.
+          O cabeçalho e a barra do celular ficam aqui, montados uma vez (`AppFrame`): trocar de página só troca o que
+          está entre eles. Cada página registra a própria ação de adicionar com `usePageChrome`. A landing page fica fora
+          dessa moldura.
         */}
         <PageChromeProvider>
-          {/*
-            Sem moldura atrás dos cards (pedido do dono): os cards ficam direto sobre o fundo. O cabeçalho e as páginas
-            param em 1620px e se centram: além disso os cards esticam demais. Quantas colunas cabem é com a grade de cada
-            página (`lib/board.ts`).
-          */}
-          <main className="min-h-screen overflow-x-clip px-3 pb-24 sm:px-[clamp(16px,2vw,48px)] sm:pb-[clamp(16px,3vw,40px)]">
-            <div className="mx-auto w-full max-w-[1620px]">
-              <AppHeader />
-              {children}
-            </div>
-          </main>
-          <AppDock />
+          <AppFrame>{children}</AppFrame>
         </PageChromeProvider>
         <Toaster />
         <ConfirmHost />

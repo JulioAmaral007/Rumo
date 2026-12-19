@@ -212,7 +212,7 @@ export const FreedomCard = memo(function FreedomCard({
               Sem gastos em {monthName(month)} não há o que cobrir.
               Cadastre-os no{" "}
               <Link
-                href="/"
+                href="/home"
                 className="font-semibold text-ink underline underline-offset-2"
               >
                 painel
