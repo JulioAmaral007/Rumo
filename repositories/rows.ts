@@ -11,7 +11,7 @@ import { suggestionsSchema } from "@/schemas/suggestion.schema";
 import { workoutSchema } from "@/schemas/workout.schema";
 import type { Asset } from "@/types/asset";
 import type { Expense } from "@/types/expense";
-import type { House, HouseBill, HouseBox, HousePurchase, HouseSettings } from "@/types/house";
+import type { House, HouseBill, HouseBox, HousePurchase, HouseReceipt, HouseSettings } from "@/types/house";
 import type { DayEntry, Income, WorkedHours } from "@/types/income";
 import type { Investment, Portfolio } from "@/types/investment";
 import type { MonthKey } from "@/types/month";
@@ -250,6 +250,18 @@ export interface HousePurchaseRow {
   created_at: string;
 }
 
+export interface HouseReceiptRow {
+  id: string;
+  purchase_id: string;
+  access_key: string;
+  store_name: string;
+  store_cnpj: string;
+  day: string;
+  total: number;
+  items: HouseReceipt["items"];
+  created_at: string;
+}
+
 export interface HouseBoxRow {
   id: string;
   name: string;
@@ -264,6 +276,7 @@ export function toHouse(
   settings: HouseSettingsRow | null,
   bills: HouseBillRow[],
   purchases: HousePurchaseRow[],
+  receipts: HouseReceiptRow[],
   boxes: HouseBoxRow[]
 ): House {
   return houseSchema.parse({
@@ -296,6 +309,17 @@ export function toHouse(
       note: row.note,
       installments: row.installments,
       checkedMonths: row.checked_months,
+      createdAt: row.created_at,
+    })),
+    receipts: receipts.map((row) => ({
+      id: row.id,
+      purchaseId: row.purchase_id,
+      accessKey: row.access_key,
+      storeName: row.store_name,
+      storeCnpj: row.store_cnpj,
+      date: row.day,
+      total: row.total,
+      items: row.items,
       createdAt: row.created_at,
     })),
     boxes: boxes.map((row) => ({
@@ -347,6 +371,20 @@ export function fromHousePurchase(purchase: HousePurchase): HousePurchaseRow {
     installments: purchase.installments,
     checked_months: purchase.checkedMonths,
     created_at: purchase.createdAt,
+  };
+}
+
+export function fromHouseReceipt(receipt: HouseReceipt): HouseReceiptRow {
+  return {
+    id: receipt.id,
+    purchase_id: receipt.purchaseId,
+    access_key: receipt.accessKey,
+    store_name: receipt.storeName,
+    store_cnpj: receipt.storeCnpj,
+    day: receipt.date,
+    total: receipt.total,
+    items: receipt.items,
+    created_at: receipt.createdAt,
   };
 }
 

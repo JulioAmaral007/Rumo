@@ -9,7 +9,7 @@ import type { YieldSettingsInput } from "@/schemas/investment.schema";
 import type { AppData } from "@/types/app-data";
 import type { Asset } from "@/types/asset";
 import type { Expense } from "@/types/expense";
-import type { HouseBill, HouseBox, HousePurchase, HouseSettings } from "@/types/house";
+import type { HouseBill, HouseBox, HousePurchase, HouseReceipt, HouseSettings } from "@/types/house";
 import type { DayEntry } from "@/types/income";
 import type { Investment } from "@/types/investment";
 import type { MonthKey } from "@/types/month";
@@ -23,6 +23,7 @@ import {
   fromHouseBill,
   fromHouseBox,
   fromHousePurchase,
+  fromHouseReceipt,
   fromHouseSettings,
   fromInvestment,
   fromLogEntry,
@@ -42,6 +43,7 @@ import {
   type HouseBillRow,
   type HouseBoxRow,
   type HousePurchaseRow,
+  type HouseReceiptRow,
   type HouseSettingsRow,
   type InvestmentRow,
   type SettingsRow,
@@ -90,6 +92,7 @@ export async function fetchAppData(): Promise<AppData> {
     settings,
     houseBills,
     housePurchases,
+    houseReceipts,
     houseBoxes,
     houseSettings,
   ] = await Promise.all([
@@ -121,6 +124,9 @@ export async function fetchAppData(): Promise<AppData> {
     fetchAllRows<HousePurchaseRow>((from, to) =>
       supabase.from("house_purchases").select("*", exact).order("day").order("id").range(from, to)
     ),
+    fetchAllRows<HouseReceiptRow>((from, to) =>
+      supabase.from("house_receipts").select("*", exact).order("day").order("id").range(from, to)
+    ),
     fetchAllRows<HouseBoxRow>((from, to) =>
       supabase.from("house_boxes").select("*", exact).order("created_at").order("id").range(from, to)
     ),
@@ -137,7 +143,7 @@ export async function fetchAppData(): Promise<AppData> {
     assets: toAssets(assets),
     workout: toWorkout(workoutLogs, bodyMeasures),
     suggestions: toSuggestions(suggestions),
-    house: toHouse(houseSettings.data as HouseSettingsRow | null, houseBills, housePurchases, houseBoxes),
+    house: toHouse(houseSettings.data as HouseSettingsRow | null, houseBills, housePurchases, houseReceipts, houseBoxes),
   };
 }
 
@@ -243,6 +249,14 @@ export async function upsertHousePurchase(purchase: HousePurchase): Promise<void
 
 export async function deleteHousePurchase(id: string): Promise<void> {
   assertSaved(await createClient().from("house_purchases").delete().eq("id", id));
+}
+
+export async function upsertHouseReceipt(receipt: HouseReceipt): Promise<void> {
+  assertSaved(await createClient().from("house_receipts").upsert(fromHouseReceipt(receipt)));
+}
+
+export async function deleteHouseReceipt(id: string): Promise<void> {
+  assertSaved(await createClient().from("house_receipts").delete().eq("id", id));
 }
 
 export async function upsertHouseBox(box: HouseBox): Promise<void> {

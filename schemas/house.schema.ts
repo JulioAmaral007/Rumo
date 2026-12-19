@@ -60,6 +60,34 @@ const housePurchaseSchema = z.object({
   createdAt: z.string(),
 });
 
+export const ACCESS_KEY_PATTERN = /^\d{44}$/;
+
+const receiptItemSchema = z.object({
+  /** O `cProd` da NF-e vai até 60 caracteres. */
+  code: z.string().trim().max(60),
+  name: z.string().trim().min(1).max(120),
+  quantity: z.number().positive(),
+  unit: z.string().trim().max(10),
+  unitPrice: z.number().nonnegative(),
+  total: z.number().nonnegative(),
+});
+
+/** A nota como o app a guarda e como o servidor a devolve depois de ler o site da Fazenda. */
+const receiptBodySchema = z.object({
+  accessKey: z.string().regex(ACCESS_KEY_PATTERN, "Chave de acesso inválida"),
+  storeName: z.string().trim().min(1).max(80),
+  storeCnpj: z.string().trim().max(18),
+  date: dateSchema,
+  total: money,
+  items: z.array(receiptItemSchema).min(1).max(500),
+});
+
+const houseReceiptSchema = receiptBodySchema.extend({
+  id: z.string().min(1),
+  purchaseId: z.string().min(1),
+  createdAt: z.string(),
+});
+
 const boxName = z.string().trim().min(1, "Dê um nome à caixinha").max(40, "Use até 40 caracteres");
 
 const houseBoxSchema = z.object({
@@ -78,6 +106,8 @@ export const houseSchema = z.object({
   settings: houseSettingsSchema,
   bills: z.array(houseBillSchema),
   purchases: z.array(housePurchaseSchema),
+  /** Backups da casa anteriores às notas não têm o campo. */
+  receipts: z.array(houseReceiptSchema).default([]),
   boxes: z.array(houseBoxSchema),
 });
 
@@ -85,6 +115,7 @@ export const EMPTY_HOUSE: z.infer<typeof houseSchema> = {
   settings: DEFAULT_HOUSE_SETTINGS,
   bills: [],
   purchases: [],
+  receipts: [],
   boxes: [],
 };
 
@@ -96,6 +127,18 @@ export const newPurchaseSchema = z.object({
   amount: money,
   note: houseNote,
   installments: installmentCount,
+});
+
+export const parsedReceiptSchema = receiptBodySchema;
+
+/** O que a tela manda ao guardar uma nota lida: a nota, a categoria da compra e, se houver, a compra já lançada. */
+export const newReceiptSchema = z.object({
+  receipt: receiptBodySchema,
+  category: z.enum(["market", "meat"]),
+  /** A compra lançada à mão que a pessoa disse ser a da nota (`findLinkCandidates`): a nota se liga a ela em vez de criar outra. */
+  purchaseId: z.string().min(1).nullable(),
+  /** De quem é o cartão da compra nova (a posição em `people`); `null` deixa o check vazio. */
+  card: z.union([z.literal(0), z.literal(1)]).nullable(),
 });
 
 export const billInputSchema = z.object({
@@ -128,6 +171,8 @@ export const boxEntrySchema = z.object({
 
 export const houseRulesSchema = houseSettingsSchema.omit({ paid: true });
 
+export type ParsedReceipt = z.infer<typeof parsedReceiptSchema>;
+export type NewReceiptInput = z.infer<typeof newReceiptSchema>;
 export type NewPurchaseInput = z.infer<typeof newPurchaseSchema>;
 export type BillInput = z.infer<typeof billInputSchema>;
 export type BoxInput = z.infer<typeof boxInputSchema>;

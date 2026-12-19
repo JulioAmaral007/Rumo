@@ -48,6 +48,35 @@ export interface HousePurchase {
   createdAt: string;
 }
 
+/** Um produto da nota fiscal, como o mercado imprimiu. */
+export interface ReceiptItem {
+  /** O código interno do mercado: só vale dentro dele, por isso o produto se identifica por CNPJ + código. */
+  code: string;
+  name: string;
+  quantity: number;
+  /** UN, KG, PCT... */
+  unit: string;
+  unitPrice: number;
+  /** O que o item custou na nota (já multiplicado pela quantidade). */
+  total: number;
+}
+
+/** Uma NFC-e lida: os itens de uma compra. Apagar a compra apaga a nota. */
+export interface HouseReceipt {
+  id: string;
+  /** A compra do cartão a que a nota pertence. */
+  purchaseId: string;
+  /** Os 44 dígitos que identificam a nota: com eles, a mesma nota não entra duas vezes. */
+  accessKey: string;
+  storeName: string;
+  storeCnpj: string;
+  date: string;
+  /** O valor a pagar da nota (já com descontos). */
+  total: number;
+  items: ReceiptItem[];
+  createdAt: string;
+}
+
 export interface BoxEntry {
   id: string;
   month: MonthKey;
@@ -72,5 +101,7 @@ export interface House {
   settings: HouseSettings;
   bills: HouseBill[];
   purchases: HousePurchase[];
+  /** As notas fiscais lidas, ligadas às compras de mercado. */
+  receipts: HouseReceipt[];
   boxes: HouseBox[];
 }

@@ -138,6 +138,7 @@ begin
 
   -- E a casa (`add-house.sql`): sem ela no arquivo, fica a atual.
   if jsonb_typeof(house) = 'object' then
+    delete from public.house_receipts where user_id = owner;
     delete from public.house_settings where user_id = owner;
     delete from public.house_bills where user_id = owner;
     delete from public.house_purchases where user_id = owner;
@@ -188,6 +189,23 @@ begin
       array(select jsonb_array_elements_text(item -> 'checkedMonths'))::public.month_key[],
       (item ->> 'createdAt')::timestamptz
     from jsonb_array_elements(house -> 'purchases') as item;
+
+    -- As notas (`add-house-receipts.sql`) vêm depois das compras, a que cada uma pertence.
+    insert into public.house_receipts (
+      id, user_id, purchase_id, access_key, store_name, store_cnpj, day, total, items, created_at
+    )
+    select
+      (item ->> 'id')::uuid,
+      owner,
+      (item ->> 'purchaseId')::uuid,
+      item ->> 'accessKey',
+      item ->> 'storeName',
+      item ->> 'storeCnpj',
+      (item ->> 'date')::date,
+      (item ->> 'total')::numeric,
+      item -> 'items',
+      (item ->> 'createdAt')::timestamptz
+    from jsonb_array_elements(coalesce(house -> 'receipts', '[]'::jsonb)) as item;
 
     insert into public.house_boxes (id, user_id, name, opening_balance, target, covers_bill_id, entries, created_at)
     select
