@@ -4,11 +4,13 @@ import {
   boxInputSchema,
   houseRulesSchema,
   newPurchaseSchema,
+  newReceiptSchema,
   type BillInput,
   type BoxEntryInput,
   type BoxInput,
   type HouseRulesInput,
   type NewPurchaseInput,
+  type NewReceiptInput,
 } from "@/schemas/house.schema";
 import * as houseService from "@/services/house.service";
 import type { MonthKey } from "@/types/month";
@@ -60,6 +62,21 @@ export const cyclePurchaseCheckAction = (id: string, month: MonthKey) =>
   run("check-purchase", () => houseService.cyclePurchaseCheck(id, month));
 
 export const deletePurchaseAction = (id: string) => run("delete-purchase", () => houseService.deletePurchase(id));
+
+export async function addReceiptAction(input: NewReceiptInput): Promise<ActionState> {
+  const parsed = newReceiptSchema.safeParse(input);
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Dados inválidos" };
+  try {
+    await houseService.addReceipt(parsed.data);
+    return {};
+  } catch (error) {
+    console.error("[action:add-receipt]", error);
+    // A nota repetida tem mensagem própria: "Confira a internet" faria a pessoa tentar de novo à toa.
+    return { error: error instanceof houseService.ReceiptRuleError ? error.message : SAVE_ERROR };
+  }
+}
+
+export const deleteReceiptAction = (id: string) => run("delete-receipt", () => houseService.deleteReceipt(id));
 
 export const saveBoxAction = (input: BoxInput) => parseAndRun("save-box", boxInputSchema, input, houseService.saveBox);
 

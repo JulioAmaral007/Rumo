@@ -1,11 +1,21 @@
 /** As gravações da casa. As contas de cada mês ficam em `house-summary.service.ts`. */
-import { joinCardNote, splitCardNote } from "@/lib/house-card";
+import { isUniqueViolation } from "@/lib/data/errors";
+import { joinCardNote, MAX_NOTE_TEXT, splitCardNote } from "@/lib/house-card";
 import { shiftMonth } from "@/lib/month";
 import * as houseRepository from "@/repositories/house.repository";
-import type { BillInput, BoxEntryInput, BoxInput, HouseRulesInput, NewPurchaseInput } from "@/schemas/house.schema";
+import type {
+  BillInput,
+  BoxEntryInput,
+  BoxInput,
+  HouseRulesInput,
+  NewPurchaseInput,
+  NewReceiptInput,
+} from "@/schemas/house.schema";
 import type { HouseBill, HouseBox, HousePurchase } from "@/types/house";
 import type { MonthKey } from "@/types/month";
 
+import { getInvoiceMonth } from "./house-summary.service";
+import { findLinkCandidates, findReceiptByKey } from "./receipt-metrics.service";
 import { changeAmount } from "./schedule.service";
 
 const newStamp = () => ({ id: crypto.randomUUID(), createdAt: new Date().toISOString() });
@@ -92,6 +102,64 @@ export async function cyclePurchaseCheck(id: string, month: MonthKey): Promise<v
 
 export async function deletePurchase(id: string): Promise<void> {
   await houseRepository.deletePurchase(id);
+}
+
+/** Uma regra da nota que a pessoa precisa ler (a action mostra a mensagem); os outros erros viram o aviso genérico. */
+export class ReceiptRuleError extends Error {}
+
+const ALREADY_SAVED = "Essa nota já foi lançada, talvez no outro celular. Ela aparece quando a página recarregar.";
+
+/**
+ * Grava a nota e traduz a recusa do banco pela chave repetida: o outro aparelho da casa pode ter lançado a mesma nota
+ * depois que esta tela carregou os dados.
+ */
+async function saveReceiptOnce(...args: Parameters<typeof houseRepository.saveReceipt>): Promise<void> {
+  try {
+    await houseRepository.saveReceipt(...args);
+  } catch (error) {
+    throw isUniqueViolation(error) ? new ReceiptRuleError(ALREADY_SAVED) : error;
+  }
+}
+
+/**
+ * Guarda a nota lida. Ela vira uma compra do cartão (data e total da nota) ou se liga a uma compra já lançada à mão,
+ * que passa a ter o valor e a data da nota (o que o cartão cobrou de fato); a mesma nota não entra duas vezes.
+ */
+export async function addReceipt({ receipt, category, purchaseId, card }: NewReceiptInput): Promise<void> {
+  const house = houseRepository.readHouse();
+  if (findReceiptByKey(house.receipts, receipt.accessKey)) throw new ReceiptRuleError(ALREADY_SAVED);
+  const stamped = { ...newStamp(), ...receipt };
+
+  if (purchaseId) {
+    // Só uma das compras que a tela ofereceu: outra categoria, parcelada ou já com nota não serve.
+    const candidate = findLinkCandidates(house, receipt).find((item) => item.purchase.id === purchaseId);
+    if (!candidate) throw new Error("Compra não pode receber a nota");
+    const previous = candidate.purchase;
+    const next = { ...previous, date: receipt.date, amount: receipt.total };
+    const isSame = previous.date === next.date && previous.amount === next.amount;
+    await saveReceiptOnce({ ...stamped, purchaseId }, isSame ? null : { next, previous });
+    return;
+  }
+
+  const storeName = receipt.storeName.slice(0, MAX_NOTE_TEXT);
+  const next: HousePurchase = {
+    ...newStamp(),
+    date: receipt.date,
+    category,
+    amount: receipt.total,
+    // De quem é o cartão é a cor do check, como o toque nele faz (`cyclePurchaseCheck`): marcado na fatura da compra,
+    // sem marca na descrição é a segunda pessoa (verde) e com `[0]` a primeira (rosa). Sem escolha, fica vazio.
+    note: card === 0 ? joinCardNote(0, storeName) : storeName,
+    installments: 1,
+    checkedMonths: card === null ? [] : [getInvoiceMonth(receipt.date)],
+  };
+  await saveReceiptOnce({ ...stamped, purchaseId: next.id }, { next, previous: null });
+}
+
+/** Desliga a nota da compra: a nota sai, a compra continua na fatura como está. */
+export async function deleteReceipt(id: string): Promise<void> {
+  if (!houseRepository.readHouse().receipts.some((receipt) => receipt.id === id)) throw new Error("Nota não encontrada");
+  await houseRepository.deleteReceipt(id);
 }
 
 export async function saveBox({ id, ...input }: BoxInput): Promise<void> {
