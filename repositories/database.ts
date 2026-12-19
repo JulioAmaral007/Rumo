@@ -75,75 +75,162 @@ function assertSaved({ error }: { error: Error | null }): void {
   if (error) throw error;
 }
 
-export async function fetchAppData(): Promise<AppData> {
-  const supabase = createClient();
-  const { data: auth, error: authError } = await supabase.auth.getSession();
-  if (!auth.session && !authError) window.location.replace("/login");
+/** Tudo o que a conta tem, linha a linha, como vem do banco. */
+interface AppDataRows {
+  expenses: ExpenseRow[];
+  work_days: WorkDayRow[];
+  investments: InvestmentRow[];
+  assets: AssetRow[];
+  workout_logs: WorkoutLogRow[];
+  body_measures: BodyMeasuresRow[];
+  buy_suggestions: BuySuggestionRow[];
+  user_settings: SettingsRow | null;
+  house_bills: HouseBillRow[];
+  house_purchases: HousePurchaseRow[];
+  house_receipts: HouseReceiptRow[];
+  house_boxes: HouseBoxRow[];
+  house_settings: HouseSettingsRow | null;
+}
 
-  const exact = { count: "exact" } as const;
+type ListTable = Exclude<keyof AppDataRows, "user_settings" | "house_settings">;
+
+/**
+ * Colunas e ordem de cada lista: só o que `rows.ts` lê (sem `user_id`). Iguais às de `get_app_data`
+ * (`supabase/add-app-data.sql`): mudando aqui, mude lá.
+ */
+const TABLE_QUERIES: Record<ListTable, { columns: string; order: string[] }> = {
+  expenses: {
+    columns:
+      "id, kind, name, start_month, end_month, paid_months, amount, installments, amounts, overrides, created_at, updated_at, deleted_at",
+    order: ["created_at", "id"],
+  },
+  work_days: { columns: "day, amount, morning_minutes, afternoon_minutes", order: ["day"] },
+  investments: { columns: "id, name, balances", order: ["created_at", "id"] },
+  assets: {
+    columns: "id, asset_class, ticker, international_kind, operations, manual_price, manual_dividends",
+    order: ["created_at", "id"],
+  },
+  workout_logs: { columns: "exercise, day, kg, reps", order: ["day", "exercise"] },
+  body_measures: { columns: "day, measures", order: ["day"] },
+  buy_suggestions: { columns: "month, researched_at, items", order: ["month"] },
+  house_bills: {
+    columns: "id, flow, name, parent_id, is_variable, start_month, end_month, amounts, overrides, created_at",
+    order: ["created_at", "id"],
+  },
+  house_purchases: {
+    columns: "id, day, category, amount, note, installments, checked_months, created_at",
+    order: ["day", "id"],
+  },
+  house_receipts: {
+    columns: "id, purchase_id, access_key, store_name, store_cnpj, day, total, items, created_at",
+    order: ["day", "id"],
+  },
+  house_boxes: {
+    columns: "id, name, opening_balance, target, covers_bill_id, entries, created_at",
+    order: ["created_at", "id"],
+  },
+};
+
+const SETTINGS_COLUMNS = "hourly_rate, hours_per_day, cdi_rate, cdi_percent";
+const HOUSE_SETTINGS_COLUMNS = "person_a, person_b, goal_market, goal_meat, goal_fuel, weekly_limit, paid";
+
+/** O PostgREST responde assim quando a função não existe (o `add-app-data.sql` ainda não rodou). */
+const FUNCTION_NOT_FOUND = "PGRST202";
+
+type Client = ReturnType<typeof createClient>;
+
+/** Uma tabela, em páginas. */
+function fetchList<Row>(supabase: Client, table: ListTable): Promise<Row[]> {
+  const { columns, order } = TABLE_QUERIES[table];
+  return fetchAllRows<Row>((from, to) => {
+    let query = supabase.from(table).select(columns, { count: "exact" });
+    for (const column of order) query = query.order(column);
+    return query.range(from, to);
+  });
+}
+
+async function fetchSingle<Row>(supabase: Client, table: "user_settings" | "house_settings", columns: string) {
+  const { data, error } = await supabase.from(table).select(columns).maybeSingle();
+  if (error) throw error;
+  // Com as colunas numa variável, o cliente não infere o tipo; a linha é conferida pelo zod em `rows.ts`.
+  return data as unknown as Row | null;
+}
+
+/** O caminho antigo, uma requisição por tabela: só enquanto o banco não tem `get_app_data`. */
+async function fetchRowsByTable(supabase: Client): Promise<AppDataRows> {
   const [
     expenses,
-    days,
+    workDays,
     investments,
     assets,
     workoutLogs,
     bodyMeasures,
-    suggestions,
-    settings,
+    buySuggestions,
+    userSettings,
     houseBills,
     housePurchases,
     houseReceipts,
     houseBoxes,
     houseSettings,
   ] = await Promise.all([
-    fetchAllRows<ExpenseRow>((from, to) =>
-      supabase.from("expenses").select("*", exact).order("created_at").order("id").range(from, to)
-    ),
-    fetchAllRows<WorkDayRow>((from, to) =>
-      supabase.from("work_days").select("*", exact).order("day").range(from, to)
-    ),
-    fetchAllRows<InvestmentRow>((from, to) =>
-      supabase.from("investments").select("*", exact).order("created_at").order("id").range(from, to)
-    ),
-    fetchAllRows<AssetRow>((from, to) =>
-      supabase.from("assets").select("*", exact).order("created_at").order("id").range(from, to)
-    ),
-    fetchAllRows<WorkoutLogRow>((from, to) =>
-      supabase.from("workout_logs").select("exercise, day, kg, reps", exact).order("day").order("exercise").range(from, to)
-    ),
-    fetchAllRows<BodyMeasuresRow>((from, to) =>
-      supabase.from("body_measures").select("day, measures", exact).order("day").range(from, to)
-    ),
-    fetchAllRows<BuySuggestionRow>((from, to) =>
-      supabase.from("buy_suggestions").select("month, researched_at, items", exact).order("month").range(from, to)
-    ),
-    supabase.from("user_settings").select("*").maybeSingle(),
-    fetchAllRows<HouseBillRow>((from, to) =>
-      supabase.from("house_bills").select("*", exact).order("created_at").order("id").range(from, to)
-    ),
-    fetchAllRows<HousePurchaseRow>((from, to) =>
-      supabase.from("house_purchases").select("*", exact).order("day").order("id").range(from, to)
-    ),
-    fetchAllRows<HouseReceiptRow>((from, to) =>
-      supabase.from("house_receipts").select("*", exact).order("day").order("id").range(from, to)
-    ),
-    fetchAllRows<HouseBoxRow>((from, to) =>
-      supabase.from("house_boxes").select("*", exact).order("created_at").order("id").range(from, to)
-    ),
-    supabase.from("house_settings").select("*").maybeSingle(),
+    fetchList<ExpenseRow>(supabase, "expenses"),
+    fetchList<WorkDayRow>(supabase, "work_days"),
+    fetchList<InvestmentRow>(supabase, "investments"),
+    fetchList<AssetRow>(supabase, "assets"),
+    fetchList<WorkoutLogRow>(supabase, "workout_logs"),
+    fetchList<BodyMeasuresRow>(supabase, "body_measures"),
+    fetchList<BuySuggestionRow>(supabase, "buy_suggestions"),
+    fetchSingle<SettingsRow>(supabase, "user_settings", SETTINGS_COLUMNS),
+    fetchList<HouseBillRow>(supabase, "house_bills"),
+    fetchList<HousePurchaseRow>(supabase, "house_purchases"),
+    fetchList<HouseReceiptRow>(supabase, "house_receipts"),
+    fetchList<HouseBoxRow>(supabase, "house_boxes"),
+    fetchSingle<HouseSettingsRow>(supabase, "house_settings", HOUSE_SETTINGS_COLUMNS),
   ]);
-  if (settings.error) throw settings.error;
-  if (houseSettings.error) throw houseSettings.error;
-  const settingsRow = settings.data as SettingsRow | null;
-
   return {
-    expenses: toExpenses(expenses),
-    income: toIncome(settingsRow, days),
-    portfolio: toPortfolio(settingsRow, investments),
-    assets: toAssets(assets),
-    workout: toWorkout(workoutLogs, bodyMeasures),
-    suggestions: toSuggestions(suggestions),
-    house: toHouse(houseSettings.data as HouseSettingsRow | null, houseBills, housePurchases, houseReceipts, houseBoxes),
+    expenses,
+    work_days: workDays,
+    investments,
+    assets,
+    workout_logs: workoutLogs,
+    body_measures: bodyMeasures,
+    buy_suggestions: buySuggestions,
+    user_settings: userSettings,
+    house_bills: houseBills,
+    house_purchases: housePurchases,
+    house_receipts: houseReceipts,
+    house_boxes: houseBoxes,
+    house_settings: houseSettings,
+  };
+}
+
+/**
+ * Uma requisição só (`get_app_data`): uma ida ao banco, uma conferência do token e uma transação, em vez de 13
+ * requisições paralelas, cada uma com a sua contagem. O retorno é um único `jsonb`, sem o limite de linhas por página.
+ */
+async function fetchRows(supabase: Client): Promise<AppDataRows> {
+  const { data, error } = await supabase.rpc("get_app_data");
+  if (error?.code === FUNCTION_NOT_FOUND) return fetchRowsByTable(supabase);
+  if (error) throw error;
+  if (typeof data !== "object" || data === null) throw new Error("get_app_data: resposta inesperada");
+  // O formato de cada linha é conferido pelo zod em `rows.ts`.
+  return data as AppDataRows;
+}
+
+export async function fetchAppData(): Promise<AppData> {
+  const supabase = createClient();
+  const { data: auth, error: authError } = await supabase.auth.getSession();
+  if (!auth.session && !authError) window.location.replace("/login");
+
+  const rows = await fetchRows(supabase);
+  return {
+    expenses: toExpenses(rows.expenses),
+    income: toIncome(rows.user_settings, rows.work_days),
+    portfolio: toPortfolio(rows.user_settings, rows.investments),
+    assets: toAssets(rows.assets),
+    workout: toWorkout(rows.workout_logs, rows.body_measures),
+    suggestions: toSuggestions(rows.buy_suggestions),
+    house: toHouse(rows.house_settings, rows.house_bills, rows.house_purchases, rows.house_receipts, rows.house_boxes),
   };
 }
 

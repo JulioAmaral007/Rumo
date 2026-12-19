@@ -14,6 +14,10 @@ export interface Store<T> {
   getData: () => T;
   /** Busca de novo no banco. Não faz nada enquanto há gravação na fila. */
   refresh: () => Promise<void>;
+  /** Carrega se ainda não há dados; com eles, não faz nada (as gravações já estão na cópia em memória). */
+  ensureLoaded: () => Promise<void>;
+  /** Busca de novo só se a última carga confirmada tem mais de `maxAgeMs`. */
+  refreshIfStale: (maxAgeMs: number) => Promise<void>;
   /** Tenta carregar de novo depois de uma falha. */
   retry: () => Promise<void>;
   /** `change` precisa ser pura: é aplicada na tela e, depois da confirmação, na cópia do banco. */
@@ -33,6 +37,8 @@ export function createStore<T>(load: () => Promise<T>): Store<T> {
   let revision = 0;
   let hasFailure = false;
   let loading: Promise<void> | null = null;
+  /** Quando o banco respondeu por último (0 = nunca). */
+  let loadedAt = 0;
   const listeners = new Set<() => void>();
 
   function emit(next: StoreState<T>): void {
@@ -42,6 +48,7 @@ export function createStore<T>(load: () => Promise<T>): Store<T> {
 
   function accept(data: T): void {
     confirmed = { data };
+    loadedAt = Date.now();
     emit({ status: "ready", data });
   }
 
@@ -103,6 +110,12 @@ export function createStore<T>(load: () => Promise<T>): Store<T> {
     getServerState: () => initial,
     getData,
     refresh,
+    ensureLoaded() {
+      return state.status === "ready" ? Promise.resolve() : refresh();
+    },
+    refreshIfStale(maxAgeMs) {
+      return Date.now() - loadedAt > maxAgeMs ? refresh() : Promise.resolve();
+    },
     retry() {
       emit(initial);
       return refresh();

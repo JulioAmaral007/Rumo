@@ -5,7 +5,10 @@ import { useEffect, useMemo, useSyncExternalStore } from "react";
 import { dataStore } from "@/repositories/data-store";
 import type { AppData } from "@/types/app-data";
 
-type StoredDataState = { status: "loading" } | { status: "error" } | ({ status: "ready" } & AppData);
+/** A aba voltou à vista: só busca o que mudou em outro aparelho se a última carga tem mais que isto. */
+const VISIBLE_REFRESH_MS = 30_000;
+
+type StoredDataState ={ status: "loading" } | { status: "error" } | ({ status: "ready" } & AppData);
 
 /**
  * Salário, gastos e valores guardados da conta: carregados do banco ao abrir, atualizados a cada gravação e
@@ -15,10 +18,12 @@ export function useStoredData(): StoredDataState {
   const state = useSyncExternalStore(dataStore.subscribe, dataStore.getState, dataStore.getServerState);
 
   useEffect(() => {
-    void dataStore.refresh();
+    // Trocar de página não busca de novo: toda gravação já passa pela cópia em memória.
+    void dataStore.ensureLoaded();
 
+    // Ir e voltar de aba em poucos segundos não pede tudo de novo ao banco.
     const refreshWhenVisible = () => {
-      if (document.visibilityState === "visible") void dataStore.refresh();
+      if (document.visibilityState === "visible") void dataStore.refreshIfStale(VISIBLE_REFRESH_MS);
     };
     // Fechar ou recarregar com gravação na fila perderia o lançamento: o navegador pergunta antes.
     const warnWhileSaving = (event: BeforeUnloadEvent) => {
