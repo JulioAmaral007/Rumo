@@ -92,7 +92,7 @@ export function getItemsTotal(items: Pick<DraftItem, "total">[]): number {
 }
 
 /** Quanto a soma dos itens passa (positivo) ou fica abaixo (negativo) do total, ou 0 quando bate. */
-export function getTotalGap(draft: Pick<ReceiptDraft, "items" | "total">): number {
+export function getTotalGap(draft: { items: Pick<DraftItem, "total">[]; total: number }): number {
   const gap = round2(getItemsTotal(draft.items) - draft.total);
   return Math.abs(gap) <= TOTAL_TOLERANCE ? 0 : gap;
 }
