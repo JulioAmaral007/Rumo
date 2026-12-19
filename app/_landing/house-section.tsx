@@ -1,4 +1,4 @@
-import { Check, QrCode } from "lucide-react";
+import { Check, ScanLine } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
@@ -8,7 +8,7 @@ const HOUSE_POINTS = [
   "Metade para cada um, já descontado o que entra na casa",
   "As compras do cartão de cada um, conferidas na fatura",
   "Comida da semana contra o limite que vocês escolheram",
-  "A nota fiscal pelo QR code, com os itens e os preços que mudaram",
+  "A foto da nota fiscal lida por IA, com os itens e os preços que mudaram",
 ] as const;
 
 // Nomes e números inventados. A primeira pessoa é rosa e a segunda verde, como na página da casa.
@@ -52,7 +52,7 @@ export function HouseSection() {
               </li>
             ))}
           </ul>
-          <p className="m-0 text-[13px] text-faint">Por enquanto, a leitura da nota fiscal funciona com a NFC-e de Santa Catarina.</p>
+          <p className="m-0 text-[13px] text-faint">A leitura pode errar em nota amassada: você confere os itens antes de salvar.</p>
         </div>
 
         <div role="img" aria-label="Prévia da página da casa: cada pessoa paga R$ 1.412,30 em dezembro" className="relative pb-36 sm:pr-10">
@@ -93,7 +93,7 @@ export function HouseSection() {
           >
             <div className="flex items-center justify-between gap-3">
               <span className="flex items-center gap-2 text-[12px] font-bold uppercase tracking-[0.08em] text-on-deep-muted">
-                <QrCode className="h-4 w-4" />
+                <ScanLine className="h-4 w-4" />
                 Nota lida
               </span>
               <span className="text-[12px] text-on-deep-muted">23 itens</span>
