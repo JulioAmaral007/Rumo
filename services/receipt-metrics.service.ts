@@ -14,8 +14,9 @@ const MONEY_TOLERANCE = 0.005;
 const TOP_ITEMS = 8;
 const TOP_CHANGES = 6;
 
-/** A nota já lida, pela chave de acesso. */
-export function findReceiptByKey(receipts: HouseReceipt[], accessKey: string): HouseReceipt | undefined {
+/** A nota já lida, pela chave de acesso. Sem chave não há como saber: nenhuma. */
+export function findReceiptByKey(receipts: HouseReceipt[], accessKey: string | null): HouseReceipt | undefined {
+  if (!accessKey) return undefined;
   return receipts.find((receipt) => receipt.accessKey === accessKey);
 }
 

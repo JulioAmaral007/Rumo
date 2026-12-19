@@ -367,13 +367,14 @@ create table public.house_boxes (
   updated_at timestamptz not null default now()
 );
 
--- Uma linha por nota. `items`: [{ code, name, quantity, unit, unitPrice, total }]. Apagar a compra apaga a nota; a chave
--- de acesso (44 dígitos) é única por conta, então a mesma nota não entra duas vezes.
+-- Uma linha por nota (lida da foto, pela IA). `items`: [{ code, name, quantity, unit, unitPrice, total }]. Apagar a
+-- compra apaga a nota; a chave de acesso (44 dígitos) é única por conta, então a mesma nota não entra duas vezes. Ela
+-- é opcional: numa nota rasgada ou apagada pode não dar para ler (nulos não se repetem entre si no `unique`).
 create table public.house_receipts (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
   purchase_id uuid not null references public.house_purchases (id) on delete cascade,
-  access_key text not null check (access_key ~ '^[0-9]{44}$'),
+  access_key text check (access_key ~ '^[0-9]{44}$'),
   store_name text not null check (char_length(store_name) between 1 and 80),
   store_cnpj text not null default '' check (char_length(store_cnpj) <= 18),
   day date not null,

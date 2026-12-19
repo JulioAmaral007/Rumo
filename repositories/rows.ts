@@ -253,7 +253,7 @@ export interface HousePurchaseRow {
 export interface HouseReceiptRow {
   id: string;
   purchase_id: string;
-  access_key: string;
+  access_key: string | null;
   store_name: string;
   store_cnpj: string;
   day: string;

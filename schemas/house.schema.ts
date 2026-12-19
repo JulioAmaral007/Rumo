@@ -72,9 +72,10 @@ const receiptItemSchema = z.object({
   total: z.number().nonnegative(),
 });
 
-/** A nota como o app a guarda e como o servidor a devolve depois de ler o site da Fazenda. */
+/** A nota como o app a guarda, depois de conferida na tela. */
 const receiptBodySchema = z.object({
-  accessKey: z.string().regex(ACCESS_KEY_PATTERN, "Chave de acesso inválida"),
+  /** Sem a chave (ilegível na foto), a nota entra igual, só sem a trava contra nota repetida. */
+  accessKey: z.string().regex(ACCESS_KEY_PATTERN, "Chave de acesso inválida").nullable(),
   storeName: z.string().trim().min(1).max(80),
   storeCnpj: z.string().trim().max(18),
   date: dateSchema,

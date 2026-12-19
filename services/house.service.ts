@@ -133,7 +133,8 @@ async function saveReceiptOnce(...args: Parameters<typeof houseRepository.saveRe
 
 /**
  * Guarda a nota lida. Ela vira uma compra do cartão (data e total da nota) ou se liga a uma compra já lançada à mão,
- * que passa a ter o valor e a data da nota (o que o cartão cobrou de fato); a mesma nota não entra duas vezes.
+ * que passa a ter o valor e a data da nota (o que o cartão cobrou de fato). Com a chave de acesso, a mesma nota não
+ * entra duas vezes; sem ela (ilegível na foto), não há como saber.
  */
 export async function addReceipt({ receipt, category, purchaseId, card }: NewReceiptInput): Promise<void> {
   const house = houseRepository.readHouse();

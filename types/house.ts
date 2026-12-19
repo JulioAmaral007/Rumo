@@ -61,13 +61,16 @@ export interface ReceiptItem {
   total: number;
 }
 
-/** Uma NFC-e lida: os itens de uma compra. Apagar a compra apaga a nota. */
+/** Uma nota fiscal lida (da foto, pela IA): os itens de uma compra. Apagar a compra apaga a nota. */
 export interface HouseReceipt {
   id: string;
   /** A compra do cartão a que a nota pertence. */
   purchaseId: string;
-  /** Os 44 dígitos que identificam a nota: com eles, a mesma nota não entra duas vezes. */
-  accessKey: string;
+  /**
+   * Os 44 dígitos que identificam a nota: com eles, a mesma nota não entra duas vezes. `null` quando a chave não deu
+   * para ler na foto (nota rasgada ou apagada).
+   */
+  accessKey: string | null;
   storeName: string;
   storeCnpj: string;
   date: string;

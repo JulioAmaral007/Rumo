@@ -120,6 +120,9 @@ describe("nota repetida e compra já lançada", () => {
   it("acha a nota pela chave de acesso", () => {
     expect(findReceiptByKey(house.receipts, "b".padEnd(44, "0"))?.id).toBe("b");
     expect(findReceiptByKey(house.receipts, "z".padEnd(44, "0"))).toBeUndefined();
+    // Nota sem chave (ilegível na foto) não é igual a nenhuma.
+    const withoutKey = { ...receipt("h", "2026-12-01", [rice(10)]), accessKey: null };
+    expect(findReceiptByKey([...house.receipts, withoutKey], null)).toBeUndefined();
   });
 
   const incoming = { date: "2026-12-20", total: 150.5 };
