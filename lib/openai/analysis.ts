@@ -25,12 +25,17 @@ export function isAnalysisConfigured(): boolean {
   return Boolean(process.env.OPENAI_API_KEY);
 }
 
+/** O modelo da análise. A leitura da nota usa um mais barato (`receipt.ts`). */
+export function getOpenAIModel(): string {
+  return process.env.OPENAI_MODEL || DEFAULT_MODEL;
+}
+
 function getEffort(): ReasoningEffort {
   const value = process.env.OPENAI_REASONING_EFFORT;
   return REASONING_EFFORTS.find((effort) => effort === value) ?? DEFAULT_EFFORT;
 }
 
-/** `OPENAI_DAILY_ANALYSES` é quantas análises cabem por dia. */
+/** `OPENAI_DAILY_ANALYSES` é quantos pedidos à IA cabem por dia: análises e leituras de nota, somados. */
 export function getDailyAnalyses(): number {
   const limit = Number(process.env.OPENAI_DAILY_ANALYSES);
   return Number.isInteger(limit) && limit >= 0 ? limit : DEFAULT_DAILY_ANALYSES;
@@ -64,7 +69,7 @@ export function streamAnalysis(prompt: string, signal: AbortSignal): ReadableStr
         const client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
         const events = await client.responses.create(
           {
-            model: process.env.OPENAI_MODEL || DEFAULT_MODEL,
+            model: getOpenAIModel(),
             instructions: IN_APP_INSTRUCTIONS,
             input: prompt,
             reasoning: { effort: getEffort() },

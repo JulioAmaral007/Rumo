@@ -15,7 +15,7 @@ interface PurchaseEntryCardProps {
   month: MonthKey;
   today: string;
   people: HouseSettings["people"];
-  /** Abre a leitura da nota fiscal. */
+  /** Abre "Escanear nota": a foto da nota, lida pela IA. */
   onScan: () => void;
   className?: string;
 }
@@ -31,7 +31,7 @@ export const PurchaseEntryCard = memo(function PurchaseEntryCard({ month, today,
       <PurchaseForm today={today} month={month} people={people} idPrefix="quick-purchase" isQuick />
       <Button variant="outline" onClick={onScan} className="w-full">
         <ScanLine className="h-4 w-4" aria-hidden />
-        Ler nota fiscal
+        Escanear nota
       </Button>
     </Card>
   );

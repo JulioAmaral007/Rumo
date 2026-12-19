@@ -15,7 +15,8 @@ export const NEW_PURCHASE = "new";
 
 interface ReceiptLinkChoiceProps {
   candidates: LinkCandidate[];
-  receipt: ParsedReceipt;
+  /** A nota como está na conferência: valem a data e o total. */
+  receipt: Pick<ParsedReceipt, "date" | "total">;
   /** O id da compra escolhida, `NEW_PURCHASE` ou `null` enquanto a pessoa não escolheu. */
   value: string | null;
   onChange: (value: string) => void;

@@ -1,192 +1,184 @@
 "use client";
 
-import { useState } from "react";
-import { Camera, ClipboardPaste, ExternalLink, Link2, Loader2, ScanLine, ShieldCheck } from "lucide-react";
-import { z } from "zod";
+import { useEffect, useRef, useState } from "react";
+import Image from "next/image";
+import { Camera, ImageUp, Loader2, Sparkles } from "lucide-react";
 
-import { FormField } from "@/components/forms/form-field";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { dayLabel } from "@/lib/month";
-import { parsedReceiptSchema, type ParsedReceipt } from "@/schemas/house.schema";
-import { findReceiptByKey } from "@/services/receipt-metrics.service";
-import { parseReceiptUrl } from "@/services/receipt-parser.service";
+import { receiptReadErrorSchema, receiptReadResponseSchema } from "@/schemas/receipt-photo.schema";
+import { toReceiptDraft, type ReceiptDraft } from "@/services/receipt-photo.service";
 import type { House } from "@/types/house";
 
-import { QrReader } from "./qr-reader";
 import { ReceiptReview } from "./receipt-review";
+import { shrinkPhoto } from "./shrink-photo";
 
-const responseSchema = z.object({ receipt: parsedReceiptSchema });
-const errorSchema = z.object({ error: z.string(), code: z.literal("verification").optional() });
 const READ_ERROR = "Não consegui ler a nota. Confira a internet e tente de novo.";
 
 interface ReceiptSheetProps {
   house: House;
+  today: string;
   onDone: () => void;
 }
 
-/** Ler uma NFC-e: câmera no QR code (ou o link colado), conferir os itens e lançar a compra. */
-export function ReceiptSheet({ house, onDone }: ReceiptSheetProps) {
-  const [isScanning, setIsScanning] = useState(false);
-  const [link, setLink] = useState("");
-  const [isReading, setIsReading] = useState(false);
-  const [receipt, setReceipt] = useState<ParsedReceipt | null>(null);
-  const [error, setError] = useState<string | undefined>();
-  /** O QR code que caiu na verificação do site: a pessoa abre no navegador e cola o endereço da página dos itens. */
-  const [verifyLink, setVerifyLink] = useState<string | null>(null);
+interface Reading {
+  draft: ReceiptDraft;
+  used: number;
+  limit: number;
+}
 
-  async function read(text: string) {
-    setIsScanning(false);
+/** Escanear a nota: tirar a foto (ou escolher da galeria), a IA lê, a pessoa confere e lança a compra. */
+export function ReceiptSheet({ house, today, onDone }: ReceiptSheetProps) {
+  const cameraRef = useRef<HTMLInputElement>(null);
+  const galleryRef = useRef<HTMLInputElement>(null);
+  const requestRef = useRef<AbortController | null>(null);
+  const [preview, setPreview] = useState<string | null>(null);
+  const [isReading, setIsReading] = useState(false);
+  const [reading, setReading] = useState<Reading | null>(null);
+  const [error, setError] = useState<string | undefined>();
+
+  // Fechar a janela no meio da leitura para o pedido (e a IA no servidor).
+  useEffect(() => () => requestRef.current?.abort(), []);
+  useEffect(() => (preview ? () => URL.revokeObjectURL(preview) : undefined), [preview]);
+
+  async function read(file: File | undefined) {
+    if (!file) return;
     setError(undefined);
-    // A conferência local poupa uma ida ao servidor quando o QR não é de uma nota de SC.
-    const parsedLink = parseReceiptUrl(text);
-    if (!parsedLink) {
-      setError("Esse QR code ou link não é de uma nota fiscal de Santa Catarina.");
-      return;
-    }
-    // O QR code do cupom já traz a chave: nota repetida é avisada sem passar pelo site.
-    const known = parsedLink.kind === "qr" ? findReceiptByKey(house.receipts, parsedLink.accessKey) : undefined;
-    if (known) {
-      setError(`Essa nota, de ${dayLabel(known.date)}, já foi lançada.`);
-      return;
-    }
     setIsReading(true);
+    // Criado antes de reduzir a foto: "Cancelar" já vale nesse meio-tempo.
+    const request = new AbortController();
+    requestRef.current = request;
+    const photo = await shrinkPhoto(file);
+    if (request.signal.aborted) return;
+    if (!photo) {
+      requestRef.current = null;
+      setIsReading(false);
+      setError("Não consegui abrir essa foto. Tente tirar outra.");
+      return;
+    }
+    setPreview(URL.createObjectURL(photo));
+
+    const body = new FormData();
+    body.append("photo", photo, "nota.jpg");
     try {
-      const response = await fetch("/api/receipts", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ url: text }),
-      });
-      const body: unknown = await response.json().catch(() => null);
-      const parsed = responseSchema.safeParse(body);
+      const response = await fetch("/api/receipts", { method: "POST", body, signal: request.signal });
+      const json: unknown = await response.json().catch(() => null);
+      if (request.signal.aborted) return;
+      const parsed = receiptReadResponseSchema.safeParse(json);
       if (parsed.success) {
-        setVerifyLink(null);
-        setReceipt(parsed.data.receipt);
+        const { reading: result, used, limit } = parsed.data;
+        setReading({ draft: toReceiptDraft(result, today), used, limit });
       } else {
-        const message = errorSchema.safeParse(body);
-        if (message.success && message.data.code === "verification") setVerifyLink(text.trim());
-        else setError(message.success ? message.data.error : READ_ERROR);
+        const message = receiptReadErrorSchema.safeParse(json);
+        setError(message.success ? message.data.error : READ_ERROR);
       }
     } catch {
-      setError(READ_ERROR);
+      if (!request.signal.aborted) setError(READ_ERROR);
     } finally {
-      setIsReading(false);
+      // Uma leitura cancelada não mexe na tela: outra pode já ter começado.
+      if (requestRef.current === request) {
+        requestRef.current = null;
+        setIsReading(false);
+      }
     }
   }
 
-  /** Lê o link copiado e já busca a nota: no celular, colar num campo é mais trabalhoso do que um toque. */
-  async function pasteAndRead() {
-    let text = "";
-    try {
-      text = (await navigator.clipboard.readText()).trim();
-    } catch {
-      // Sem permissão ou navegador sem suporte: o campo continua ali.
-    }
-    if (!text) {
-      setError("Não consegui pegar o que foi copiado. Segure no campo abaixo e escolha Colar.");
-      return;
-    }
-    setLink(text);
-    await read(text);
+  function cancel() {
+    requestRef.current?.abort();
+    requestRef.current = null;
+    setIsReading(false);
+    setPreview(null);
   }
 
-  if (receipt) {
-    return <ReceiptReview house={house} receipt={receipt} onBack={() => setReceipt(null)} onDone={onDone} />;
+  function pick(input: HTMLInputElement | null) {
+    if (!input) return;
+    // Limpar deixa escolher a mesma foto de novo depois de um erro.
+    input.value = "";
+    input.click();
+  }
+
+  if (reading) {
+    return (
+      <ReceiptReview
+        house={house}
+        today={today}
+        initialDraft={reading.draft}
+        usage={reading}
+        onBack={() => {
+          setReading(null);
+          setPreview(null);
+        }}
+        onDone={onDone}
+      />
+    );
   }
 
   return (
     <div className="flex flex-col gap-5">
       <p className="text-[13px] leading-relaxed text-muted">
-        Aponte a câmera para o QR code do cupom fiscal. Os itens vêm direto do site da Fazenda de Santa Catarina e viram
-        uma compra na fatura, com as métricas do mercado.
+        Tire uma foto da nota inteira, esticada e bem iluminada. A IA lê o mercado, a data e os itens, e você confere tudo
+        antes de virar uma compra na fatura.
       </p>
 
-      {isScanning ? (
-        <>
-          <QrReader
-            onRead={read}
-            onProblem={(message) => {
-              setIsScanning(false);
-              setError(message);
-            }}
-          />
-          <Button variant="outline" onClick={() => setIsScanning(false)}>
-            Fechar a câmera
+      {isReading ? (
+        <div className="flex flex-col items-center gap-4 rounded-[20px] bg-sunken px-4 py-6 text-center" aria-live="polite">
+          {preview && (
+            <div className="relative h-48 w-36 overflow-hidden rounded-[12px] ring-1 ring-line">
+              <Image src={preview} alt="A foto da nota" fill unoptimized className="object-cover" />
+            </div>
+          )}
+          <p className="flex items-center gap-2 text-[14px] font-medium text-ink">
+            <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+            Lendo a nota…
+          </p>
+          <p className="text-[12px] text-faint">Nota longa pode levar até um minuto.</p>
+          <Button variant="outline" onClick={cancel}>
+            Cancelar
           </Button>
-        </>
+        </div>
       ) : (
-        <Button
-          size="lg"
-          onClick={() => {
-            setError(undefined);
-            setIsScanning(true);
-          }}
-          disabled={isReading}
-        >
-          <Camera className="h-5 w-5" aria-hidden />
-          Abrir a câmera
-        </Button>
-      )}
-
-      {verifyLink && (
-        <div className="flex flex-col gap-3 rounded-[16px] bg-sunken px-4 py-3.5 text-[13px] leading-relaxed text-muted">
-          <p className="flex items-start gap-2 text-ink">
-            <ShieldCheck className="mt-0.5 h-4 w-4 flex-none" aria-hidden />
-            A Fazenda pede uma verificação de segurança antes de mostrar essa nota, e o app não pode fazer isso por você.
-          </p>
-          <p>
-            Abra a nota no site, espere aparecer a lista de produtos e copie o endereço da página. Depois, volte aqui e
-            toque em “Colar e ler”.
-          </p>
-          {/* Link de verdade, e não `window.open` depois da resposta: fora de um toque, o navegador bloquearia a aba. */}
-          <a
-            href={verifyLink}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-lime px-[18px] text-[14px] font-medium text-on-lime transition-[filter,transform] hover:brightness-95 active:scale-[0.98]"
-          >
-            <ExternalLink className="h-4 w-4" aria-hidden />
-            Abrir no site da Fazenda
-          </a>
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          <Button size="lg" onClick={() => pick(cameraRef.current)}>
+            <Camera className="h-5 w-5" aria-hidden />
+            Tirar foto
+          </Button>
+          <Button size="lg" variant="outline" onClick={() => pick(galleryRef.current)}>
+            <ImageUp className="h-5 w-5" aria-hidden />
+            Escolher da galeria
+          </Button>
         </div>
       )}
 
-      <form
-        className="flex flex-col gap-2"
-        onSubmit={(event) => {
-          event.preventDefault();
-          void read(link);
-        }}
-      >
-        <FormField label="Ou cole o link da nota" htmlFor="receipt-link">
-          <Input
-            id="receipt-link"
-            icon={Link2}
-            value={link}
-            onChange={(event) => setLink(event.target.value)}
-            placeholder="https://sat.sef.sc.gov.br/…"
-            inputMode="url"
-            autoComplete="off"
-            aria-describedby={error ? "receipt-link-error" : undefined}
-          />
-        </FormField>
-        <div className="grid grid-cols-2 gap-2">
-          <Button variant="outline" onClick={() => void pasteAndRead()} disabled={isReading}>
-            <ClipboardPaste className="h-4 w-4" aria-hidden />
-            Colar e ler
-          </Button>
-          <Button type="submit" variant="outline" disabled={isReading || link.trim() === ""}>
-            {isReading ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <ScanLine className="h-4 w-4" aria-hidden />}
-            {isReading ? "Lendo…" : "Ler a nota"}
-          </Button>
-        </div>
-      </form>
+      {/* O seletor de arquivo fica nativo, escondido atrás dos botões. `capture` abre a câmera direto no celular. */}
+      <input
+        ref={cameraRef}
+        type="file"
+        accept="image/*"
+        capture="environment"
+        className="hidden"
+        tabIndex={-1}
+        aria-hidden
+        onChange={(event) => void read(event.target.files?.[0])}
+      />
+      <input
+        ref={galleryRef}
+        type="file"
+        accept="image/*"
+        className="hidden"
+        tabIndex={-1}
+        aria-hidden
+        onChange={(event) => void read(event.target.files?.[0])}
+      />
 
       {error && (
-        <p id="receipt-link-error" role="alert" className="text-[13px] text-bad">
+        <p role="alert" className="text-[13px] text-bad">
           {error}
         </p>
       )}
+
+      <p className="flex items-start gap-2 text-[12px] leading-relaxed text-faint">
+        <Sparkles className="mt-0.5 h-3.5 w-3.5 flex-none" aria-hidden />
+        Cada leitura conta no limite diário de pedidos à IA desta conta. A foto não fica guardada.
+      </p>
     </div>
   );
 }

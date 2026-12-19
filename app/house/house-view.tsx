@@ -71,7 +71,7 @@ const SHEET_TITLES = {
   box: ["Nova caixinha", "Editar caixinha"],
   entry: ["Caixinha", "Caixinha"],
   purchase: ["Nova compra", "Editar compra"],
-  receipt: ["Ler nota fiscal", "Ler nota fiscal"],
+  receipt: ["Escanear nota", "Escanear nota"],
 } as const;
 
 export function HouseView() {
@@ -262,7 +262,7 @@ export function HouseView() {
             <BoxForm bills={house.bills} box={house.boxes.find((box) => box.id === sheet.id)} onClose={closeSheet} />
           )}
           {sheet.kind === "entry" && <BoxEntryForm month={month} today={today} boxes={house.boxes} onClose={closeSheet} />}
-          {sheet.kind === "receipt" && <ReceiptSheet house={house} onDone={closeSheet} />}
+          {sheet.kind === "receipt" && <ReceiptSheet house={house} today={today} onDone={closeSheet} />}
           {sheet.kind === "purchase" && (
             <PurchaseForm
               today={today}

@@ -29,7 +29,7 @@ export function PurchaseReceipt({ receipt }: PurchaseReceiptProps) {
     const confirmed = await confirmAction({
       title: "Desligar a nota desta compra?",
       description:
-        "A compra continua na fatura, com o valor de agora. Os itens da nota saem das métricas do mercado; para tê-los de volta, leia a nota de novo.",
+        "A compra continua na fatura, com o valor de agora. Os itens da nota saem das métricas do mercado; para tê-los de volta, escaneie a nota de novo.",
       confirmLabel: "Desligar",
       tone: "danger",
     });

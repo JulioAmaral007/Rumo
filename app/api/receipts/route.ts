@@ -1,93 +1,60 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { z } from "zod";
 
+import { consumeAnalysis, getDailyAnalyses, isAnalysisConfigured } from "@/lib/openai/analysis";
+import { readReceiptPhoto } from "@/lib/openai/receipt";
 import { createClient } from "@/lib/supabase/server";
-import { parsedReceiptSchema } from "@/schemas/house.schema";
-import {
-  decodeReceiptBytes,
-  followRedirect,
-  isVerificationPage,
-  parseReceiptHtml,
-  parseReceiptUrl,
-} from "@/services/receipt-parser.service";
 
-const bodySchema = z.object({ url: z.string().max(2000) });
-const FETCH_TIMEOUT_MS = 10_000;
-/** O QR code passa por dois redirecionamentos até a nota; mais do que isso é outra coisa. */
-const MAX_REDIRECTS = 3;
-/** Uma nota tem dezenas de KB; passar muito disso não é uma nota. */
-const MAX_PAGE_BYTES = 1_000_000;
+/** Ler uma nota longa leva alguns segundos, às vezes dezenas; o padrão da Vercel cortaria antes. */
+export const maxDuration = 120;
 
+/** A tela reduz a foto antes de mandar (uns 1 MB); a Vercel recusa corpos acima de 4,5 MB. */
+const MAX_PHOTO_BYTES = 4_000_000;
+const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
+type PhotoType = (typeof PHOTO_TYPES)[number];
+
+const isPhotoType = (type: string): type is PhotoType => PHOTO_TYPES.some((item) => item === type);
 const fail = (error: string, status: number) => NextResponse.json({ error }, { status });
 
-/** O site pede a verificação de segurança: só a pessoa, no navegador, passa por ela. */
-const needsVerification = () =>
-  NextResponse.json(
-    { error: "A Fazenda pediu uma verificação de segurança antes de mostrar essa nota.", code: "verification" },
-    { status: 409 }
-  );
-
-const FAZENDA_DOWN = "Não deu para falar com a Fazenda. Tente de novo daqui a pouco.";
-
 /**
- * `POST /api/receipts` com `{ url }`: o QR code da NFC-e ou o endereço da página dos itens. Busca a página na Fazenda
- * de SC e devolve os itens. Só roda no servidor porque o site não aceita pedidos do navegador (CORS). Só busca o site
- * da Fazenda: o endereço é conferido antes e cada redirecionamento também, antes de ser seguido.
+ * `POST /api/receipts` com a foto da nota (`multipart/form-data`, campo `photo`): a IA lê mercado, data e itens. Usa a
+ * mesma chave e o mesmo limite do dia da "Análise com IA" (`consume_ai_request`). Nada é guardado aqui: a pessoa
+ * confere a leitura e a tela grava.
  */
 export async function POST(request: NextRequest) {
+  // A rota confere a sessão ela mesma: sem isso, qualquer um gastaria os créditos da chave.
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
   if (!data?.claims) return fail("Não autenticado", 401);
 
-  const body = bodySchema.safeParse(await request.json().catch(() => null));
-  const link = body.success ? parseReceiptUrl(body.data.url) : null;
-  if (!link) return fail("Esse link não é de uma nota fiscal de Santa Catarina.", 400);
+  if (!isAnalysisConfigured()) return fail("A leitura com IA não está configurada.", 503);
 
-  const signal = AbortSignal.timeout(FETCH_TIMEOUT_MS);
-  let current = link.url;
-  let page: ArrayBuffer | null = null;
+  const form = await request.formData().catch(() => null);
+  const photo = form?.get("photo");
+  if (!(photo instanceof File) || !isPhotoType(photo.type)) return fail("Mande uma foto em JPG, PNG ou WebP.", 400);
+  if (photo.size === 0 || photo.size > MAX_PHOTO_BYTES) return fail("A foto veio grande demais. Tente outra.", 400);
+
+  let used: number | null;
   try {
-    for (let hop = 0; page === null; hop += 1) {
-      // `manual`: o redirecionamento só é seguido depois de conferido (`followRedirect`).
-      const response = await fetch(current.href, {
-        cache: "no-store",
-        redirect: "manual",
-        signal,
-        headers: { Accept: "text/html" },
-      });
-      if (response.status >= 300 && response.status < 400) {
-        await response.body?.cancel();
-        const next = hop < MAX_REDIRECTS ? followRedirect(response.headers.get("location"), current) : null;
-        if (!next) return fail(FAZENDA_DOWN, 502);
-        if (isVerificationPage(next)) return needsVerification();
-        current = next;
-        continue;
-      }
-      if (!response.ok) return fail("A Fazenda não respondeu. Tente de novo daqui a pouco.", 502);
-      const length = Number(response.headers.get("content-length"));
-      if (length > MAX_PAGE_BYTES) {
-        await response.body?.cancel();
-        return fail("A página da nota veio maior do que o esperado.", 502);
-      }
-      page = await response.arrayBuffer();
+    used = await consumeAnalysis(supabase);
+  } catch (error: unknown) {
+    // Sem como contar, nada sai: o limite do dia não pode ser furado.
+    console.error("[api:receipts] limite não contado", error);
+    return fail("A leitura com IA está indisponível agora.", 503);
+  }
+  const limit = getDailyAnalyses();
+  if (used === null) return fail(`As ${limit} leituras com IA de hoje já foram. Amanhã tem mais.`, 429);
+
+  const image = `data:${photo.type};base64,${Buffer.from(await photo.arrayBuffer()).toString("base64")}`;
+  try {
+    const reading = await readReceiptPhoto(image, request.signal);
+    if (!reading.isReceipt) return fail("A foto não parece de uma nota fiscal.", 422);
+    if (reading.items.length === 0) {
+      return fail("Não consegui ler os itens. Tente uma foto mais de perto, com a nota esticada e bem iluminada.", 422);
     }
-  } catch (error) {
-    console.error("[api:receipts] fetch", error instanceof Error ? error.name : "unknown");
-    return fail(FAZENDA_DOWN, 502);
+    return NextResponse.json({ reading, used, limit });
+  } catch (error: unknown) {
+    if (request.signal.aborted) return fail("Leitura cancelada.", 499);
+    console.error("[api:receipts]", error instanceof Error ? error.message : "erro desconhecido");
+    return fail("A IA não conseguiu ler a nota agora. Tente de novo daqui a pouco.", 502);
   }
-  if (!page || page.byteLength > MAX_PAGE_BYTES) return fail("A página da nota veio maior do que o esperado.", 502);
-
-  const html = decodeReceiptBytes(page);
-  const receipt = parseReceiptHtml(html);
-  // A verificação só é procurada quando a nota não foi lida: um script de captcha na página dos itens não atrapalha.
-  if (!receipt && isVerificationPage(current, html)) return needsVerification();
-  if (!receipt) return fail("Não consegui ler os itens dessa nota. Ela pode ter expirado ou o site mudou.", 422);
-  // O que veio do site passa pelo mesmo schema que a tela e o banco usam: um campo fora do esperado para aqui.
-  const checked = parsedReceiptSchema.safeParse(receipt);
-  if (!checked.success) {
-    console.error("[api:receipts] schema", checked.error.issues[0]?.path.join("."));
-    return fail("A nota veio num formato que o app não esperava. Os itens não foram lidos.", 422);
-  }
-
-  return NextResponse.json({ receipt: checked.data });
 }
