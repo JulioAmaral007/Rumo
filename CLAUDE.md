@@ -316,7 +316,7 @@ types, `rows.ts` and `replace_data` (`supabase/replace-data.sql`). The names bel
   Importing a month again replaces it. Part of the backup (`suggestions`, optional like `workout`).
 - `house` — `House` (`types/house.ts`, tables `house_settings`, `house_bills`, `house_purchases`, `house_boxes`; writes
   in `house.service.ts`, every number computed in `house-summary.service.ts`, tested).
-  - **Card invoice closes on the 26th** (owner's answer): month M covers 27 of M−1 to 26 of M. A purchase is `{ date,
+  - **Card invoice closes on the last day of the month** (owner's request, 2026-12-19; `getClosingDate` in `house-summary.service.ts`, tested): from January 2027 month M is the calendar month (1 to the last day). Up to November 2026 it closed on the 26th (M covered 27 of M−1 to 26 of M), and those invoices stay as they were; **December 2026 is the transition, 27/11 to 31/12**, so purchases of 27–30/11 already in December stay there (owner's request). Variable-length cycles are fine everywhere (weeks, pace, weekly limit) because they all read `getInvoiceCycle`. A purchase is `{ date,
     category: market | meat | fuel | installment | other ("Outros": no goal, not in the weekly food; a database from before it needs `supabase/add-house-other.sql`), amount, note, installments, checkedMonths }`. **Whose card** (two cards, one per person): a tap on the check cycles empty → lime (second person) → pink
     (`--partner`, first person) → empty. **Standard across the house page** (owner's request): the first person (Thais) is
     pink and the second (Julio) green, everywhere a person has a colour (`PERSON_COLORS`). No column and no other control (owner's request: only the check's colour, no new
