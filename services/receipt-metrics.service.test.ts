@@ -109,7 +109,7 @@ describe("métricas das notas", () => {
     expect(getReceiptStats(EMPTY_HOUSE, "2026-12", 3)).toMatchObject({ receipts: 0, spent: 0, averageTicket: 0, topItems: [] });
   });
 
-  it("conta a nota na fatura em que a compra cai (depois do dia 26, a seguinte)", () => {
+  it("conta a nota na fatura em que a compra cai (até novembro/2026, depois do dia 26 é a seguinte)", () => {
     const late = { ...EMPTY_HOUSE, receipts: [receipt("g", "2026-11-27", [rice(10)])] };
     expect(getReceiptStats(late, "2026-11", 1).receipts).toBe(0);
     expect(getReceiptStats(late, "2026-12", 1).receipts).toBe(1);

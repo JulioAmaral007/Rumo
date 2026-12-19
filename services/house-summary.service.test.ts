@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { EMPTY_HOUSE } from "@/schemas/house.schema";
 import type { House, HouseBill, HousePurchase } from "@/types/house";
 
-import { getBoxes, getHouseMonth, getInvoiceItems, getInvoiceMonth, getWeeks } from "./house-summary.service";
+import { getBoxes, getHouseMonth, getInvoiceCycle, getInvoiceItems, getInvoiceMonth, getWeeks } from "./house-summary.service";
 
 function purchase(id: string, date: string, amount: number, extra: Partial<HousePurchase> = {}): HousePurchase {
   const base = { category: "market", note: "", installments: 1, checkedMonths: [], createdAt: date } as const;
@@ -27,9 +27,25 @@ function bill(id: string, amount: number, extra: Partial<HouseBill> = {}): House
 }
 
 describe("cartão da casa", () => {
-  it("fecha no dia 26", () => {
-    expect(getInvoiceMonth("2026-12-26")).toBe("2026-12");
-    expect(getInvoiceMonth("2026-12-27")).toBe("2027-01");
+  it("até novembro/2026 fecha no dia 26", () => {
+    expect(getInvoiceCycle("2026-11")).toEqual({ start: "2026-10-27", end: "2026-11-26" });
+    expect(getInvoiceMonth("2026-11-26")).toBe("2026-11");
+    expect(getInvoiceMonth("2026-11-27")).toBe("2026-12");
+  });
+
+  it("dezembro/2026 vai de 27/11 a 31/12: as compras do fim de novembro continuam nele", () => {
+    expect(getInvoiceCycle("2026-12")).toEqual({ start: "2026-11-27", end: "2026-12-31" });
+    expect(getInvoiceMonth("2026-11-30")).toBe("2026-12");
+    expect(getInvoiceMonth("2026-12-27")).toBe("2026-12");
+    expect(getInvoiceMonth("2026-12-31")).toBe("2026-12");
+  });
+
+  it("de janeiro/2027 em diante, a fatura é o mês do calendário", () => {
+    expect(getInvoiceCycle("2027-01")).toEqual({ start: "2027-01-01", end: "2027-01-31" });
+    expect(getInvoiceCycle("2027-02")).toEqual({ start: "2027-02-01", end: "2027-02-28" });
+    expect(getInvoiceMonth("2027-01-01")).toBe("2027-01");
+    expect(getInvoiceMonth("2027-01-31")).toBe("2027-01");
+    expect(getInvoiceMonth("2028-02-29")).toBe("2028-02");
   });
 
   it("repete a compra parcelada nas faturas seguintes", () => {
@@ -46,6 +62,7 @@ describe("cartão da casa", () => {
       ["2026-12-06", "2026-12-12"],
       ["2026-12-13", "2026-12-19"],
       ["2026-12-20", "2026-12-26"],
+      ["2026-12-27", "2026-12-31"],
     ]);
     expect(weeks[0]?.spent).toBe(10);
     expect(weeks[2]?.status).toBe("current");

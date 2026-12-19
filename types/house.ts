@@ -1,5 +1,5 @@
 /**
- * A casa dividida entre duas pessoas: contas do mês, entradas que abatem, o cartão da casa (fecha no dia 26) e as
+ * A casa dividida entre duas pessoas: contas do mês, entradas que abatem, o cartão da casa (fecha no último dia do mês) e as
  * caixinhas. Tudo mora na conta própria da casa.
  */
 import type { MonthKey } from "./month";

@@ -25,9 +25,10 @@ describe("casa mês a mês", () => {
 
   it("projeta o ritmo da fatura aberta", () => {
     const pace = getPace(house, "2026-12", "2026-12-06");
-    expect([pace.elapsed, pace.days, pace.spent]).toEqual([10, 30, 150]);
-    expect(pace.projected).toBe(450);
-    expect(pace.perWeekLeft).toBe(647.5);
+    // Dezembro/2026 é a fatura da transição: 27/11 a 31/12, 35 dias.
+    expect([pace.elapsed, pace.days, pace.spent]).toEqual([10, 35, 150]);
+    expect(pace.projected).toBe(525);
+    expect(pace.perWeekLeft).toBe(518);
     expect(pace.previousAtSameDay).toBe(100);
   });
 });

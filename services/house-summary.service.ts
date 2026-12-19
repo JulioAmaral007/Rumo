@@ -1,29 +1,38 @@
 /** As contas da casa em cada mês: fatura do cartão, semanas, divisão entre as duas pessoas e caixinhas. Tudo calculado. */
-import { addDaysToDate, daysBetweenDates, monthsBetween, shiftMonth, dateInMonth, weekdayOfDate } from "@/lib/month";
+import { addDaysToDate, daysBetweenDates, daysInMonth, monthsBetween, shiftMonth, dateInMonth, weekdayOfDate } from "@/lib/month";
 import { round2 } from "@/lib/utils";
 import type { House, HouseBill, HouseBox, HousePurchase, PurchaseCategory } from "@/types/house";
 import type { MonthKey } from "@/types/month";
 
 import { amountInMonth } from "./schedule.service";
 
-/** O cartão da casa fecha no dia 26: a fatura de um mês vai de 27 do anterior a 26 dele. */
-export const INVOICE_CLOSING_DAY = 26;
+/**
+ * Até novembro/2026 o cartão da casa fechava no dia 26 (a fatura ia de 27 do mês anterior a 26 dele). A partir de
+ * dezembro/2026 fecha no último dia do mês: dezembro é a transição (27/11 a 31/12, sem tirar de dezembro as compras de
+ * 27 a 30/11 já lançadas) e, de janeiro/2027 em diante, cada fatura começa no dia 1.
+ */
+const OLD_CLOSING_DAY = 26;
+const LAST_OLD_INVOICE: MonthKey = "2026-11";
+
+/** O último dia da fatura do mês. */
+function getClosingDate(month: MonthKey): string {
+  return dateInMonth(month, month <= LAST_OLD_INVOICE ? OLD_CLOSING_DAY : daysInMonth(month));
+}
 const SATURDAY = 6;
 /** Sobra de semana menor que isto se junta à vizinha, em vez de virar uma "semana" de dois dias. */
 const MIN_WEEK_DAYS = 4;
 /** As compras que contam no limite semanal de comida. */
 const WEEKLY_CATEGORIES: readonly PurchaseCategory[] = ["market", "meat"];
 
+/** A fatura começa no dia seguinte ao fechamento da anterior e vai até o seu. */
 export function getInvoiceCycle(month: MonthKey): { start: string; end: string } {
-  return {
-    start: dateInMonth(shiftMonth(month, -1), INVOICE_CLOSING_DAY + 1),
-    end: dateInMonth(month, INVOICE_CLOSING_DAY),
-  };
+  return { start: addDaysToDate(getClosingDate(shiftMonth(month, -1)), 1), end: getClosingDate(month) };
 }
 
+/** Em que fatura cai uma compra: a do mês da data, ou a seguinte se o mês já tinha fechado (só antes de dezembro/2026). */
 export function getInvoiceMonth(date: string): MonthKey {
   const month = date.slice(0, 7);
-  return Number(date.slice(8)) > INVOICE_CLOSING_DAY ? shiftMonth(month, 1) : month;
+  return date > getClosingDate(month) ? shiftMonth(month, 1) : month;
 }
 
 export interface InvoiceItem {
