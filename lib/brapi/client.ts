@@ -170,13 +170,18 @@ async function send(url: string, ttlSeconds: number, store: BrapiStore, mayRetry
   return fail(status, problem("unavailable"), code);
 }
 
+/** A URL de uma chamada: é também a chave do cache (`brapi_cache.url`). */
+export function brapiUrl(path: string, params: Record<string, string>): string {
+  return `${BASE_URL}${path}?${new URLSearchParams(params)}`;
+}
+
 export function brapiGet(
   path: string,
   params: Record<string, string>,
   ttlSeconds: number,
   store: BrapiStore
 ): Promise<BrapiResponse> {
-  const url = `${BASE_URL}${path}?${new URLSearchParams(params)}`;
+  const url = brapiUrl(path, params);
   const result = queue.then(() => send(url, ttlSeconds, store, true));
   queue = result.catch(() => undefined);
   return result;
@@ -215,6 +220,8 @@ export async function fetchBySymbols<T>(
   const size = getBatchSize();
   const pending: string[][] = [];
   for (let start = 0; start < sorted.length; start += size) pending.push(sorted.slice(start, start + size));
+  // O cache de todos os lotes numa consulta só; sem isso, cada ticker esperaria a sua ida ao banco, em fila.
+  await store.prefetch(pending.map((batch) => brapiUrl(path, { ...params, symbols: batch.join(",") })));
 
   const result: BatchResult<T> = { items: [], rejected: [], problem: null };
 

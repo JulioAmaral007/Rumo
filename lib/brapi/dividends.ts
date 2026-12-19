@@ -8,7 +8,7 @@ import { fundDividendsResponseSchema, stockDividendsResponseSchema, type RawDivi
 import type { DividendClass, DividendEvent, DividendProblem } from "@/types/market";
 
 import type { BrapiStore } from "./budget";
-import { brapiGet, fetchBySymbols, type BatchResult } from "./client";
+import { brapiGet, brapiUrl, fetchBySymbols, type BatchResult } from "./client";
 
 /** Proventos mudam pouco, e cada busca conta na cota do mês. */
 const CACHE_SECONDS = 24 * 60 * 60;
@@ -48,15 +48,14 @@ async function fetchFunds(
   store: BrapiStore
 ): Promise<BatchResult<DividendEvent>> {
   const result: BatchResult<DividendEvent> = { items: [], rejected: [], problem: null };
+  const sorted = [...symbols].sort();
+  const fundParams = (symbol: string, page: number) => ({ symbols: symbol, startDate, limit: "100", page: String(page) });
+  // A primeira página de cada fundo numa consulta só ao cache (quase nenhum passa de uma página).
+  await store.prefetch(sorted.map((symbol) => brapiUrl("/funds/dividends", fundParams(symbol, 1))));
 
-  for (const symbol of [...symbols].sort()) {
+  for (const symbol of sorted) {
     for (let page = 1; page <= MAX_FUND_PAGES; page++) {
-      const response = await brapiGet(
-        "/funds/dividends",
-        { symbols: symbol, startDate, limit: "100", page: String(page) },
-        CACHE_SECONDS,
-        store
-      );
+      const response = await brapiGet("/funds/dividends", fundParams(symbol, page), CACHE_SECONDS, store);
       if (!response.ok) {
         const { problem } = response;
         if (!problem) result.rejected.push(symbol);
