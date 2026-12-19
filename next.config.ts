@@ -2,6 +2,13 @@ import type { NextConfig } from "next";
 
 const isDev = process.env.NODE_ENV !== "production";
 
+/**
+ * Endereços da rede local de onde o `npm run dev` pode ser aberto (ex.: o celular no mesmo Wi-Fi). Sem isso o Next 16
+ * bloqueia os recursos de desenvolvimento (hot reload) vindos de outro host. Só vale em dev; se o roteador trocar o IP
+ * do computador, atualize aqui.
+ */
+const DEV_LAN_HOSTS = ["192.168.3.10"];
+
 /** O navegador só fala com o próprio site e com o Supabase (Auth e Postgres, incluindo o realtime por wss). */
 function supabaseOrigins(): string[] {
   try {
@@ -25,7 +32,7 @@ const contentSecurityPolicy = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
   "font-src 'self'",
-  `connect-src 'self' ${supabaseOrigins().join(" ")}${isDev ? " ws://localhost:* ws://127.0.0.1:*" : ""}`,
+  `connect-src 'self' ${supabaseOrigins().join(" ")}${isDev ? ` ws://localhost:* ws://127.0.0.1:*${DEV_LAN_HOSTS.map((host) => ` ws://${host}:*`).join("")}` : ""}`,
   "frame-ancestors 'none'",
   "base-uri 'self'",
   "form-action 'self'",
@@ -47,6 +54,7 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  allowedDevOrigins: DEV_LAN_HOSTS,
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },
