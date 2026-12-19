@@ -7,12 +7,13 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 "Rumo" (package name `financy`) is a simple personal expense planner: Next.js 16 App Router, React 19, TypeScript,
 Tailwind 4. The user is **paid by the hour**: they log what they earned each worked day and watch the month's pay grow,
 plus **fixed monthly expenses**, **installment purchases** and **one-off expenses**, and see what this month costs, what the coming months
-already have committed, and whether the income covers them. The dashboard is one page (`/`,
-`app/_dashboard/`), investments have their own (`/investments`, `app/investments/`, owner's request: savings at a
+already have committed, and whether the income covers them. The dashboard is one page (`/home`,
+`app/_dashboard/`; it was `/` until 2026-12-19), investments have their own (`/investments`, `app/investments/`, owner's request: savings at a
 share of the CDI plus stocks, FIIs, ETFs and Tesouro Direto, with quotes and dividends from **brapi.dev**), a **workout** page (`/workout`, `app/workout/`, owner's request: the
 sessions, loads and body measures of their old standalone "Treino" app), plus an
 **email and password login** screen (Supabase Auth, `/login`), where the user picks **Pessoal** (the pages above) or
-**Casa** (only the shared household page, `/house`, `app/house/`, owner's request, 2026-12-16). All data lives in the
+**Casa** (only the shared household page, `/house`, `app/house/`, owner's request, 2026-12-16). `/` is a public
+**landing page** (see "Landing page" below). All data lives in the
 user's account in **Supabase** (Postgres with row level security); only the theme stays in `localStorage`.
 
 > History: earlier versions had Supabase auth (email/password) + Postgres, workspaces/profiles, a salary split between
@@ -42,20 +43,22 @@ without it brapi is never called. `OPENAI_API_KEY` (server only) turns on "Anál
 `supabase/add-ai-budget.sql` must run too (new and existing databases): without the daily counter the route refuses
 (503). `OPENAI_MODEL`, `OPENAI_REASONING_EFFORT` and `OPENAI_DAILY_ANALYSES` are optional (see `.env.example`); set
 them in Vercel as well. In Supabase, run `supabase/schema.sql` and then
-`supabase/replace-data.sql` in the SQL Editor, keep the Email provider on and create the user in the dashboard, already
+`supabase/replace-data.sql` in the SQL Editor (then `supabase/add-app-data.sql`, below), keep the Email provider on and create the user in the dashboard, already
 confirmed. A database created before crypto needs `supabase/add-crypto.sql`, and one created before international assets needs
 `supabase/add-international.sql` (each widens the `asset_class` check) **before** the new version is used to add one. A database created before the international kind (stock/ETF/BDR) needs `supabase/add-international-kind.sql` **before** the new version opens (without the column the assets don't load or save), and then `replace-data.sql` again. A database created before the assets needs `supabase/add-assets.sql` and then `replace-data.sql` again:
 without the table the data doesn't load. The same goes for the workout tables: a database created before them needs
-`supabase/add-workout.sql` **before** the new version opens, and then `replace-data.sql` again. A database created before the buy suggestions needs `supabase/add-suggestions.sql` **before** the new version opens (without the table the data doesn't load), and then `replace-data.sql` again. A database created before the house page needs `supabase/add-house.sql` **before** the new version opens (without the tables no account loads its data), and then `replace-data.sql` again. A database created before the receipts needs `supabase/add-house-receipts.sql` **before** the new version opens (without the table the house data doesn't load), and then `replace-data.sql` again. `supabase/merge-elevlat-history.sql` (run once, safe to repeat) folds the Monday lateral raise history (`cp-elevlat`) into `pu-elevlat`; until it runs, those old records are only hidden, not lost. `supabase/clear-before-december.sql` is a one-off clean-up (hours up to 25/11,
+`supabase/add-workout.sql` **before** the new version opens, and then `replace-data.sql` again. A database created before the buy suggestions needs `supabase/add-suggestions.sql` **before** the new version opens (without the table the data doesn't load), and then `replace-data.sql` again. A database created before the house page needs `supabase/add-house.sql` **before** the new version opens (without the tables no account loads its data), and then `replace-data.sql` again. A database created before the receipts needs `supabase/add-house-receipts.sql` **before** the new version opens (without the table the house data doesn't load), and then `replace-data.sql` again. `supabase/add-app-data.sql` (new and existing databases, after every other script; safe to repeat) creates `get_app_data`, which loads the whole account in one request; without it the app still works, with one request per table (13), so run it again whenever a table or a loaded column changes. `supabase/merge-elevlat-history.sql` (run once, safe to repeat) folds the Monday lateral raise history (`cp-elevlat`) into `pu-elevlat`; until it runs, those old records are only hidden, not lost. `supabase/clear-before-december.sql` is a one-off clean-up (hours up to 25/11,
 old expenses) for starting fresh in December 2026; it destroys data, so back up first.
 
 ## Auth
 
 - Always on: the data needs a session (there used to be an `AUTH_ENABLED` switch).
-- `proxy.ts` refreshes the session cookie and redirects: no session → `/login`; session on `/login` → `/`. It checks
-  with `getClaims()`, never by just reading the cookie. Its matcher skips `assets/`: public files go there.
+- `proxy.ts` refreshes the session cookie and redirects: no session → `/login`; session on `/login` → the mode's home
+  (`HOME_BY_MODE`: `/home` or `/house`). `/` (the landing page, `LANDING_PATH`) is let through before Supabase is even
+  asked, for everyone, signed in or not. It checks
+  with `getClaims()`, never by just reading the cookie. Its matcher skips `assets/` (public files go there) and `api/` (each route checks the session and refreshes the cookie itself; going through the proxy too checked the token twice per call).
 - Sign-in: `app/login/sign-in-form.tsx` → `actions/auth.actions.ts` → `services/auth.service.ts`
-  (`signInWithPassword`), then a full page load of `/`. **No sign-up or password reset screens**: the account is made
+  (`signInWithPassword`), then a full page load of the mode's home (`/home` or `/house`). **No sign-up or password reset screens**: the account is made
   in the Supabase dashboard, where new sign-ups should be turned off.
 - **Pessoal or Casa** (`lib/app-mode.ts`): the login has a segmented control; the choice goes in the `rumo-mode` cookie
   and `proxy.ts` keeps each mode on its own pages. It only hides screens, **it protects nothing**: the house is meant to
@@ -65,7 +68,7 @@ old expenses) for starting fresh in December 2026; it destroys data, so back up 
 - Sign-out: `signOut()` (`components/layout/account-menu.tsx`) asks with `confirmAction()` and then POSTs to
   `app/auth/sign-out/route.ts` (this device only), so the dashboard doesn't ship the Supabase client. The header's last
   button, at every width, is the **account menu** (`AccountMenu`: theme, Configurações, Sair); with the three page links,
-  separate round buttons did not fit in 360px. Only `/login` still draws a bare `ThemeToggle`.
+  separate round buttons did not fit in 360px. Only `/login` and the landing page `/` still draw a bare `ThemeToggle`.
 - **Configurações** (owner's request, 2026-12-05): the one place for what the user adjusts, in a side panel opened from
   the account menu (`app/_settings/`, lazy). It holds the hourly rate and hours per day (`work-settings-form.tsx`), the
   CDI rate and percentage (`yield-settings-form.tsx`) and "Seus dados" (`data-section.tsx`: download/import the backup,
@@ -112,7 +115,11 @@ old expenses) for starting fresh in December 2026; it destroys data, so back up 
 - The sign-in form has a show/hide button and a Caps Lock warning on the password (`password-field.tsx`). Wrong
   credentials mark both fields and put the cursor back in the password, selected; no connection has its own message.
 - The login page covers the root frame (`fixed inset-0`): form on the left over a dot field, `login-showcase.tsx` (from
-  `lg`) on the right, following the owner's reference screenshot.
+  `lg`) on the right, following the owner's reference screenshot. The showcase is the compass inside rings with one pill
+  per thing the app follows (`TAGS`: hours, fixed, installments, one-off, surplus, investments, price ceiling, workout,
+  receipts, house, AI analysis; updated 2026-12-19 at the owner's request, keeping the same look); their positions leave
+  the compass free at 1024 × 768, so check that size when adding one. Top left, "Início" goes back to the landing page,
+  beside the theme button (corners apart on phones).
 
 ## Architecture
 
@@ -125,9 +132,13 @@ Component ("use client")
       → lib/data/store.ts           the in-memory copy and the write queue
 ```
 
-- **Reading**: everything is loaded once into `dataStore` (`repositories/data-store.ts`), in pages (the API caps rows per
-  request), and `use-stored-data.ts` reads it with `useSyncExternalStore`, so services read **synchronously**. It loads
-  again when the tab becomes visible (changes from another device).
+- **Reading**: everything is loaded once into `dataStore` (`repositories/data-store.ts`) by **one** request, the
+  `get_app_data` function (`supabase/add-app-data.sql`: one `jsonb` with every list, already ordered, only the columns
+  `rows.ts` reads). Its columns and orders are the same as `TABLE_QUERIES` in `database.ts`, the fallback used while the
+  function doesn't exist (`PGRST202`: one paged request per table); change both together. `use-stored-data.ts` reads it
+  with `useSyncExternalStore`, so services read **synchronously**. Changing pages does **not** load again
+  (`ensureLoaded`: every write already goes through the copy); it loads again when the tab becomes visible, if the last
+  load is older than 30 s (`refreshIfStale`, changes from another device).
 - **Writing** is async and **optimistic**: `dataStore.write(change, persist)` shows `change` at once and runs `persist`
   in a queue, in order. `change` must be pure (it is replayed on the confirmed copy). If a write fails, the screen goes
   back to what the database confirmed. A component may unmount before the answer, so report those errors with a toast.
@@ -319,7 +330,8 @@ types, `rows.ts` and `replace_data` (`supabase/replace-data.sql`). The names bel
   - "Comida da semana": market + meat by purchase date, Sunday–Saturday weeks inside the invoice cycle (a piece under 4
     days joins its neighbour), against `settings.weeklyLimit`.
   - The house share is **not** added to the dashboard's expenses (owner's answer): the two are independent.
-  - **Receipts (notas fiscais)** (owner's request, 2026-12-19; table `house_receipts`, `HouseReceipt` in `types/house.ts`, one row per note, **items in a `jsonb`** array): the owner scans the **QR code of the NFC-e** (Santa Catarina: `sat.sef.sc.gov.br`, the `NFCe_Detalhes.aspx?rq=...` page) in "Ler nota fiscal" (button in "Lançar compra", `receipt-sheet.tsx`: camera with jsQR, `qr-reader.tsx`, or the pasted link) and the items come from the Fazenda's site. The browser can't fetch it (CORS), so `app/api/receipts` (POST `{ url }`, checks the session, **only accepts that host over https**, 10 s timeout) fetches the HTML and `receipt-parser.service.ts` (pure, tested; the items page is server-rendered) reads store, CNPJ, date, "Valor a pagar" and each item (`Código`, `Qtde.`, `UN`, `Vl. Unit.`, `Vl. Total`); if any item can't be read the whole note is refused. Consumer data (CPF) is never read or stored. Two links are accepted (`parseReceiptUrl`): the items page (`NFCe_Detalhes.aspx?rq=`) and **the QR printed on the receipt** (`/nfce/consulta?p=<key>|...`, the access key is taken from it, so a repeated note is refused before any request). Redirects are followed by hand (`redirect: "manual"`, at most 3, each checked by `followRedirect` to stay on the Fazenda's host). **The QR path ends in a captcha** (`SecurityVerify.aspx`, Cloudflare Turnstile; checked 2026-12-19): the server never tries to pass it; it answers 409 `code: "verification"` and the sheet shows "Abrir no site da Fazenda" (a real link, the person's browser passes it) and asks to paste the address of the items page. The route also zod-checks what it parsed (`parsedReceiptSchema`) and answers 422 if it doesn't fit. The camera (`qr-reader.tsx`) is stopped even when the sheet closes while the browser is still asking for permission. Other states are **not supported** (the portal differs per state; add a parser per portal if needed). Saving a note **creates a `market` (or `meat`) purchase** with the note's date and total (`note` = store name, one invoice, no installments) and ties the note to it (`purchaseId`); **before that it offers the similar purchases already typed by hand** (`findLinkCandidates`, tested: market or meat, one invoice, no note yet, up to 2 days apart, amount within the larger of R$ 5 and 5%; at most 3, closest first) in "Essa compra já está na fatura?" (`receipt-link-choice.tsx`) with "Não, é outra compra": an identical one (same day and amount) comes chosen, with none the note is a new purchase, otherwise **the person has to choose** before "Lançar nota" (a double purchase makes each person pay more). Linking sets the purchase's amount and date to the note's (what the card charged); the service only accepts a purchase that is one of the candidates. The reading part is `receipt-sheet.tsx` ("Colar e ler" reads the clipboard and fetches at once), the review part `receipt-review.tsx`. **In the purchase's edit window** (`purchase-receipt.tsx`, under the form) the linked note shows its items and "Desligar nota" (asks first): only the note is deleted (`deleteReceipt`), the purchase stays as it is; to get the items back, read the note again. A wrong category is fixed by editing the purchase. For a new purchase the sheet also asks **"De quem é o cartão?"** (the two people with their colours; optional, a second tap undoes): choosing writes the same state a tap on the check would (`checkedMonths` with the note's invoice month, plus the `[0]` prefix for the first person), so the purchase enters already checked in that card's colour; without a choice the check stays empty. The 44-digit access key is unique, so the same note can't be read twice; when the other phone saved it first, the database's unique error (`isUniqueViolation`, `lib/data/errors.ts`) becomes `ReceiptRuleError` and the sheet says the note was already saved instead of the generic "Confira a internet". Deleting the purchase deletes its notes (database cascade and in memory). The two writes go through one queued `persist` (`saveReceipt`); if the note fails, the purchase goes back to what it was (a new one is deleted, an adjusted one restored). A store is the **CNPJ root** (first 8 digits, `storeKey`): branches of a chain count as one store (their codes are usually shared), and "Onde comprou" says how many branches appeared. A product is **store key + the store's own code** (codes mean nothing across chains), so prices are only compared within a chain. **Metrics** (`receipt-metrics.service.ts`, tested, computed, never stored; follow the "Mês a mês" 3/6/12 control, by invoice month): `receipts-card.tsx` ("Notas do mercado": total, per visit, items read, what weighs most, where the owner bought) and `prices-card.tsx` ("Preços que mudaram": unit price of the first vs the last note of the period). Both are **rendered only with at least one note** (`notes`, `prices` areas at the end of the board): a card whose `grid-area` is not in the `present` set makes the grid add implicit columns and squeezes the whole board to half the width, so never render a card without adding its name to `present`. It is part of the backup (`house.receipts`, defaults to `[]` in older files).
+  - **Receipts (notas fiscais)** (owner's request, 2026-12-19; table `house_receipts`, `HouseReceipt` in `types/house.ts`, one row per note, **items in a `jsonb`** array): the owner scans the **QR code of the NFC-e** (Santa Catarina: `sat.sef.sc.gov.br`, the `NFCe_Detalhes.aspx?rq=...` page) in "Ler nota fiscal" (button in "Lançar compra", `receipt-sheet.tsx`: camera with jsQR, `qr-reader.tsx`, or the pasted link) and the items come from the Fazenda's site. The browser can't fetch it (CORS), so `app/api/receipts` (POST `{ url }`, checks the session, **only accepts that host over https**, 10 s timeout) fetches the HTML and `receipt-parser.service.ts` (pure, tested; the items page is server-rendered) reads store, CNPJ, date, "Valor a pagar" and each item (`Código`, `Qtde.`, `UN`, `Vl. Unit.`, `Vl. Total`); if any item can't be read the whole note is refused. Consumer data (CPF) is never read or stored. Two links are accepted (`parseReceiptUrl`): the items page (`NFCe_Detalhes.aspx?rq=`) and **the QR printed on the receipt** (`/nfce/consulta?p=<key>|...`, the access key is taken from it, so a repeated note is refused before any request). Redirects are followed by hand (`redirect: "manual"`, at most 3, each checked by `followRedirect` to stay on the Fazenda's host). **The QR path ends in a captcha** (`SecurityVerify.aspx`, Cloudflare Turnstile; checked 2026-12-19): the server never tries to pass it; it answers 409 `code: "verification"` and the sheet shows "Abrir no site da Fazenda" (a real link, the person's browser passes it) and asks to paste the address of the items page. The route also zod-checks what it parsed (`parsedReceiptSchema`) and answers 422 if it doesn't fit. The camera (`qr-reader.tsx`) is stopped even when the sheet closes while the browser is still asking for permission. Other states are **not supported** (the portal differs per state; add a parser per portal if needed). Saving a note **creates a `market` (or `meat`) purchase** with the note's date and total (`note` = store name, one invoice, no installments) and ties the note to it (`purchaseId`); **before that it offers the similar purchases already typed by hand** (`findLinkCandidates`, tested: market or meat, one invoice, no note yet, up to 2 days apart, amount within the larger of R$ 5 and 5%, never more than 20% of the note (a R$ 3,99 purchase was offered for an R$ 8,76 note); at most 3, closest first) in "Essa compra já está na fatura?" (`receipt-link-choice.tsx`) with "Não, é outra compra": an identical one (same day and amount) comes chosen, with none the note is a new purchase, otherwise **the person has to choose** before "Lançar nota" (a double purchase makes each person pay more). Linking sets the purchase's amount and date to the note's (what the card charged); the service only accepts a purchase that is one of the candidates. The reading part is `receipt-sheet.tsx` ("Colar e ler" reads the clipboard and fetches at once), the review part `receipt-review.tsx`. **In the purchase's edit window** (`purchase-receipt.tsx`, under the form) the linked note shows its items and "Desligar nota" (asks first): only the note is deleted (`deleteReceipt`), the purchase stays as it is; to get the items back, read the note again. A wrong category is fixed by editing the purchase. For a new purchase the sheet also asks **"De quem é o cartão?"** (the two people with their colours; optional, a second tap undoes): choosing writes the same state a tap on the check would (`checkedMonths` with the note's invoice month, plus the `[0]` prefix for the first person), so the purchase enters already checked in that card's colour; without a choice the check stays empty. **The manual purchase forms ask the same** (owner's request, 2026-12-19): the quick card and the "Nova compra" window show `card-choice.tsx` (shared with the receipt sheet) for a new purchase only; `addPurchase` writes it the same way (`card` in `addPurchaseSchema`, not stored apart); editing a purchase doesn't show it (the check in the list does that). The 44-digit access key is unique, so the same note can't be read twice; when the other phone saved it first, the database's unique error (`isUniqueViolation`, `lib/data/errors.ts`) becomes `ReceiptRuleError` and the sheet says the note was already saved instead of the generic "Confira a internet". Deleting the purchase deletes its notes (database cascade and in memory). The two writes go through one queued `persist` (`saveReceipt`); if the note fails, the purchase goes back to what it was (a new one is deleted, an adjusted one restored). A store is the **CNPJ root** (first 8 digits, `storeKey`): branches of a chain count as one store (their codes are usually shared), and "Onde comprou" says how many branches appeared. A product is **store key + the store's own code** (codes mean nothing across chains), so prices are only compared within a chain. **Metrics** (`receipt-metrics.service.ts`, tested, computed, never stored; follow the "Mês a mês" 3/6/12 control, by invoice month): `receipts-card.tsx` ("Notas do mercado": total, per visit, items read, what weighs most, where the owner bought) and `prices-card.tsx` ("Preços que mudaram": unit price of the first vs the last note of the period). Both are **rendered only with at least one note** (`notes`, `prices` areas at the end of the board): a card whose `grid-area` is not in the `present` set makes the grid add implicit columns and squeezes the whole board to half the width, so never render a card without adding its name to `present`. It is part of the backup (`house.receipts`, defaults to `[]` in older files).
+  **Product metrics** (owner's request, 2026-12-19; `product-group.service.ts` and `receipt-products.service.ts`, tested, computed, never stored, no new SQL; they follow the same 3/6/12 control and are rendered only with at least one note, areas `types` and `compare`): (1) `product-types-card.tsx` ("Por tipo de produto"): the notes' spending by type (Carnes e ovos, Laticínios, Hortifrúti, Mercearia e padaria, Bebidas, Limpeza e higiene, Outros) with the heaviest product of each. **The type is deduced from the printed name** (`classifyProduct`: accent-free word prefixes, first matching rule wins, cleaning before dairy so "creme dental" isn't a dairy), because the note carries no category; it is an estimate and the card says so; a wrong or missing type is fixed by adding a term to `RULES`, not by storing anything. (2) "Preços que mudaram" (`prices-card.tsx`) got a top box, **"Subiu desde a última compra"** (`getPriceAlerts`: last note against the one before it, same store, same unit, at least `PRICE_ALERT_THRESHOLD` = 5%, up to 5), beside the first-to-last list. (3) `store-compare-card.tsx` ("Mercado a mercado", `getStoreComparison`): the same product in 2+ stores, **united by the printed name** (accent and case ignored) and unit, since codes only mean something inside a chain; so it is conservative (the same item named differently isn't compared); the price is each store's last note; it says who was cheapest in how many products and the biggest differences. (4) "Comida da semana" (`food-week-card.tsx`): under each week's bar, a thin bar split by product type from that week's notes (`getWeekMixes`, `group-bar.tsx`) plus a "Sem nota" slice for what the week spent without a note; weeks with no note show none. The type colours are `--slice-*` (`product-group-meta.ts`), always beside the name and the value. "O que mais pesa" was already in "Notas do mercado".
 - **Backup** (`schemas/backup.schema.ts`): `{ app: "rumo", version: 3, expenses, income, investments, assets, workout, suggestions }`; import
   calls the `replace_data` database function, which replaces everything **in one transaction**, except that a file
   without `investments`, `assets` or `workout` (older v3) keeps the current ones. Never replace data with separate requests. Versions 1/2 (old app)
@@ -379,7 +391,9 @@ Computed, never stored (`services/overview.service.ts`, types in `types/overview
   by `consume_brapi_request` (atomic, `lib/brapi/budget.ts`); if it can't be counted it isn't made. Never call
   `fetch` to brapi outside `brapiGet`. In a 31-day billing cycle, 33 every day would be 1,023: brapi's own 429
   covers the excess.
-- The cache is the `brapi_cache` table, **not** Next's (`cache: "no-store"`), so that what is counted is what was sent:
+- The cache is the `brapi_cache` table, **not** Next's (`cache: "no-store"`), so that what is counted is what was sent
+  (read in one query per route call, `BrapiStore.prefetch`, not one per ticker; the day's usage is what the last
+  `consume` returned, or one query started with the route):
   quotes `quoteCacheSeconds` (at least 30 min; grows with the number of tickers so the day's quota lasts all day: 5
   tickers → about 3.6 h), dividends 24 h, refusals (400/403/404) 24 h. When it can't fetch (day's limit, 429, failure) the last
   good answer is shown with a warning. `brapi_usage` and `brapi_cache` are not in the backup.
@@ -475,11 +489,11 @@ incomes in the same list, only the list scrolls). Owner's request, 2026-12-17). 
 `purchase-entry-card` (quick entry beside the hero, **description field only for Parcela and Outros** (the edit and header forms always have it);
 owner's request, 2026-12-17; it is the page's `--deep` card, with `.deep-scope` in `globals.css` retoning the form
 fields), `boxes-card` (a plain card like the others), `invoice-card`,
-`food-week-card`, `bills-card`, `purchases-card` (category filter, "conferida" check). At the end, **"Mês a mês"** (areas `history cost changes pace cats`, `house-compare.service.ts`, tested; 3/6/12 months up to
+`food-week-card`, `bills-card`, `purchases-card` (category filter, "conferida" check). At the end, **"Mês a mês"** (areas `history cost changes pace cats notes types prices compare`, `house-compare.service.ts`, tested; 3/6/12 months up to
 the selected one, only months with something, never example numbers): `cost-history-card`, `changes-card` (selected month
 against the one before), `pace-card` (market + meat + fuel against the goal: one bar with a mark at today's share, the months at the same day, and
 what fits per week, never per day, owner's request; the line chart was replaced at the owner's request, 2026-12-17; narrower than the categories card) and
-`category-history-card`. Category colours:
+`category-history-card`. Every card of the section has an icon beside its title, like "Ritmo do mês" (owner's request, 2026-12-19), and the categories card shows each category's icon (`CATEGORY_META.icon`, tinted by `tone`) instead of the coloured square. Category colours:
 `parcel` market, `--meat` meat, `slice-5` fuel, `single` installments, always beside the name.
 
 `/workout` (owner's request, 2026-12-08: redrawn in the language of the dashboard and investments designs; there is no
@@ -580,6 +594,27 @@ written values and a legend (or a readout that works as one) whenever there are 
 the design (it has no one-off expenses); it was chosen to stand apart from the greens. Revalidate if you change them.
 Axis/month labels come from `chart-parts.tsx` (a year only goes under a named month, never touching the previous one).
 
+## Landing page
+
+`/` (owner's request, 2026-12-19; their design `Landing page · Rumo` was only a starting point, and they left the
+content and layout to us, following the structure of https://www.visaomercado.com/): `app/page.tsx` →
+`app/_landing/landing-page.tsx`. Public: the proxy lets it through before touching Supabase, and it reads **no data**:
+every number and name in its previews is made up, fixed in the components and `landing-data.ts`. It is drawn with the
+app's tokens (both themes, plus a `ThemeToggle` in its header); the two dark bands use `--deep` and `--deep-strong`, and
+amber on them is `--on-deep-warn`. It sits outside `AppFrame` (own header, no dock, full-width bands). Sections, in
+order: header (section links from `lg`, "Entrar", "Começar grátis" from `sm`), hero with the panel preview, "Você se
+reconhece?" (pain cards, each opening with a small mock of the mess), **"Como funciona"**, which *is* the simulator
+(`simulator-section.tsx`, `#simular`: hourly rate, hours a day, days a week and bills → surplus, the formula written
+out, the worked day the bills are covered, a cumulative chart; maths in `services/landing-simulator.service.ts`, tested,
+a month of 52/12 weeks, never the real calendar; the old three-step cards were folded into it), "Tudo num painel" (five
+cards in `.landing-bento`, `globals.css`, two rows from `lg`; each card is a question and its answer), **"Modo Casa"**
+(`house-section.tsx`, `#casa`: the half-each split and the receipt QR, saying it only reads Santa Catarina's NFC-e;
+first person pink, second green, as on `/house`), "Quando sobrar" (investments), "Planos" (Grátis / Rumo+), "Dúvidas",
+the final call, the footer with the "not advice" line, and on phones a glass bar with "Começar grátis" once the hero
+button scrolls away (`sticky-cta.tsx`). **There is no sign-up or billing**: every "começar"/"criar conta"/"testar" link
+goes to `/login` (`START_HREF` in `landing-ui.tsx`), which sends a signed-in user to their home. Copy about features must
+match what the app does (holidays are marked "Não trabalhei", the surplus split uses `SURPLUS_BUCKET_LABELS`).
+
 ## Layout and visual design
 
 - The look follows the owner's design file (`Rumo.html`, green version): white or near-black green surfaces straight on the page
@@ -602,7 +637,8 @@ Axis/month labels come from `chart-parts.tsx` (a year only goes under a named mo
   balanced CSS columns are gone. When changing a board, check 1920, 1440, 1100, 1024, 820, 768, 640, 390 and 360 px
   (the owner's smallest screen is 360px; narrower ones are not a target). Short labels wrap instead of being cut with
   an ellipsis.
-- **Shared chrome lives in `app/layout.tsx`, mounted once** (owner's request: what is the same on every page is not
+- **Shared chrome lives in `app/layout.tsx`, mounted once** (through `components/layout/app-frame.tsx`, `AppFrame`, which
+  leaves the landing page `/` out of it) (owner's request: what is the same on every page is not
   drawn again per page). The header (`components/layout/header.tsx`, `AppHeader`; hidden on `/login`) and the phone
   dock (`components/layout/mobile-dock.tsx`, `AppDock`) stay mounted across navigations. A page tells the header its add
   action with `usePageChrome`
@@ -699,7 +735,7 @@ Axis/month labels come from `chart-parts.tsx` (a year only goes under a named mo
   the dark card stay if there is saved money; with nothing at all, only the hero and "Ativos". "Novo ativo" is in the header
   and in the dock.
 - Page width: **max 1620px**, centred (owner's request, 2026-12-16, to use more of the sides; it was 1440px). The wrapper is inside
-  `main` in `app/layout.tsx` and holds the header and the page; `main` keeps the side padding
+  `main` in `AppFrame` (`components/layout/app-frame.tsx`, rendered by `app/layout.tsx`) and holds the header and the page; `main` keeps the side padding
   (`clamp(16px, 2vw, 48px)`). The floating page menu, dock and side panel are fixed to the window and don't follow it.
 - **Sizes**: card padding 20px on phones to 28px (hero up to 52px), radius 24px, card title 15px (the dashboard's use `CardHeader variant="panel"`: 18–20px semibold in `text-ink` (17px from 1024 to 1279px, where cards go three per row), icon kept, aside in `text-muted`; the other pages still use the default), body 13–15px,
   headline numbers 23–68px, nothing under 10px. Buttons are 44px pills; visual controls may be smaller, but extend
