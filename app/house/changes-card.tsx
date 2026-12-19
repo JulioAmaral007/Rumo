@@ -1,7 +1,7 @@
 "use client";
 
 import { memo } from "react";
-import { Lightbulb } from "lucide-react";
+import { ArrowLeftRight, Lightbulb } from "lucide-react";
 
 import { Card } from "@/components/ui/card";
 import { monthName } from "@/lib/month";
@@ -32,7 +32,10 @@ export const ChangesCard = memo(function ChangesCard({ previous, current, change
   return (
     <Card className={cn("flex flex-col gap-4", className)}>
       <div className="flex flex-col gap-1">
-        <h3 className="text-[20px] font-semibold text-ink">O que mudou</h3>
+        <h3 className="flex items-center gap-2.5 text-[20px] font-semibold text-ink">
+          <ArrowLeftRight className="h-5 w-5" strokeWidth={1.8} aria-hidden />
+          O que mudou
+        </h3>
         <p className="text-[13px] text-faint">
           {previous && current
             ? `${capitalize(monthName(current.month))} contra ${monthName(previous.month)}${isOpen ? ", até agora" : ""}`

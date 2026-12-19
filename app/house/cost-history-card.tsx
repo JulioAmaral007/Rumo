@@ -1,6 +1,7 @@
 "use client";
 
 import { memo } from "react";
+import { House } from "lucide-react";
 
 import { Card } from "@/components/ui/card";
 import { monthName } from "@/lib/month";
@@ -34,7 +35,10 @@ export const CostHistoryCard = memo(function CostHistoryCard({ history, isOpen, 
   return (
     <Card className={cn("flex flex-col gap-4", className)}>
       <div className="flex flex-col gap-1">
-        <h3 className="text-[20px] font-semibold text-ink">Quanto a casa custou</h3>
+        <h3 className="flex items-center gap-2.5 text-[20px] font-semibold text-ink">
+          <House className="h-5 w-5" strokeWidth={1.8} aria-hidden />
+          Quanto a casa custou
+        </h3>
         <p className="text-[13px] text-faint">Total do mês e a diferença para o mês anterior</p>
       </div>
       <ul className="flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-muted">

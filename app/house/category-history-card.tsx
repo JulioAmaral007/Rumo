@@ -1,6 +1,7 @@
 "use client";
 
 import { memo } from "react";
+import { ChartColumn } from "lucide-react";
 
 import { Card } from "@/components/ui/card";
 import { monthShortLabel } from "@/lib/month";
@@ -29,11 +30,15 @@ export const CategoryHistoryCard = memo(function CategoryHistoryCard({ history, 
   return (
     <Card className={cn("@container flex flex-col gap-4", className)}>
       <div className="flex flex-col gap-1">
-        <h3 className="text-[20px] font-semibold text-ink">Cada categoria, mês a mês</h3>
+        <h3 className="flex items-center gap-2.5 text-[20px] font-semibold text-ink">
+          <ChartColumn className="h-5 w-5" strokeWidth={1.8} aria-hidden />
+          Cada categoria, mês a mês
+        </h3>
         <p className="text-[13px] text-faint">A linha tracejada é a meta. Valores em reais.</p>
       </div>
       <ul className="grid flex-1 grid-cols-1 gap-2.5 @sm:grid-cols-2 @2xl:grid-cols-3">
         {PURCHASE_CATEGORIES.map((key) => {
+          const CategoryIcon = CATEGORY_META[key].icon;
           const goal = getCategoryGoal(goals, key);
           const latest = history.at(-1)?.categories[key] ?? 0;
           const highest = 1.2 * Math.max(1, goal ?? 0, ...history.map((item) => item.categories[key]));
@@ -41,7 +46,7 @@ export const CategoryHistoryCard = memo(function CategoryHistoryCard({ history, 
             <li key={key} className="flex flex-col gap-3 rounded-[16px] bg-sunken p-3.5">
               <p className="flex items-center justify-between gap-2">
                 <span className="flex items-center gap-2 text-[13px] font-semibold text-ink">
-                  <span aria-hidden className={cn("h-2.5 w-2.5 rounded-[3px]", CATEGORY_META[key].dot)} />
+                  <CategoryIcon className={cn("h-4 w-4 flex-none", CATEGORY_META[key].tone)} strokeWidth={1.8} aria-hidden />
                   {CATEGORY_META[key].plural}
                 </span>
                 <span className={cn("text-[11px] font-semibold", goal === null ? "text-faint" : latest > goal ? "text-bad" : "text-good")}>
