@@ -155,6 +155,12 @@ describe("nota repetida e compra já lançada", () => {
     expect(findLinkCandidates(bigHouse, big).map((candidate) => candidate.purchase.id)).toEqual(["perto"]);
   });
 
+  it("em nota pequena, a diferença nunca passa de 20% do valor", () => {
+    const tiny = { date: "2026-12-12", total: 8.76 };
+    const tinyHouse = { ...EMPTY_HOUSE, purchases: [purchase("outra", "2026-12-14", 3.99), purchase("mesma", "2026-12-12", 8.5)] };
+    expect(findLinkCandidates(tinyHouse, tiny).map((candidate) => candidate.purchase.id)).toEqual(["mesma"]);
+  });
+
   it("ignora longe no tempo, longe no valor, outra categoria, parcelada ou já com nota", () => {
     const purchases = [
       purchase("tres-dias", "2026-12-17", 150.5),

@@ -24,6 +24,8 @@ const LINK_MAX_DAYS = 2;
 /** A diferença de valor aceita: arredondado, ou digitado antes do desconto. O maior dos dois. */
 const LINK_MAX_SHARE = 0.05;
 const LINK_MIN_AMOUNT = 5;
+/** Teto da diferença, em fatia da nota: em nota pequena os R$ 5 sozinhos aceitariam uma compra de metade do valor. */
+const LINK_CAP_SHARE = 0.2;
 const MAX_LINK_CANDIDATES = 3;
 
 export interface LinkCandidate {
@@ -39,7 +41,7 @@ export interface LinkCandidate {
  */
 export function findLinkCandidates(house: House, receipt: Pick<HouseReceipt, "date" | "total">): LinkCandidate[] {
   const linked = new Set(house.receipts.map((item) => item.purchaseId));
-  const maxDifference = Math.max(LINK_MIN_AMOUNT, receipt.total * LINK_MAX_SHARE);
+  const maxDifference = Math.min(Math.max(LINK_MIN_AMOUNT, receipt.total * LINK_MAX_SHARE), receipt.total * LINK_CAP_SHARE);
   return house.purchases
     .filter(
       (purchase) =>
