@@ -6,7 +6,7 @@ export type AppMode = "personal" | "house";
 
 export const MODE_COOKIE = "rumo-mode";
 
-/** A landing page, aberta a todos: não é de nenhum modo e não pede sessão. */
+/** A landing page, de quem ainda não entrou: não é de nenhum modo, e quem tem sessão vai direto à página do modo. */
 export const LANDING_PATH = "/";
 
 export const HOME_BY_MODE: Record<AppMode, string> = { personal: "/home", house: "/house" };

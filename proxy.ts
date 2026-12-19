@@ -5,12 +5,20 @@ import { HOME_BY_MODE, LANDING_PATH, MODE_COOKIE, parseAppMode, redirectForMode 
 import { getSupabaseEnv } from "@/lib/supabase/env";
 
 /**
+ * O cookie da sessão do Supabase (`sb-<projeto>-auth-token`, às vezes partido em `.0`, `.1`). Só serve para poupar a
+ * consulta na landing page de quem nunca entrou: quem decide se a sessão vale é sempre o `getClaims`.
+ */
+const hasSessionCookie = (request: NextRequest) =>
+  request.cookies.getAll().some(({ name }) => name.startsWith("sb-") && name.includes("-auth-token"));
+
+/**
  * Roda antes de cada página: renova a sessão e decide quem entra. Sem sessão, só a landing page, o login e as rotas
- * de autenticação respondem; com sessão, o login leva direto ao painel.
+ * de autenticação respondem; com sessão, a landing page e o login levam direto à página do modo.
  */
 export async function proxy(request: NextRequest) {
-  // A landing page é pública e não lê dado nenhum: nem precisa perguntar ao Supabase quem está ali.
-  if (request.nextUrl.pathname === LANDING_PATH) return NextResponse.next({ request });
+  const isLanding = request.nextUrl.pathname === LANDING_PATH;
+  // Sem cookie de sessão não há quem mandar para dentro: a landing abre sem perguntar ao Supabase.
+  if (isLanding && !hasSessionCookie(request)) return NextResponse.next({ request });
 
   const { url, key } = getSupabaseEnv();
   let response = NextResponse.next({ request });
@@ -35,12 +43,13 @@ export async function proxy(request: NextRequest) {
 
   if (pathname.startsWith("/auth/")) return response;
 
-  const isLogin = pathname === "/login";
+  // A landing page e o login são de quem está fora: quem já entrou vai direto à página do seu modo.
+  const isPublic = isLanding || pathname === "/login";
   // "Pessoal" ou "Casa", escolhido no login. Só decide que páginas aparecem: quem protege os dados é o RLS.
   const mode = parseAppMode(request.cookies.get(MODE_COOKIE)?.value);
   let target: string | null = null;
-  if (!isSignedIn) target = isLogin ? null : "/login";
-  else target = isLogin ? HOME_BY_MODE[mode] : redirectForMode(mode, pathname);
+  if (!isSignedIn) target = isPublic ? null : "/login";
+  else target = isPublic ? HOME_BY_MODE[mode] : redirectForMode(mode, pathname);
   if (!target) return response;
 
   const redirect = NextResponse.redirect(new URL(target, request.url));

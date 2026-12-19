@@ -53,9 +53,10 @@ old expenses) for starting fresh in December 2026; it destroys data, so back up 
 ## Auth
 
 - Always on: the data needs a session (there used to be an `AUTH_ENABLED` switch).
-- `proxy.ts` refreshes the session cookie and redirects: no session → `/login`; session on `/login` → the mode's home
-  (`HOME_BY_MODE`: `/home` or `/house`). `/` (the landing page, `LANDING_PATH`) is let through before Supabase is even
-  asked, for everyone, signed in or not. It checks
+- `proxy.ts` refreshes the session cookie and redirects: no session → `/login`; session on `/login` or on `/` (the landing page, `LANDING_PATH`) → the mode's home
+  (`HOME_BY_MODE`: `/home` or `/house`; owner's request, 2026-12-19: a signed-in user never sees the landing page).
+  Without a Supabase session cookie (`sb-…-auth-token`) the landing page opens without asking Supabase; that cookie only
+  saves the call, it never decides. It checks
   with `getClaims()`, never by just reading the cookie. Its matcher skips `assets/` (public files go there) and `api/` (each route checks the session and refreshes the cookie itself; going through the proxy too checked the token twice per call).
 - Sign-in: `app/login/sign-in-form.tsx` → `actions/auth.actions.ts` → `services/auth.service.ts`
   (`signInWithPassword`), then a full page load of the mode's home (`/home` or `/house`). **No sign-up or password reset screens**: the account is made
@@ -598,7 +599,7 @@ Axis/month labels come from `chart-parts.tsx` (a year only goes under a named mo
 
 `/` (owner's request, 2026-12-19; their design `Landing page · Rumo` was only a starting point, and they left the
 content and layout to us, following the structure of https://www.visaomercado.com/): `app/page.tsx` →
-`app/_landing/landing-page.tsx`. Public: the proxy lets it through before touching Supabase, and it reads **no data**:
+`app/_landing/landing-page.tsx`. Public, for signed-out visitors only (the proxy sends a signed-in user to their mode's home; without a session cookie it doesn't even ask Supabase), and it reads **no data**:
 every number and name in its previews is made up, fixed in the components and `landing-data.ts`. It is drawn with the
 app's tokens (both themes, plus a `ThemeToggle` in its header); the two dark bands use `--deep` and `--deep-strong`, and
 amber on them is `--on-deep-warn`. It sits outside `AppFrame` (own header, no dock, full-width bands). Sections, in
