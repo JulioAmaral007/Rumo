@@ -3,11 +3,9 @@
 import { useCallback, useMemo, useState } from "react";
 
 import { usePageChrome, type PageChrome } from "@/components/layout/page-chrome";
-import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Sheet } from "@/components/ui/sheet";
 import { BOARD_CLASS, getBoardStyle } from "@/lib/board";
-import { dayMonthLabel, todayDateValue } from "@/lib/month";
-import { cn } from "@/lib/utils";
+import { todayDateValue } from "@/lib/month";
 import { EMPTY_HOUSE } from "@/schemas/house.schema";
 import * as compareService from "@/services/house-compare.service";
 import * as summaryService from "@/services/house-summary.service";
@@ -15,7 +13,6 @@ import * as receiptService from "@/services/receipt-metrics.service";
 import * as productService from "@/services/receipt-products.service";
 
 import { DataError } from "../_dashboard/data-status";
-import { MonthSwitcher } from "../_dashboard/month-switcher";
 import { useAfterFirstPaint } from "../_dashboard/use-after-first-paint";
 import { useSelectedMonth } from "../_dashboard/use-selected-month";
 import { useStoredData } from "../_dashboard/use-stored-data";
@@ -30,6 +27,7 @@ import { CategoryHistoryCard } from "./category-history-card";
 import { ChangesCard } from "./changes-card";
 import { CostHistoryCard } from "./cost-history-card";
 import { FoodWeekCard } from "./food-week-card";
+import { HouseHeader, type HouseTab } from "./house-header";
 import { HouseSkeleton } from "./house-skeleton";
 import { InvoiceCard } from "./invoice-card";
 import { PaceCard } from "./pace-card";
@@ -41,14 +39,9 @@ import { ProductTypesCard } from "./product-types-card";
 import { PurchasesCard } from "./purchases-card";
 import { ReceiptSheet } from "./receipt-sheet";
 import { ReceiptsCard } from "./receipts-card";
+import { ReceiptsEmptyCard } from "./receipts-empty-card";
 import { SplitCard } from "./split-card";
 import { StoreCompareCard } from "./store-compare-card";
-
-const PERIOD_OPTIONS = [
-  { value: 3, label: "3 meses" },
-  { value: 6, label: "6 meses" },
-  { value: 12, label: "12 meses" },
-] as const;
 
 const CATEGORY_NAMES = {
   market: CATEGORY_META.market.plural,
@@ -83,6 +76,8 @@ export function HouseView() {
   const showRest = useAfterFirstPaint(stored !== null);
   const [sheet, setSheet] = useState<OpenSheet | null>(null);
   const [period, setPeriod] = useState<number>(3);
+  // Não é guardada: a página sempre abre em "Este mês", como "Carteira" nos investimentos.
+  const [tab, setTab] = useState<HouseTab>("month");
 
   const view = useMemo(() => {
     const items = summaryService.getInvoiceItems(house.purchases, month);
@@ -146,46 +141,52 @@ export function HouseView() {
   // A nota da compra aberta na janela de editar, com os itens e "Desligar nota".
   const sheetReceipt =
     sheet?.kind === "purchase" && sheet.id ? house.receipts.find((receipt) => receipt.purchaseId === sheet.id) : undefined;
-  const present = new Set(["head", "split", "entry"]);
-  if (showRest) {
-    for (const name of ["card", "week", "bills", "boxes", "buys", "history", "cost", "changes", "pace", "cats"]) present.add(name);
-    // Sem nenhuma nota lida, os dois cartões de métricas só ocupariam lugar.
-    if (hasReceipts) {
-      present.add("notes");
-      present.add("types");
-      present.add("prices");
-      present.add("compare");
-    }
+  // Cada aba mostra o topo e os seus cards; a prancha se refaz sem os das outras.
+  const present = new Set(["head"]);
+  if (tab === "month") {
+    present.add("split");
+    present.add("entry");
+    if (showRest) for (const name of ["card", "week", "bills", "boxes", "buys"]) present.add(name);
+  } else if (showRest && tab === "history") {
+    for (const name of ["cost", "changes", "pace", "cats"]) present.add(name);
+  } else if (showRest) {
+    present.add("notes");
+    // Sem nenhuma nota lida, só o card que explica como começar (na área de "notes").
+    if (hasReceipts) for (const name of ["types", "prices", "compare"]) present.add(name);
   }
 
   return (
     <>
       <div className={BOARD_CLASS} style={getBoardStyle(HOUSE_BOARD, present)}>
-        <div className="flex min-w-0 flex-wrap items-end justify-between gap-3 [grid-area:head]">
-          <div className="flex min-w-0 flex-col gap-1.5 max-sm:w-full max-sm:items-center max-sm:text-center">
-            <p className="eyebrow">
-              Casa · contas divididas entre {settings.people[0]} e {settings.people[1]}
-            </p>
-            <MonthSwitcher month={month} onMonthChange={setMonth} compact />
-          </div>
-          <p className="flex items-center gap-2.5 rounded-full border border-line bg-surface px-4 py-2.5 text-[13px] text-muted max-sm:mx-auto">
-            <span aria-hidden className={cn("h-2 w-2 flex-none rounded-full", isOpen ? "bg-bad" : "bg-surplus")} />
-            {isOpen ? `Fatura aberta até ${dayMonthLabel(cycle.end)}` : "Fatura fechada"}
-            {lastPurchase && ` · última compra em ${dayMonthLabel(lastPurchase)}`}
-          </p>
-        </div>
-
-        <SplitCard
-          month={month}
-          summary={view.summary}
+        <HouseHeader
           people={settings.people}
-          paid={settings.paid[month]}
+          month={month}
+          onMonthChange={setMonth}
+          tab={tab}
+          onTabChange={setTab}
+          period={period}
+          onPeriodChange={setPeriod}
           isOpen={isOpen}
-          className="min-w-0 [grid-area:split]"
+          cycleEnd={cycle.end}
+          lastPurchase={lastPurchase}
+          className="min-w-0 [grid-area:head]"
         />
-        <PurchaseEntryCard month={month} today={today} people={settings.people} onScan={scanReceipt} className="min-w-0 [grid-area:entry]" />
 
-        {showRest && (
+        {tab === "month" && (
+          <>
+            <SplitCard
+              month={month}
+              summary={view.summary}
+              people={settings.people}
+              paid={settings.paid[month]}
+              isOpen={isOpen}
+              className="min-w-0 [grid-area:split]"
+            />
+            <PurchaseEntryCard month={month} today={today} people={settings.people} onScan={scanReceipt} className="min-w-0 [grid-area:entry]" />
+          </>
+        )}
+
+        {showRest && tab === "month" && (
           <>
             <InvoiceCard
               month={month}
@@ -212,14 +213,11 @@ export function HouseView() {
               className="min-w-0 [grid-area:boxes]"
             />
             <PurchasesCard month={month} items={view.items} cards={view.cards} people={settings.people} onEdit={editPurchase} className="min-w-0 [grid-area:buys]" />
+          </>
+        )}
 
-            <div className="mt-3 flex min-w-0 flex-wrap items-end justify-between gap-3 [grid-area:history]">
-              <div>
-                <p className="eyebrow">Comparativo</p>
-                <h2 className="display text-[30px] leading-tight text-ink">Mês a mês</h2>
-              </div>
-              <SegmentedControl aria-label="Período do comparativo" options={PERIOD_OPTIONS} value={period} onChange={setPeriod} />
-            </div>
+        {showRest && tab === "history" && (
+          <>
             <CostHistoryCard history={comparison.history} isOpen={isOpen} className="min-w-0 [grid-area:cost]" />
             <ChangesCard
               previous={comparison.previous}
@@ -231,7 +229,13 @@ export function HouseView() {
             />
             <PaceCard pace={comparison.pace} className="min-w-0 [grid-area:pace]" />
             <CategoryHistoryCard history={comparison.history} goals={settings.goals} className="min-w-0 [grid-area:cats]" />
+          </>
+        )}
+
+        {showRest && tab === "receipts" && (
+          <>
             {/* Só com notas lidas: um card de área que não está no `present` cria colunas implícitas e estreita a grade. */}
+            {!hasReceipts && <ReceiptsEmptyCard onScan={scanReceipt} className="min-w-0 [grid-area:notes]" />}
             {hasReceipts && (
               <>
                 <ReceiptsCard stats={comparison.receipts} months={period} className="min-w-0 [grid-area:notes]" />
