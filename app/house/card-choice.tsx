@@ -14,7 +14,7 @@ interface CardChoiceProps {
   idPrefix: string;
   /** Mostra a frase que explica o que a escolha faz. */
   hasHint?: boolean;
-  /** No card verde a escolhida é lima, como as categorias. */
+  /** No card verde a escolhida tem contorno lima, como as categorias. */
   isOnDeep?: boolean;
 }
 
@@ -43,8 +43,10 @@ export function CardChoice({ people, value, onChange, idPrefix, hasHint = false,
               className={cn(
                 "flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-[14px] px-3 text-[14px] font-medium text-ink ring-1 ring-inset transition-[background-color,box-shadow]",
                 isChosen ? "bg-lime-soft ring-2 ring-ink" : "bg-surface ring-line hover:bg-raised",
-                isOnDeep && "rounded-full",
-                isOnDeep && isChosen && "bg-lime text-on-lime ring-lime hover:bg-lime"
+                // No card verde, contorno lima como nas categorias (o lima cheio é só o botão de lançar), na altura
+                // do campo de data ao lado.
+                isOnDeep && "min-h-12",
+                isOnDeep && isChosen && "bg-lime/15 ring-lime"
               )}
             >
               <span aria-hidden className={cn("h-3 w-3 flex-none rounded-full", PERSON_COLORS[holder])} />

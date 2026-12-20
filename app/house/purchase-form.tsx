@@ -14,13 +14,12 @@ import { Input } from "@/components/ui/input";
 import { joinCardNote, splitCardNote, MAX_NOTE_TEXT, type CardHolder } from "@/lib/house-card";
 import { monthName } from "@/lib/month";
 import { cn, parseCurrencyInput } from "@/lib/utils";
-import { PURCHASE_CATEGORIES } from "@/schemas/house.schema";
 import { getInvoiceMonth } from "@/services/house-summary.service";
 import type { HousePurchase, HouseSettings } from "@/types/house";
 import type { MonthKey } from "@/types/month";
 
 import { CardChoice } from "./card-choice";
-import { CATEGORY_META } from "./category";
+import { CategoryPicker } from "./category-picker";
 
 interface PurchaseFormProps {
   today: string;
@@ -95,58 +94,52 @@ export function PurchaseForm({ today, month, people, purchase, onDone, idPrefix,
     else onDone?.();
   }
 
+  const amountField = (
+    <FormField label="Valor" htmlFor={`${idPrefix}-amount`} error={error}>
+      <CurrencyInput
+        id={`${idPrefix}-amount`}
+        value={value}
+        onValueChange={setValue}
+        className={isQuick ? "display money text-[30px] font-semibold" : "money font-semibold"}
+        wrapperClassName={isQuick ? "h-16 px-4" : undefined}
+      />
+    </FormField>
+  );
+  const dateField = (
+    <FormField label="Data" htmlFor={`${idPrefix}-date`}>
+      <DatePicker id={`${idPrefix}-date`} value={date} onChange={setDate} />
+    </FormField>
+  );
+  const categoryPicker = <CategoryPicker value={category} onChange={setCategory} idPrefix={idPrefix} isQuick={isQuick} />;
+  const cardChoice = !purchase && <CardChoice people={people} value={card} onChange={setCard} idPrefix={idPrefix} isOnDeep={isQuick} />;
+
   return (
     <form
       onSubmit={(event) => void handleSubmit(event)}
       noValidate
       aria-label={purchase ? "Editar compra" : "Lançar compra"}
-      className={cn("flex flex-col gap-3", isQuick && "flex-1", className)}
+      className={cn("flex flex-col", isQuick ? "flex-1 gap-4" : "gap-3", className)}
     >
-      <div className="grid grid-cols-1 gap-3 @md:grid-cols-2">
-        <FormField label="Valor" htmlFor={`${idPrefix}-amount`} error={error}>
-          <CurrencyInput id={`${idPrefix}-amount`} value={value} onValueChange={setValue} className="money font-semibold" />
-        </FormField>
-        <FormField label="Data" htmlFor={`${idPrefix}-date`}>
-          <DatePicker id={`${idPrefix}-date`} value={date} onChange={setDate} />
-        </FormField>
-      </div>
-
-      <div
-        role="radiogroup"
-        aria-label="Categoria"
-        // No card, duas em cima e três embaixo; na janela, uma coluna para cada.
-        className={cn("gap-1.5", "grid", isQuick ? "grid-cols-6" : "grid-cols-2 @md:grid-cols-5")}
-      >
-        {PURCHASE_CATEGORIES.map((key) => {
-          const { label, icon: Icon, tone } = CATEGORY_META[key];
-          const isChosen = category === key;
-          return (
-            <button
-              key={key}
-              type="button"
-              role="radio"
-              aria-checked={isChosen}
-              onClick={() => setCategory(key)}
-              className={cn(
-                "flex min-h-11 cursor-pointer items-center justify-center text-ink ring-1 ring-inset transition-[background-color,box-shadow]",
-                isQuick ? "gap-1.5 rounded-full px-1.5 text-[13px] font-medium" : "gap-2 rounded-[14px] text-[14px] font-semibold",
-                // Em seis colunas: as duas primeiras ocupam metade, as outras três um terço.
-                isQuick && (key === "market" || key === "meat" ? "col-span-3" : "col-span-2"),
-                // São cinco: na janela estreita a última ocupa a linha que sobraria pela metade.
-                !isQuick && key === "other" && "col-span-2 @md:col-span-1",
-                isChosen ? "bg-lime-soft ring-2 ring-ink" : "bg-surface ring-line hover:bg-raised",
-                // No card verde, a escolhida é lima.
-                isQuick && isChosen && "bg-lime text-on-lime ring-lime hover:bg-lime"
-              )}
-            >
-              <Icon className={cn("h-4 w-4 flex-none", isQuick ? !isChosen && "text-lime" : tone)} strokeWidth={1.8} aria-hidden />
-              {label}
-            </button>
-          );
-        })}
-      </div>
-
-      {!purchase && <CardChoice people={people} value={card} onChange={setCard} idPrefix={idPrefix} isOnDeep={isQuick} />}
+      {isQuick ? (
+        // No card: o valor grande sozinho em cima, as categorias, e data e cartão lado a lado.
+        <>
+          {amountField}
+          {categoryPicker}
+          <div className="grid grid-cols-1 gap-3 @sm:grid-cols-2">
+            {dateField}
+            {cardChoice}
+          </div>
+        </>
+      ) : (
+        <>
+          <div className="grid grid-cols-1 gap-3 @md:grid-cols-2">
+            {amountField}
+            {dateField}
+          </div>
+          {categoryPicker}
+          {cardChoice}
+        </>
+      )}
 
       {hasNote && (
         <div className={cn("grid grid-cols-1 gap-3", category === "installment" && "@md:grid-cols-2")}>

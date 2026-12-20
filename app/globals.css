@@ -405,6 +405,10 @@
     --line: var(--deep-line);
     --lime-soft: var(--deep-line);
     --bad: #ffb454;
+    /* Ícones das categorias: o card é escuro nos dois temas, então valem os tons do tema escuro (os do claro somem). */
+    --parcel: #6fcf9b;
+    --meat: #e8907a;
+    --single: #8c9bf0;
   }
 
   .eyebrow {
