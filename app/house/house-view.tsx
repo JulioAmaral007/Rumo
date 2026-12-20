@@ -6,7 +6,6 @@ import { usePageChrome, type PageChrome } from "@/components/layout/page-chrome"
 import { Sheet } from "@/components/ui/sheet";
 import { BOARD_CLASS, getBoardStyle } from "@/lib/board";
 import { shiftMonth, todayDateValue } from "@/lib/month";
-import { round2 } from "@/lib/utils";
 import { EMPTY_HOUSE } from "@/schemas/house.schema";
 import * as compareService from "@/services/house-compare.service";
 import * as summaryService from "@/services/house-summary.service";
@@ -85,7 +84,9 @@ export function HouseView() {
     const weeks = summaryService.getWeeks(house.purchases, month, today);
     const previous = summaryService.getHouseMonth(house, shiftMonth(month, -1));
     // A meta de mercado + carne do mês, dividida nas semanas da fatura.
-    const weekBudgets = summaryService.getWeekBudgets(house.settings.goals, weeks.length, house.settings.weeklyLimit);
+    const monthlyFood = summaryService.getMonthlyFoodBudget(house.settings.goals, weeks.length, house.settings.weeklyLimit);
+    // A semana que passa da sua parte tem o limite subido; o resto da meta se divide entre as seguintes.
+    const weekLimits = summaryService.getWeekLimits(weeks, monthlyFood);
     return {
       summary: summaryService.getHouseMonth(house, month),
       // Para o card principal dizer quanto mudou; sem nada no mês anterior, não há com o que comparar.
@@ -95,9 +96,8 @@ export function HouseView() {
       totals: summaryService.getCategoryTotals(items),
       cards: summaryService.getCardTotals(items),
       weeks,
-      // O que uma semana passa do limite sai do limite da seguinte.
-      weekLimits: summaryService.getWeekLimits(weeks, weekBudgets),
-      monthlyFood: round2(weekBudgets.reduce((total, budget) => total + budget, 0)),
+      // O mês contra a meta e cada semana contra a sua parte, já em "cabe" e "passou".
+      food: summaryService.getFoodMonthStatus(weeks, weekLimits, monthlyFood),
       // De que cada semana foi feita, pelas notas lidas.
       weekMixes: productService.getWeekMixes(house.receipts, weeks),
     };
@@ -207,9 +207,8 @@ export function HouseView() {
             />
             <FoodWeekCard
               weeks={view.weeks}
-              limits={view.weekLimits}
+              food={view.food}
               mixes={view.weekMixes}
-              monthlyFood={view.monthlyFood}
               className="min-w-0 [grid-area:week]"
             />
             <BillsCard summary={view.summary} onNew={newBill} onEdit={editBill} className="min-w-0 [grid-area:bills]" />

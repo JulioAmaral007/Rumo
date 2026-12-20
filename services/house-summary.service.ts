@@ -237,46 +237,113 @@ export function getWeeks(purchases: HousePurchase[], month: MonthKey, today: str
 }
 
 export interface WeekLimit {
-  /** A parte da meta do mês que cabe a esta semana, antes de qualquer desconto. */
-  base: number;
-  /** O limite da semana depois de descontar o que as anteriores passaram. */
+  /** A parte da meta do mês se ela fosse dividida igualmente entre todas as semanas. */
+  equal: number;
+  /** A parte desta semana: o que resta da meta dividido igualmente entre ela e as que faltam. */
+  share: number;
+  /** O limite da semana: a parte, ou o que foi gasto quando passou dela (o limite sobe para o gasto caber). */
   limit: number;
-  /** Quanto foi descontado de `base` por causa do excesso das semanas anteriores. */
-  carried: number;
+  /** O quanto do gasto desta semana passou da meta do mês toda (só então algo "passou do limite"). */
+  over: number;
 }
 
-/**
- * A meta de comida do mês (mercado + carne) dividida igualmente nas semanas da fatura. Sem metas, cada semana
- * vale o limite semanal das configurações. Os centavos que sobram da divisão vão para a última semana.
- */
-export function getWeekBudgets(
+/** A meta de comida do mês: mercado + carne. Sem metas, o limite semanal das configurações vezes as semanas. */
+export function getMonthlyFoodBudget(
   goals: { market: number; meat: number },
   weekCount: number,
   fallbackWeekly: number
-): number[] {
-  if (weekCount <= 0) return [];
+): number {
   const goalTotal = round2(goals.market + goals.meat);
-  const total = goalTotal > 0 ? goalTotal : round2(fallbackWeekly * weekCount);
-  const each = Math.floor((total / weekCount) * 100) / 100;
-  return Array.from({ length: weekCount }, (_, index) =>
-    index === weekCount - 1 ? round2(total - each * (weekCount - 1)) : each
-  );
+  return goalTotal > 0 ? goalTotal : round2(fallbackWeekly * weekCount);
 }
 
 /**
- * O limite de cada semana: o que uma semana passa do seu limite é descontado da seguinte, automaticamente.
- * Uma semana que gasta menos que o limite ajustado zera a dívida (não vira crédito). O excesso da última
- * semana não tem para onde ir. Semanas futuras entram com gasto real (normalmente zero), então só perdem limite.
+ * O limite de cada semana, na ordem: a semana fica com sua parte do que resta da meta (resto ÷ semanas que faltam);
+ * se gastou mais que isso, o limite sobe até o gasto e o que sobra da meta se divide entre as semanas seguintes.
+ * Gastar menos que a parte não devolve nada às seguintes. Os centavos da divisão ficam na última semana, e
+ * se a meta do mês acabar antes, as semanas que faltam ficam com limite 0. Só o que passa da meta do mês
+ * inteira conta como estouro (`over`).
  */
-export function getWeekLimits(weeks: HouseWeek[], budgets: number[]): WeekLimit[] {
-  let debt = 0;
+export function getWeekLimits(weeks: HouseWeek[], monthlyBudget: number): WeekLimit[] {
+  const equal = weeks.length > 0 ? Math.floor((monthlyBudget / weeks.length) * 100) / 100 : 0;
+  let remaining = monthlyBudget;
+  let cumulative = 0;
+  let overBefore = 0;
   return weeks.map((week, index) => {
-    const base = budgets[index] ?? 0;
-    const carried = Math.min(round2(debt), base);
-    // Dívida que o limite zerado não cobriu continua para a semana seguinte.
-    debt = Math.max(0, round2(debt + week.spent - base));
-    return { base, limit: round2(base - carried), carried };
+    const left = weeks.length - index;
+    const available = Math.max(0, remaining);
+    const share = left === 1 ? round2(available) : Math.floor((available / left) * 100) / 100;
+    const limit = Math.max(share, week.spent);
+    remaining = round2(remaining - limit);
+    cumulative = round2(cumulative + week.spent);
+    const overNow = Math.max(0, round2(cumulative - monthlyBudget));
+    const over = round2(overNow - overBefore);
+    overBefore = overNow;
+    return { equal, share, limit, over };
   });
+}
+
+export interface FoodWeekStatus {
+  number: number;
+  /** A parte da meta que cabia à semana. */
+  share: number;
+  spent: number;
+  /** Quanto ainda cabe na parte (zero quando passou). */
+  left: number;
+  /** Quanto o gasto passou da parte (zero quando coube), contando o que passou da meta do mês. */
+  passed: number;
+  /** A parte de `passed` que veio das semanas seguintes (elas ficam menores). Não é estouro. */
+  borrowed: number;
+  /** A parte de `passed` que passou da meta do mês inteira: só isso é estouro. */
+  over: number;
+}
+
+export interface FoodMonthStatus {
+  budget: number;
+  spent: number;
+  /** O que falta gastar para chegar na meta do mês (zero quando passou). */
+  left: number;
+  /** O quanto o mês passou da meta. */
+  over: number;
+  /** A semana de hoje, se a fatura está aberta. */
+  current: FoodWeekStatus | null;
+  /** Cada semana, na ordem de `weeks`. */
+  weeks: FoodWeekStatus[];
+  /** A parte de cada semana se a meta fosse dividida igualmente (antes de qualquer semana passar da sua). */
+  equal: number;
+}
+
+/** Cada semana contra a sua parte da meta: quanto cabe ainda, quanto veio das seguintes e quanto estourou o mês. */
+function getFoodWeekStatus(week: HouseWeek, limit: WeekLimit): FoodWeekStatus {
+  const passed = Math.max(0, round2(week.spent - limit.share));
+  const over = Math.min(passed, limit.over);
+  return {
+    number: week.number,
+    share: limit.share,
+    spent: week.spent,
+    left: Math.max(0, round2(limit.share - week.spent)),
+    passed,
+    borrowed: round2(passed - over),
+    over,
+  };
+}
+
+/** O resumo do card "Comida da semana": o mês contra a meta e a semana de hoje contra a sua parte. */
+export function getFoodMonthStatus(weeks: HouseWeek[], limits: WeekLimit[], budget: number): FoodMonthStatus {
+  const spent = round2(weeks.reduce((total, week) => total + week.spent, 0));
+  const statuses = weeks.map((week, index) =>
+    getFoodWeekStatus(week, limits[index] ?? { equal: 0, share: 0, limit: 0, over: 0 })
+  );
+  const currentIndex = weeks.findIndex((week) => week.status === "current");
+  return {
+    budget,
+    spent,
+    left: Math.max(0, round2(budget - spent)),
+    over: Math.max(0, round2(spent - budget)),
+    current: statuses[currentIndex] ?? null,
+    weeks: statuses,
+    equal: limits[0]?.equal ?? 0,
+  };
 }
 
 export interface BoxView {
