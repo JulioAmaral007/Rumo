@@ -6,7 +6,6 @@ import { usePathname } from "next/navigation";
 import { createPortal } from "react-dom";
 import { LogOut, Settings, UserRound } from "lucide-react";
 
-import { useThemeToggle } from "@/components/layout/use-theme-toggle";
 import { confirmAction } from "@/components/ui/confirm-dialog";
 import { FormLoading } from "@/components/ui/form-loading";
 import { Sheet } from "@/components/ui/sheet";
@@ -45,15 +44,14 @@ const ITEM =
   "flex h-11 w-full cursor-pointer items-center gap-3 rounded-full px-3.5 text-left text-[15px] text-ink transition-colors hover:bg-ink/5 focus-visible:bg-ink/5 focus-visible:outline-none";
 
 /**
- * O botão da conta, em todos os tamanhos de tela: o tema, as configurações e a saída ficam atrás dele. Assim o
- * cabeçalho cabe nos 360px do celular e a saída não fica colada no tema.
+ * O botão da conta, em todos os tamanhos de tela: as configurações e a saída ficam atrás dele. O tema fica de fora,
+ * num botão ao lado (`ThemeToggle`), para trocar com um toque.
  */
 export function AccountMenu() {
   const menuId = useId();
   const isHouse = usePathname() === HOME_BY_MODE.house;
-  const { icon: ThemeIcon, label, nextLabel, toggle } = useThemeToggle();
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
-  const { isOpen, position, popoverRef, bindTrigger, show, hide } = useAnchoredPopover({ width: 232, height: 176 });
+  const { isOpen, position, popoverRef, bindTrigger, show, hide } = useAnchoredPopover({ width: 232, height: 120 });
 
   // O foco vai para dentro do menu, no primeiro item.
   useEffect(() => {
@@ -76,7 +74,7 @@ export function AccountMenu() {
         ref={bindTrigger}
         type="button"
         onClick={() => (isOpen ? hide(false) : show())}
-        aria-label="Conta e tema"
+        aria-label="Conta"
         aria-haspopup="true"
         aria-expanded={isOpen}
         aria-controls={isOpen ? menuId : undefined}
@@ -92,7 +90,7 @@ export function AccountMenu() {
             ref={popoverRef}
             id={menuId}
             role="group"
-            aria-label="Conta e tema"
+            aria-label="Conta"
             onKeyDown={handleKeyDown}
             style={{
               left: position.left,
@@ -103,11 +101,6 @@ export function AccountMenu() {
             }}
             className="fixed z-[60] animate-fade overflow-y-auto rounded-[20px] border border-line bg-surface p-1.5 text-ink shadow-pop"
           >
-            <button type="button" onClick={toggle} className={ITEM}>
-              <ThemeIcon className="h-[18px] w-[18px] flex-none" aria-hidden />
-              <span className="min-w-0 flex-1 truncate">Tema {label}</span>
-              <span className="text-[13px] text-muted">usar {nextLabel}</span>
-            </button>
             <button
               type="button"
               onClick={() => {

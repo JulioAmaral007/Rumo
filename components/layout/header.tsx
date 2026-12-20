@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { Plus } from "lucide-react";
 
 import { AccountMenu } from "@/components/layout/account-menu";
+import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { FloatingPageNav } from "@/components/layout/floating-page-nav";
 import { Logo } from "@/components/layout/logo";
 import { PageNav, PageNavWithMonth, pageOf } from "@/components/layout/page-nav";
@@ -79,6 +80,7 @@ export function AppHeader() {
       )}
       <div className="flex flex-none items-center gap-2.5 justify-self-end">
         <AddButton />
+        <ThemeToggle />
         <AccountMenu />
       </div>
       {/* Fixo na janela: onde fica no JSX não muda o lugar, só vem depois do cabeçalho. */}

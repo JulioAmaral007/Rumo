@@ -2,7 +2,7 @@
 
 import { useThemeToggle } from "@/components/layout/use-theme-toggle";
 
-/** Um botão que alterna entre claro e escuro. Só a tela de entrada e a landing page o usam: nas outras, ele está no menu da conta. */
+/** Um botão que alterna entre claro e escuro: no cabeçalho, ao lado do menu da conta, na tela de entrada e na landing page. */
 export function ThemeToggle() {
   const { icon: Icon, label, nextLabel, toggle } = useThemeToggle();
 
