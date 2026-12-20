@@ -143,6 +143,8 @@ export function InvestmentsView() {
     () => assetService.summarizeContributions(assets, currentMonth).average,
     [assets, currentMonth]
   );
+  // O aporte do mês escolhido, para a frase do patrimônio (o rendimento do mês fica no card escuro ao lado).
+  const contributions = useMemo(() => assetService.summarizeContributions(assets, month), [assets, month]);
   // A pesquisa mensal de sugestões: a do mês escolhido (ou a mais recente antes dele), com o que já está na carteira marcado.
   const suggestions = stored?.suggestions;
   const pickedSuggestions = useMemo(
@@ -240,7 +242,8 @@ export function InvestmentsView() {
             currentMonth={currentMonth}
             assets={market}
             savings={data.reserveToday.total}
-            passive={work}
+            contributions={contributions}
+            hasAssets={hasAssets}
             isFirstUse={!hasAny}
             className="min-w-0 [grid-area:hero]"
           />

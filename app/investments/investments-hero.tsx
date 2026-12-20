@@ -4,8 +4,7 @@ import { BigMoney } from "@/components/ui/big-money";
 import { Card } from "@/components/ui/card";
 import { monthName } from "@/lib/month";
 import { cn, formatCurrencyBRL, round2 } from "@/lib/utils";
-import type { AssetSummary } from "@/types/asset";
-import type { WorkEquivalent } from "@/types/investment";
+import type { AssetSummary, ContributionSummary } from "@/types/asset";
 import type { MonthKey } from "@/types/month";
 
 import { WealthRuler } from "./wealth-ruler";
@@ -17,8 +16,10 @@ interface InvestmentsHeroProps {
   assets: AssetSummary;
   /** O dinheiro guardado a CDI, estimado no mês do calendário. */
   savings: number;
-  /** O que o dinheiro rende no mês escolhido. */
-  passive: WorkEquivalent;
+  /** As compras e vendas de ativos nos 12 meses até o mês escolhido (o último é ele). */
+  contributions: ContributionSummary;
+  /** Há algum ativo cadastrado; sem nenhum, o dinheiro está todo na reserva. */
+  hasAssets: boolean;
   /** Ainda não há nada guardado nem ativo cadastrado. */
   isFirstUse: boolean;
   className?: string;
@@ -28,38 +29,64 @@ function Money({ value }: { value: number }) {
   return <strong className="money whitespace-nowrap font-semibold text-ink">{formatCurrencyBRL(value)}</strong>;
 }
 
-/** A frase que resume o mês: quanto o dinheiro rende nele e de onde vem. */
-function Headline({ month, isPast, passive }: { month: MonthKey; isPast: boolean; passive: WorkEquivalent }) {
-  const { amount, netYield, dividends } = passive;
-  const name = monthName(month);
+/** A partir de quantos meses seguidos com compra a frase menciona a sequência. */
+const STREAK_TO_MENTION = 3;
 
-  if (amount === 0) return <>Nenhum rendimento ou provento em {name}.</>;
-
-  const verb = isPast ? "rendeu" : "deve render";
-  if (dividends.amount === 0) {
-    return (
-      <>
-        Em {name}, o que você guardou {verb} cerca de <Money value={netYield.amount} />, já sem o imposto de renda.
-      </>
-    );
-  }
-  if (netYield.amount === 0) {
-    return (
-      <>
-        Em {name}, seus ativos somam <Money value={dividends.amount} /> em proventos.
-      </>
-    );
-  }
+/** "A média é R$ X por mês nos últimos N meses": o ritmo de aporte, para comparar o mês com ele. */
+function Average({ contributions }: { contributions: ContributionSummary }) {
+  const { average, activeMonths } = contributions;
+  if (activeMonths < 2 || average <= 0) return null;
   return (
     <>
-      Em {name}, seu dinheiro {verb} cerca de <Money value={amount} />: <Money value={netYield.amount} /> da reserva, já
-      sem IR, e <Money value={dividends.amount} /> em proventos.
+      {" "}
+      A média é de <Money value={average} /> por mês nos últimos {activeMonths} meses.
     </>
   );
 }
 
-/** Tudo o que há investido hoje, o que isso rende no mês escolhido e onde está o dinheiro. */
-export function InvestmentsHero({ month, currentMonth, assets, savings, passive, isFirstUse, className }: InvestmentsHeroProps) {
+/**
+ * A frase do mês: quanto foi aportado em ativos. O que o dinheiro rende no mês fica no card escuro ao lado ("Seu
+ * dinheiro trabalhando"), que já o mostra em reais e em horas; repetir aqui deixava os dois cards iguais.
+ */
+function Headline({ month, isPast, contributions }: { month: MonthKey; isPast: boolean; contributions: ContributionSummary }) {
+  const name = monthName(month);
+  const ofMonth = contributions.history[contributions.history.length - 1];
+  const bought = ofMonth?.bought ?? 0;
+  const sold = ofMonth?.sold ?? 0;
+
+  if (bought > 0) {
+    return (
+      <>
+        Em {name} você aportou <Money value={bought} /> em ativos
+        {sold > 0 && (
+          <>
+            {" "}
+            e vendeu <Money value={sold} />
+          </>
+        )}
+        .{contributions.streak >= STREAK_TO_MENTION && ` São ${contributions.streak} meses seguidos com aporte.`}
+        <Average contributions={contributions} />
+      </>
+    );
+  }
+
+  return (
+    <>
+      {sold > 0 ? (
+        <>
+          Em {name} você vendeu <Money value={sold} /> e não comprou ativos.
+        </>
+      ) : (
+        <>Nenhuma compra de ativo em {name}{isPast ? "" : " até agora"}.</>
+      )}
+      <Average contributions={contributions} />
+    </>
+  );
+}
+
+/** Tudo o que há investido hoje, o que foi aportado no mês escolhido e onde está o dinheiro. */
+export function InvestmentsHero(props: InvestmentsHeroProps) {
+  const { month, currentMonth, assets, savings, contributions, hasAssets, isFirstUse, className } = props;
   const total = round2(assets.value + savings);
 
   return (
@@ -72,8 +99,10 @@ export function InvestmentsHero({ month, currentMonth, assets, savings, passive,
         <p className="mt-4 max-w-[34em] text-[clamp(15px,1.5vw,18px)] leading-normal text-muted">
           {isFirstUse ? (
             <>Anote o que você tem guardado e os ativos que comprou para ver tudo num lugar só.</>
+          ) : !hasAssets ? (
+            <>Por enquanto, tudo está na reserva. Quando você comprar um ativo, o aporte de cada mês aparece aqui.</>
           ) : (
-            <Headline month={month} isPast={month < currentMonth} passive={passive} />
+            <Headline month={month} isPast={month < currentMonth} contributions={contributions} />
           )}
         </p>
         {assets.atCost > 0 && (

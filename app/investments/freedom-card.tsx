@@ -129,7 +129,11 @@ export const FreedomCard = memo(function FreedomCard({
             </p>
 
             <div className="flex flex-col gap-3.5">
-              <p className="text-[14px] text-muted">Seu rendimento já paga</p>
+              {/* Diz a base (o patrimônio todo, sacando a taxa escolhida) para não parecer o mesmo número de
+                  "Proventos", que mede só os proventos já recebidos contra os fixos. */}
+              <p className="text-[14px] text-muted">
+                Sacando {percentFormat.format(freedom.rate * 100)}% ao ano, seu patrimônio já paga
+              </p>
               {freedom.share >= 1 ? (
                 <p className="display text-[clamp(36px,6vw,56px)] leading-none tracking-[-0.045em] text-ink">
                   o ano todo
@@ -145,9 +149,9 @@ export const FreedomCard = memo(function FreedomCard({
               <YearGrid days={getCoveredDays(freedom.share)} />
               <p className="text-[13px] leading-snug text-muted">
                 Cada quadradinho é um dia de gastos do padrão atual.{" "}
-                <span className="money">{formatCurrencyBRL(freedom.passiveMonthly)}</span> por mês de rendimento, a{" "}
-                {percentFormat.format(freedom.rate * 100)}%, contra{" "}
-                <span className="money">{formatCurrencyBRL(monthly)}</span>.
+                <span className="money">{formatCurrencyBRL(freedom.passiveMonthly)}</span> por mês de saque contra{" "}
+                <span className="money">{formatCurrencyBRL(monthly)}</span> de gastos. É o que o patrimônio sustentaria, não
+                o que entra hoje: os proventos recebidos estão em &quot;Proventos&quot;.
               </p>
             </div>
 
