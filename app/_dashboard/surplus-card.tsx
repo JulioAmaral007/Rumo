@@ -41,37 +41,27 @@ function Money({ value }: { value: number }) {
   return <span className="money whitespace-nowrap text-ink">{formatCurrencyBRL(value)}</span>;
 }
 
-/** Por que a divisão é essa: a fase da reserva e quanto falta para a próxima meta. */
+/**
+ * Por que a divisão é essa: a fase da reserva e em quanto tempo se chega à próxima meta. O valor guardado não se
+ * repete aqui: o card "Reserva", ao lado, já o mostra com a régua (pedido do dono, 2026-12-20).
+ */
 function ReserveNote({ plan }: { plan: SurplusPlan }) {
-  const { stage, reserveGoal, monthsToGoal, saved } = plan;
+  const { stage, reserveGoal, monthsToGoal } = plan;
 
   if (reserveGoal === null) {
     return <p>Cadastre os gastos fixos para a sugestão se ajustar à sua reserva.</p>;
   }
 
   return (
-    <>
-      <p className="font-medium text-ink">
-        {stage === "ready"
-          ? `${RESERVE_TARGET_MONTHS} meses completos: dá para investir mais e aproveitar mais.`
-          : `Foco: completar ${reserveGoal.months} meses de reserva.`}
-      </p>
-      {reserveGoal.isReached ? (
-        <p>
-          Guardado: <Money value={saved} />, {reserveGoal.months} meses de fixos ou mais.
-        </p>
-      ) : (
-        <p>
-          Guardado: <Money value={saved} /> de <Money value={reserveGoal.amount} /> ({reserveGoal.months} meses de fixos)
-          {monthsToGoal !== null && (
-            <>
-              . Nesse ritmo, faltam {monthsToGoal} {monthsToGoal === 1 ? "mês" : "meses"}
-            </>
-          )}
-          .
-        </p>
-      )}
-    </>
+    <p className="font-medium text-ink">
+      {stage === "ready"
+        ? `${RESERVE_TARGET_MONTHS} meses completos: dá para investir mais e aproveitar mais.`
+        : `Foco: completar ${reserveGoal.months} meses de reserva`}
+      {stage !== "ready" &&
+        (!reserveGoal.isReached && monthsToGoal !== null
+          ? ` · faltam ${monthsToGoal} ${monthsToGoal === 1 ? "mês" : "meses"} nesse ritmo.`
+          : ".")}
+    </p>
   );
 }
 

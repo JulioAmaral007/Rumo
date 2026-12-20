@@ -30,9 +30,13 @@ function Empty({ children }: { children: React.ReactNode }) {
   );
 }
 
-/** Quantos meses de gastos fixos o que está guardado sustenta: a reserva de emergência, sem cadastro de meta. */
+/**
+ * Quantos meses do que sai todo mês (fixos mais as parcelas em andamento) o guardado sustenta: a mesma base do piso
+ * da reserva em "Limites", para o número ser igual nas duas páginas (pedido do dono, 2026-12-20). A divisão da sobra
+ * continua usando só os fixos, por baixo.
+ */
 export function ReserveCard({ reserve, className }: ReserveCardProps) {
-  const { saved, assetsAtCost, fixedMonthly, savedMonths, withAssetsMonths, commitmentMonths, commitmentMonthly } = reserve;
+  const { saved, assetsAtCost, fixedMonthly, commitmentMonthly, commitmentMonths, commitmentWithAssetsMonths } = reserve;
 
   return (
     <Card className={cn("flex flex-col", className)}>
@@ -50,19 +54,18 @@ export function ReserveCard({ reserve, className }: ReserveCardProps) {
       {!reserve.hasAnything ? (
         <Empty>
           Nada guardado ainda. Em <Link href="/investments" className="font-medium text-ink underline">Investimentos</Link>{" "}
-          você registra o que guarda, e aqui aparece quantos meses de gastos fixos isso sustenta.
+          você registra o que guarda, e aqui aparece quantos meses de gastos isso sustenta.
         </Empty>
-      ) : savedMonths === null || withAssetsMonths === null ? (
+      ) : fixedMonthly <= 0 || commitmentMonths === null || commitmentWithAssetsMonths === null ? (
         <Empty>Cadastre gastos fixos para medir quantos meses o que você guardou sustenta.</Empty>
       ) : (
         <ReserveBody
           saved={saved}
           assetsAtCost={assetsAtCost}
           fixedMonthly={fixedMonthly}
-          savedMonths={savedMonths}
-          withAssetsMonths={withAssetsMonths}
-          commitmentMonths={commitmentMonths}
-          commitmentMonthly={commitmentMonthly}
+          monthly={commitmentMonthly}
+          savedMonths={commitmentMonths}
+          withAssetsMonths={commitmentWithAssetsMonths}
         />
       )}
     </Card>
@@ -73,24 +76,19 @@ interface ReserveBodyProps {
   saved: number;
   assetsAtCost: number;
   fixedMonthly: number;
+  /** O que sai num mês: fixos mais parcelas. */
+  monthly: number;
   savedMonths: number;
   withAssetsMonths: number;
-  commitmentMonths: number | null;
-  commitmentMonthly: number;
 }
 
-function ReserveBody({
-  saved,
-  assetsAtCost,
-  fixedMonthly,
-  savedMonths,
-  withAssetsMonths,
-  commitmentMonths,
-  commitmentMonthly,
-}: ReserveBodyProps) {
+function ReserveBody({ saved, assetsAtCost, fixedMonthly, monthly, savedMonths, withAssetsMonths }: ReserveBodyProps) {
   // A régua vai até a última marca ou até o que há, com uma folga à direita.
   const domain = Math.max(MARKS[MARKS.length - 1] + 1, Math.ceil(withAssetsMonths) + 1);
   const assetsMonths = withAssetsMonths - savedMonths;
+  const hasInstallments = monthly > fixedMonthly;
+  // Quando as parcelas acabarem, sobram só os fixos: a mesma reserva passa a durar mais.
+  const fixedOnlyMonths = saved / fixedMonthly;
 
   return (
     <>
@@ -99,16 +97,16 @@ function ReserveBody({
         <p className="display mt-0.5 text-[clamp(32px,3.4vw,44px)] leading-tight text-ink">
           {monthsFormat.format(savedMonths)}
           <span className="ml-2 text-[0.42em] font-medium tracking-normal text-muted">
-            {monthsWord(savedMonths)} de gastos fixos
+            {monthsWord(savedMonths)} de {hasInstallments ? "fixos e parcelas" : "gastos fixos"}
           </span>
         </p>
         <p className="mt-1 text-[13px] text-muted">
-          Os fixos custam {formatCurrencyBRL(fixedMonthly)} por mês.
-          {commitmentMonths !== null && commitmentMonthly > fixedMonthly && (
+          {hasInstallments ? "Fixos e parcelas custam" : "Os fixos custam"} {formatCurrencyBRL(monthly)} por mês.
+          {hasInstallments && (
             <>
               {" "}
-              Com as parcelas ({formatCurrencyBRL(commitmentMonthly)} por mês), {monthsFormat.format(commitmentMonths)}{" "}
-              {monthsWord(commitmentMonths)}.
+              Quando as parcelas acabarem, a mesma reserva cobre {monthsFormat.format(fixedOnlyMonths)}{" "}
+              {monthsWord(fixedOnlyMonths)}.
             </>
           )}
         </p>

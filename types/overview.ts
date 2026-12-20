@@ -37,8 +37,10 @@ export interface Reserve {
   /** `null` sem gastos fixos. */
   savedMonths: number | null;
   withAssetsMonths: number | null;
-  /** O guardado contra fixos e parcelas juntos. */
+  /** O guardado contra fixos e parcelas juntos: a base do card "Reserva" e do piso de "Limites". */
   commitmentMonths: number | null;
+  /** O guardado mais os ativos pelo custo, contra fixos e parcelas. */
+  commitmentWithAssetsMonths: number | null;
   hasAnything: boolean;
 }
 

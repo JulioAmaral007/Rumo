@@ -76,6 +76,7 @@ export function getReserve(portfolio: Portfolio, assets: Asset[], summary: Month
     savedMonths: monthsOf(saved, fixedMonthly),
     withAssetsMonths: monthsOf(saved + assetsAtCost, fixedMonthly),
     commitmentMonths: monthsOf(saved, commitmentMonthly),
+    commitmentWithAssetsMonths: monthsOf(saved + assetsAtCost, commitmentMonthly),
     hasAnything: saved > 0 || assetsAtCost > 0,
   };
 }

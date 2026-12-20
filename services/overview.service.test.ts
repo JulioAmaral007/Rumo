@@ -107,6 +107,8 @@ describe("getReserve", () => {
     expect(reserve.withAssetsMonths).toBe(6.3);
     expect(reserve.commitmentMonthly).toBe(1500);
     expect(reserve.commitmentMonths).toBe(4);
+    // A mesma base do piso de "Limites" (fixos + parcelas), agora com os ativos pelo custo: 6300 ÷ 1500.
+    expect(reserve.commitmentWithAssetsMonths).toBe(4.2);
   });
 
   it("has no months without fixed expenses", () => {

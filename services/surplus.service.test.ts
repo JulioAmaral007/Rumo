@@ -21,6 +21,7 @@ const reserveOf = (saved: number, fixedMonthly = 1000): Reserve => ({
   savedMonths: fixedMonthly > 0 ? saved / fixedMonthly : null,
   withAssetsMonths: fixedMonthly > 0 ? saved / fixedMonthly : null,
   commitmentMonths: fixedMonthly > 0 ? saved / fixedMonthly : null,
+  commitmentWithAssetsMonths: fixedMonthly > 0 ? saved / fixedMonthly : null,
   hasAnything: saved > 0,
 });
 

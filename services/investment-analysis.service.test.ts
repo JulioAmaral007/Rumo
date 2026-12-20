@@ -38,6 +38,7 @@ function makeInput(overrides: Partial<AnalysisInput> = {}): AnalysisInput {
     savedMonths: 1.4,
     withAssetsMonths: 2,
     commitmentMonths: 1.17,
+    commitmentWithAssetsMonths: 1.67,
     hasAnything: true,
   };
   return {
