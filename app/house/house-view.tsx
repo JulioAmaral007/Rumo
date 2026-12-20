@@ -5,7 +5,7 @@ import { useCallback, useMemo, useState } from "react";
 import { usePageChrome, type PageChrome } from "@/components/layout/page-chrome";
 import { Sheet } from "@/components/ui/sheet";
 import { BOARD_CLASS, getBoardStyle } from "@/lib/board";
-import { todayDateValue } from "@/lib/month";
+import { shiftMonth, todayDateValue } from "@/lib/month";
 import { EMPTY_HOUSE } from "@/schemas/house.schema";
 import * as compareService from "@/services/house-compare.service";
 import * as summaryService from "@/services/house-summary.service";
@@ -82,8 +82,11 @@ export function HouseView() {
   const view = useMemo(() => {
     const items = summaryService.getInvoiceItems(house.purchases, month);
     const weeks = summaryService.getWeeks(house.purchases, month, today);
+    const previous = summaryService.getHouseMonth(house, shiftMonth(month, -1));
     return {
       summary: summaryService.getHouseMonth(house, month),
+      // Para o card principal dizer quanto mudou; sem nada no mês anterior, não há com o que comparar.
+      previousShare: previous.total > 0 ? previous.share : null,
       boxes: summaryService.getBoxes(house, month),
       items,
       totals: summaryService.getCategoryTotals(items),
@@ -177,6 +180,8 @@ export function HouseView() {
             <SplitCard
               month={month}
               summary={view.summary}
+              previousShare={view.previousShare}
+              purchaseCount={view.items.length}
               people={settings.people}
               paid={settings.paid[month]}
               isOpen={isOpen}
