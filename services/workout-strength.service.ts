@@ -7,6 +7,8 @@ import { roundToHalf } from "@/lib/utils";
 import { EXERCISE_INDEX } from "@/lib/workout/plan";
 import type { ExerciseLog, ProgressAdvice, RecordEntry, SeriesPoint, Workout } from "@/types/workout";
 
+import { topOfRange } from "./workout.service";
+
 /** Quantos treinos seguidos sem bater o melhor até ali contam como estagnação (o guia manda checar sono e dieta). */
 export const STALL_SESSIONS = 3;
 
@@ -107,6 +109,33 @@ export function getProgressAdvice(
   const stalled = countStalledSessions(sessions);
   if (stalled >= STALL_SESSIONS) return { kind: "stalled", sessions: stalled, isToday };
   return { kind: "hold", kg: last.kg, reps: last.reps, target: last.reps + 1, isToday };
+}
+
+/** O conselho de carga do plano inteiro, de uma vez: quem pode subir a carga e quem está parado. */
+export interface ProgressSummary {
+  /** Bateram o topo da faixa no último treino, na ordem do plano. */
+  raise: string[];
+  /** {@link STALL_SESSIONS} treinos ou mais sem passar do melhor, na ordem do plano. */
+  stalled: string[];
+}
+
+/**
+ * Junta o conselho de cada exercício com registro (o mesmo da linha embaixo dele, {@link getProgressAdvice}), para ver
+ * sem abrir sessão por sessão. Um exercício que aparece em duas sessões conta uma vez.
+ */
+export function getProgressSummary(logs: Workout["logs"], today: string): ProgressSummary {
+  const raise: string[] = [];
+  const stalled: string[] = [];
+
+  for (const [id, { name, session, exercise }] of EXERCISE_INDEX) {
+    const log = logs[id];
+    if (!log) continue;
+    const advice = getProgressAdvice(log, topOfRange(exercise.reps), session.lowerBody, today);
+    if (advice?.kind === "raise") raise.push(name);
+    else if (advice?.kind === "stalled") stalled.push(name);
+  }
+
+  return { raise, stalled };
 }
 
 /**

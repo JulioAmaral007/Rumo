@@ -23,6 +23,7 @@ function Headline({
   session,
   done,
   total,
+  next,
 }: {
   today: string;
   logDate: string;
@@ -30,6 +31,8 @@ function Headline({
   session: PlanSession;
   done: number;
   total: number;
+  /** O nome do primeiro exercício da sessão ainda sem registro. */
+  next: string | null;
 }) {
   const todayWeekday = weekdayOfDate(today);
   const trainsToday = WEEK_PLAN.some((day) => day.weekday === todayWeekday);
@@ -66,13 +69,12 @@ function Headline({
   }
   if (done === 0) return <>Hoje é dia de {session.title}. Comece pelo primeiro exercício.</>;
   if (done === total) return <>Treino completo: os {total} exercícios de hoje estão registrados.</>;
-  const left = total - done;
-  return (
+  // Quantos faltam já está no número grande: a frase diz por onde seguir (pedido do dono, 2026-12-20).
+  return next ? (
     <>
-      {left === 1 ? "Falta" : "Faltam"} <strong className="font-semibold text-ink">{left}</strong>{" "}
-      {left === 1 ? "exercício" : "exercícios"} para fechar o treino de hoje.
+      Próximo: <strong className="font-semibold text-ink">{next}</strong>.
     </>
-  );
+  ) : null;
 }
 
 /**
@@ -112,6 +114,7 @@ function SessionRuler({ session, loggedOnDate }: { session: PlanSession; loggedO
 export function WorkoutHero({ today, logDate, selectedWeekday, session, loggedOnDate, className }: WorkoutHeroProps) {
   const done = loggedOnDate.filter(Boolean).length;
   const total = session.exercises.length;
+  const next = session.exercises.find((_, index) => !loggedOnDate[index])?.name ?? null;
 
   return (
     <Card id="resumo" className={cn("relative flex flex-col gap-7 overflow-hidden hero-surface sm:p-8", className)}>
@@ -131,6 +134,7 @@ export function WorkoutHero({ today, logDate, selectedWeekday, session, loggedOn
             session={session}
             done={done}
             total={total}
+            next={next}
           />
         </p>
       </div>

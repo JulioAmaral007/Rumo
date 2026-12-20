@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 
+import { EXERCISE_INDEX } from "@/lib/workout/plan";
 import type { ExerciseLog, Workout } from "@/types/workout";
 
 import {
   STALL_SESSIONS,
   estimateOneRepMax,
   getProgressAdvice,
+  getProgressSummary,
   getRecentRecords,
   getStrengthSeries,
 } from "./workout-strength.service";
@@ -109,6 +111,28 @@ describe("getProgressAdvice", () => {
     expect(getProgressAdvice({}, 12, false, today)).toBeNull();
     expect(getProgressAdvice({ [today]: { kg: 40, reps: null } }, 12, false, today)).toBeNull();
     expect(getProgressAdvice({ [today]: { kg: 40, reps: 10 } }, 0, false, today)).toBeNull();
+  });
+});
+
+describe("getProgressSummary", () => {
+  it("lists, in plan order, who can raise the load and who is stalled", () => {
+    const logs: Workout["logs"] = {
+      // Cadeira extensora (10–15): bateu 15, pode subir.
+      "pe-extensora": { "2026-12-04": { kg: 40, reps: 15 } },
+      // Mesa flexora (8–12): três treinos sem passar do primeiro.
+      "pe-flexora": {
+        "2026-11-20": { kg: 50, reps: 10 },
+        "2026-11-27": { kg: 45, reps: 10 },
+        "2026-12-01": { kg: 45, reps: 10 },
+        "2026-12-04": { kg: 45, reps: 10 },
+      },
+      // Fora do plano: ignorado.
+      "xx-antigo": { "2026-12-04": { kg: 10, reps: 50 } },
+    };
+    expect(getProgressSummary(logs, "2026-12-08")).toEqual({
+      raise: [EXERCISE_INDEX.get("pe-extensora")?.name],
+      stalled: [EXERCISE_INDEX.get("pe-flexora")?.name],
+    });
   });
 });
 

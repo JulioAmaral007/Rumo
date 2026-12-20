@@ -116,7 +116,6 @@ export function WorkoutView() {
         <WorkoutHeader
           session={session}
           today={today}
-          weekDays={weekDates.filter((date) => trainedDates.has(date)).length}
           className="min-w-0 [grid-area:head]"
         />
         <WorkoutHero

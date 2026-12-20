@@ -8,13 +8,14 @@ interface WorkoutHeaderProps {
   session: PlanSession;
   /** "YYYY-MM-DD" de hoje. */
   today: string;
-  /** Dias com treino registrado na semana de hoje. */
-  weekDays: number;
   className?: string;
 }
 
-/** O topo da página, como o das outras: a sessão na tela em destaque e, ao lado, onde estamos hoje. */
-export function WorkoutHeader({ session, today, weekDays, className }: WorkoutHeaderProps) {
+/**
+ * O topo da página, como o das outras: a sessão na tela em destaque e, ao lado, que dia é hoje. Quantos treinos a
+ * semana já tem fica só no card "Sua semana", logo abaixo (pedido do dono, 2026-12-20).
+ */
+export function WorkoutHeader({ session, today, className }: WorkoutHeaderProps) {
   return (
     <div className={cn("flex flex-wrap items-end justify-between gap-x-6 gap-y-4", className)}>
       <div className="flex min-w-0 flex-col gap-1.5">
@@ -36,8 +37,6 @@ export function WorkoutHeader({ session, today, weekDays, className }: WorkoutHe
             {WEEKDAY_NAMES[weekdayOfDate(today)].toLowerCase()} {dayMonthLabel(today)}
           </strong>
         </span>
-        <span aria-hidden className="h-3.5 w-px bg-line" />
-        <span>{weekDays} de 5 treinos na semana</span>
       </p>
     </div>
   );
