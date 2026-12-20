@@ -348,7 +348,7 @@ function Tile({ label, value, detail, tone = "text-ink", children }: TileProps) 
  */
 export function AccumulatedCard(props: AccumulatedCardProps) {
   const { earnings, summary, dailyPlan, today, onLogDay, className } = props;
-  const { month, days, start, end, total, forecast, plan, average, workedDays, openDays, pendingDays, isUnknown } = earnings;
+  const { month, days, start, end, total, forecast, plan, openDays, pendingDays, isUnknown } = earnings;
   const isInProgress = start <= today && today <= end;
   const goal = incomeService.getEarningsGoal(earnings, summary.total);
   // Quanto o que foi lançado puxou o previsto para cima ou para baixo.
@@ -357,6 +357,9 @@ export function AccumulatedCard(props: AccumulatedCardProps) {
   // A sobra do mês (o que ficava no card de abertura): o salário previsto menos os gastos.
   const leftover = round2(forecast - summary.total);
   const covers = leftover >= 0;
+  // A sobra de agora: só o que já foi ganho (lançado) menos os gastos do mês.
+  const currentLeftover = round2(total - summary.total);
+  const currentCovers = currentLeftover >= 0;
   const workDays = days.filter((day) => day.planned > 0).length;
   // O dia mais antigo que já passou sem lançamento: é por ele que se começa.
   const firstPending =
@@ -412,9 +415,10 @@ export function AccumulatedCard(props: AccumulatedCardProps) {
               detail={summary.total > 0 ? "salário previsto − gastos" : "sem gastos neste mês"}
             />
             <Tile
-              label="Média por dia"
-              value={workedDays > 0 ? formatCurrencyBRL(average) : "—"}
-              detail={`plano: ${formatCurrencyBRL(dailyPlan)}`}
+              label={currentCovers ? "Sobra atual" : "Falta até agora"}
+              value={formatCurrencyBRL(Math.abs(currentLeftover))}
+              tone={currentCovers ? "text-ink" : "text-bad"}
+              detail={summary.total > 0 ? "já ganho − gastos" : "sem gastos neste mês"}
             />
             <Tile label="A lançar" value={formatCurrencyBRL(toLog)} detail={`${openDays} ${openDays === 1 ? "dia útil" : "dias úteis"}`}>
               {/* Os dias que já passaram sem lançamento são os que se esquecem: ficam à vista, com o caminho até eles. */}
