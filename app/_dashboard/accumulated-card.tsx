@@ -265,8 +265,11 @@ function AccumulatedChart(props: AccumulatedCardProps) {
   );
 }
 
-/** A frase que responde "já paguei o mês?". */
-function GoalMessage({ month, goal, isCurrent }: { month: MonthKey; goal: EarningsGoal; isCurrent: boolean }) {
+/**
+ * A frase que responde "já paguei o mês?". Os valores (sobra prevista, falta até agora) já estão nos quadros: aqui
+ * entra só o que eles não dizem, o dia em que os gastos foram cobertos ou quantos dias de trabalho faltam para isso.
+ */
+function GoalMessage({ month, goal }: { month: MonthKey; goal: EarningsGoal }) {
   if (goal.coveredOn) {
     return (
       <p className="flex items-start gap-2 text-[14px] font-medium text-ink">
@@ -276,39 +279,15 @@ function GoalMessage({ month, goal, isCurrent }: { month: MonthKey; goal: Earnin
     );
   }
 
-  if (goal.remaining === 0) return null;
+  if (goal.daysNeeded === null) return null;
 
   return (
     <p className="text-[14px] text-ink">
-      Só com o que foi lançado, {isCurrent ? "faltam" : "faltaram"}{" "}
-      <span className="money font-semibold">{formatCurrencyBRL(goal.remaining)}</span> para cobrir os gastos de{" "}
-      {monthName(month)}
-      {isCurrent && goal.daysNeeded !== null && (
-        <>
-          {" "}
-          ·{" "}
-          <span className="font-semibold">
-            cerca de {goal.daysNeeded} {goal.daysNeeded === 1 ? "dia" : "dias"} de trabalho
-          </span>{" "}
-          na sua média
-        </>
-      )}
-      .
-    </p>
-  );
-}
-
-/** O que o previsto diz sobre os gastos do mês, enquanto o ganho lançado ainda não os alcançou. */
-function ForecastVerdict({ month, forecast, expenses }: { month: MonthKey; forecast: number; expenses: number }) {
-  const result = round2(forecast - expenses);
-  const name = monthName(month);
-  return (
-    <p className="text-[14px] text-ink">
-      Pelo previsto, {result >= 0 ? `cobre os gastos de ${name} e sobra ` : `não cobre os gastos de ${name}: falta `}
-      <span className={cn("money font-semibold", result >= 0 ? "text-good" : "text-bad")}>
-        {formatCurrencyBRL(Math.abs(result))}
-      </span>
-      .
+      Para o que já foi lançado cobrir os gastos de {monthName(month)}, faltam{" "}
+      <span className="font-semibold">
+        cerca de {goal.daysNeeded} {goal.daysNeeded === 1 ? "dia" : "dias"} de trabalho
+      </span>{" "}
+      na sua média.
     </p>
   );
 }
@@ -364,8 +343,8 @@ export function AccumulatedCard(props: AccumulatedCardProps) {
   // O dia mais antigo que já passou sem lançamento: é por ele que se começa.
   const firstPending =
     pendingDays > 0 ? days.find((day) => day.amount === null && day.planned > 0 && day.date < today) : undefined;
-  const showVerdict = summary.total > 0 && !goal.coveredOn;
-  const showGoal = total > 0 && (goal.coveredOn !== null || goal.remaining !== 0);
+  // Num ciclo fechado, "faltam N dias" não serve mais: só fica a data em que os gastos foram cobertos.
+  const showGoal = total > 0 && (goal.coveredOn !== null || (isInProgress && goal.daysNeeded !== null));
 
   if (isUnknown) {
     return (
@@ -440,10 +419,9 @@ export function AccumulatedCard(props: AccumulatedCardProps) {
             />
           </dl>
 
-          {(showVerdict || showGoal) && (
-            <div className="flex flex-col gap-2 rounded-[16px] bg-sunken p-4">
-              {showVerdict && <ForecastVerdict month={month} forecast={forecast} expenses={summary.total} />}
-              {showGoal && <GoalMessage month={month} goal={goal} isCurrent={isInProgress} />}
+          {showGoal && (
+            <div className="rounded-[16px] bg-sunken p-4">
+              <GoalMessage month={month} goal={goal} />
             </div>
           )}
         </div>

@@ -7,8 +7,6 @@ import { cn, formatCurrencyBRL } from "@/lib/utils";
 import type { Income } from "@/types/income";
 import type { MonthClose } from "@/types/overview";
 
-import { LegendItem, legendClass } from "./month-ruler";
-
 interface MonthCloseCardProps {
   close: MonthClose;
   work: Pick<Income, "hourlyRate" | "hoursPerDay">;
@@ -81,16 +79,11 @@ export function MonthCloseCard({ close, work, className }: MonthCloseCardProps) 
               style={{ left: `${(expenses / scale) * 100}%` }}
             />
           </div>
-          <ul className={legendClass}>
-            <LegendItem dot="bg-planned" label="Previsto" value={formatCurrencyBRL(planned)} note="todos os dias úteis" />
-            <LegendItem dot="bg-ink" label="Entrou" value={formatCurrencyBRL(earned)} note="o que foi lançado" />
-            <LegendItem
-              dot="border-2 border-dashed border-ink"
-              label="Gastos"
-              value={formatCurrencyBRL(expenses)}
-              note="o traço pontilhado"
-            />
-          </ul>
+          {/* As barras já trazem nome e valor: no lugar da legenda que os repetia, só o que o traço quer dizer. */}
+          <p className="mt-3 flex items-center gap-2 text-[12.5px] text-muted">
+            <span aria-hidden className="h-3.5 w-0 flex-none border-l-2 border-dashed border-ink" />
+            O traço pontilhado marca os gastos do mês.
+          </p>
         </div>
       </div>
 

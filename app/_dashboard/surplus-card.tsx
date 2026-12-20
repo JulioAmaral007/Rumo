@@ -134,7 +134,7 @@ function Shares({ plan }: { plan: SurplusPlan }) {
 /** O que fazer com o que sobra no mês: uma divisão sugerida, que muda com a reserva e com os meses seguintes. */
 export function SurplusCard({ plan, className }: SurplusCardProps) {
   const { month, surplus, isClosed, isForecast, secured, held, heldFor, divisible } = plan;
-  const label = surplus < 0 ? (isClosed ? "Faltou" : "Vai faltar") : isClosed ? "Sobrou" : "Vai sobrar";
+  const label = surplus < 0 ? "Vai faltar" : "Vai sobrar";
 
   return (
     // Ao lado da reserva (não mais dos próximos meses), a altura é a do próprio conteúdo: sem mínimo nem `contain`.
@@ -144,10 +144,23 @@ export function SurplusCard({ plan, className }: SurplusCardProps) {
       <div className="scroll-pill lg:-mr-3 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-3">
         <div className="grid gap-5 @3xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] @3xl:gap-8">
           <div className="flex flex-col gap-1.5 self-start rounded-[20px] bg-sunken px-[18px] py-4 text-[13px] text-muted">
-            <p>{label}</p>
-            <p className={cn("display text-[clamp(32px,3.4vw,44px)] leading-tight", surplus < 0 ? "text-bad" : "text-ink")}>
-              <BigMoney value={Math.abs(surplus)} />
-            </p>
+            {/* Num mês fechado, o card "Fechamento" já mostra o que sobrou ou faltou em destaque: aqui não se repete. */}
+            {isClosed ? (
+              <p className="text-[14px] font-medium text-ink">
+                {surplus > 0
+                  ? `A divisão do que sobrou em ${monthName(month)}, como está no fechamento.`
+                  : `Nada sobrou em ${monthName(month)} para dividir.`}
+              </p>
+            ) : (
+              <>
+                <p>{label}</p>
+                <p
+                  className={cn("display text-[clamp(32px,3.4vw,44px)] leading-tight", surplus < 0 ? "text-bad" : "text-ink")}
+                >
+                  <BigMoney value={Math.abs(surplus)} />
+                </p>
+              </>
+            )}
             {surplus > 0 && <ReserveNote plan={plan} />}
             {isForecast && secured !== null && surplus > 0 && (
               <p>

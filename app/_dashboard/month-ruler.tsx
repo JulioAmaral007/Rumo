@@ -50,12 +50,10 @@ export function MonthRuler({ fixed, installments, singles, income, scale }: Rule
 
   return (
     <div className="@container">
-      <div className="mb-3.5 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <h3 className="text-[15px] font-semibold text-ink">
-          {income === null ? "No que vão os gastos" : "Para onde vai o salário"}
-        </h3>
-        {income !== null && <p className="text-[13px] text-muted">sobre {formatCurrencyBRL(income)} do salário</p>}
-      </div>
+      {/* O valor do salário já está na frase do resumo, logo acima: aqui fica só o título. */}
+      <h3 className="mb-3.5 text-[15px] font-semibold text-ink">
+        {income === null ? "No que vão os gastos" : "Para onde vai o salário"}
+      </h3>
 
       {domain > 0 && (
         <div className="relative" aria-hidden>
