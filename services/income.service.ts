@@ -6,6 +6,7 @@ import type { ForecastMonth, MonthSummary } from "@/types/expense";
 import type {
   CatchUp,
   CycleEarnings,
+  CycleHours,
   CycleRecovery,
   DayEntry,
   EarningDay,
@@ -106,6 +107,25 @@ export function getCycleEarnings(income: Income, month: MonthKey, today: string)
     pendingDays: open.filter((day) => day.date < today).length,
     isUnknown: month < currentMonthKey(today) && days.every((day) => day.amount === null),
   };
+}
+
+/**
+ * As horas lançadas no ciclo contra as do plano (cada dia útil na jornada combinada, a de hoje). Lançamento antigo,
+ * feito só em valor, não tem horas: é contado à parte para a tela avisar, nunca convertido pelo valor da hora.
+ */
+export function getCycleHours(days: EarningDay[], hoursPerDay: number): CycleHours {
+  const dayMinutes = Math.round(hoursPerDay * 60);
+  let logged = 0;
+  let planned = 0;
+  let withoutHours = 0;
+
+  for (const { date, amount, hours } of days) {
+    if (WORK_WEEKDAYS.includes(weekdayOfDate(date))) planned += dayMinutes;
+    if (hours) logged += hours.morning + hours.afternoon;
+    else if (amount !== null && amount > 0) withoutHours += 1;
+  }
+
+  return { logged, planned, withoutHours };
 }
 
 /**

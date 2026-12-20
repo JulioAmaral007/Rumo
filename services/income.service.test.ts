@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { Income } from "@/types/income";
 
-import { getCatchUp, getCycleEarnings, getRecovery } from "./income.service";
+import { getCatchUp, getCycleEarnings, getCycleHours, getRecovery } from "./income.service";
 
 const TODAY = "2026-12-08";
 const WORK = { hourlyRate: 24, hoursPerDay: 8 };
@@ -40,6 +40,24 @@ describe("recuperação dos dias abaixo do normal", () => {
       recovered: 100,
       surplus: 0,
     });
+  });
+});
+
+describe("horas do ciclo", () => {
+  // O ciclo de dezembro (26/11 a 25/12) tem 22 dias úteis: o plano é 22 × 8h.
+  it("soma manhã e tarde dos dias com horas e conta à parte os lançados só em valor", () => {
+    const income: Income = {
+      ...WORK,
+      daily: { "2026-11-26": 192, "2026-11-27": 80, "2026-11-28": 48, "2026-11-30": 100, "2026-12-01": 0 },
+      hours: {
+        "2026-11-26": { morning: 240, afternoon: 240 },
+        "2026-11-27": { morning: 200, afternoon: 0 },
+        // Sábado também conta nas lançadas.
+        "2026-11-28": { morning: 120, afternoon: 0 },
+      },
+    };
+    const { days } = getCycleEarnings(income, "2026-12", TODAY);
+    expect(getCycleHours(days, WORK.hoursPerDay)).toEqual({ logged: 800, planned: 22 * 480, withoutHours: 1 });
   });
 });
 

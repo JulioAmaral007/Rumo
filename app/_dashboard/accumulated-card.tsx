@@ -5,12 +5,13 @@ import { CircleCheck, TrendingUp, TriangleAlert } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { BigMoney } from "@/components/ui/big-money";
 import { Card, CardHeader } from "@/components/ui/card";
+import { formatHours } from "@/lib/hours";
 import { dayLabel, dayMonthLabel, monthName } from "@/lib/month";
 import { cn, formatCurrencyBRL, round2 } from "@/lib/utils";
 import * as chartService from "@/services/chart.service";
 import * as incomeService from "@/services/income.service";
 import type { MonthSummary } from "@/types/expense";
-import type { CycleEarnings, EarningsGoal } from "@/types/income";
+import type { CycleEarnings, CycleHours, EarningsGoal } from "@/types/income";
 import type { MonthKey } from "@/types/month";
 
 import { AxisTicks, GridLines, monthColumns, wholeCurrency } from "./chart-parts";
@@ -22,6 +23,8 @@ interface AccumulatedCardProps {
   summary: MonthSummary;
   /** Quanto vale um dia normal de trabalho. */
   dailyPlan: number;
+  /** As horas lançadas no ciclo contra as do plano. */
+  hours: CycleHours;
   /** Quanto rende uma hora: o cronômetro de "Lançar hoje" é contado com ela. */
   /** "YYYY-MM-DD" de hoje. */
   today: string;
@@ -326,7 +329,7 @@ function Tile({ label, value, detail, tone = "text-ink", children }: TileProps) 
  * resposta a "já paguei o mês?", ao lado do ganho subindo dia a dia contra os gastos.
  */
 export function AccumulatedCard(props: AccumulatedCardProps) {
-  const { earnings, summary, dailyPlan, today, onLogDay, className } = props;
+  const { earnings, summary, dailyPlan, hours, today, onLogDay, className } = props;
   const { month, days, start, end, total, forecast, plan, openDays, pendingDays, isUnknown } = earnings;
   const isInProgress = start <= today && today <= end;
   const goal = incomeService.getEarningsGoal(earnings, summary.total);
@@ -384,6 +387,16 @@ export function AccumulatedCard(props: AccumulatedCardProps) {
                 ? `Previsto: o que já foi ganho mais ${formatCurrencyBRL(dailyPlan)} por dia útil ainda sem lançamento.`
                 : "Todos os dias úteis do ciclo estão lançados."}
             </p>
+            {/* Quem ganha por hora lança horas: o total delas fica ao lado do dinheiro que elas viraram. */}
+            {hours.planned > 0 && (
+              <p className="mt-1.5 text-[14px] text-muted">
+                <span className="money font-semibold text-ink">{formatHours(hours.logged)}</span> lançadas de{" "}
+                {formatHours(hours.planned)} do plano
+                {hours.withoutHours > 0 &&
+                  ` (fora ${hours.withoutHours} ${hours.withoutHours === 1 ? "dia lançado" : "dias lançados"} só em valor)`}
+                .
+              </p>
+            )}
           </div>
 
           <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-[16px] border border-line bg-line">

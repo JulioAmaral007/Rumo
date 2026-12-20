@@ -115,6 +115,7 @@ export function Dashboard() {
       hasExpenses: expenses.some((expense) => !expense.deletedAt),
       work: { hourlyRate: income.hourlyRate, hoursPerDay: income.hoursPerDay },
       dailyPlan: incomeService.getDailyPlan(income),
+      hours: incomeService.getCycleHours(earnings.days, income.hoursPerDay),
       summary,
       balance,
       earnings,
@@ -213,6 +214,7 @@ export function Dashboard() {
             earnings={data.earnings}
             summary={data.summary}
             dailyPlan={data.dailyPlan}
+            hours={data.hours}
             today={todayDate}
             selectedDate={selectedDate}
             onSelectDate={setPickedDate}

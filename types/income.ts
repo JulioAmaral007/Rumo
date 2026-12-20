@@ -90,6 +90,16 @@ export interface CycleEarnings extends PayCycle {
   isUnknown: boolean;
 }
 
+/** As horas do ciclo, em minutos: as lançadas e as que a jornada combinada prevê. */
+export interface CycleHours {
+  /** Manhã + tarde de cada dia que tem as horas guardadas. */
+  logged: number;
+  /** Cada dia útil do ciclo na jornada combinada. */
+  planned: number;
+  /** Dias trabalhados lançados só em valor (antes das horas): ficam fora de `logged`. */
+  withoutHours: number;
+}
+
 /** Quanto o que passou do dia normal já repôs dos dias que ficaram abaixo dele, no ciclo. */
 export interface CycleRecovery {
   /** Quanto de excedente cobre cada dia que ficou abaixo, por data; sem a data = nada. */
