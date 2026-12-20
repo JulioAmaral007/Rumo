@@ -92,6 +92,7 @@ export function HouseView() {
       boxes: summaryService.getBoxes(house, month),
       items,
       totals: summaryService.getCategoryTotals(items),
+      cards: summaryService.getCardTotals(items),
       weeks,
       // De que cada semana foi feita, pelas notas lidas.
       weekMixes: productService.getWeekMixes(house.receipts, weeks),
@@ -191,7 +192,6 @@ export function HouseView() {
               totals={view.totals}
               invoice={view.summary.invoice}
               goals={settings.goals}
-              isOpen={isOpen}
               className="min-w-0 [grid-area:card]"
             />
             <FoodWeekCard
@@ -211,7 +211,7 @@ export function HouseView() {
               onSave={moveBox}
               className="min-w-0 [grid-area:boxes]"
             />
-            <PurchasesCard month={month} items={view.items} people={settings.people} onEdit={editPurchase} className="min-w-0 [grid-area:buys]" />
+            <PurchasesCard month={month} items={view.items} cards={view.cards} people={settings.people} onEdit={editPurchase} className="min-w-0 [grid-area:buys]" />
 
             <div className="mt-3 flex min-w-0 flex-wrap items-end justify-between gap-3 [grid-area:history]">
               <div>

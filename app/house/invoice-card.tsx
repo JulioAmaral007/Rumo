@@ -1,7 +1,7 @@
 "use client";
 
 import { memo } from "react";
-import { CreditCard, Lightbulb } from "lucide-react";
+import { CreditCard } from "lucide-react";
 
 import { Card } from "@/components/ui/card";
 import { monthName } from "@/lib/month";
@@ -21,16 +21,15 @@ interface InvoiceCardProps {
   totals: Record<PurchaseCategory, CategoryTotal>;
   invoice: number;
   goals: HouseSettings["goals"];
-  isOpen: boolean;
   className?: string;
 }
 
-/** O cartão da casa: a fatura por categoria, cada uma contra a meta do mês. */
-export const InvoiceCard = memo(function InvoiceCard({ month, totals, invoice, goals, isOpen, className }: InvoiceCardProps) {
+/**
+ * O cartão da casa: a fatura por categoria, cada uma contra a meta do mês. O total do dia a dia contra o previsto e se
+ * a fatura está aberta ficam em "Ritmo do mês" e na pílula do topo (pedido do dono, 2026-12-20: não se repetem aqui).
+ */
+export const InvoiceCard = memo(function InvoiceCard({ month, totals, invoice, goals, className }: InvoiceCardProps) {
   const scale = SCALE_ROOM * Math.max(...CATEGORIES.map((key) => totals[key].total), goals.market, goals.meat, goals.fuel);
-  const daily = round2(totals.market.total + totals.meat.total + totals.fuel.total);
-  const planned = round2(goals.market + goals.meat + goals.fuel);
-  const left = round2(planned - daily);
 
   return (
     <Card className={cn("flex flex-col gap-5", className)}>
@@ -40,9 +39,7 @@ export const InvoiceCard = memo(function InvoiceCard({ month, totals, invoice, g
             <CreditCard className="h-5 w-5" strokeWidth={1.8} aria-hidden />
             Cartão da casa
           </h2>
-          <p className="text-[13px] text-faint">
-            Fatura de {monthName(month)}, {isOpen ? "em aberto" : "fechada"}
-          </p>
+          <p className="text-[13px] text-faint">Fatura de {monthName(month)}</p>
         </div>
         <div className="flex flex-col items-end">
           <strong className="money text-[30px] leading-none text-ink">{formatCurrencyBRL(invoice)}</strong>
@@ -105,17 +102,6 @@ export const InvoiceCard = memo(function InvoiceCard({ month, totals, invoice, g
           );
         })}
       </ul>
-
-      <p className="mt-auto flex gap-3 rounded-[16px] bg-sunken px-4 py-3.5 text-[14px] leading-relaxed text-muted">
-        <Lightbulb className="mt-0.5 h-[18px] w-[18px] flex-none text-good" aria-hidden />
-        <span>
-          No dia a dia foram <strong className="money text-ink">{formatCurrencyBRL(daily)}</strong> dos{" "}
-          {formatCurrencyBRL(planned)} previstos.{" "}
-          {left >= 0
-            ? `Ainda sobram ${formatCurrencyBRL(left)}${isOpen ? " até o fechamento" : ""}.`
-            : `Passou ${formatCurrencyBRL(-left)} do previsto.`}
-        </span>
-      </p>
     </Card>
   );
 });

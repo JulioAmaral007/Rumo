@@ -9,7 +9,7 @@ import { BigMoney } from "@/components/ui/big-money";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { monthName } from "@/lib/month";
-import { cn, formatCurrencyBRL, round2 } from "@/lib/utils";
+import { cn, formatCurrencyBRL } from "@/lib/utils";
 import type { HouseMonth } from "@/services/house-summary.service";
 import type { MonthKey } from "@/types/month";
 
@@ -27,12 +27,6 @@ interface SplitCardProps {
 /** "Cada um paga": o que a casa custa, o que as entradas abatem e a metade de cada pessoa. */
 export const SplitCard = memo(function SplitCard({ month, summary, people, paid, isOpen, className }: SplitCardProps) {
   const { total, incomeTotal, net, share } = summary;
-  const covered = Math.min(incomeTotal, total);
-  const parts = [
-    { key: "income", label: "Entradas", value: covered, dot: "bg-slice-4" },
-    { key: "a", label: people[0], value: round2(net / 2), dot: PERSON_COLORS[0] },
-    { key: "b", label: people[1], value: round2(net / 2), dot: PERSON_COLORS[1] },
-  ];
 
   async function toggle(person: 0 | 1) {
     const result = await togglePaidAction(month, person);
@@ -95,43 +89,14 @@ export const SplitCard = memo(function SplitCard({ month, summary, people, paid,
         })}
       </ul>
 
-      {/* O card acompanha a altura do vizinho: a barra e o aviso descem para o pé do card. */}
-      <div className="mt-auto flex flex-col gap-6">
-        {total > 0 && (
-          <div className="flex flex-col gap-3">
-            <p className="flex justify-between text-[13px]">
-              <span className="font-semibold text-ink">Quem paga a casa</span>
-              <span className="money text-muted">{formatCurrencyBRL(total)}</span>
-            </p>
-            <div aria-hidden className="flex h-4 gap-1 overflow-hidden rounded-full">
-              {parts
-                .filter((part) => part.value > 0)
-                .map((part) => (
-                  <span key={part.key} className={cn("basis-0 rounded-[4px] motion-size", part.dot)} style={{ flexGrow: part.value }} />
-                ))}
-            </div>
-            <ul className="grid grid-cols-3 gap-3">
-              {parts.map((part) => (
-                <li key={part.key} className="flex min-w-0 flex-col gap-0.5">
-                  <span className="flex items-center gap-2 text-[13px] text-muted">
-                    <span aria-hidden className={cn("h-2.5 w-2.5 flex-none rounded-[3px]", part.dot)} />
-                    {part.label}
-                  </span>
-                  <strong className="money text-[16px] text-ink">{formatCurrencyBRL(part.value)}</strong>
-                  <span className="text-[12px] text-faint">{Math.round((part.value / total) * 100)}%</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-
-        {isOpen && (
-          <p className="flex items-start gap-2 text-[13px] text-faint">
-            <Info className="mt-0.5 h-4 w-4 flex-none" aria-hidden />
-            Valor parcial: cada compra no cartão da casa até o fechamento muda a parte de cada um.
-          </p>
-        )}
-      </div>
+      {/* Sem a barra "Quem paga a casa" (pedido do dono, 2026-12-20): as duas metades eram sempre iguais e os valores
+          já estão na frase de cima. O card acompanha a altura do vizinho: o aviso desce para o pé. */}
+      {isOpen && (
+        <p className="mt-auto flex items-start gap-2 text-[13px] text-faint">
+          <Info className="mt-0.5 h-4 w-4 flex-none" aria-hidden />
+          Valor parcial: cada compra no cartão da casa até o fechamento muda a parte de cada um.
+        </p>
+      )}
     </Card>
   );
 });

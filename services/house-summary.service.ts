@@ -1,5 +1,6 @@
 /** As contas da casa em cada mês: fatura do cartão, semanas, divisão entre as duas pessoas e caixinhas. Tudo calculado. */
 import { addDaysToDate, daysBetweenDates, daysInMonth, monthsBetween, shiftMonth, dateInMonth, weekdayOfDate } from "@/lib/month";
+import { splitCardNote } from "@/lib/house-card";
 import { round2 } from "@/lib/utils";
 import type { House, HouseBill, HouseBox, HousePurchase, PurchaseCategory } from "@/types/house";
 import type { MonthKey } from "@/types/month";
@@ -60,6 +61,36 @@ export interface CategoryTotal {
   category: PurchaseCategory;
   total: number;
   count: number;
+}
+
+export interface CardTotals {
+  /** Pela posição da pessoa: o que já foi conferido no cartão dela nesta fatura. */
+  byCard: [number, number];
+  /** O que ainda não foi conferido: não se sabe em qual cartão caiu. */
+  unchecked: number;
+  uncheckedCount: number;
+}
+
+/**
+ * Quanto da fatura caiu em cada um dos dois cartões, pela cor do check (a marca vai na descrição, `lib/house-card.ts`).
+ * Conferida sem marca é do cartão verde, da segunda pessoa, como o check a desenha.
+ */
+export function getCardTotals(items: InvoiceItem[]): CardTotals {
+  const byCard: [number, number] = [0, 0];
+  let unchecked = 0;
+  let uncheckedCount = 0;
+
+  for (const { purchase, isChecked } of items) {
+    if (!isChecked) {
+      unchecked = round2(unchecked + purchase.amount);
+      uncheckedCount += 1;
+      continue;
+    }
+    const card = splitCardNote(purchase.note).card ?? 1;
+    byCard[card] = round2(byCard[card] + purchase.amount);
+  }
+
+  return { byCard, unchecked, uncheckedCount };
 }
 
 export function getCategoryTotals(items: InvoiceItem[]): Record<PurchaseCategory, CategoryTotal> {

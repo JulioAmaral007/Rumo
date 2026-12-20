@@ -50,8 +50,8 @@ export const ProductTypesCard = memo(function ProductTypesCard({ groups, months,
                         <span aria-hidden className={cn("h-2.5 w-2.5 flex-none rounded-[3px]", fill)} />
                         {PRODUCT_GROUP_LABELS[group.group]}
                       </span>
-                      <span className="block truncate text-[12px] text-faint">
-                        {group.top ? `Mais pesou: ${group.top.name} · ` : ""}
+                      {/* O produto que mais pesou fica em "Notas do mercado" ("O que mais pesa"): aqui, só o tipo. */}
+                      <span className="block text-[12px] text-faint">
                         {group.lines} {group.lines === 1 ? "item" : "itens"}
                       </span>
                     </span>

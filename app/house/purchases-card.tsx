@@ -12,24 +12,26 @@ import { splitCardNote } from "@/lib/house-card";
 import { dayLabel } from "@/lib/month";
 import { cn, formatCurrencyBRL } from "@/lib/utils";
 import { PURCHASE_CATEGORIES } from "@/schemas/house.schema";
-import type { InvoiceItem } from "@/services/house-summary.service";
+import type { CardTotals, InvoiceItem } from "@/services/house-summary.service";
 import type { PurchaseCategory } from "@/types/house";
 import type { MonthKey } from "@/types/month";
 
-import { CATEGORY_META } from "./category";
+import { CATEGORY_META, PERSON_COLORS } from "./category";
 
 /** Quantas compras aparecem antes do "Ver as outras". */
 const VISIBLE_LIMIT = 14;
 interface PurchasesCardProps {
   month: MonthKey;
   items: InvoiceItem[];
+  /** Quanto da fatura caiu em cada cartão, pela cor do check. */
+  cards: CardTotals;
   people: [string, string];
   onEdit: (id: string) => void;
   className?: string;
 }
 
 /** As compras da fatura: filtro por categoria e conferência. */
-export const PurchasesCard = memo(function PurchasesCard({ month, items, people, onEdit, className }: PurchasesCardProps) {
+export const PurchasesCard = memo(function PurchasesCard({ month, items, cards, people, onEdit, className }: PurchasesCardProps) {
   const [filter, setFilter] = useState<PurchaseCategory | "all">("all");
   const [isExpanded, setIsExpanded] = useState(false);
   const filtered = filter === "all" ? items : items.filter((item) => item.purchase.category === filter);
@@ -82,9 +84,33 @@ export const PurchasesCard = memo(function PurchasesCard({ month, items, people,
 
       {filtered.length === 0 && <p className="py-4 text-center text-[13px] text-muted">Nenhuma compra aqui ainda.</p>}
 
-      <p className="text-[12px] text-muted">
-        Toque no check para mudar a cor: verde é o cartão de {people[1]}, rosa o de {people[0]}.
-      </p>
+      {/* A soma de cada cartão: é o que confere a fatura de cada um (pedido do dono, 2026-12-20). */}
+      {items.length > 0 && (
+        <div className="rounded-[14px] bg-sunken px-4 py-3">
+          <ul aria-label="Total de cada cartão" className="flex flex-wrap gap-x-5 gap-y-1.5 text-[13px] text-muted">
+            {([0, 1] as const).map((person) => (
+              <li key={person} className="flex items-center gap-2">
+                <span aria-hidden className={cn("h-2.5 w-2.5 flex-none rounded-full", PERSON_COLORS[person])} />
+                Cartão de {people[person]}
+                <strong className="money text-ink">{formatCurrencyBRL(cards.byCard[person])}</strong>
+              </li>
+            ))}
+            {cards.uncheckedCount > 0 && (
+              <li className="flex items-center gap-2">
+                <span aria-hidden className="h-2.5 w-2.5 flex-none rounded-full ring-1 ring-inset ring-line" />
+                Sem conferir
+                <strong className="money text-ink">{formatCurrencyBRL(cards.unchecked)}</strong>
+                <span className="text-faint">
+                  · {cards.uncheckedCount} {cards.uncheckedCount === 1 ? "compra" : "compras"}
+                </span>
+              </li>
+            )}
+          </ul>
+          <p className="mt-1.5 text-[12px] text-muted">
+            Toque no check para mudar a cor: verde é o cartão de {people[1]}, rosa o de {people[0]}.
+          </p>
+        </div>
+      )}
 
       {/* Do `lg` para cima a altura vem do cartão e da semana ao lado: só a lista rola. */}
       <ul className="scroll-pill lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-2">

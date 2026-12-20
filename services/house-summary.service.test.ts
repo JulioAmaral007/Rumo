@@ -3,7 +3,15 @@ import { describe, expect, it } from "vitest";
 import { EMPTY_HOUSE } from "@/schemas/house.schema";
 import type { House, HouseBill, HousePurchase } from "@/types/house";
 
-import { getBoxes, getHouseMonth, getInvoiceCycle, getInvoiceItems, getInvoiceMonth, getWeeks } from "./house-summary.service";
+import {
+  getBoxes,
+  getCardTotals,
+  getHouseMonth,
+  getInvoiceCycle,
+  getInvoiceItems,
+  getInvoiceMonth,
+  getWeeks,
+} from "./house-summary.service";
 
 function purchase(id: string, date: string, amount: number, extra: Partial<HousePurchase> = {}): HousePurchase {
   const base = { category: "market", note: "", installments: 1, checkedMonths: [], createdAt: date } as const;
@@ -53,6 +61,22 @@ describe("cartão da casa", () => {
     expect(getInvoiceItems(list, "2026-12")[0]?.number).toBe(1);
     expect(getInvoiceItems(list, "2027-01")[0]?.number).toBe(2);
     expect(getInvoiceItems(list, "2027-02")).toHaveLength(0);
+  });
+
+  it("soma o que foi conferido em cada cartão e deixa à parte o que falta conferir", () => {
+    const list = [
+      purchase("rosa", "2026-12-02", 100, { note: "[0] padaria", checkedMonths: ["2026-12"] }),
+      purchase("verde", "2026-12-03", 50.5, { note: "[1]", checkedMonths: ["2026-12"] }),
+      // Conferida sem marca: o check desenha verde, então é do cartão da segunda pessoa.
+      purchase("sem-marca", "2026-12-04", 20, { checkedMonths: ["2026-12"] }),
+      purchase("aberta", "2026-12-05", 30),
+      purchase("parcela", "2026-11-28", 12, { category: "installment", installments: 3, note: "[0] tv", checkedMonths: ["2026-12"] }),
+    ];
+    expect(getCardTotals(getInvoiceItems(list, "2026-12"))).toEqual({
+      byCard: [112, 70.5],
+      unchecked: 30,
+      uncheckedCount: 1,
+    });
   });
 
   it("junta o começo curto da fatura à primeira semana", () => {
