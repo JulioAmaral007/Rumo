@@ -5,7 +5,6 @@ import { Receipt } from "lucide-react";
 import { toast } from "sonner";
 
 import { cyclePurchaseCheckAction } from "@/actions/house.actions";
-import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ToggleCheck } from "@/components/ui/toggle-check";
 import { splitCardNote } from "@/lib/house-card";
@@ -18,8 +17,6 @@ import type { MonthKey } from "@/types/month";
 
 import { CATEGORY_META, PERSON_COLORS } from "./category";
 
-/** Quantas compras aparecem antes do "Ver as outras". */
-const VISIBLE_LIMIT = 14;
 interface PurchasesCardProps {
   month: MonthKey;
   items: InvoiceItem[];
@@ -33,9 +30,8 @@ interface PurchasesCardProps {
 /** As compras da fatura: filtro por categoria e conferência. */
 export const PurchasesCard = memo(function PurchasesCard({ month, items, cards, people, onEdit, className }: PurchasesCardProps) {
   const [filter, setFilter] = useState<PurchaseCategory | "all">("all");
-  const [isExpanded, setIsExpanded] = useState(false);
   const filtered = filter === "all" ? items : items.filter((item) => item.purchase.category === filter);
-  const visible = isExpanded ? filtered : filtered.slice(0, VISIBLE_LIMIT);
+  const visible = filtered;
   const checkedCount = items.filter((item) => item.isChecked).length;
   const filters = [
     { key: "all" as const, label: "Todas", count: items.length },
@@ -149,12 +145,6 @@ export const PurchasesCard = memo(function PurchasesCard({ month, items, cards, 
           );
         })}
       </ul>
-
-      {filtered.length > VISIBLE_LIMIT && (
-        <Button variant="outline" size="sm" onClick={() => setIsExpanded(!isExpanded)} className="self-center">
-          {isExpanded ? "Mostrar menos" : `Ver as outras ${filtered.length - VISIBLE_LIMIT} compras`}
-        </Button>
-      )}
     </Card>
   );
 });
