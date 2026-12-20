@@ -10,6 +10,8 @@ import {
   getInvoiceCycle,
   getInvoiceItems,
   getInvoiceMonth,
+  getWeekBudgets,
+  getWeekLimits,
   getWeeks,
 } from "./house-summary.service";
 
@@ -90,6 +92,32 @@ describe("cartão da casa", () => {
     ]);
     expect(weeks[0]?.spent).toBe(10);
     expect(weeks[2]?.status).toBe("current");
+  });
+
+  it("desconta da semana seguinte o que a anterior passou do limite", () => {
+    const weeks = getWeeks(
+      [purchase("a", "2026-12-01", 300), purchase("b", "2026-12-07", 150), purchase("c", "2026-12-14", 10)],
+      "2026-12",
+      "2026-12-16"
+    );
+    const limits = getWeekLimits(weeks, [200, 200, 200, 200, 200]);
+    // Semana 1 passou 100: a 2 fica com 100; gastou 150 (50 acima do ajustado), então a 3 perde 50.
+    expect(limits.map((item) => item.limit)).toEqual([200, 100, 150, 200, 200]);
+    expect(limits.map((item) => item.carried)).toEqual([0, 100, 50, 0, 0]);
+  });
+
+  it("divide a meta de mercado e carne do mês igualmente nas semanas", () => {
+    expect(getWeekBudgets({ market: 1000, meat: 500 }, 5, 180)).toEqual([300, 300, 300, 300, 300]);
+    // Os centavos da divisão ficam na última semana, para a soma fechar na meta.
+    const budgets = getWeekBudgets({ market: 1000, meat: 0 }, 3, 180);
+    expect(budgets).toEqual([333.33, 333.33, 333.34]);
+    // Sem metas, vale o limite semanal das configurações.
+    expect(getWeekBudgets({ market: 0, meat: 0 }, 4, 180)).toEqual([180, 180, 180, 180]);
+  });
+
+  it("continua descontando nas semanas seguintes quando o excesso passa de um limite inteiro", () => {
+    const weeks = getWeeks([purchase("a", "2026-12-01", 500)], "2026-12", "2026-12-16");
+    expect(getWeekLimits(weeks, [200, 200, 200, 200, 200]).map((item) => item.limit)).toEqual([200, 0, 100, 200, 200]);
   });
 });
 

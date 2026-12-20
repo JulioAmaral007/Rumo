@@ -1,12 +1,12 @@
 "use client";
 
 import { memo } from "react";
-import { Lightbulb, ShoppingBasket } from "lucide-react";
+import { ShoppingBasket } from "lucide-react";
 
 import { Card } from "@/components/ui/card";
 import { dayMonthLabel } from "@/lib/month";
 import { cn, formatCurrencyBRL, round2 } from "@/lib/utils";
-import type { HouseWeek } from "@/services/house-summary.service";
+import type { HouseWeek, WeekLimit } from "@/services/house-summary.service";
 import { PRODUCT_GROUP_LABELS } from "@/services/product-group.service";
 import type { WeekMix } from "@/services/receipt-products.service";
 
@@ -15,20 +15,20 @@ import { PRODUCT_GROUP_META } from "./product-group-meta";
 
 interface FoodWeekCardProps {
   weeks: HouseWeek[];
+  /** O limite de cada semana, já com o excesso das anteriores descontado. */
+  limits: WeekLimit[];
   /** De que cada semana foi feita, pelas notas lidas (só as semanas que têm nota). */
   mixes: WeekMix[];
-  limit: number;
-  /** O limite semanal que as metas de mercado e carne permitem. */
-  plannedLimit: number;
+  /** A meta do mês (mercado + carne) que as semanas dividem. */
+  monthlyFood: number;
   className?: string;
 }
 
 /** Comida da semana: mercado e carne de cada semana da fatura contra o limite. */
-export const FoodWeekCard = memo(function FoodWeekCard({ weeks, mixes, limit, plannedLimit, className }: FoodWeekCardProps) {
+export const FoodWeekCard = memo(function FoodWeekCard({ weeks, limits, mixes, monthlyFood, className }: FoodWeekCardProps) {
   const started = weeks.filter((week) => week.status !== "future");
-  const within = started.filter((week) => week.spent <= limit).length;
-  const scale = Math.max(limit * 1.5, ...weeks.map((week) => week.spent));
-  const limitAt = `${(limit / scale) * 100}%`;
+  const within = started.filter((week) => week.spent <= (limits[week.number - 1]?.limit ?? 0)).length;
+  const scale = Math.max(...limits.map((item) => item.base * 1.5), ...weeks.map((week) => week.spent), 1);
 
   return (
     <Card className={cn("flex flex-col gap-4", className)}>
@@ -38,7 +38,7 @@ export const FoodWeekCard = memo(function FoodWeekCard({ weeks, mixes, limit, pl
             <ShoppingBasket className="h-5 w-5" strokeWidth={1.8} aria-hidden />
             Comida da semana
           </h2>
-          <p className="text-[13px] text-faint">Mercado + carne · limite {formatCurrencyBRL(limit)} por semana</p>
+          <p className="text-[13px] text-faint">Mercado + carne · meta de {formatCurrencyBRL(monthlyFood)} dividida em {weeks.length} semanas</p>
         </div>
         {started.length > 0 && (
           <span
@@ -54,7 +54,9 @@ export const FoodWeekCard = memo(function FoodWeekCard({ weeks, mixes, limit, pl
 
       <ul className="flex flex-col gap-3.5">
         {weeks.map((week) => {
-          const over = round2(week.spent - limit);
+          const weekLimit = limits[week.number - 1] ?? { base: 0, limit: 0, carried: 0 };
+          const over = round2(week.spent - weekLimit.limit);
+          const limitAt = `${(weekLimit.limit / scale) * 100}%`;
           const isFuture = week.status === "future";
           const mix = mixes.find((item) => item.number === week.number);
           // As notas podem somar um pouco mais que a compra (desconto no cartão): a barra não passa do total.
@@ -84,10 +86,16 @@ export const FoodWeekCard = memo(function FoodWeekCard({ weeks, mixes, limit, pl
                   )}
                 </span>
               </div>
+              {weekLimit.carried > 0 && (
+                <p className="text-[12px] text-bad">
+                  Limite de {formatCurrencyBRL(weekLimit.limit)}: {formatCurrencyBRL(weekLimit.carried)} a menos por causa
+                  do que passou antes
+                </p>
+              )}
               <div aria-hidden className="relative h-3 rounded-full bg-sunken">
                 <span
                   className="absolute inset-y-0 left-0 rounded-l-full bg-parcel motion-size"
-                  style={{ width: `${(Math.min(week.spent, limit) / scale) * 100}%` }}
+                  style={{ width: `${(Math.min(week.spent, weekLimit.limit) / scale) * 100}%` }}
                 />
                 {over > 0 && (
                   <span
@@ -121,17 +129,7 @@ export const FoodWeekCard = memo(function FoodWeekCard({ weeks, mixes, limit, pl
           );
         })}
       </ul>
-      <p className="text-[12px] text-faint">O traço marca o limite; o que passa dele aparece listrado.</p>
-
-      {plannedLimit > limit && (
-        <p className="mt-auto flex gap-3 rounded-[16px] bg-sunken px-4 py-3.5 text-[14px] leading-relaxed text-muted">
-          <Lightbulb className="mt-0.5 h-[18px] w-[18px] flex-none text-good" aria-hidden />
-          <span>
-            As metas de mercado e carne dão <strong className="money text-ink">{formatCurrencyBRL(plannedLimit)}</strong> por
-            semana. Com {formatCurrencyBRL(limit)} o limite não fecha com o plano: ajuste um dos dois em Configurações.
-          </span>
-        </p>
-      )}
+      <p className="text-[12px] text-faint">O traço marca o limite; o que passa dele aparece listrado e é descontado do limite da semana seguinte.</p>
     </Card>
   );
 });

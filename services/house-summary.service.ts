@@ -236,11 +236,47 @@ export function getWeeks(purchases: HousePurchase[], month: MonthKey, today: str
   }));
 }
 
-/** O limite semanal que as metas de mercado e carne permitem. */
-export function getPlannedWeeklyLimit(goals: { market: number; meat: number }, month: MonthKey): number {
-  const { start, end } = getInvoiceCycle(month);
-  const weeks = (daysBetweenDates(start, end) + 1) / 7;
-  return Math.round((goals.market + goals.meat) / weeks);
+export interface WeekLimit {
+  /** A parte da meta do mês que cabe a esta semana, antes de qualquer desconto. */
+  base: number;
+  /** O limite da semana depois de descontar o que as anteriores passaram. */
+  limit: number;
+  /** Quanto foi descontado de `base` por causa do excesso das semanas anteriores. */
+  carried: number;
+}
+
+/**
+ * A meta de comida do mês (mercado + carne) dividida igualmente nas semanas da fatura. Sem metas, cada semana
+ * vale o limite semanal das configurações. Os centavos que sobram da divisão vão para a última semana.
+ */
+export function getWeekBudgets(
+  goals: { market: number; meat: number },
+  weekCount: number,
+  fallbackWeekly: number
+): number[] {
+  if (weekCount <= 0) return [];
+  const goalTotal = round2(goals.market + goals.meat);
+  const total = goalTotal > 0 ? goalTotal : round2(fallbackWeekly * weekCount);
+  const each = Math.floor((total / weekCount) * 100) / 100;
+  return Array.from({ length: weekCount }, (_, index) =>
+    index === weekCount - 1 ? round2(total - each * (weekCount - 1)) : each
+  );
+}
+
+/**
+ * O limite de cada semana: o que uma semana passa do seu limite é descontado da seguinte, automaticamente.
+ * Uma semana que gasta menos que o limite ajustado zera a dívida (não vira crédito). O excesso da última
+ * semana não tem para onde ir. Semanas futuras entram com gasto real (normalmente zero), então só perdem limite.
+ */
+export function getWeekLimits(weeks: HouseWeek[], budgets: number[]): WeekLimit[] {
+  let debt = 0;
+  return weeks.map((week, index) => {
+    const base = budgets[index] ?? 0;
+    const carried = Math.min(round2(debt), base);
+    // Dívida que o limite zerado não cobriu continua para a semana seguinte.
+    debt = Math.max(0, round2(debt + week.spent - base));
+    return { base, limit: round2(base - carried), carried };
+  });
 }
 
 export interface BoxView {

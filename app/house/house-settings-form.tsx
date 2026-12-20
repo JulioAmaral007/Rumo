@@ -16,7 +16,6 @@ const MONEY_FIELDS = [
   { key: "market", label: "Meta de mercado" },
   { key: "meat", label: "Meta de carne" },
   { key: "fuel", label: "Meta de gasolina" },
-  { key: "weekly", label: "Limite de comida por semana" },
 ] as const;
 
 interface HouseSettingsFormProps {
@@ -24,7 +23,7 @@ interface HouseSettingsFormProps {
   onDone: () => void;
 }
 
-/** Quem divide a casa, as metas do cartão e o limite semanal. */
+/** Quem divide a casa e as metas do cartão (a comida da semana sai de mercado + carne). */
 export function HouseSettingsForm({ settings, onDone }: HouseSettingsFormProps) {
   const [first, setFirst] = useState(settings.people[0]);
   const [second, setSecond] = useState(settings.people[1]);
@@ -32,7 +31,6 @@ export function HouseSettingsForm({ settings, onDone }: HouseSettingsFormProps) 
     market: toDigits(settings.goals.market),
     meat: toDigits(settings.goals.meat),
     fuel: toDigits(settings.goals.fuel),
-    weekly: toDigits(settings.weeklyLimit),
   });
   const [error, setError] = useState<string | undefined>();
 
@@ -45,7 +43,8 @@ export function HouseSettingsForm({ settings, onDone }: HouseSettingsFormProps) 
         meat: parseCurrencyInput(money.meat),
         fuel: parseCurrencyInput(money.fuel),
       },
-      weeklyLimit: parseCurrencyInput(money.weekly),
+      // O limite semanal agora vem das metas; o valor guardado só serve de reserva sem metas.
+      weeklyLimit: settings.weeklyLimit,
     });
     setError(result.error);
     if (!result.error) onDone();
