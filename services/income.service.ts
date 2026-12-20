@@ -110,6 +110,15 @@ export function getCycleEarnings(income: Income, month: MonthKey, today: string)
 }
 
 /**
+ * Quantos minutos de trabalho, no valor da hora de hoje, pagam um valor: a conta em horas, para quem ganha por hora.
+ * Arredonda para cima, no minuto (é o trabalho que falta para pagar). `null` sem valor da hora.
+ */
+export function getWorkMinutes(amount: number, hourlyRate: number): number | null {
+  if (hourlyRate <= 0) return null;
+  return Math.ceil(round2((Math.max(0, amount) / hourlyRate) * 60));
+}
+
+/**
  * As horas lançadas no ciclo contra as do plano (cada dia útil na jornada combinada, a de hoje). Lançamento antigo,
  * feito só em valor, não tem horas: é contado à parte para a tela avisar, nunca convertido pelo valor da hora.
  */

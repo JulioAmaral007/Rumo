@@ -239,7 +239,7 @@ export function Dashboard() {
                 isFirstUse={!hasExpenses}
                 className="min-w-0 [grid-area:expenses]"
               />
-              {hasRanking && <TopExpenses summary={data.summary} className="min-w-0 [grid-area:weight]" />}
+              {hasRanking && <TopExpenses summary={data.summary} hourlyRate={data.work.hourlyRate} className="min-w-0 [grid-area:weight]" />}
 
               {hasExpenses && (
                 <>

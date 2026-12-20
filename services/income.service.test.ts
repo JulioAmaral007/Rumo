@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { Income } from "@/types/income";
 
-import { getCatchUp, getCycleEarnings, getCycleHours, getRecovery } from "./income.service";
+import { getCatchUp, getCycleEarnings, getCycleHours, getRecovery, getWorkMinutes } from "./income.service";
 
 const TODAY = "2026-12-08";
 const WORK = { hourlyRate: 24, hoursPerDay: 8 };
@@ -40,6 +40,19 @@ describe("recuperação dos dias abaixo do normal", () => {
       recovered: 100,
       surplus: 0,
     });
+  });
+});
+
+describe("contas em horas de trabalho", () => {
+  it("divide pelo valor da hora e arredonda o minuto para cima", () => {
+    expect(getWorkMinutes(1200, 24)).toBe(3000);
+    // R$ 10 a R$ 24/h = 25 min; R$ 10,01 já passa: 26 min.
+    expect(getWorkMinutes(10, 24)).toBe(25);
+    expect(getWorkMinutes(10.01, 24)).toBe(26);
+  });
+
+  it("sem valor da hora não há conta", () => {
+    expect(getWorkMinutes(100, 0)).toBeNull();
   });
 });
 

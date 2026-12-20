@@ -14,7 +14,14 @@ const HIGHLIGHT = 3;
 const percent = new Intl.NumberFormat("pt-BR", { style: "percent", maximumFractionDigits: 0 });
 
 /** O que mais pesa no mês. */
-export function TopExpensesCard({ summary, className }: { summary: MonthSummary; className?: string }) {
+interface TopExpensesCardProps {
+  summary: MonthSummary;
+  /** O valor da hora de hoje: cada gasto também aparece em horas de trabalho. */
+  hourlyRate: number;
+  className?: string;
+}
+
+export function TopExpensesCard({ summary, hourlyRate, className }: TopExpensesCardProps) {
   const items = chartService.getBreakdown(summary, Number.POSITIVE_INFINITY);
   if (items.length === 0) return null;
 
@@ -39,7 +46,7 @@ export function TopExpensesCard({ summary, className }: { summary: MonthSummary;
       />
 
       {/* A `key` recomeça a seleção ao trocar de mês. */}
-      <ExpenseBreakdown key={summary.month} items={items} />
+      <ExpenseBreakdown key={summary.month} items={items} hourlyRate={hourlyRate} />
     </Card>
   );
 }
