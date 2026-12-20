@@ -30,7 +30,6 @@ import { ReserveCard } from "./reserve-card";
 import { SurplusCard } from "./surplus-card";
 import { TodayCard } from "./today-card";
 import { TopExpensesCard } from "./top-expenses-card";
-import { TrainingCard } from "./training-card";
 import { useAfterFirstPaint } from "./use-after-first-paint";
 import { useSelectedMonth } from "./use-selected-month";
 import { useStoredData } from "./use-stored-data";
@@ -48,7 +47,6 @@ const Forecast = memo(ForecastSection);
 const Installments = memo(InstallmentsCard);
 const Close = memo(MonthCloseCard);
 const Reserve = memo(ReserveCard);
-const Training = memo(TrainingCard);
 const Surplus = memo(SurplusCard);
 
 /** A linha das parcelas vai até a última delas, dentro destes limites. */
@@ -95,7 +93,7 @@ export function Dashboard() {
 
   const data = useMemo(() => {
     if (!stored) return null;
-    const { expenses, income, portfolio, assets, workout } = stored;
+    const { expenses, income, portfolio, assets } = stored;
     const summary = expenseService.summarizeMonth(expenses, month);
     // Todos os cards partem do mês escolhido no topo.
     const forecast = expenseService.getForecast(expenses, month, range);
@@ -128,7 +126,6 @@ export function Dashboard() {
         upcoming: incomeService.getBalances(income, upcoming, todayDate),
         hourlyRate: income.hourlyRate,
       }),
-      trainingLink: overviewService.getTrainingLink(workout, income, todayDate),
       previousTotal: expenseService.summarizeMonth(expenses, shiftMonth(month, -1)).total,
       forecast,
       balances: incomeService.getBalances(income, forecast, todayDate),
@@ -170,7 +167,6 @@ export function Dashboard() {
   if (showRest) {
     present.add("expenses");
     present.add("reserve");
-    present.add("training");
     if (hasRanking) present.add("weight");
     if (hasExpenses) {
       // Sem gastos a "sobra" seria o salário inteiro: não há o que sugerir ainda.
@@ -268,9 +264,8 @@ export function Dashboard() {
                 </>
               )}
 
-              {/* Cruzam áreas: o guardado contra os gastos fixos, e o treino contra as horas trabalhadas. */}
+              {/* Cruza áreas: o guardado contra os compromissos do mês. "Treino e trabalho" foi para a página de treino. */}
               <Reserve reserve={data.reserve} className="min-w-0 [grid-area:reserve]" />
-              <Training link={data.trainingLink} className="min-w-0 [grid-area:training]" />
             </>
           )}
         </div>

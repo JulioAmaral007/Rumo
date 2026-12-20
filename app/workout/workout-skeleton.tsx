@@ -23,6 +23,7 @@ const PRESENT = new Set([
   "records",
   "loads",
   "measures",
+  "training",
   "posture",
   "guide",
 ]);
@@ -87,6 +88,11 @@ export function WorkoutSkeleton() {
 
         <SkeletonProgressCard className="[grid-area:loads]" />
         <SkeletonProgressCard className="[grid-area:measures]" />
+
+        <SkeletonCard className="[grid-area:training]">
+          <SkeletonHeading />
+          <Bone className="min-h-52 w-full flex-1 rounded-[18px]" />
+        </SkeletonCard>
 
         {/* Lordose e sistema chegam fechados: só o título. */}
         {["[grid-area:posture]", "[grid-area:guide]"].map((area) => (

@@ -9,9 +9,9 @@ import { dayMonthLabel } from "@/lib/month";
 import { cn } from "@/lib/utils";
 import type { TrainingComparison, TrainingLink, TrainingWeek } from "@/types/overview";
 
-import { monthColumns } from "./chart-parts";
-import { LegendItem } from "./month-ruler";
-import { useScrub } from "./use-scrub";
+import { monthColumns } from "../_dashboard/chart-parts";
+import { LegendItem } from "../_dashboard/month-ruler";
+import { useScrub } from "../_dashboard/use-scrub";
 
 interface TrainingCardProps {
   link: TrainingLink;
@@ -96,14 +96,18 @@ export function TrainingCard({ link, className }: TrainingCardProps) {
 
       {!hasWorkout ? (
         <Empty>
-          Nenhum treino registrado ainda. Em <Link href="/workout" className="font-medium text-ink underline">Treino</Link>{" "}
-          você anota as cargas, e aqui aparece como as semanas de treino se comparam às de trabalho.
+          Nenhum treino registrado ainda. Anote as cargas nos exercícios acima, e aqui aparece como as semanas de treino
+          se comparam às de trabalho.
         </Empty>
       ) : weeks.length < needed ? (
         <>
           <Empty>
             {weeks.length} de {needed} semanas completas para comparar. Conta a semana (segunda a domingo) com treino
-            registrado e ao menos 3 dias de horas lançados.
+            registrado e ao menos 3 dias de horas lançados no{" "}
+            <Link href="/home" className="font-medium text-ink underline">
+              Painel
+            </Link>
+            .
           </Empty>
           {weeks.length > 0 && <WeekChart weeks={weeks} threshold={null} />}
         </>

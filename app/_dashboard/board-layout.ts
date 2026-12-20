@@ -21,8 +21,8 @@ export const DASHBOARD_BOARD: BoardLayouts = {
     "surplus",
     "installments",
     "reserve",
-    "training",
   ],
+  // "Treino e trabalho" foi para a página de treino (pedido do dono, 2026-12-20).
   tablet: [
     "hero:2",
     "today:1 calendar:1",
@@ -30,7 +30,7 @@ export const DASHBOARD_BOARD: BoardLayouts = {
     "salary:2",
     "expenses:1 weight:1",
     "expenses:1 installments:1",
-    "reserve:1 training:1",
+    "expenses:1 reserve:1",
     "forecast:2",
     "surplus:2",
   ],
@@ -41,7 +41,6 @@ export const DASHBOARD_BOARD: BoardLayouts = {
     "expenses:4 weight:4 installments:4",
     "expenses:4 forecast:8",
     "reserve:4 surplus:8",
-    "training:12",
   ],
   wide: [
     "hero:8 today:4",
@@ -50,6 +49,5 @@ export const DASHBOARD_BOARD: BoardLayouts = {
     "expenses:4 weight:4 installments:4",
     "expenses:4 forecast:8",
     "reserve:4 surplus:8",
-    "training:12",
   ],
 };

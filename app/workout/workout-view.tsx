@@ -8,6 +8,7 @@ import { BOARD_CLASS, getBoardStyle } from "@/lib/board";
 import { todayDateValue, weekdayOfDate } from "@/lib/month";
 import { WEEK_PLAN, exerciseIdOf, getSession } from "@/lib/workout/plan";
 import { EMPTY_WORKOUT } from "@/schemas/workout.schema";
+import * as overviewService from "@/services/overview.service";
 import * as workoutService from "@/services/workout.service";
 
 import { DataError } from "../_dashboard/data-status";
@@ -23,6 +24,7 @@ import { PostureCard } from "./posture-card";
 import { RecordsCard } from "./records-card";
 import { RestTimer, type RestRequest } from "./rest-timer";
 import { SessionCard } from "./session-card";
+import { TrainingCard } from "./training-card";
 import { WeekCard } from "./week-card";
 import { WorkoutHeader } from "./workout-header";
 import { WorkoutHero } from "./workout-hero";
@@ -57,6 +59,12 @@ export function WorkoutView() {
   const weekDates = useMemo(() => workoutService.getWeekDates(today), [today]);
   const trainedDates = useMemo(() => workoutService.getTrainedDates(workout), [workout]);
   const weekProgress = useMemo(() => workoutService.getWeekProgress(workout, weekDates), [workout, weekDates]);
+  // "Treino e trabalho": as semanas de treino contra as horas lançadas no painel.
+  const income = stored?.income;
+  const trainingLink = useMemo(
+    () => (income ? overviewService.getTrainingLink(workout, income, today) : null),
+    [workout, income, today]
+  );
   const logDate = pickedDate ?? today;
   const loggedOnDate = useMemo(
     () => session.exercises.map((exercise) => workout.logs[exerciseIdOf(session.id, exercise.key)]?.[logDate] !== undefined),
@@ -98,6 +106,7 @@ export function WorkoutView() {
   const present = new Set(["head", "hero", "week", "stats", "session"]);
   if (showRest) {
     for (const name of ["volume", "records", "loads", "measures", "posture", "guide"]) present.add(name);
+    if (trainingLink) present.add("training");
   }
 
   return (
@@ -145,6 +154,7 @@ export function WorkoutView() {
             <RecordsCard logs={workout.logs} today={today} className="min-w-0 [grid-area:records]" />
             <LoadsCard logs={workout.logs} className="min-w-0 [grid-area:loads]" />
             <MeasuresCard measures={workout.measures} onAdd={openMeasures} className="min-w-0 [grid-area:measures]" />
+            {trainingLink && <TrainingCard link={trainingLink} className="min-w-0 [grid-area:training]" />}
             <PostureCard className="min-w-0 [grid-area:posture]" />
             <GuideCard className="min-w-0 [grid-area:guide]" />
           </>

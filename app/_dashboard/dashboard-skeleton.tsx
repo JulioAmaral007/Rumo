@@ -25,7 +25,6 @@ const PRESENT = new Set([
   "installments",
   "reserve",
   "forecast",
-  "training",
 ]);
 
 /** O contorno do painel enquanto os dados não chegam. */
@@ -107,11 +106,6 @@ export function DashboardSkeleton() {
           <SkeletonCard className="[grid-area:forecast]">
             <SkeletonHeading action />
             <SkeletonColumns count={12} className="h-52" />
-          </SkeletonCard>
-
-          <SkeletonCard className="[grid-area:training]">
-            <SkeletonHeading />
-            <Bone className="min-h-52 w-full flex-1 rounded-[18px]" />
           </SkeletonCard>
         </div>
       </div>
