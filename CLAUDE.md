@@ -801,8 +801,7 @@ match what the app does (holidays are marked "Não trabalhei", the surplus split
   with a size from data (bars, bands, ruler segments, calendar fill) carries `motion-size` so it grows to the new value
   when the month changes. `BigMoney` counts up to a new value (`use-tweened-number.ts`); readouts that follow the
   finger pass `instant`. The side panel plays an exit animation when closed by the X, Esc or the backdrop (a form that
-  closes itself after saving still closes at once). The theme switch cross-dissolves the whole page with the View Transitions API
-  (`setThemePreference`; a temporary `theme-fade` class on `<html>` is the fallback). `prefers-reduced-motion` turns it all off; keep it that way.
+  closes itself after saving still closes at once). The theme switch uses the View Transitions API (`setThemePreference`): from the `ThemeToggle` button (owner's request, 2026-12-21) the new theme is revealed in a **circle that grows from the button's centre** (`theme-reveal` class + a `clip-path` animation on `::view-transition-new(root)`, `globals.css`); without an origin point it cross-dissolves, and a temporary `theme-fade` class on `<html>` is the fallback without the API. `prefers-reduced-motion` turns it all off; keep it that way.
 - Light gamification: the payment trail and its confetti, and the work tiles on `/investments`. Copy is pt-BR, sentence case.
 - **Dark mode.** Every colour is a CSS variable in `app/globals.css`, redefined under
   `@media (prefers-color-scheme: dark) :root:not([data-theme="light"])` and again under `:root[data-theme="dark"]` —
