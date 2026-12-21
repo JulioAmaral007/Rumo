@@ -30,7 +30,15 @@ export function getThemePreference(): ThemePreference {
   return window.matchMedia(DARK_QUERY).matches ? "dark" : "light";
 }
 
-export function setThemePreference(preference: ThemePreference): void {
+/** De onde a troca de tema se espalha: o centro do botão que foi tocado, em pixels da janela. */
+export interface ThemeOrigin {
+  x: number;
+  y: number;
+}
+
+const THEME_REVEAL_MS = 600;
+
+export function setThemePreference(preference: ThemePreference, origin?: ThemeOrigin): void {
   const root = document.documentElement;
   try {
     window.localStorage.setItem(THEME_STORAGE_KEY, preference);
@@ -51,11 +59,38 @@ export function setThemePreference(preference: ThemePreference): void {
   // O navegador tira uma foto da tela antes e outra depois, e faz uma dissolver na outra (ver `::view-transition`
   // em globals.css): sombras, gradientes, gráficos e o vidro mudam juntos, sem custo por elemento.
   if (typeof document.startViewTransition === "function") {
-    document.startViewTransition(async () => {
+    // Com um ponto de partida, a foto nova aparece dentro de um círculo que cresce dali (ver `theme-reveal` em
+    // globals.css); sem ele, as duas fotos só dissolvem.
+    if (origin) root.classList.add("theme-reveal");
+    const transition = document.startViewTransition(async () => {
       apply();
       // Deixa o React redesenhar (o ícone do botão) antes da foto de "depois".
       await new Promise((resolve) => window.setTimeout(resolve, 0));
     });
+
+    if (origin) {
+      const radius = Math.hypot(
+        Math.max(origin.x, window.innerWidth - origin.x),
+        Math.max(origin.y, window.innerHeight - origin.y)
+      );
+      transition.ready
+        .then(() => {
+          root.animate(
+            {
+              clipPath: [`circle(0px at ${origin.x}px ${origin.y}px)`, `circle(${radius}px at ${origin.x}px ${origin.y}px)`],
+            },
+            {
+              duration: THEME_REVEAL_MS,
+              // Sai rápido e termina devagar: o círculo cobre a maior parte da tela cedo e o resto é só o acabamento.
+              easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+              pseudoElement: "::view-transition-new(root)",
+            }
+          );
+        })
+        // Transição pulada (aba em segundo plano, outra troca no meio): nada a animar.
+        .catch(() => undefined);
+      void transition.finished.finally(() => root.classList.remove("theme-reveal"));
+    }
     return;
   }
 

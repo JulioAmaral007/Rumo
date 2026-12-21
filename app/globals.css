@@ -455,6 +455,32 @@
   animation: none;
 }
 
+/*
+ * Troca de tema a partir do botão (`theme-reveal`, em `setThemePreference`): a foto antiga fica parada por baixo e a
+ * nova é revelada num círculo que cresce do botão (o `clip-path` é animado em JavaScript, que conhece o ponto e o
+ * raio). Sem a dissolução e sem o `plus-lighter` do navegador, que somaria as duas cores.
+ */
+:root.theme-reveal::view-transition-old(root),
+:root.theme-reveal::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+:root.theme-reveal::view-transition-new(root) {
+  will-change: clip-path;
+}
+
+/*
+ * Sem as transições de cor dos elementos durante a revelação: a foto nova é a página viva, então cada botão e cartão
+ * animando a cor (220ms) a repintava a cada quadro justo no começo do círculo, o que travava, e o círculo mostrava
+ * cores pela metade. A troca de cor fica a cargo só do círculo.
+ */
+:root.theme-reveal *,
+:root.theme-reveal *::before,
+:root.theme-reveal *::after {
+  transition: none !important;
+}
+
 /* Até o JavaScript medir os botões do menu, o da página atual desenha a própria pílula (ver `PageNav`). */
 [data-page-nav]:not([data-ready]) [data-page][aria-current="page"] {
   background-color: var(--ink);

@@ -7,6 +7,7 @@ import {
   getThemePreference,
   onThemePreferenceChange,
   setThemePreference,
+  type ThemeOrigin,
   type ThemePreference,
 } from "@/lib/theme";
 
@@ -19,5 +20,5 @@ const OPTIONS: Record<ThemePreference, { icon: typeof Sun; label: string; next: 
 export function useThemeToggle() {
   const preference = useSyncExternalStore(onThemePreferenceChange, getThemePreference, () => "light" as const);
   const { icon, label, next } = OPTIONS[preference];
-  return { icon, label, nextLabel: OPTIONS[next].label, toggle: () => setThemePreference(next) };
+  return { icon, label, nextLabel: OPTIONS[next].label, toggle: (origin?: ThemeOrigin) => setThemePreference(next, origin) };
 }
