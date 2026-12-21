@@ -215,6 +215,16 @@ export function getBalances(income: Income, forecast: ForecastMonth[], today: st
   return forecast.map((summary) => getBalance(income, summary, today));
 }
 
+/**
+ * A sobra prevista de um mês dividida em duas: a que o já ganho (lançado) paga depois dos gastos e a que só existe se o
+ * resto do salário entrar (dias ainda sem lançamento). Sem nenhum lançamento, tudo é "a lançar". Sem sobra, as duas são 0.
+ */
+export function splitSurplus({ balance, earned, expenses }: MonthBalance): { secured: number; pending: number } {
+  const surplus = Math.max(balance ?? 0, 0);
+  const secured = Math.min(surplus, Math.max(round2((earned ?? 0) - expenses), 0));
+  return { secured, pending: round2(surplus - secured) };
+}
+
 /** Os meses que a renda não cobre; sem salário informado não dá para dizer. */
 export function getShortMonths(balances: MonthBalance[]): MonthBalance[] {
   return balances.filter((item) => item.balance !== null && item.balance < 0);

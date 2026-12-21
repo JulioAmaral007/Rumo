@@ -35,13 +35,9 @@ function columnPadding(count: number): string {
   return count <= 6 ? "px-1.5" : "px-0.5 sm:px-1";
 }
 
-/** Renda só projetada: nenhum dia do ciclo foi lançado ainda. */
-function isEstimated({ income, earned }: MonthBalance): boolean {
-  return income !== null && earned === null;
-}
-
 function describeColumn(item: ForecastMonth, monthBalance: MonthBalance): string {
   const { income, balance } = monthBalance;
+  const { secured, pending } = incomeService.splitSurplus(monthBalance);
   const singles = item.singleTotal > 0 ? `, mais ${formatCurrencyBRL(item.singleTotal)} avulsos` : "";
   const result =
     income === null || balance === null
@@ -49,7 +45,12 @@ function describeColumn(item: ForecastMonth, monthBalance: MonthBalance): string
       : balance >= 0
         ? `. Sobram ${formatCurrencyBRL(balance)}`
         : `. Faltam ${formatCurrencyBRL(-balance)}`;
-  const estimate = isEstimated(monthBalance) ? " (renda estimada, nada lançado ainda)" : "";
+  const estimate =
+    pending <= 0
+      ? ""
+      : secured > 0
+        ? ` (${formatCurrencyBRL(secured)} já ganhos, ${formatCurrencyBRL(pending)} ainda a lançar)`
+        : " (ainda a lançar: renda estimada)";
   const ending =
     item.ending.length > 0
       ? `. Última parcela de ${item.ending.map((occurrence) => occurrence.expense.name).join(", ")}`
@@ -74,13 +75,16 @@ function Column({ item, balance: monthBalance, max, labelClassName }: ColumnProp
   const { income, balance } = monthBalance;
   const toPercent = (value: number) => (value / max) * 100;
   const top = toPercent(Math.max(item.total, income ?? 0));
-  // Contorno tracejado, como o dia sem lançamento do calendário: a sobra vem de uma renda projetada.
-  const surplusClassName = isEstimated(monthBalance) ? "bg-lime border border-dashed border-lime-line" : "bg-lime";
+  // A sobra tem duas partes (pedido do dono, 2026-12-21): a sólida já é dinheiro ganho que sobra das contas e a de contorno
+  // tracejado depende de lançar o resto do salário, como o dia sem lançamento do calendário. O contorno é coral (o `meat`,
+  // fora dos verdes e sem outro uso neste gráfico: o âmbar é a falta e o azul, os avulsos).
+  const { secured, pending } = incomeService.splitSurplus(monthBalance);
   const parts = [
     { key: "fixed", amount: item.fixedTotal, className: "bg-accent" },
     { key: "installments", amount: item.installmentTotal, className: "bg-parcel" },
     { key: "singles", amount: item.singleTotal, className: "bg-single" },
-    { key: "surplus", amount: Math.max(balance ?? 0, 0), className: surplusClassName },
+    { key: "secured", amount: secured, className: "bg-lime" },
+    { key: "pending", amount: pending, className: "bg-lime border-2 border-dashed border-meat" },
   ].filter((part) => part.amount > 0);
 
   return (
@@ -147,7 +151,7 @@ export function ForecastChart({ forecast, balances, dailyPlan }: ForecastChartPr
   const max = Math.max(1, ...forecast.map((item) => item.total), ...balances.map((item) => item.income ?? 0));
   const warnings = new Set(incomeService.getShortMonths(balances).map((item) => item.month));
   const endings = new Set(forecast.filter((item) => item.ending.length > 0).map((item) => item.month));
-  const hasEstimates = balances.some(isEstimated);
+  const hasPending = balances.some((item) => incomeService.splitSurplus(item).pending > 0);
   const hasSingles = forecast.some((item) => item.singleTotal > 0);
   const visibility = valueVisibility(count);
 
@@ -179,8 +183,8 @@ export function ForecastChart({ forecast, balances, dailyPlan }: ForecastChartPr
           <LegendKey keyClassName="border border-lime-line bg-lime">
             Sobra <span className={visibility.legend}>(valor no topo)</span>
           </LegendKey>
-          {hasEstimates && (
-            <LegendKey keyClassName="border border-dashed border-lime-line bg-lime">Tracejado: renda estimada</LegendKey>
+          {hasPending && (
+            <LegendKey keyClassName="border-2 border-dashed border-meat bg-lime">Tracejado: ainda a lançar</LegendKey>
           )}
           {endings.size > 0 && (
             <li className="flex items-center gap-1.5">

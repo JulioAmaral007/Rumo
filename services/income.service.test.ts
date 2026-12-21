@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import type { Income } from "@/types/income";
+import type { Income, MonthBalance } from "@/types/income";
 
-import { getCatchUp, getCycleEarnings, getCycleHours, getRecovery, getWorkMinutes } from "./income.service";
+import { getCatchUp, getCycleEarnings, getCycleHours, getRecovery, getWorkMinutes, splitSurplus } from "./income.service";
 
 const TODAY = "2026-12-08";
 const WORK = { hourlyRate: 24, hoursPerDay: 8 };
@@ -71,6 +71,31 @@ describe("horas do ciclo", () => {
     };
     const { days } = getCycleEarnings(income, "2026-12", TODAY);
     expect(getCycleHours(days, WORK.hoursPerDay)).toEqual({ logged: 800, planned: 22 * 480, withoutHours: 1 });
+  });
+});
+
+describe("sobra do mês entre ganho e a lançar", () => {
+  const balanceOf = (income: number, earned: number | null, expenses: number): MonthBalance => ({
+    month: "2026-12",
+    income,
+    earned,
+    expenses,
+    balance: income - expenses,
+  });
+
+  it("separa o que o já ganho paga do que depende de lançar", () => {
+    // Previsto 4000 − gastos 3000 = 1000 de sobra; só 3200 entraram: 200 já são sobra.
+    expect(splitSurplus(balanceOf(4000, 3200, 3000))).toEqual({ secured: 200, pending: 800 });
+  });
+
+  it("tudo fica a lançar enquanto o ganho não passa dos gastos ou nada foi lançado", () => {
+    expect(splitSurplus(balanceOf(4000, 2500, 3000))).toEqual({ secured: 0, pending: 1000 });
+    expect(splitSurplus(balanceOf(4000, null, 3000))).toEqual({ secured: 0, pending: 1000 });
+  });
+
+  it("tudo é ganho quando não falta lançar nada, e sem sobra não há o que separar", () => {
+    expect(splitSurplus(balanceOf(4000, 4000, 3000))).toEqual({ secured: 1000, pending: 0 });
+    expect(splitSurplus(balanceOf(2000, 2000, 3000))).toEqual({ secured: 0, pending: 0 });
   });
 });
 
