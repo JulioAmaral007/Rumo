@@ -1,6 +1,6 @@
 /** Leituras que cruzam as áreas do app (renda, gastos, guardado, treino). Tudo é calculado, nada é gravado. */
 import { addDaysToDate } from "@/lib/month";
-import { round2 } from "@/lib/utils";
+import { ceilToHundred, round2 } from "@/lib/utils";
 import type { Asset, DividendSummary } from "@/types/asset";
 import type { MonthSummary } from "@/types/expense";
 import type { CycleEarnings, Income } from "@/types/income";
@@ -66,7 +66,8 @@ export function getReserve(portfolio: Portfolio, assets: Asset[], summary: Month
   const saved = summarizePortfolio(portfolio, month).total;
   const assetsAtCost = round2(assets.reduce((sum, asset) => sum + getHolding(asset.operations).cost, 0));
   const fixedMonthly = summary.fixedTotal;
-  const commitmentMonthly = round2(summary.fixedTotal + summary.installmentTotal);
+  // Nas contas da reserva o gasto do mês sobe para a centena seguinte (2914,97 vira 3000; pedido do dono, 2026-12-21).
+  const commitmentMonthly = ceilToHundred(summary.fixedTotal + summary.installmentTotal);
 
   return {
     saved,
@@ -100,7 +101,8 @@ export function getReserveCheck(reserve: Reserve): ReserveCheck | null {
     isOk: missing === 0,
     missing,
     monthly,
-    withInstallments: monthly > reserve.fixedMonthly,
+    // Os dois já arredondados: sem parcelas o total é igual aos fixos, e só o arredondamento não pode contar como parcela.
+    withInstallments: monthly > ceilToHundred(reserve.fixedMonthly),
   };
 }
 

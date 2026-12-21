@@ -111,6 +111,17 @@ describe("getReserve", () => {
     expect(reserve.commitmentWithAssetsMonths).toBe(4.2);
   });
 
+  it("rounds the monthly cost up to the next hundred before counting months", () => {
+    const portfolio = { ...EMPTY_PORTFOLIO, items: [{ id: "i1", name: "Caixinha", balances: { "2026-12": 6000 } }] };
+    const reserve = getReserve(portfolio, [], summarizeMonth([fixed("Aluguel", 2914.97)], "2026-12"), "2026-12");
+
+    expect(reserve.commitmentMonthly).toBe(3000);
+    expect(reserve.commitmentMonths).toBe(2);
+    // Um valor já redondo não sobe mais uma centena.
+    const round = getReserve(portfolio, [], summarizeMonth([fixed("Aluguel", 3000)], "2026-12"), "2026-12");
+    expect(round.commitmentMonthly).toBe(3000);
+  });
+
   it("has no months without fixed expenses", () => {
     const reserve = getReserve(EMPTY_PORTFOLIO, [], summarizeMonth([], "2026-12"), "2026-12");
     expect(reserve.savedMonths).toBeNull();

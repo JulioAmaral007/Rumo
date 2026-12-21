@@ -33,6 +33,11 @@ export function ceilCents(value: number): number {
   return Math.ceil(value * 100 - 1e-6) / 100
 }
 
+/** Arredonda para cima, de 100 em 100 (2914,97 vira 3000); o 1e-6 evita subir 100 por erro de ponto flutuante. */
+export function ceilToHundred(value: number): number {
+  return Math.ceil(value / 100 - 1e-6) * 100
+}
+
 /** Os pesos de anilha e de pino vão de meio em meio quilo. */
 export function roundToHalf(value: number): number {
   return Math.round(value * 2) / 2

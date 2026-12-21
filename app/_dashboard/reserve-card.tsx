@@ -2,7 +2,7 @@ import Link from "next/link";
 import { LifeBuoy } from "lucide-react";
 
 import { Card, CardHeader } from "@/components/ui/card";
-import { cn, formatCurrencyBRL } from "@/lib/utils";
+import { ceilToHundred, cn, formatCurrencyBRL } from "@/lib/utils";
 import type { Reserve } from "@/types/overview";
 
 import { LegendItem } from "./month-ruler";
@@ -86,9 +86,11 @@ function ReserveBody({ saved, assetsAtCost, fixedMonthly, monthly, savedMonths, 
   // A régua vai até a última marca ou até o que há, com uma folga à direita.
   const domain = Math.max(MARKS[MARKS.length - 1] + 1, Math.ceil(withAssetsMonths) + 1);
   const assetsMonths = withAssetsMonths - savedMonths;
-  const hasInstallments = monthly > fixedMonthly;
+  // Os fixos também sobem para a centena seguinte, como o total: o arredondamento sozinho não vira "parcela".
+  const roundedFixed = ceilToHundred(fixedMonthly);
+  const hasInstallments = monthly > roundedFixed;
   // Quando as parcelas acabarem, sobram só os fixos: a mesma reserva passa a durar mais.
-  const fixedOnlyMonths = saved / fixedMonthly;
+  const fixedOnlyMonths = saved / roundedFixed;
 
   return (
     <>
@@ -139,6 +141,16 @@ function ReserveBody({ saved, assetsAtCost, fixedMonthly, monthly, savedMonths, 
           ))}
         </div>
       </div>
+
+      {/* Quanto é preciso ter guardado para cada marca da régua. */}
+      <ul className="mt-4 flex flex-col divide-y divide-line text-[14px]">
+        {MARKS.map((mark) => (
+          <li key={mark} className="flex items-baseline justify-between gap-3 py-1.5">
+            <span className="text-muted">{mark} meses</span>
+            <span className="money font-semibold text-ink">{formatCurrencyBRL(monthly * mark)}</span>
+          </li>
+        ))}
+      </ul>
 
       <ul className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3">
         <LegendItem dot="bg-slice-rest" label="Guardado" value={formatCurrencyBRL(saved)} note="rende o CDI, estimado" />
