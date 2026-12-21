@@ -100,12 +100,21 @@ describe("getSurplusPlan", () => {
     expect(plan?.hoursToCover).toBe(5);
   });
 
-  it("says what is already left over while part of the salary is still expected", () => {
+  it("uses what was already earned, not the forecast, while part of the salary is still expected", () => {
+    // Previsto 3000 − 2000 de gastos = 1000, mas só 2500 entraram: a sobra de agora é 500.
     const balance: MonthBalance = { ...balanceOf(1000), earned: 2500 };
     const plan = getSurplusPlan({ balance, close: null, reserve: reserveOf(0), upcoming: [], hourlyRate: 24 });
 
-    expect(plan?.isForecast).toBe(true);
-    expect(plan?.secured).toBe(500);
+    expect(plan?.surplus).toBe(500);
+    expect(plan?.divisible).toBe(500);
+  });
+
+  it("counts nothing as earned when no day was logged yet, but the salary is projected", () => {
+    const balance: MonthBalance = { ...balanceOf(1000), earned: null };
+    const plan = getSurplusPlan({ balance, close: null, reserve: reserveOf(0), upcoming: [], hourlyRate: 24 });
+
+    expect(plan?.surplus).toBe(-2000);
+    expect(plan?.shares).toEqual([]);
   });
 
   it("has nothing to say without a known salary", () => {

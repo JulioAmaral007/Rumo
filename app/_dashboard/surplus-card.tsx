@@ -123,8 +123,8 @@ function Shares({ plan }: { plan: SurplusPlan }) {
 
 /** O que fazer com o que sobra no mês: uma divisão sugerida, que muda com a reserva e com os meses seguintes. */
 export function SurplusCard({ plan, className }: SurplusCardProps) {
-  const { month, surplus, isClosed, isForecast, secured, held, heldFor, divisible } = plan;
-  const label = surplus < 0 ? "Vai faltar" : "Vai sobrar";
+  const { month, surplus, isClosed, held, heldFor, divisible } = plan;
+  const label = surplus < 0 ? "Falta até agora" : "Sobra até agora";
 
   return (
     // Ao lado da reserva (não mais dos próximos meses), a altura é a do próprio conteúdo: sem mínimo nem `contain`.
@@ -152,18 +152,7 @@ export function SurplusCard({ plan, className }: SurplusCardProps) {
               </>
             )}
             {surplus > 0 && <ReserveNote plan={plan} />}
-            {isForecast && secured !== null && surplus > 0 && (
-              <p>
-                Ainda é previsão.{" "}
-                {secured > 0 ? (
-                  <>
-                    Com o que já entrou, <Money value={secured} /> já é sobra.
-                  </>
-                ) : (
-                  "O que já entrou ainda não passou das contas: divida quando o dinheiro chegar."
-                )}
-              </p>
-            )}
+            {!isClosed && <p>Conta só o que já foi lançado: o que ainda entrar no mês aumenta a sobra.</p>}
           </div>
 
           <div className="min-w-0">

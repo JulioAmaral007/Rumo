@@ -132,8 +132,10 @@ interface SurplusInput {
 
 /** `null` quando não se sabe o salário do mês (mês passado sem lançamentos). */
 export function getSurplusPlan({ balance, close, reserve, upcoming, hourlyRate }: SurplusInput): SurplusPlan | null {
-  const surplus = close ? close.left : balance.balance;
-  if (surplus === null) return null;
+  // Sem salário conhecido não há o que dividir; com ele, vale o que já se tem (o ganho lançado menos os gastos), e não
+  // a sobra prevista (pedido do dono, 2026-12-21): o que ainda não entrou só aparece quando entrar.
+  if (balance.balance === null) return null;
+  const surplus = close ? close.left : round2((balance.earned ?? 0) - balance.expenses);
 
   const available = Math.max(0, surplus);
   const held = Math.min(available, getUpcomingNeed(upcoming));
@@ -152,14 +154,10 @@ export function getSurplusPlan({ balance, close, reserve, upcoming, hourlyRate }
 
   const goalMissing = reserveGoal ? round2(Math.max(0, reserveGoal.amount - reserve.saved)) : 0;
 
-  const isForecast = !close && balance.income !== balance.earned;
-
   return {
     month: balance.month,
     surplus,
     isClosed: close !== null,
-    isForecast,
-    secured: isForecast ? round2(Math.max(0, (balance.earned ?? 0) - balance.expenses)) : null,
     held,
     heldFor: held > 0 ? (upcoming.find((item) => (item.balance ?? 0) < 0)?.month ?? null) : null,
     divisible,

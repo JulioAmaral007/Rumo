@@ -84,14 +84,10 @@ export interface ReserveGoal {
 /** A sugestão do que fazer com a sobra do mês. */
 export interface SurplusPlan {
   month: MonthKey;
-  /** O que sobra no mês; negativo quando falta. */
+  /** O que já se tem no mês (ganho lançado − gastos); negativo quando falta. Nunca a sobra prevista. */
   surplus: number;
   /** O ciclo já fechou: a sobra é a que de fato houve. */
   isClosed: boolean;
-  /** Parte do salário ainda não entrou. */
-  isForecast: boolean;
-  /** O que já é sobra só com o que entrou; `null` quando não é previsão. */
-  secured: number | null;
   /** Separado antes de dividir, para os meses seguintes que não fecham. */
   held: number;
   /** O primeiro desses meses. */

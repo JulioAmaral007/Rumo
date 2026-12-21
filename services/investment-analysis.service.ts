@@ -135,18 +135,13 @@ function availableSection({ surplus }: Pick<AnalysisInput, "surplus">): string[]
   const toInvest = amountOf("invest");
   const kind = surplus.isClosed
     ? "o que de fato sobrou, ciclo fechado"
-    : surplus.isForecast
-      ? "previsão, parte do salário ainda vai entrar"
-      : "prevista";
+    : "o que já foi ganho menos os gastos do mês, ciclo aberto";
   const shares = surplus.shares.filter((item) => item.amount > 0);
 
   return [
     AVAILABLE_TITLE,
     `Vem do card “O que fazer com a sobra” do app, para ${month}. É uma regra prática que muda com o tamanho da reserva, não uma recomendação; pode questioná-la, mas use os valores de aporte abaixo como o dinheiro novo que tenho.`,
     `- Sobra de ${month}: ${money(surplus.surplus)} (${kind}).`,
-    ...(surplus.isForecast && surplus.secured !== null
-      ? [`- Com o que já entrou, ${money(surplus.secured)} já é sobra.`]
-      : []),
     ...(surplus.held > 0 && surplus.heldFor
       ? [
           `- Antes de dividir, ${money(surplus.held)} ficam separados para ${monthName(surplus.heldFor)}, que não fecha só com o salário dele.`,
