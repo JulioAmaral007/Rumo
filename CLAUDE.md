@@ -356,7 +356,11 @@ Computed, never stored (`services/overview.service.ts`, types in `types/overview
 - **No repeated numbers on the dashboard** (owner's request, 2026-12-20, after a UX review): the title row's "Hoje"
   pill has no "N de M dias úteis" count (the calendar's "lançados" count was being confused with it), and the month
   ruler has no "sobre R$ X do salário" line (the hero sentence says the salary). Don't add them back.
-- `reserve-card.tsx` ("Reserva"): months of **fixed expenses plus the month's installments** the savings (`rumo:investments`,
+- `reserve-card.tsx` ("Reserva"; owner's request, 2026-12-21: a bare list under the ruler gives the amount for
+  3, 6 and 12 months, `monthly × months` on the same base as the headline; no title, no "falta", just label and value.
+  **The monthly cost of the reserve is always rounded up to the next hundred** (owner's request, 2026-12-21: 2.914,97 counts as
+  3.000; `ceilToHundred` in `lib/utils.ts`, applied in `getReserve`'s `commitmentMonthly`, so the card, its months and the
+  "Limites" reserve floor agree; `fixedMonthly` stays exact for the other readings, and the card rounds it too only to tell real installments from rounding): months of **fixed expenses plus the month's installments** the savings (`rumo:investments`,
   estimated for the selected month) cover: the same base as the reserve floor of "Limites" (`commitmentMonths`,
   `commitmentWithAssetsMonths`; owner's request, 2026-12-20, so the two pages show the same number), with a line saying
   how long the same reserve lasts once the installments end (fixed only). The surplus stages still use fixed expenses
@@ -369,7 +373,9 @@ Computed, never stored (`services/overview.service.ts`, types in `types/overview
   has ≥2 weeks) and compares the average hours. Weeks, not months, so there is something to compare in the first weeks;
   the card says it's an observation, not a cause.
 - `surplus-card.tsx` ("O que fazer com a sobra", owner's request, 2026-12-08; `services/surplus.service.ts`, only with
-  expenses and a known salary): a suggested split of the month's surplus (the "Sobra prevista" tile of "Salário do ciclo"; in a closed cycle, what was
+  expenses and a known salary): a suggested split of the surplus **the person already has** (owner's request, 2026-12-21: the
+  "Sobra atual" tile of "Salário do ciclo", what was logged minus the month's expenses, **not** the forecast; with nothing logged yet it is
+  the expenses as a shortfall, "Falta até agora"; what comes in later raises it and the card says so; `isForecast` and `secured` were removed); in a closed cycle, what was
   actually left; then it shows no big number, since "Fechamento" already has it, owner's request 2026-12-20). The percentages are **rules of thumb, not research findings** (the card says it's not advice), fixed in
   `SPLITS`, by reserve stage (savings ÷ fixed expenses): under 1 month 70 reserve / 20 time off and year's costs /
   10 free; 1 to 6 months 70 reserve / 20 invest / 10 free (the time-off slice went into the reserve, owner's request,
@@ -431,7 +437,10 @@ Hand-built with HTML/CSS/SVG (no chart library). Designed **for the phone first*
   updates a fixed readout above it, so the finger never covers the numbers. The overlay needs `touch-pan-y` so the page
   still scrolls. The monthly charts are read-only: neither tap nor click changes the page's month. In the daily chart a
   tap selects the day. Never put horizontal scrolling on a chart: all columns fit.
-- `month-ruler.tsx` (hero): "a régua do mês", one bar split into fixed + installments + singles + surplus; a tick marks
+- `month-ruler.tsx` (hero): "a régua do mês", one bar split into fixed + installments + singles + surplus. **Owner's request,
+  2026-12-21: the hero's big number, its sentence ("Você paga X em contas. Isso é N% do que você ganhou."; short of it, "Isso é mais do que você ganhou."; the earned value is not
+  repeated in the sentence) and the ruler's surplus use the salary already earned, not the forecast** (nothing logged yet counts as 0, so the bar is all shortfall; the percentage and the legend shares are of what came
+  in; the forecast lives in "Salário do ciclo"). A tick marks
   where the income ends when expenses pass it, and what passes it is hatched amber (`.hatch-over`, also in the forecast
   columns and both legends). The bar is thin (16px) and carries no text: names, values and each share of the salary are in the legend under it. Earned / still
   expected / plan live in the salary card's numbers, not under the ruler.
@@ -468,9 +477,11 @@ Hand-built with HTML/CSS/SVG (no chart library). Designed **for the phone first*
   income is counted. The range is **6 or 12 months** (the 24-month option was removed at the owner's request, 2026-12-09:
   with 24 columns no number fit on the chart). **Two marks added the same day** (owner's request): a flag under the month
   where a purchase has its **last installment** (`ForecastMonth.ending`, also in the column's `aria-label`; the list
-  already said "acaba: …"), and a **dashed outline on the surplus** of months whose income is only projected (nothing
-  logged in the pay cycle: `MonthBalance.earned === null`), the same "no entry" vocabulary as the calendar; the legend
-  names both, only when they exist. A second pill switches to a **list** (`forecast-table.tsx`, brought back at the owner's request,
+  already said "acaba: …"), and a **dashed outline on the surplus** (2px, coral `border-meat`, not a green, owner's request 2026-12-21: `lime-line` vanished over the lime in the light theme; amber is the shortfall and `single` the one-offs, so neither was used). **The surplus of a column has two parts** (owner's request, 2026-12-21; `splitSurplus` in `income.service.ts`, tested):
+  solid lime = what the salary already earned leaves after the month's expenses, dashed = what only exists if the rest of the
+  salary is logged (the whole surplus when nothing is logged yet, the current month's remainder while days are still open),
+  the same "no entry" vocabulary as the calendar; the number on top is still the whole surplus, the column's `aria-label` gives
+  both parts; the legend names both, only when they exist. A second pill switches to a **list** (`forecast-table.tsx`, brought back at the owner's request,
   2026-12-08; amounts without "R$" so the columns fit half a row; from `lg` it scrolls inside the card). There is **no**
   accumulated-area chart any more. A radar was **rejected by the
   user** — don't bring it back. The design prototype let a column change the month; that was **not** adopted.
