@@ -30,11 +30,9 @@ function Money({ value }: { value: number }) {
   return <span className="money whitespace-nowrap text-ink">{formatCurrencyBRL(value)}</span>;
 }
 
-/** A frase que resume o mês: quanto se paga e quanto se recebe. */
+/** A frase que resume o mês: quanto se paga. O salário já ganho é o número grande logo acima, não se repete aqui. */
 function Headline({ total, balance, isPast }: { total: number; balance: MonthBalance; isPast: boolean }) {
-  const { income, earned } = balance;
-  // Sem nada por lançar, o salário deixa de ser uma previsão.
-  const isLaunched = income !== null && income === earned;
+  const { income } = balance;
 
   if (income === null) {
     return total > 0 ? (
@@ -49,7 +47,7 @@ function Headline({ total, balance, isPast }: { total: number; balance: MonthBal
   if (total === 0) {
     return (
       <>
-        Nada para pagar neste mês. O salário {isLaunched ? "lançado" : "previsto"} é de <Money value={income} />.
+        Nada para pagar neste mês.
       </>
     );
   }
@@ -57,16 +55,14 @@ function Headline({ total, balance, isPast }: { total: number; balance: MonthBal
   if (isPast) {
     return (
       <>
-        Foram <Money value={total} /> em contas, com <Money value={income} /> de salário{" "}
-        {isLaunched ? "lançado" : "previsto"}.
+        Foram <Money value={total} /> em contas.
       </>
     );
   }
 
   return (
     <>
-      Você paga <Money value={total} /> {isLaunched ? "e o salário lançado é" : "e deve receber"}{" "}
-      <Money value={income} />.
+      Você paga <Money value={total} /> em contas.
     </>
   );
 }
@@ -76,21 +72,20 @@ function Headline({ total, balance, isPast }: { total: number; balance: MonthBal
  * card "Salário do ciclo"; a frase ao lado continua dizendo se o salário cobre as contas.
  */
 function describeResult(total: number, balance: MonthBalance) {
-  const { income, earned } = balance;
-  const value = earned ?? 0;
+  const { income } = balance;
+  const value = balance.earned ?? 0;
 
   if (income === null) {
     // A frase de cima já diz que não há salário lançado.
     return { label: "Salário já ganho", value, detail: "" };
   }
 
-  const isLaunched = income === earned;
   const detail =
     total === 0
       ? "Sem gastos neste mês."
-      : round2(income - total) >= 0
-        ? `${percent.format(total / income)} da renda vai para as contas.`
-        : `O salário ${isLaunched ? "lançado" : "previsto"} não cobre as contas do mês.`;
+      : value > 0 && round2(value - total) >= 0
+        ? `Isso é ${percent.format(total / value)} do que você ganhou.`
+        : "Isso é mais do que você ganhou.";
 
   return { label: "Salário já ganho", value, detail };
 }
@@ -101,9 +96,10 @@ export function MonthHero(props: MonthHeroProps) {
   const { month, total, fixedTotal, installmentTotal, singleTotal } = summary;
   const difference = previousTotal > 0 && total > 0 ? round2(total - previousTotal) : 0;
   const result = describeResult(total, balance);
-  const { income } = balance;
-  // A régua usa a escala do maior entre os gastos e o salário.
-  const scale = Math.max(total, income ?? 0);
+  // A régua parte do salário já ganho, não do previsto; sem salário conhecido ela mostra só os gastos.
+  const earned = balance.income === null ? null : (balance.earned ?? 0);
+  // A régua usa a escala do maior entre os gastos e o que entrou.
+  const scale = Math.max(total, earned ?? 0);
   const DifferenceIcon = difference < 0 ? ArrowDownRight : ArrowUpRight;
 
   return (
@@ -135,7 +131,7 @@ export function MonthHero(props: MonthHeroProps) {
         fixed={fixedTotal}
         installments={installmentTotal}
         singles={singleTotal}
-        income={income}
+        income={earned}
         scale={scale}
       />
     </Card>

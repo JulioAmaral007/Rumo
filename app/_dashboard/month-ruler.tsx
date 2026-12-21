@@ -6,7 +6,7 @@ interface RulerProps {
   fixed: number;
   installments: number;
   singles: number;
-  /** Renda usada na comparação; `null` quando não há. */
+  /** O salário já ganho (lançado), usado na comparação; `null` quando não há salário conhecido. */
   income: number | null;
   /** O valor que ocupa a largura toda: a régua usa a escala do maior entre gastos e salário. */
   scale: number;
@@ -40,7 +40,7 @@ export function MonthRuler({ fixed, installments, singles, income, scale }: Rule
   const width = scale > 0 ? (domain / scale) * 100 : 0;
   const incomeAt = income !== null && scale > 0 && income < total ? (income / scale) * 100 : null;
   // A parte de cada um: do salário e, sem salário, do total dos gastos.
-  const base = income ?? total;
+  const base = income !== null && income > 0 ? income : total;
   const share = (value: number) => (base > 0 ? percent.format(value / base) : undefined);
   const segments = [
     { key: "fixed", amount: fixed, className: "bg-accent" },
@@ -52,7 +52,7 @@ export function MonthRuler({ fixed, installments, singles, income, scale }: Rule
     <div className="@container">
       {/* O valor do salário já está na frase do resumo, logo acima: aqui fica só o título. */}
       <h3 className="mb-3.5 text-[15px] font-semibold text-ink">
-        {income === null ? "No que vão os gastos" : "Para onde vai o salário"}
+        {income === null ? "No que vão os gastos" : "Para onde vai o salário já ganho"}
       </h3>
 
       {domain > 0 && (
