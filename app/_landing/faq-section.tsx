@@ -16,7 +16,7 @@ const FAQ = [
   {
     question: "E se eu não trabalhar em algum dia?",
     answer:
-      "Marque \"Não trabalhei\" e a previsão se ajusta na hora. Feriado também: é só marcar o dia, e o que faltar aparece como horas a recuperar.",
+      "Marque \"Não trabalhei\" e a previsão se ajusta na hora. Feriado nacional já fica fora dos dias úteis; se trabalhar nele, é só lançar as horas, que entram como extra.",
   },
   {
     question: "Funciona no celular?",
