@@ -61,8 +61,10 @@ export interface EarningDay {
   amount: number | null;
   /** `null` sem lançamento ou em lançamento antigo, feito em valor. */
   hours: WorkedHours | null;
-  /** Quanto a jornada combinada prevê para o dia (zero no fim de semana). */
+  /** Quanto a jornada combinada prevê para o dia (zero no fim de semana e no feriado). */
   planned: number;
+  /** Nome do feriado nacional que cai de segunda a sexta; `null` nos outros dias. */
+  holiday: string | null;
   /** Total lançado do início do ciclo até este dia. */
   accumulated: number;
   /** Como o previsto sobe: o lançado e, onde não há lançamento, o planejado. */

@@ -297,13 +297,13 @@ describe("contas pagas no dia 10 do mês seguinte", () => {
   it("um mês que já passou, sem lançamentos, não tem salário conhecido", () => {
     const balanceOn = (today: string) =>
       getBalance(readIncome(), summarizeMonth(readAllExpenses(), "2026-11"), today).income;
-    expect(balanceOn("2026-11-30")).toBe(23 * 192);
+    expect(balanceOn("2026-11-30")).toBe(21 * 192);
     expect(balanceOn("2026-12-01")).toBeNull();
   });
 });
 
 describe("salário previsto", () => {
-  // Hoje: sábado, 28/11. O ciclo em andamento é o de dezembro, com 22 dias úteis.
+  // Hoje: sábado, 28/11. O ciclo em andamento é o de dezembro, com 21 dias úteis (25/12 é feriado).
   const TODAY = "2026-11-28";
   /** Lança as horas que, a R$ 24, rendem `amount`. */
   const earn = (date: string, amount: number) => setDailyHours({ date, morning: amount * 2.5, afternoon: 0 }, TODAY);
@@ -314,33 +314,33 @@ describe("salário previsto", () => {
   beforeEach(() => createExpense({ kind: "fixed", month: "2026-11", name: "Aluguel", amount: 1500 }));
 
   it("sem nenhum lançamento são 8 horas a R$ 24 em cada dia útil", () => {
-    expect(december()).toMatchObject({ forecast: 22 * 192, plan: 22 * 192, total: 0 });
-    expect(getCycleEarnings(readIncome(), "2026-11", TODAY).forecast).toBe(23 * 192);
+    expect(december()).toMatchObject({ forecast: 21 * 192, plan: 21 * 192, total: 0 });
+    expect(getCycleEarnings(readIncome(), "2026-11", TODAY).forecast).toBe(21 * 192);
     expect(december().days).toHaveLength(30);
   });
 
   it("um dia que rende mais aumenta o previsto e um que rende menos diminui", async () => {
     await earn("2026-11-26", 240);
-    expect(december().forecast).toBe(4224 + 48);
+    expect(december().forecast).toBe(4032 + 48);
     await earn("2026-11-27", 150);
-    expect(december().forecast).toBe(4224 + 48 - 42);
-    expect(december()).toMatchObject({ total: 390, workedDays: 2, average: 195, plan: 4224 });
+    expect(december().forecast).toBe(4032 + 48 - 42);
+    expect(december()).toMatchObject({ total: 390, workedDays: 2, average: 195, plan: 4032 });
   });
 
   it("dia útil marcado como não trabalhado tira o valor do dia", async () => {
     await earn("2026-11-27", 0);
-    expect(december()).toMatchObject({ forecast: 4224 - 192, workedDays: 0 });
+    expect(december()).toMatchObject({ forecast: 4032 - 192, workedDays: 0 });
   });
 
   it("fim de semana lançado entra como extra", async () => {
     await earn("2026-11-28", 100);
-    expect(december().forecast).toBe(4224 + 100);
+    expect(december().forecast).toBe(4032 + 100);
   });
 
   it("apagar o lançamento volta o dia para o previsto", async () => {
     await earn("2026-11-27", 300);
     expect(await removeDailyEarning("2026-11-27")).toEqual({ amount: 300, hours: { morning: 750, afternoon: 0 } });
-    expect(december().forecast).toBe(4224);
+    expect(december().forecast).toBe(4032);
     expect(readIncome().hours).toEqual({});
   });
 
@@ -380,9 +380,9 @@ describe("salário previsto", () => {
   });
 
   it("compara o previsto do ciclo com os gastos do mês", async () => {
-    expect(balanceOf("2026-12")).toMatchObject({ income: 4224, balance: 4224 - 1500 });
+    expect(balanceOf("2026-12")).toMatchObject({ income: 4032, balance: 4032 - 1500 });
     await earn("2026-11-26", 92);
-    expect(balanceOf("2026-12").balance).toBe(4124 - 1500);
+    expect(balanceOf("2026-12").balance).toBe(3932 - 1500);
   });
 
   it("mês passado sem nenhum lançamento fica sem salário", async () => {
@@ -397,7 +397,7 @@ describe("salário previsto", () => {
   it("mudar o valor da hora recalcula só os dias sem lançamento", async () => {
     await earn("2026-11-26", 200);
     await setWorkSettings({ hourlyRate: 30, hoursPerDay: 8 });
-    expect(december().forecast).toBe(200 + 21 * 240);
+    expect(december().forecast).toBe(200 + 20 * 240);
   });
 
   it("não aceita dia futuro, data inexistente, horas negativas nem mais de 24h", async () => {

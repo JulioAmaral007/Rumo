@@ -46,15 +46,15 @@ describe("getMonthClose", () => {
     const summary = summarizeMonth([fixed("Aluguel", 300)], "2026-11");
     const close = getMonthClose(earnings, summary, TODAY);
 
-    // 26/10 a 25/11: 23 dias úteis × (R$ 24 × 8h).
-    expect(close?.planned).toBe(4416);
+    // 26/10 a 25/11: 21 dias úteis (2/11 e 20/11 são feriados) × (R$ 24 × 8h).
+    expect(close?.planned).toBe(4032);
     expect(close?.earned).toBe(384);
-    expect(close?.difference).toBe(-4032);
+    expect(close?.difference).toBe(-3648);
     expect(close?.expenses).toBe(300);
-    expect(close?.plannedLeft).toBe(4116);
+    expect(close?.plannedLeft).toBe(3732);
     expect(close?.left).toBe(84);
     expect(close?.daysOff).toBe(1);
-    expect(close?.unloggedDays).toBe(20);
+    expect(close?.unloggedDays).toBe(19);
     expect(close?.workedDays).toBe(2);
   });
 

@@ -43,6 +43,28 @@ describe("recuperação dos dias abaixo do normal", () => {
   });
 });
 
+describe("feriados", () => {
+  const cycle = (month: string, daily: Income["daily"] = {}) =>
+    getCycleEarnings({ ...WORK, daily, hours: {} }, month, TODAY);
+  const dayOf = (month: string, date: string) => cycle(month).days.find((day) => day.date === date);
+
+  it("feriado não é dia útil: fica fora do plano, do previsto e dos dias a lançar", () => {
+    expect(dayOf("2026-12", "2026-12-25")).toMatchObject({ amount: null, holiday: "Natal", planned: 0 });
+    expect(cycle("2026-12")).toMatchObject({ forecast: 21 * 192, plan: 21 * 192, openDays: 21 });
+  });
+
+  it("o que for lançado no feriado entra como extra", () => {
+    expect(cycle("2026-12", { "2026-12-25": 100 }).forecast).toBe(21 * 192 + 100);
+    expect(recoveryOf({ "2026-12-25": 100 })).toMatchObject({ lost: 0, surplus: 100 });
+  });
+
+  it("inclui a Sexta-feira Santa e ignora feriado no fim de semana", () => {
+    expect(dayOf("2027-04", "2027-03-26")?.holiday).toBe("Sexta-feira Santa");
+    // 15/11/2026 é domingo.
+    expect(dayOf("2026-11", "2026-11-15")?.holiday).toBeNull();
+  });
+});
+
 describe("contas em horas de trabalho", () => {
   it("divide pelo valor da hora e arredonda o minuto para cima", () => {
     expect(getWorkMinutes(1200, 24)).toBe(3000);
@@ -57,7 +79,7 @@ describe("contas em horas de trabalho", () => {
 });
 
 describe("horas do ciclo", () => {
-  // O ciclo de dezembro (26/11 a 25/12) tem 22 dias úteis: o plano é 22 × 8h.
+  // O ciclo de dezembro (26/11 a 25/12) tem 21 dias úteis (o Natal é feriado): o plano é 21 × 8h.
   it("soma manhã e tarde dos dias com horas e conta à parte os lançados só em valor", () => {
     const income: Income = {
       ...WORK,
@@ -70,7 +92,7 @@ describe("horas do ciclo", () => {
       },
     };
     const { days } = getCycleEarnings(income, "2026-12", TODAY);
-    expect(getCycleHours(days, WORK.hoursPerDay)).toEqual({ logged: 800, planned: 22 * 480, withoutHours: 1 });
+    expect(getCycleHours(days, WORK.hoursPerDay)).toEqual({ logged: 800, planned: 21 * 480, withoutHours: 1 });
   });
 });
 
@@ -100,14 +122,14 @@ describe("sobra do mês entre ganho e a lançar", () => {
 });
 
 describe("jornada para recuperar", () => {
-  // De 08/12 a 25/12 há 14 dias úteis.
+  // De 08/12 a 24/12 há 13 dias úteis (25/12 é feriado).
   it("divide o que falta pelos dias úteis que restam, arredondando o minuto para cima", () => {
-    // Faltam R$ 96 (4h): 240 min ÷ 14 = 17,1 → 18 min a mais.
-    expect(catchUpOf({ "2026-11-26": 96 })).toEqual({ days: 14, minutesPerDay: 498 });
+    // Faltam R$ 96 (4h): 240 min ÷ 13 = 18,5 → 19 min a mais.
+    expect(catchUpOf({ "2026-11-26": 96 })).toEqual({ days: 13, minutesPerDay: 499 });
   });
 
   it("hoje sai da conta depois de lançado", () => {
-    expect(catchUpOf({ "2026-11-26": 96, [TODAY]: 192 })).toEqual({ days: 13, minutesPerDay: 499 });
+    expect(catchUpOf({ "2026-11-26": 96, [TODAY]: 192 })).toEqual({ days: 12, minutesPerDay: 500 });
   });
 
   it("não há o que mostrar sem falta ou sem dia sobrando", () => {

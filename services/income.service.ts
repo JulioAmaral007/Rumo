@@ -1,3 +1,4 @@
+import { getHolidayName } from "@/lib/holidays";
 import { addDaysToDate, dateInMonth, currentMonthKey, shiftMonth, weekdayOfDate } from "@/lib/month";
 import { round2 } from "@/lib/utils";
 import * as incomeRepository from "@/repositories/income.repository";
@@ -59,12 +60,17 @@ export function getHoursValue({ morning, afternoon }: WorkedHours, hourlyRate: n
   return round2(((morning + afternoon) * hourlyRate) / 60);
 }
 
-/** Quantos dias úteis tem o ciclo do mês (feriados não são descontados). */
+/** Segunda a sexta que não é feriado nacional. */
+function isWorkDay(date: string): boolean {
+  return WORK_WEEKDAYS.includes(weekdayOfDate(date)) && getHolidayName(date) === null;
+}
+
+/** Quantos dias úteis tem o ciclo do mês (sem os feriados nacionais). */
 export function countWorkDays(month: MonthKey): number {
   const { start, end } = getPayCycle(month);
   let count = 0;
   for (let date = start; date <= end; date = addDaysToDate(date, 1)) {
-    if (WORK_WEEKDAYS.includes(weekdayOfDate(date))) count++;
+    if (isWorkDay(date)) count++;
   }
   return count;
 }
@@ -72,7 +78,7 @@ export function countWorkDays(month: MonthKey): number {
 /**
  * Os ganhos do ciclo e o salário previsto: cada dia lançado vale o que foi lançado; cada dia útil
  * ainda sem lançamento vale a jornada combinada. Assim o previsto sobe quando um dia rende mais e
- * desce quando rende menos.
+ * desce quando rende menos. Feriado nacional não é dia útil: como o fim de semana, só conta quando é lançado.
  */
 export function getCycleEarnings(income: Income, month: MonthKey, today: string): CycleEarnings {
   const cycle = getPayCycle(month);
@@ -84,12 +90,13 @@ export function getCycleEarnings(income: Income, month: MonthKey, today: string)
 
   for (let date = cycle.start; date <= cycle.end; date = addDaysToDate(date, 1)) {
     const amount = income.daily[date] ?? null;
-    const planned = WORK_WEEKDAYS.includes(weekdayOfDate(date)) ? dailyPlan : 0;
+    const holiday = WORK_WEEKDAYS.includes(weekdayOfDate(date)) ? getHolidayName(date) : null;
+    const planned = isWorkDay(date) ? dailyPlan : 0;
     accumulated = round2(accumulated + (amount ?? 0));
     projected = round2(projected + (amount ?? planned));
     plan = round2(plan + planned);
     const hours = income.hours[date] ?? null;
-    days.push({ date, day: Number(date.slice(8, 10)), amount, hours, planned, accumulated, projected });
+    days.push({ date, day: Number(date.slice(8, 10)), amount, hours, planned, holiday, accumulated, projected });
   }
 
   const workedDays = days.filter((day) => (day.amount ?? 0) > 0).length;
@@ -129,7 +136,7 @@ export function getCycleHours(days: EarningDay[], hoursPerDay: number): CycleHou
   let withoutHours = 0;
 
   for (const { date, amount, hours } of days) {
-    if (WORK_WEEKDAYS.includes(weekdayOfDate(date))) planned += dayMinutes;
+    if (isWorkDay(date)) planned += dayMinutes;
     if (hours) logged += hours.morning + hours.afternoon;
     else if (amount !== null && amount > 0) withoutHours += 1;
   }
@@ -139,7 +146,7 @@ export function getCycleHours(days: EarningDay[], hoursPerDay: number): CycleHou
 
 /**
  * O que passou do dia normal repõe os dias que ficaram abaixo dele, do mais antigo para o mais novo,
- * não importa se o extra veio antes ou depois. No fim de semana não há dia normal: tudo é extra.
+ * não importa se o extra veio antes ou depois. No fim de semana e no feriado não há dia normal: tudo é extra.
  * Dia sem lançamento não é perdido (ainda conta no previsto).
  */
 export function getRecovery(days: EarningDay[]): CycleRecovery {
