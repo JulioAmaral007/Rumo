@@ -569,9 +569,15 @@ design file for this page. No month selector, it is about today and the week):
   the raw kg (the list shows the real `kg × reps` of the last session). `guide-card.tsx` ("Sistema", static text in accordions;
   the weekly-sets table moved to "Séries por músculo", computed from the plan) is below.
 - `posture-card.tsx` ("Lordose"): stretches and strengthening for lordosis, fixed content in
-  `lib/workout/posture.ts` (from web research, 2026-12-06: Healthline, Tua Saúde, HSS, WebMD), in accordions; nothing is
-  logged or stored. Doses are the sources' where they gave one, otherwise conservative suggestions. It carries a
-  physio-clearance notice (scoliosis); don't present it as medical advice.
+  `lib/workout/posture.ts` (from web research, 2026-12-06: Healthline, Tua Saúde, HSS, WebMD), in accordions. Doses are
+  the sources' where they gave one, otherwise conservative suggestions. It carries a physio-clearance notice
+  (scoliosis); don't present it as medical advice.
+  - **One check per group**, Alongar and Fortalecer (owner's request, 2026-12-22; a check per movement was tried the
+    same day and replaced: don't bring it back). It is per day and follows the day
+    logged on the page (today, or the past day picked in the week card). **No new SQL:** it is a row in `workout_logs`
+    with the id `po-stretch` or `po-strength` (`postureLogId`), `reps: 1` and no load; unchecking deletes it. So it syncs between devices
+    and is in the backup. `getTrainedDates` **skips the `po-` ids** (checking only posture isn't training), and the other
+    readings only look at plan exercises (`EXERCISE_INDEX`); anything new that walks all of `logs` must skip them too.
 - The header's add button opens the body-measures **modal** (`measures-form.tsx`, lazy, inside
   `<Sheet variant="modal">`: centred from `sm`, a bottom sheet on phones; owner's request, 2026-12-09, from their
   design pictures). Tip box, day + weight, the circumferences in a grid (three per row; on phones the weight is the big
