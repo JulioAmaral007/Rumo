@@ -31,9 +31,15 @@ const cellNumber = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 0 });
 const NUMBER_HEIGHT = 0.8;
 const VALUE_HEIGHT = 0.22;
 
+/** Não trabalhou: marcado como tal ou feriado sem lançamento. */
+function isDayOff({ amount, holiday }: EarningDay): boolean {
+  return amount === 0 || (amount === null && holiday !== null);
+}
+
 /** O texto de baixo da casa: o lançado, "folga" ou, apagado, o que está previsto. */
-function cellValue({ amount, planned }: EarningDay): string {
-  if (amount === 0) return "folga";
+function cellValue(day: EarningDay): string {
+  const { amount, planned } = day;
+  if (isDayOff(day)) return "folga";
   if (amount !== null) return cellNumber.format(amount);
   return planned > 0 ? cellNumber.format(planned) : "";
 }
@@ -118,7 +124,7 @@ export function EarningsCalendar(props: EarningsCalendarProps) {
           const isToday = day.date === today;
           const worked = day.amount !== null && day.amount > 0;
           const complete = worked && (day.amount ?? 0) >= full;
-          const isOff = day.amount === 0;
+          const isOff = isDayOff(day);
           // Quanto do que faltou neste dia o excedente de outros já cobre.
           const recovered = recovery.byDate[day.date] ?? 0;
           // O recuperado tem cor própria de texto: vale para o que cair sobre ele.
@@ -136,11 +142,14 @@ export function EarningsCalendar(props: EarningsCalendarProps) {
               disabled={disabled}
               onClick={() => pick(day.date)}
               aria-pressed={isSelected}
+              title={day.holiday ?? undefined}
               aria-label={`${dayLabel(day.date)}: ${
                 day.amount === null
                   ? planned > 0
                     ? `${late ? "já passou, " : ""}sem lançamento, previsto ${formatCurrencyBRL(planned)}`
-                    : "sem lançamento"
+                    : day.holiday
+                      ? `feriado, ${day.holiday}`
+                      : "sem lançamento"
                   : day.amount === 0
                     ? "não trabalhou"
                     : formatCurrencyBRL(day.amount)

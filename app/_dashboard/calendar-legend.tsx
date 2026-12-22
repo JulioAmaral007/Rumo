@@ -1,4 +1,5 @@
 import { MAX_DAY_MINUTES, formatHours } from "@/lib/hours";
+import { dayMonthLabel } from "@/lib/month";
 import { formatCurrencyBRL, round2 } from "@/lib/utils";
 import type { CatchUp, CycleEarnings, CycleRecovery } from "@/types/income";
 
@@ -38,7 +39,9 @@ function CatchUpNote({ catchUp, hoursPerDay }: { catchUp: CatchUp; hoursPerDay: 
 
 /** A legenda do calendário de ganhos e o balanço dos dias perdidos. */
 export function CalendarLegend({ earnings, recovery, catchUp, hoursPerDay }: CalendarLegendProps) {
-  const { openDays, pendingDays } = earnings;
+  const { openDays, pendingDays, days } = earnings;
+  // A casa do feriado diz "folga", como qualquer dia parado; aqui fica dito por quê.
+  const holidays = days.filter((day) => day.holiday && day.amount === null);
 
   return (
     <>
@@ -76,6 +79,11 @@ export function CalendarLegend({ earnings, recovery, catchUp, hoursPerDay }: Cal
         )}
       </ul>
 
+      {holidays.length > 0 && (
+        <p className="mt-2.5 text-[13px] text-muted">
+          Feriado não é dia útil: {holidays.map((day) => `${dayMonthLabel(day.date)} (${day.holiday})`).join(", ")}.
+        </p>
+      )}
       {recovery.lost > 0 && <p className="mt-2.5 text-[13px] text-ink">{recoveryText(recovery)}</p>}
       {catchUp && <CatchUpNote catchUp={catchUp} hoursPerDay={hoursPerDay} />}
     </>

@@ -76,7 +76,7 @@ function fieldValue(minutes: number | undefined): string {
 
 /** O que o dia diz sobre si, no selo ao lado da data. */
 function dayStatus(day: EarningDay): string {
-  if (day.amount === null) return "sem lançamento";
+  if (day.amount === null) return day.holiday ? "feriado" : "sem lançamento";
   if (day.amount === 0) return "não trabalhou";
   return day.hours ? `lançado · ${formatHours(day.hours.morning + day.hours.afternoon)}` : "lançado";
 }
@@ -233,6 +233,7 @@ export function EarningForm({ day, today, earnings, hourlyRate, hoursPerDay }: E
     if (day.amount !== null && !day.hours) {
       return `Lançado em valor: ${formatCurrencyBRL(day.amount)}. Informe as horas para substituir.`;
     }
+    if (day.holiday) return `${day.holiday}: feriado. O que lançar entra como extra.`;
     if (earnings.isUnknown) return "Sem lançamento neste dia.";
     if (planned <= 0) return "Fim de semana: o que lançar entra como extra.";
     const hours = hourlyRate > 0 ? ` · ${formatHours(Math.round((planned / hourlyRate) * 60))}` : "";
