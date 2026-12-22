@@ -1,17 +1,34 @@
-import { ChevronDown, PersonStanding, TriangleAlert } from "lucide-react";
+"use client";
 
-import { POSTURE_GROUPS, POSTURE_ROUTINE, type PostureGroup } from "@/lib/workout/posture";
+import { memo } from "react";
+import { ChevronDown, PersonStanding, TriangleAlert } from "lucide-react";
+import { toast } from "sonner";
+
+import { saveLogEntryAction } from "@/actions/workout.actions";
+import { ToggleCheck } from "@/components/ui/toggle-check";
+import { dayMonthLabel } from "@/lib/month";
+import { POSTURE_GROUPS, POSTURE_ROUTINE, postureLogId, type PostureGroup } from "@/lib/workout/posture";
+import type { Workout } from "@/types/workout";
 
 import { CollapsibleCard } from "./collapsible-card";
 
-/** Alongamentos e exercícios para a lordose lombar: texto fixo, nada é registrado aqui. */
+/** Alongamentos e exercícios para a lordose lombar: texto fixo, com um "feito" do dia para cada grupo. */
 
-function Group({ group }: { group: PostureGroup }) {
+interface GroupProps {
+  group: PostureGroup;
+  done: boolean;
+  onToggle: (groupId: PostureGroup["id"], done: boolean) => void;
+}
+
+function Group({ group, done, onToggle }: GroupProps) {
   return (
     <div className="min-w-0">
-      <div className="mb-2.5 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
-        <h3 className="text-[15px] font-semibold text-ink">{group.title}</h3>
-        <p className="text-[13px] text-faint">{group.aside}</p>
+      <div className="mb-2.5 flex items-center gap-3">
+        <ToggleCheck checked={done} onClick={() => onToggle(group.id, !done)} aria-label={`${group.title}: feito`} />
+        <div className="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+          <h3 className="text-[15px] font-semibold text-ink">{group.title}</h3>
+          <p className="text-[13px] text-faint">{group.aside}</p>
+        </div>
       </div>
       <p className="mb-3 text-[13px] text-muted">{group.intro}</p>
       <div className="grid gap-2.5">
@@ -43,7 +60,23 @@ function Group({ group }: { group: PostureGroup }) {
   );
 }
 
-export function PostureCard({ className }: { className?: string }) {
+/** Uma "repetição" sem carga é o "feito"; sem nada, o registro do dia some. */
+async function toggleGroup(groupId: PostureGroup["id"], date: string, done: boolean) {
+  const result = await saveLogEntryAction({ exercise: postureLogId(groupId), date, kg: null, reps: done ? 1 : null });
+  if (result.error) toast.error(result.error);
+}
+
+interface PostureCardProps {
+  logs: Workout["logs"];
+  /** O dia que se está marcando: hoje, ou o dia já passado escolhido na semana. */
+  date: string;
+  today: string;
+  className?: string;
+}
+
+export const PostureCard = memo(function PostureCard({ logs, date, today, className }: PostureCardProps) {
+  const handleToggle = (groupId: PostureGroup["id"], done: boolean) => void toggleGroup(groupId, date, done);
+
   return (
     <CollapsibleCard
       id="postura"
@@ -62,13 +95,21 @@ export function PostureCard({ className }: { className?: string }) {
         </p>
       }
     >
-      <p className="mb-5 text-[13.5px] text-muted">{POSTURE_ROUTINE}</p>
+      <p className="mb-2 text-[13.5px] text-muted">{POSTURE_ROUTINE}</p>
+      <p className="mb-5 text-[13.5px] font-semibold text-ink">
+        {date === today ? "Marque o que fez hoje." : `Marcando o dia ${dayMonthLabel(date)}, o escolhido na semana.`}
+      </p>
 
       <div className="grid gap-6 @3xl:grid-cols-2 @3xl:gap-8">
         {POSTURE_GROUPS.map((group) => (
-          <Group key={group.id} group={group} />
+          <Group
+            key={group.id}
+            group={group}
+            done={logs[postureLogId(group.id)]?.[date] !== undefined}
+            onToggle={handleToggle}
+          />
         ))}
       </div>
     </CollapsibleCard>
   );
-}
+});

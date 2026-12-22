@@ -154,7 +154,7 @@ export function WorkoutView() {
             <LoadsCard logs={workout.logs} className="min-w-0 [grid-area:loads]" />
             <MeasuresCard measures={workout.measures} onAdd={openMeasures} className="min-w-0 [grid-area:measures]" />
             {trainingLink && <TrainingCard link={trainingLink} className="min-w-0 [grid-area:training]" />}
-            <PostureCard className="min-w-0 [grid-area:posture]" />
+            <PostureCard logs={workout.logs} date={logDate} today={today} className="min-w-0 [grid-area:posture]" />
             <GuideCard className="min-w-0 [grid-area:guide]" />
           </>
         )}
