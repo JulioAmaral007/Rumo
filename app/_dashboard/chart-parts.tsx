@@ -5,12 +5,6 @@ import { monthName, parseMonthKey } from "@/lib/month";
 import { cn } from "@/lib/utils";
 import type { MonthKey } from "@/types/month";
 
-export const wholeCurrency = new Intl.NumberFormat("pt-BR", {
-  style: "currency",
-  currency: "BRL",
-  maximumFractionDigits: 0,
-});
-
 const axisNumber = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1 });
 
 /** Marcas do eixo, curtas para caber no celular: sem "R$" e com "mil". */

@@ -14,7 +14,7 @@ import type { MonthSummary } from "@/types/expense";
 import type { CycleEarnings, CycleHours, EarningsGoal } from "@/types/income";
 import type { MonthKey } from "@/types/month";
 
-import { AxisTicks, GridLines, monthColumns, wholeCurrency } from "./chart-parts";
+import { AxisTicks, GridLines, monthColumns } from "./chart-parts";
 import { useScrub } from "./use-scrub";
 
 interface AccumulatedCardProps {
@@ -194,11 +194,7 @@ function AccumulatedChart(props: AccumulatedCardProps) {
               aria-hidden
               className="pointer-events-none absolute inset-x-0 h-0.5 translate-y-1/2 bg-ink motion-size"
               style={{ bottom: `${toPercent(summary.total)}%` }}
-            >
-              <span className="absolute right-1 bottom-1.5 whitespace-nowrap rounded-md bg-surface/85 px-1.5 py-0.5 text-[11.5px] font-semibold text-ink">
-                gastos de {monthName(summary.month)} · {wholeCurrency.format(summary.total)}
-              </span>
-            </div>
+            />
           )}
 
           <div className="absolute inset-0 grid touch-pan-y select-none" style={monthColumns(count)} {...scrub.handlers}>
