@@ -197,8 +197,13 @@ types, `rows.ts` and `replace_data` (`supabase/replace-data.sql`). The names bel
   - A month's salary is the **pay cycle from the 26th of the previous month to the 25th** (`getPayCycle`; days from the
     26th on belong to the next month's salary, `getPayMonth`).
   - **Expected salary ("previsto") is computed, never typed** (`getCycleEarnings`): each logged day counts what was
-    logged; each Monday–Friday without an entry counts `hourlyRate × hoursPerDay`; weekends count only when logged. So
-    it rises when a day pays more and falls when it pays less. Holidays aren't modelled — mark "Não trabalhei".
+    logged; each Monday–Friday without an entry counts `hourlyRate × hoursPerDay`; weekends and national holidays count only when logged. So
+    it rises when a day pays more and falls when it pays less.
+  - **Holidays are not workdays** (owner's request, 2026-12-22; `lib/holidays.ts`, computed, never stored): a
+    Monday–Friday national holiday is treated like a weekend (`planned` 0: out of the plan, the forecast, the open days,
+    the recovery and the "dias úteis" counts; hours logged on it are extra). The calendar cell says "folga" and the
+    legend names the holiday. Fixed dates plus Good Friday; Carnival and Corpus Christi (optional days off), state and
+    city holidays are not in the list.
   - A past month with no entries has no known salary (`CycleEarnings.isUnknown`): `getBalance` returns `null`, the
     calendar shows no planned values and the accumulated card shows an empty state. Days can still be logged.
   - Once a cycle has closed, unlogged workdays still count as expected; the calendar card says how many and how much they
@@ -660,7 +665,7 @@ first person pink, second green, as on `/house`), "Quando sobrar" (investments),
 the final call, the footer with the "not advice" line, and on phones a glass bar with "Começar grátis" once the hero
 button scrolls away (`sticky-cta.tsx`). **There is no sign-up or billing**: every "começar"/"criar conta"/"testar" link
 goes to `/login` (`START_HREF` in `landing-ui.tsx`), which sends a signed-in user to their home. Copy about features must
-match what the app does (holidays are marked "Não trabalhei", the surplus split uses `SURPLUS_BUCKET_LABELS`).
+match what the app does (national holidays are not workdays, the surplus split uses `SURPLUS_BUCKET_LABELS`).
 
 ## Layout and visual design
 
