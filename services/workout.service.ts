@@ -3,6 +3,7 @@ import { parseDecimal } from "@/lib/decimal";
 import { addDaysToDate, dayMonthLabel, isDateValue, weekdayOfDate } from "@/lib/month";
 import { roundToHalf } from "@/lib/utils";
 import { EXERCISE_INDEX, WEEK_PLAN, exerciseIdOf, getSession, storedExerciseId } from "@/lib/workout/plan";
+import { isPostureLogId } from "@/lib/workout/posture";
 import * as workoutRepository from "@/repositories/workout.repository";
 import { legacyBackupSchema, type LogEntryInput, type MeasuresInput } from "@/schemas/workout.schema";
 import type {
@@ -83,10 +84,11 @@ export function getWeekDates(today: string): string[] {
   return Array.from({ length: 7 }, (_, index) => addDaysToDate(monday, index));
 }
 
-/** Os dias em que há ao menos um registro de carga. */
+/** Os dias em que há ao menos um registro do treino. Marcar só a postura não é ter treinado. */
 export function getTrainedDates(workout: Workout): ReadonlySet<string> {
   const dates = new Set<string>();
-  for (const log of Object.values(workout.logs)) {
+  for (const [id, log] of Object.entries(workout.logs)) {
+    if (isPostureLogId(id)) continue;
     for (const date of Object.keys(log)) dates.add(date);
   }
   return dates;

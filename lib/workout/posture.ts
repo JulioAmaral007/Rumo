@@ -1,6 +1,6 @@
 /**
- * Alongamentos e exercícios para a lordose lombar (hiperlordose): conteúdo fixo, como o plano. Não é registrado nem
- * entra no backup.
+ * Alongamentos e exercícios para a lordose lombar (hiperlordose): conteúdo fixo, como o plano. O que se guarda é só o
+ * "feito" de cada dia, no registro do treino (ver {@link postureLogId}).
  *
  * A ideia que as fontes repetem: a pelve tomba para a frente quando o que fica na frente do quadril encurta (flexores
  * do quadril, quadríceps) e o que a segura fraqueja (abdômen, glúteo). Então se alonga o que encurtou e se fortalece o
@@ -28,6 +28,21 @@ export interface PostureGroup {
   aside: string;
   intro: string;
   moves: PostureMove[];
+}
+
+/** Nenhuma ficha usa este prefixo: é o que separa a postura de um exercício do treino. */
+const POSTURE_ID_PREFIX = "po-";
+
+/**
+ * O id de um grupo (alongar, fortalecer) no registro do treino. O "feito" do dia vai junto com as cargas (uma "repetição", sem carga),
+ * para valer em qualquer aparelho e entrar no backup sem mudar o banco.
+ */
+export function postureLogId(groupId: PostureGroup["id"]): string {
+  return `${POSTURE_ID_PREFIX}${groupId}`;
+}
+
+export function isPostureLogId(id: string): boolean {
+  return id.startsWith(POSTURE_ID_PREFIX);
 }
 
 export const POSTURE_GROUPS: readonly PostureGroup[] = [
