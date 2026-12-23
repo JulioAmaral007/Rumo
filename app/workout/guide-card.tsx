@@ -9,18 +9,18 @@ import { CollapsibleCard } from "./collapsible-card";
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <details className="group self-start rounded-[20px] border border-line px-[18px] py-3.5 open:bg-sunken">
-      <summary className="flex min-h-8 cursor-pointer list-none items-center justify-between gap-3 text-[15px] font-semibold text-ink [&::-webkit-details-marker]:hidden">
+      <summary className="flex min-h-8 cursor-pointer list-none items-center justify-between gap-3 text-[14px] font-semibold text-ink [&::-webkit-details-marker]:hidden">
         {title}
         <ChevronDown className="h-4 w-4 flex-none text-muted transition-transform group-open:rotate-180" aria-hidden />
       </summary>
-      <div className="mt-3 space-y-3 text-[13.5px] text-muted">{children}</div>
+      <div className="mt-3 space-y-3 text-[13px] text-muted">{children}</div>
     </details>
   );
 }
 
 function Table({ head, rows, className }: { head: [string, string]; rows: [string, string][]; className?: string }) {
   return (
-    <table className={cn("w-full text-left text-[13px]", className)}>
+    <table className={cn("w-full text-left text-[12.5px]", className)}>
       <thead>
         <tr className="eyebrow text-[11px]">
           <th className="pb-1.5 font-medium">{head[0]}</th>
@@ -39,16 +39,6 @@ function Table({ head, rows, className }: { head: [string, string]; rows: [strin
   );
 }
 
-const WEEK: [string, string][] = [
-  ["Seg", "Complementar"],
-  ["Ter", "Perna"],
-  ["Qua", "Empurrar"],
-  ["Qui", "Puxar"],
-  ["Sex", "Perna"],
-  ["Sáb", "Descanso · cardio"],
-  ["Dom", "Descanso · cardio"],
-];
-
 export function GuideCard({ className }: { className?: string }) {
   return (
     <CollapsibleCard
@@ -59,7 +49,7 @@ export function GuideCard({ className }: { className?: string }) {
       aside="progressão · deload"
       footer={
         // O aviso fica fora da área que rola: tem que estar sempre à vista.
-        <p className="mt-5 flex items-start gap-2.5 rounded-[14px] border border-bad/40 px-4 py-3.5 text-[13px] text-muted">
+        <p className="mt-5 flex items-start gap-2.5 rounded-[14px] border border-bad/40 px-4 py-3.5 text-[12.5px] text-muted">
           <TriangleAlert className="mt-0.5 h-4 w-4 flex-none text-bad" aria-hidden />
           <span>
             <strong className="font-semibold text-bad">Escoliose.</strong> Plano montado na configuração conservadora
@@ -71,12 +61,15 @@ export function GuideCard({ className }: { className?: string }) {
     >
       <div className="grid content-start gap-3 @3xl:grid-cols-2">
         <Section title="Semana e séries semanais">
-          <Table head={["Dia", "Sessão"]} rows={WEEK} />
           <p>
-            <strong className="font-semibold text-ink">Séries semanais</strong> — o card “Séries por músculo” faz a
-            conta a partir do plano: série direta vale 1 e indireta vale 0,5 (supino conta meia série para tríceps e
-            ombro anterior; puxadas e remadas, para bíceps e ombro posterior; leg press, para glúteo). O que está abaixo
-            de 10 na semana vem com aviso, e é onde entra série nova na próxima revisão.
+            A ficha de cada dia é escolhida em “Suas fichas e a semana”, e é lá que se muda o que há em cada uma.
+          </p>
+          <p>
+            <strong className="font-semibold text-ink">Séries semanais</strong> — o card dos músculos faz a conta pelas
+            fichas da semana: série direta vale 1 e indireta vale 0,5 (supino conta meia série para tríceps e ombro
+            anterior; puxadas e remadas, para bíceps e ombro posterior; leg press, para glúteo). Os que menos treinam
+            abaixo de 10 aparecem em âmbar: é onde entra série nova na próxima revisão. Um exercício criado por você não
+            entra na conta.
           </p>
         </Section>
 
@@ -86,7 +79,7 @@ export function GuideCard({ className }: { className?: string }) {
             <strong className="font-semibold text-ink">no máximo 3 repetições sobrando</strong> (RIR 0–3). Aquecimento
             não conta. Série que termina com 5 ou mais repetições na reserva também não conta.
           </p>
-          <p>Os números grandes em cada exercício são séries válidas. O aquecimento vem antes e fica fora dessa conta.</p>
+          <p>As séries pedidas em cada exercício são séries válidas. O aquecimento vem antes e fica fora dessa conta.</p>
         </Section>
 
         <Section title="Aquecimento">
@@ -126,9 +119,8 @@ export function GuideCard({ className }: { className?: string }) {
               mantendo o RIR, aumente a carga. O app avisa quando o topo da faixa foi batido.
             </li>
             <li>
-              Incremento: <strong className="font-semibold text-ink">2,5–5%</strong> em superiores,{" "}
-              <strong className="font-semibold text-ink">5–10%</strong> em inferiores. As repetições caem para perto do
-              limite inferior — isso é esperado.
+              Incremento: <strong className="font-semibold text-ink">um passo</strong> do halter ou do aparelho, o que o
+              app sugere em cada exercício. As repetições caem para perto do limite inferior — isso é esperado.
             </li>
           </ol>
         </Section>

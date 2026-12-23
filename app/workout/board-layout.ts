@@ -1,56 +1,40 @@
 import type { BoardLayouts } from "@/lib/board";
 
 /**
- * A disposição em cada tamanho de tela (ver `lib/board.ts` e o `BOARD` do painel), com a mesma estrutura das outras
- * páginas: o título, o resumo ao lado do card escuro da semana, os quatro números, os exercícios na largura toda,
- * séries por músculo ao lado dos recordes, cargas ao lado das medidas e, no fim, lordose e sistema (fechados).
- * - celular: uma coluna, na ordem de uso (o dia, o resumo e já os exercícios). Tablet: duas colunas.
+ * A disposição em cada tamanho de tela (ver `lib/board.ts` e o `BOARD` do painel), pelo design "Treino" de dezembro de
+ * 2026: a ficha do dia ao lado do bloco de anotar série, a evolução da carga ao lado da semana, as medidas e as fichas
+ * na largura toda, os músculos ao lado dos últimos treinos e, no fim, lordose e sistema (fechados).
+ * - celular e tablet: anotar vem antes da ficha, que é o que se usa na academia.
  */
-// "Treino e trabalho" (`training`, vindo do painel em 2026-12-20) fica depois de cargas e medidas, na largura toda.
 export const WORKOUT_BOARD: BoardLayouts = {
-  phone: [
-    "head",
-    "week",
-    "hero",
-    "session",
-    "stats",
-    "volume",
-    "records",
-    "loads",
-    "measures",
-    "training",
-    "posture",
-    "guide",
-  ],
+  phone: ["head", "now", "sheet", "chart", "week", "measures", "plans", "muscles", "history", "posture", "guide"],
   tablet: [
     "head:2",
-    "hero:2",
+    "now:2",
+    "sheet:2",
+    "chart:2",
     "week:2",
-    "stats:2",
-    "session:2",
-    "volume records",
-    "loads measures",
-    "training:2",
+    "measures:2",
+    "plans:2",
+    "muscles history",
     "posture guide",
   ],
   laptop: [
     "head:12",
-    "hero:8 week:4",
-    "stats:12",
-    "session:12",
-    "volume:6 records:6",
-    "loads:6 measures:6",
-    "training:12",
+    "sheet:8 now:4",
+    "chart:8 week:4",
+    "measures:12",
+    "plans:12",
+    "muscles:6 history:6",
     "posture:6 guide:6",
   ],
   wide: [
     "head:12",
-    "hero:8 week:4",
-    "stats:12",
-    "session:12",
-    "volume:6 records:6",
-    "loads:6 measures:6",
-    "training:12",
+    "sheet:8 now:4",
+    "chart:8 week:4",
+    "measures:12",
+    "plans:12",
+    "muscles:6 history:6",
     "posture:6 guide:6",
   ],
 };

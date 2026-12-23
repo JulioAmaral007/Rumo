@@ -1,101 +1,170 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
+import { toast } from "sonner";
 
+import { saveLogEntryAction } from "@/actions/workout.actions";
 import { usePageChrome, type PageChrome } from "@/components/layout/page-chrome";
-import { Sheet } from "@/components/ui/sheet";
-import { BOARD_CLASS, getBoardStyle } from "@/lib/board";
-import { todayDateValue, weekdayOfDate } from "@/lib/month";
-import { WEEK_PLAN, exerciseIdOf, getSession } from "@/lib/workout/plan";
+import { BOARD_CLASS, getBoardStyle, TOP_CARD_CLASS } from "@/lib/board";
+import { cn } from "@/lib/utils";
+import { currentMonthKey, dayLabel, todayDateValue } from "@/lib/month";
+import { getSession, type SessionId } from "@/lib/workout/plan";
 import { EMPTY_WORKOUT } from "@/schemas/workout.schema";
 import * as overviewService from "@/services/overview.service";
+import * as planService from "@/services/workout-plan.service";
+import * as strengthService from "@/services/workout-strength.service";
 import * as workoutService from "@/services/workout.service";
+import type { WorkoutSet } from "@/types/workout";
 
 import { DataError } from "../_dashboard/data-status";
 import { useAfterFirstPaint } from "../_dashboard/use-after-first-paint";
+import { useSelectedMonth } from "../_dashboard/use-selected-month";
 import { useStoredData } from "../_dashboard/use-stored-data";
 import { WORKOUT_BOARD } from "./board-layout";
 import { GuideCard } from "./guide-card";
-import { MeasuresForm, preloadWorkoutForms } from "./lazy-forms";
-import { LoadsCard } from "./loads-card";
-import { MeasuresCard } from "./measures-card";
-import { MuscleVolumeCard } from "./muscle-volume-card";
+import { HistoryCard } from "./history-card";
+import { CHART_SESSIONS, LoadChartCard } from "./load-chart-card";
+import { FIRST_MEASURE_INPUT_ID, MeasuresCard } from "./measures-card";
+import { MusclesCard } from "./muscles-card";
+import { PlansCard } from "./plans-card";
 import { PostureCard } from "./posture-card";
-import { RecordsCard } from "./records-card";
-import { RestTimer, type RestRequest } from "./rest-timer";
-import { SessionCard } from "./session-card";
-import { TrainingCard } from "./training-card";
+import { SetCard } from "./set-card";
+import { SheetCard } from "./sheet-card";
+import type { SheetLine } from "./sheet-row";
 import { WeekCard } from "./week-card";
 import { WorkoutHeader } from "./workout-header";
-import { WorkoutHero } from "./workout-hero";
 import { WorkoutSkeleton } from "./workout-skeleton";
-import { WorkoutStats } from "./workout-stats";
 
-/** A sessão que abre: a do dia. No fim de semana, a próxima, que é a de segunda. */
-function initialWeekday(today: string): number {
-  const weekday = weekdayOfDate(today);
-  return WEEK_PLAN.some((day) => day.weekday === weekday) ? weekday : 1;
+/** Quantos treinos a lista mostra no mês de agora, e no máximo num mês que passou. */
+const RECENT_DAYS = 6;
+const MONTH_DAYS = 31;
+
+/** Abaixo desta largura o bloco de anotar fica fora da tela quando se toca num exercício. */
+const STACKED_QUERY = "(max-width: 1023px)";
+
+function scrollTo(element: HTMLElement | null, block: ScrollLogicalPosition) {
+  const reducesMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  element?.scrollIntoView({ block, behavior: reducesMotion ? "auto" : "smooth" });
+}
+
+/** O botão do cabeçalho leva à tabela de medidas, com o peso pronto para digitar. */
+function openMeasures() {
+  const input = document.getElementById(FIRST_MEASURE_INPUT_ID);
+  input?.focus({ preventScroll: true });
+  scrollTo(input, "center");
 }
 
 export function WorkoutView() {
   const state = useStoredData();
   const today = todayDateValue();
+  const currentMonth = currentMonthKey(today);
+  const [month, setMonth] = useSelectedMonth();
   const stored = state.status === "ready" ? state : null;
   const workout = stored?.workout ?? EMPTY_WORKOUT;
-
-  const [selectedWeekday, setSelectedWeekday] = useState(() => initialWeekday(today));
-  // O dia de um treino já passado desta semana, escolhido na semana; `null` é hoje. Um dia que ainda não chegou não
-  // aceita registro: o que se digita nele entra em hoje, como sempre.
-  const [pickedDate, setPickedDate] = useState<string | null>(null);
-  const [isEditingMeasures, setIsEditingMeasures] = useState(false);
-  const [rest, setRest] = useState<RestRequest | null>(null);
-  // O que fica abaixo da sessão entra depois que o topo já está na tela.
-  const showRest = useAfterFirstPaint(stored !== null);
-  useEffect(() => {
-    if (showRest) preloadWorkoutForms();
-  }, [showRest]);
-
-  const session = getSession(WEEK_PLAN.find((day) => day.weekday === selectedWeekday)?.session ?? "cp");
-  const weekDates = useMemo(() => workoutService.getWeekDates(today), [today]);
-  const trainedDates = useMemo(() => workoutService.getTrainedDates(workout), [workout]);
-  const weekProgress = useMemo(() => workoutService.getWeekProgress(workout, weekDates), [workout, weekDates]);
-  // "Treino e trabalho": as semanas de treino contra as horas lançadas no painel.
   const income = stored?.income;
-  const trainingLink = useMemo(
+
+  // A ficha e o exercício escolhidos; `null` segue o dia e o primeiro exercício sem todas as séries.
+  const [pickedSession, setPickedSession] = useState<SessionId | null>(null);
+  const [pickedId, setPickedId] = useState<string | null>(null);
+  // O dia já passado desta semana que recebe o registro; `null` é hoje.
+  const [pickedDate, setPickedDate] = useState<string | null>(null);
+  // O que fica abaixo do primeiro card entra depois que o topo já está na tela.
+  const showRest = useAfterFirstPaint(stored !== null);
+
+  const plan = planService.getPlan(workout);
+  const logDate = pickedDate ?? today;
+  const todaySession = plan.week[planService.weekIndexOf(today)] ?? null;
+  const session = pickedSession ?? plan.week[planService.weekIndexOf(logDate)] ?? planService.getOpeningSession(plan, today);
+
+  const sheet = useMemo(() => planService.getSheet(plan, session), [plan, session]);
+  const lines = useMemo<SheetLine[]>(
+    () =>
+      sheet.map((exercise) => {
+        const log = workoutService.getExerciseLog(workout, exercise.id);
+        const advice = strengthService.getProgressAdvice(log, exercise, logDate);
+        return {
+          exercise,
+          entry: log[logDate],
+          previous: advice ? workoutService.describeSets(log[advice.last.date].sets) : null,
+          advice,
+        };
+      }),
+    [sheet, workout, logDate]
+  );
+
+  const isIncomplete = (line: SheetLine) => (line.entry?.sets.length ?? 0) < line.exercise.sets;
+  const selected = lines.find((line) => line.exercise.id === pickedId) ?? lines.find(isIncomplete) ?? lines[0] ?? null;
+  const selectedIndex = selected ? lines.indexOf(selected) : 0;
+  // O próximo sem todas as séries, dando a volta na ficha.
+  const next = [...lines.slice(selectedIndex + 1), ...lines.slice(0, selectedIndex)].find(isIncomplete) ?? null;
+  const nextId = next?.exercise.id ?? null;
+
+  const selectedExerciseId = selected?.exercise.id ?? null;
+  const points = useMemo(
+    () =>
+      selectedExerciseId
+        ? strengthService
+            .getLoadPoints(workoutService.getExerciseLog(workout, selectedExerciseId), `${month}-31`)
+            .slice(-CHART_SESSIONS)
+        : [],
+    [workout, selectedExerciseId, month]
+  );
+
+  const weekDates = useMemo(() => workoutService.getWeekDates(today), [today]);
+  const days = useMemo(
+    () => planService.getWeek(plan, weekDates, workoutService.getTrainedDates(workout)),
+    [plan, weekDates, workout]
+  );
+  const weeks = useMemo(
+    () => (income ? overviewService.getRecentTrainingWeeks(workout, income, today) : []),
+    [workout, income, today]
+  );
+  const link = useMemo(
     () => (income ? overviewService.getTrainingLink(workout, income, today) : null),
     [workout, income, today]
   );
-  const logDate = pickedDate ?? today;
-  const loggedOnDate = useMemo(
-    () => session.exercises.map((exercise) => workout.logs[exerciseIdOf(session.id, exercise.key)]?.[logDate] !== undefined),
-    [session, workout.logs, logDate]
+  const isPastMonth = month !== currentMonth;
+  const history = useMemo(
+    () =>
+      isPastMonth
+        ? workoutService.getHistory(workout, MONTH_DAYS, month)
+        : workoutService.getHistory(workout, RECENT_DAYS),
+    [workout, month, isPastMonth]
   );
 
-  const selectDay = useCallback(
-    (weekday: number, date: string) => {
-      setSelectedWeekday(weekday);
+  const selectExercise = useCallback((id: string) => {
+    setPickedId(id);
+    if (window.matchMedia(STACKED_QUERY).matches) scrollTo(document.getElementById("anotar"), "start");
+  }, []);
+  const selectSession = useCallback((id: SessionId) => {
+    setPickedSession(id);
+    setPickedId(null);
+  }, []);
+  const pickDay = useCallback(
+    (date: string) => {
       setPickedDate(date < today ? date : null);
+      setPickedSession(null);
+      setPickedId(null);
     },
     [today]
   );
-
-  const startRest = useCallback(
-    (seconds: number) => setRest((current) => ({ id: (current?.id ?? 0) + 1, seconds })),
-    []
+  const backToToday = useCallback(() => pickDay(today), [pickDay, today]);
+  const goToNext = useCallback(() => setPickedId(nextId), [nextId]);
+  const saveSets = useCallback(
+    (exerciseId: string, sets: WorkoutSet[], note: string | null) => {
+      // Quem anota fica no exercício: completar as séries não troca o bloco sozinho.
+      setPickedId(exerciseId);
+      void saveLogEntryAction({ exercise: exerciseId, date: logDate, sets, note }).then((result) => {
+        if (result.error) toast.error(result.error);
+      });
+    },
+    [logDate]
   );
-  const stopRest = useCallback(() => setRest(null), []);
 
-  // O botão "Novo" do cabeçalho e o do celular registram as medidas do corpo; a sessão já tem os campos dela.
-  const openMeasures = useCallback(() => setIsEditingMeasures(true), []);
-  const closeMeasures = useCallback(() => setIsEditingMeasures(false), []);
   const isReady = stored !== null;
-  const measuresSubtitle =
-    Object.keys(workout.measures).length > 0
-      ? "Alimenta os cards de Peso, Cintura e Braço · coxa"
-      : "Primeira medição · alimenta os cards de Peso, Cintura e Braço · coxa";
   const chrome = useMemo<PageChrome | null>(
-    () => (isReady ? { addLabel: "Registrar medidas", onAdd: openMeasures } : null),
-    [isReady, openMeasures]
+    () => (isReady ? { addLabel: "Anotar medidas", buttonLabel: "Anotar medidas", shortLabel: "Medidas", onAdd: openMeasures } : null),
+    [isReady]
   );
   usePageChrome(chrome);
 
@@ -103,71 +172,87 @@ export function WorkoutView() {
 
   // Os cards que existem agora: a disposição de cada tamanho de tela se refaz sem os que faltam (e sem os que só
   // entram depois da primeira pintura).
-  const present = new Set(["head", "hero", "week", "stats", "session"]);
+  const present = new Set(["head", "sheet"]);
+  if (selected) present.add("now");
   if (showRest) {
-    for (const name of ["volume", "records", "loads", "measures", "posture", "guide"]) present.add(name);
-    if (trainingLink) present.add("training");
+    for (const name of ["week", "measures", "plans", "muscles", "history", "posture", "guide"]) present.add(name);
+    if (selected) present.add("chart");
   }
 
+  const eyebrow =
+    logDate !== today ? `Treino de ${dayLabel(logDate)}` : session === todaySession ? "Treino de hoje" : "Ficha";
+  const hasSetsToday = (selected?.entry?.sets.length ?? 0) > 0;
+  const advice = selected?.advice ?? null;
+  const pendingKg =
+    !isPastMonth && logDate === today && !hasSetsToday && advice
+      ? advice.kind === "stalled"
+        ? advice.last.kg
+        : advice.kg
+      : null;
+
   return (
-    <>
-      {/* A mesma prancha das outras páginas: uma disposição por tamanho de tela, cada card só diz o nome da sua área. */}
-      <div className={BOARD_CLASS} style={getBoardStyle(WORKOUT_BOARD, present)}>
-        <WorkoutHeader
-          session={session}
-          today={today}
-          className="min-w-0 [grid-area:head]"
-        />
-        <WorkoutHero
-          today={today}
-          logDate={logDate}
-          selectedWeekday={selectedWeekday}
-          session={session}
-          loggedOnDate={loggedOnDate}
-          className="min-w-0 [grid-area:hero]"
-        />
-        <WeekCard
-          today={today}
-          weekDates={weekDates}
-          trainedDates={trainedDates}
-          weekProgress={weekProgress}
-          selectedWeekday={selectedWeekday}
-          onSelectDay={selectDay}
-          className="min-w-0 [grid-area:week]"
-        />
-        <WorkoutStats today={today} workout={workout} className="min-w-0 [grid-area:stats]" />
-        {/* A `key` leva os campos de uma sessão (ou de um dia) para o outro zerados: o que se digita não vaza. */}
-        <SessionCard
-          key={`${session.id}-${logDate}`}
-          session={session}
-          workout={workout}
-          today={today}
+    // A mesma prancha das outras páginas: uma disposição por tamanho de tela, cada card só diz o nome da sua área.
+    <div className={BOARD_CLASS} style={getBoardStyle(WORKOUT_BOARD, present)}>
+      <WorkoutHeader
+        month={month}
+        currentMonth={currentMonth}
+        onMonthChange={setMonth}
+        pickedDate={pickedDate}
+        onBackToToday={backToToday}
+        className="min-w-0 [grid-area:head]"
+      />
+      {selected && (
+        <SetCard
+          sheetName={getSession(session).tab}
+          position={selectedIndex + 1}
+          total={lines.length}
+          line={selected}
           date={logDate}
-          onRest={startRest}
-          className="min-w-0 [grid-area:session]"
+          nextName={next?.exercise.name ?? null}
+          onNext={goToNext}
+          onSave={saveSets}
+          className={cn("min-w-0 [grid-area:now]", TOP_CARD_CLASS)}
         />
-
-        {showRest && (
-          <>
-            <MuscleVolumeCard workout={workout} weekDates={weekDates} className="min-w-0 [grid-area:volume]" />
-            <RecordsCard logs={workout.logs} today={today} className="min-w-0 [grid-area:records]" />
-            <LoadsCard logs={workout.logs} className="min-w-0 [grid-area:loads]" />
-            <MeasuresCard measures={workout.measures} onAdd={openMeasures} className="min-w-0 [grid-area:measures]" />
-            {trainingLink && <TrainingCard link={trainingLink} className="min-w-0 [grid-area:training]" />}
-            <PostureCard logs={workout.logs} date={logDate} today={today} className="min-w-0 [grid-area:posture]" />
-            <GuideCard className="min-w-0 [grid-area:guide]" />
-          </>
-        )}
-      </div>
-
-      {rest && <RestTimer key={rest.id} seconds={rest.seconds} onStop={stopRest} />}
-
-      {isEditingMeasures && (
-        <Sheet variant="modal" title="Medidas do corpo" subtitle={measuresSubtitle} onClose={closeMeasures}>
-          <MeasuresForm measures={workout.measures} today={today} onClose={closeMeasures} />
-        </Sheet>
       )}
-    </>
+      <SheetCard
+        eyebrow={eyebrow}
+        session={session}
+        todaySession={todaySession}
+        onSessionChange={selectSession}
+        lines={lines}
+        selectedId={selected?.exercise.id ?? null}
+        onSelect={selectExercise}
+        className={cn("min-w-0 [grid-area:sheet]", TOP_CARD_CLASS)}
+      />
+
+      {showRest && (
+        <>
+          {selected && (
+            <LoadChartCard
+              exercise={selected.exercise}
+              points={points}
+              pendingKg={pendingKg}
+              today={today}
+              className="min-w-0 [grid-area:chart]"
+            />
+          )}
+          <WeekCard
+            days={days}
+            today={today}
+            logDate={logDate}
+            onPickDay={pickDay}
+            weeks={weeks}
+            link={link}
+            className="min-w-0 [grid-area:week]"
+          />
+          <MeasuresCard measures={workout.measures} today={today} className="min-w-0 [grid-area:measures]" />
+          <PlansCard plan={plan} className="min-w-0 [grid-area:plans]" />
+          <MusclesCard plan={plan} className="min-w-0 [grid-area:muscles]" />
+          <HistoryCard days={history} month={isPastMonth ? month : null} className="min-w-0 [grid-area:history]" />
+          <PostureCard logs={workout.logs} date={logDate} today={today} className="min-w-0 [grid-area:posture]" />
+          <GuideCard className="min-w-0 [grid-area:guide]" />
+        </>
+      )}
+    </div>
   );
 }
-

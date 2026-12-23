@@ -1,43 +1,53 @@
-import { CalendarDays } from "lucide-react";
+import { TriangleAlert } from "lucide-react";
 
-import { WEEKDAY_NAMES, dayMonthLabel, weekdayOfDate } from "@/lib/month";
+import { dayLabel } from "@/lib/month";
 import { cn } from "@/lib/utils";
-import type { PlanSession } from "@/lib/workout/plan";
+import type { MonthKey } from "@/types/month";
+
+import { MonthSwitcher } from "../_dashboard/month-switcher";
 
 interface WorkoutHeaderProps {
-  session: PlanSession;
-  /** "YYYY-MM-DD" de hoje. */
-  today: string;
+  month: MonthKey;
+  currentMonth: MonthKey;
+  onMonthChange: (month: MonthKey) => void;
+  /** O dia já passado que recebe o que se anota; `null` é hoje. */
+  pickedDate: string | null;
+  onBackToToday: () => void;
   className?: string;
 }
 
-/**
- * O topo da página, como o das outras: a sessão na tela em destaque e, ao lado, que dia é hoje. Quantos treinos a
- * semana já tem fica só no card "Sua semana", logo abaixo (pedido do dono, 2026-12-20).
- */
-export function WorkoutHeader({ session, today, className }: WorkoutHeaderProps) {
-  return (
-    <div className={cn("flex flex-wrap items-end justify-between gap-x-6 gap-y-4", className)}>
-      <div className="flex min-w-0 flex-col gap-1.5">
-        <p className="eyebrow text-[12px] font-semibold text-muted sm:text-[13px]">Treino · sessão de {session.days}</p>
-        {/* A `key` faz o nome da sessão subir de novo a cada troca. */}
-        <h1
-          key={session.id}
-          className="display animate-rise text-[clamp(34px,4vw,44px)] leading-tight tracking-[-0.035em] text-ink"
-        >
-          {session.title}
-        </h1>
-      </div>
+const LINK = "min-h-11 cursor-pointer text-[14px] font-semibold text-ink underline underline-offset-[3px]";
 
-      <p className="flex min-h-11 flex-wrap items-center gap-x-2.5 gap-y-1 rounded-full border border-line bg-surface px-4 py-2 text-[13px] text-muted">
-        <CalendarDays className="h-3.5 w-3.5 flex-none text-ink" aria-hidden />
-        <span>
-          Hoje,{" "}
-          <strong className="font-semibold text-ink">
-            {WEEKDAY_NAMES[weekdayOfDate(today)].toLowerCase()} {dayMonthLabel(today)}
-          </strong>
-        </span>
-      </p>
+/** O mês da página (os últimos treinos e a evolução seguem) e, ao anotar um dia que passou, o aviso de qual é. */
+export function WorkoutHeader({
+  month,
+  currentMonth,
+  onMonthChange,
+  pickedDate,
+  onBackToToday,
+  className,
+}: WorkoutHeaderProps) {
+  return (
+    <div className={cn("flex flex-wrap items-center justify-between gap-x-6 gap-y-3", className)}>
+      <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2">
+        <MonthSwitcher month={month} onMonthChange={onMonthChange} />
+        {month !== currentMonth && (
+          <button type="button" onClick={() => onMonthChange(currentMonth)} className={LINK}>
+            Mês atual
+          </button>
+        )}
+      </div>
+      {pickedDate && (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+          <p className="flex items-center gap-2 rounded-[12px] bg-bad-soft px-3.5 py-2 text-[14px] font-medium text-bad">
+            <TriangleAlert className="h-4 w-4 flex-none" aria-hidden />
+            Anotando em {dayLabel(pickedDate)}
+          </p>
+          <button type="button" onClick={onBackToToday} className={LINK}>
+            Voltar para hoje
+          </button>
+        </div>
+      )}
     </div>
   );
 }

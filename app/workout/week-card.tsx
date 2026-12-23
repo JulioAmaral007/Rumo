@@ -1,101 +1,134 @@
-import { CalendarCheck, Check } from "lucide-react";
+import { memo } from "react";
+import { CalendarDays, Dumbbell } from "lucide-react";
 
 import { Card } from "@/components/ui/card";
+import { formatHours } from "@/lib/hours";
+import { dayMonthLabel } from "@/lib/month";
 import { cn } from "@/lib/utils";
-import { WEEK_PLAN, getSession } from "@/lib/workout/plan";
+import { getSession } from "@/lib/workout/plan";
+import type { TrainingLink, TrainingWeekSummary } from "@/types/overview";
+import type { WeekDay } from "@/types/workout";
 
-import { SESSION_ICONS } from "./session-icons";
+import { summarizeTraining } from "../_dashboard/training-link-card";
+
+const WEEKDAY_LABELS = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"];
 
 interface WeekCardProps {
+  days: readonly WeekDay[];
   today: string;
-  /** Segunda a domingo da semana de hoje. */
-  weekDates: readonly string[];
-  /** Os dias com algum registro de carga. */
-  trainedDates: ReadonlySet<string>;
-  /** Por data, quanto da sessão do dia já foi registrado (0 a 1): enche o botão do dia. */
-  weekProgress: Readonly<Record<string, number>>;
-  /** O dia da semana (1 a 5) cuja sessão está na tela. */
-  selectedWeekday: number;
-  /** Um toque num dia: o dia da semana (1 a 5) e a data dele nesta semana. */
-  onSelectDay: (weekday: number, date: string) => void;
+  /** O dia que recebe o registro: hoje ou um dia já passado. */
+  logDate: string;
+  /** Um toque num dia que já passou (ou hoje): o registro passa a entrar nele. */
+  onPickDay: (date: string) => void;
+  weeks: readonly TrainingWeekSummary[];
+  link: TrainingLink | null;
   className?: string;
 }
 
-/**
- * A semana no card escuro de destaque (o lugar da ação de todo dia, como "Lançar hoje" no painel): os cinco dias de
- * treino, o de hoje marcado, os já treinados com um visto, e um toque troca a sessão na tela.
- */
-export function WeekCard({ today, weekDates, trainedDates, weekProgress, selectedWeekday, onSelectDay, className }: WeekCardProps) {
-  const trained = weekDates.filter((date) => trainedDates.has(date)).length;
+function describeWeek({ start, end, isCurrent }: TrainingWeekSummary): string {
+  return isCurrent ? "esta semana" : `${dayMonthLabel(start)} a ${dayMonthLabel(end)}`;
+}
+
+/** As horas de trabalho e os treinos das três últimas semanas, lado a lado. */
+function TrainingWeeks({ weeks, link }: { weeks: readonly TrainingWeekSummary[]; link: TrainingLink | null }) {
+  const longest = Math.max(1, ...weeks.map((week) => week.minutes));
 
   return (
-    // A partir de 1024px o card é estreito: folga lateral menor, para "Empurrar" caber no dia.
-    <Card className={cn("flex flex-col gap-5 border-deep bg-deep text-on-deep lg:px-4 xl:px-6 xl:py-8", className)}>
-      <div className="flex flex-col gap-2.5">
-        <h2 className="eyebrow flex items-center gap-2 text-[13px] font-semibold text-lime">
-          <CalendarCheck className="h-4 w-4 flex-none" strokeWidth={2} aria-hidden />
-          Sua semana
-        </h2>
-        <p className="display text-[clamp(44px,6vw,64px)] leading-none tracking-[-0.04em]">
-          {trained}
-          <span className="ml-2 text-[0.3em] font-semibold tracking-normal text-on-deep-muted">de 5 treinos</span>
-        </p>
-        <p className="text-[14px] text-on-deep-muted">
-          Toque num dia para ver a sessão dele. Num dia que já passou, o registro entra nele.
-        </p>
-      </div>
-
-      <div role="group" aria-label="Dias de treino da semana" className="grid grid-cols-5 gap-1.5 lg:gap-1 xl:gap-1.5 2xl:gap-2">
-        {WEEK_PLAN.map(({ weekday, label, session }) => {
-          const date = weekDates[(weekday + 6) % 7];
-          const isSelected = weekday === selectedWeekday;
-          const isTrained = trainedDates.has(date);
-          const SessionIcon = SESSION_ICONS[session];
-          // O dia escolhido já é todo lime: o preenchimento só aparece nos outros, e só enquanto a sessão não fechou.
-          const progress = weekProgress[date] ?? 0;
-          const isFilling = !isSelected && progress > 0 && progress < 1;
-          return (
-            <button
-              key={weekday}
-              type="button"
-              aria-pressed={isSelected}
-              onClick={() => onSelectDay(weekday, date)}
-              className={cn(
-                "relative flex min-h-[78px] min-w-0 cursor-pointer flex-col overflow-hidden items-center justify-center gap-1 rounded-[14px] px-0.5 py-2 transition-[background-color,color,transform] active:scale-[0.97]",
-                isSelected ? "bg-lime text-on-lime" : "bg-deep-empty text-on-deep hover:bg-deep-line"
-              )}
-            >
-              {/* Sobe de baixo para cima conforme os exercícios do dia são registrados. */}
-              {isFilling && (
-                <span
-                  aria-hidden
-                  className="motion-size absolute inset-x-0 bottom-0 bg-lime/35"
-                  style={{ height: `${progress * 100}%` }}
-                />
-              )}
-              <span className="relative text-[11px] font-semibold uppercase tracking-[0.06em] opacity-80">
-                {label}
-                {date === today && <span className="sr-only"> (hoje)</span>}
+    <div className="mt-auto flex flex-col gap-3.5 pt-1.5">
+      <h3 className="flex items-center gap-2.5 text-[17px] font-bold tracking-[-0.02em]">
+        <Dumbbell className="h-[18px] w-[18px] flex-none" strokeWidth={2} aria-hidden />
+        Treino e trabalho
+      </h3>
+      <ul className="flex flex-col gap-3.5">
+        {weeks.map((week) => (
+          <li key={week.start} className="flex flex-col gap-1.5">
+            <p className="flex flex-wrap justify-between gap-x-2.5 text-[14px]">
+              <span>{describeWeek(week)}</span>
+              <span className="text-on-deep-muted">
+                {formatHours(week.minutes)} de trabalho, {week.trainings} {week.trainings === 1 ? "treino" : "treinos"}
               </span>
-              <SessionIcon className="relative h-5 w-5 flex-none" strokeWidth={2} aria-hidden />
-              <span className="relative max-w-full truncate text-[11px] font-semibold xl:text-[13px]">{getSession(session).tab}</span>
-              <span className="relative flex h-4 items-center">
-                {isTrained && (
-                  <>
-                    <Check className="h-4 w-4" strokeWidth={3} aria-hidden />
-                    <span className="sr-only">treinou</span>
-                  </>
-                )}
-                {isFilling && (
-                  <span className="sr-only">{Math.round(progress * 100)}% da sessão registrada</span>
-                )}
-              </span>
-            </button>
-          );
-        })}
-      </div>
-
-      <p className="mt-auto text-[12px] text-on-deep-muted">Sábado e domingo: descanso e cardio.</p>
-    </Card>
+            </p>
+            <div aria-hidden className="grid h-4 grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] gap-2.5">
+              <div className="overflow-hidden rounded-[6px] bg-deep-empty">
+                <div className="motion-size h-full bg-chart-soft" style={{ width: `${(week.minutes / longest) * 100}%` }} />
+              </div>
+              <div className="flex gap-1">
+                {Array.from({ length: Math.max(week.planned, week.trainings) }, (_, index) => (
+                  <span key={index} className={cn("flex-1 rounded-[5px]", index < week.trainings ? "bg-lime" : "bg-deep-line")} />
+                ))}
+              </div>
+            </div>
+          </li>
+        ))}
+      </ul>
+      {link?.comparison && (
+        <p className="text-[12.5px] text-on-deep-muted">
+          {summarizeTraining(link)} É o que aconteceu, não prova que um causa o outro.
+        </p>
+      )}
+    </div>
   );
 }
+
+/** A semana: a ficha de cada dia, o que já foi feito e, embaixo, treino e trabalho. */
+export const WeekCard = memo(function WeekCard({ days, today, logDate, onPickDay, weeks, link, className }: WeekCardProps) {
+  const trained = days.filter((day) => day.trained).length;
+  const planned = days.filter((day) => day.session).length;
+
+  return (
+    <Card className={cn("flex flex-col gap-[22px] bg-deep text-on-deep", className)}>
+      <h2 className="flex items-start gap-2.5 text-[19px] leading-[1.15] font-bold tracking-[-0.03em] sm:text-[22px]">
+        <CalendarDays className="mt-[0.1em] h-5 w-5 flex-none" strokeWidth={2} aria-hidden />
+        <span className="min-w-0 text-balance">
+          {trained} de {planned} treinos nesta semana
+        </span>
+      </h2>
+      <ul className="flex flex-col">
+        {days.map(({ date, session, trained: isTrained }, index) => {
+          const isToday = date === today;
+          const isPicked = date === logDate;
+          const canPick = date <= today;
+          const status = isPicked && !isToday ? "anotando" : isTrained ? "feito" : isToday && session ? "hoje" : "";
+          const content = (
+            <>
+              <span
+                aria-hidden
+                className={cn(
+                  "h-[22px] w-[22px] flex-none rounded-[7px] border-2",
+                  isTrained ? "border-lime bg-lime" : session ? "border-on-deep/40" : "border-transparent"
+                )}
+              />
+              <span className="w-[62px] flex-none">
+                {WEEKDAY_LABELS[index]} {Number(date.slice(8))}
+              </span>
+              <span className="min-w-0 flex-1">{session ? getSession(session).tab : "Descanso"}</span>
+              <span className="text-[14px] text-on-deep-muted">{status}</span>
+            </>
+          );
+          const rowClass = cn(
+            "flex min-h-[44px] w-full items-center gap-3.5 border-t border-deep-line text-left text-[15px]",
+            !session && !isTrained && "opacity-60",
+            isToday || isPicked ? "font-bold" : "font-medium"
+          );
+          return (
+            <li key={date}>
+              {canPick ? (
+                <button
+                  type="button"
+                  aria-pressed={isPicked}
+                  onClick={() => onPickDay(date)}
+                  className={cn(rowClass, "cursor-pointer hover:bg-deep-empty", isPicked && !isToday && "bg-deep-empty")}
+                >
+                  {content}
+                </button>
+              ) : (
+                <div className={rowClass}>{content}</div>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      <TrainingWeeks weeks={weeks} link={link} />
+    </Card>
+  );
+});
