@@ -1,10 +1,7 @@
-import Link from "next/link";
-import { ArrowRight } from "lucide-react";
-
 import { cn } from "@/lib/utils";
 
-/** A largura das seções da landing page: 1240px, com 40px de lado (20px no celular). */
-export const WRAP = "mx-auto w-full max-w-[1240px] px-5 md:px-10";
+/** A largura da landing page: 1440px, com 28px de lado (14px no celular). */
+export const WRAP = "mx-auto w-full max-w-[1440px] px-3.5 sm:px-7";
 
 /**
  * Não há cadastro no app (as contas nascem no painel do Supabase): "começar" e "entrar" levam ao login, que manda
@@ -13,66 +10,37 @@ export const WRAP = "mx-auto w-full max-w-[1240px] px-5 md:px-10";
 export const LOGIN_HREF = "/login";
 export const START_HREF = "/login";
 
-export const SECTION_TITLE = "display m-0 text-balance text-[clamp(32px,4.4vw,44px)] font-bold leading-[1.08] tracking-[-0.035em]";
-export const CARD = "rounded-[24px] border border-line bg-surface p-6 sm:p-7";
+export const PANEL = "min-w-0 rounded-[24px] bg-surface px-[18px] py-[22px] sm:rounded-[28px] sm:p-8";
+export const PANEL_TITLE = "m-0 text-balance text-[19px] font-bold leading-[1.15] tracking-[-0.03em] sm:text-[25px]";
+export const SECTION_TITLE =
+  "m-0 text-balance text-[30px] font-bold leading-[1.04] tracking-[-0.04em] md:text-[34px] xl:text-[42px]";
+export const HERO_TITLE =
+  "m-0 text-balance text-[clamp(38px,6.2vw,84px)] font-bold leading-[0.98] tracking-[-0.05em]";
+export const LEAD = "m-0 text-pretty text-[16px] leading-normal text-muted sm:text-[17px]";
+export const PILL_LINK =
+  "inline-flex items-center justify-center gap-2.5 whitespace-nowrap rounded-full font-bold transition hover:opacity-90 active:scale-[0.98]";
 
-interface EyebrowProps {
-  children: React.ReactNode;
-  className?: string;
+/** "R$ 5.280", sem centavos, como nas prévias da página. */
+export function formatWhole(value: number): string {
+  // Espaço que não quebra: o "R$" nunca fica numa linha e o número em outra.
+  return `${value < 0 ? "−" : ""}R$\u00a0${Math.round(Math.abs(value)).toLocaleString("pt-BR")}`;
 }
 
-/** Rótulo verde em caixa alta acima dos títulos das seções. */
-export function Eyebrow({ children, className }: EyebrowProps) {
-  return (
-    <span className={cn("text-[13px] font-bold uppercase tracking-[0.08em] text-good", className)}>{children}</span>
-  );
-}
-
-interface SectionIntroProps {
-  eyebrow?: string;
+interface SectionHeadProps {
+  id: string;
   title: string;
-  aside?: string;
-  /** Dentro de uma faixa escura: rótulo lima e texto claro. */
-  onDeep?: boolean;
+  lead: string;
 }
 
-/** Rótulo, título e, à direita, uma frase de apoio que desce para baixo do título quando falta largura. */
-export function SectionIntro({ eyebrow, title, aside, onDeep = false }: SectionIntroProps) {
+/** O título de uma seção, com a frase de apoio ao lado (embaixo quando falta largura). */
+export function SectionHead({ id, title, lead }: SectionHeadProps) {
   return (
-    <div className="flex flex-wrap items-end justify-between gap-6">
-      <div className="flex max-w-[660px] flex-col gap-3.5">
-        {eyebrow && <Eyebrow className={onDeep ? "text-lime" : undefined}>{eyebrow}</Eyebrow>}
-        <h2 className={SECTION_TITLE}>{title}</h2>
-      </div>
-      {aside && (
-        <p className={cn("m-0 max-w-[400px] text-[17px] leading-[1.55]", onDeep ? "text-on-deep-muted" : "text-muted")}>
-          {aside}
-        </p>
-      )}
-    </div>
-  );
-}
-
-interface CtaLinkProps {
-  href: string;
-  children: React.ReactNode;
-  className?: string;
-  id?: string;
-}
-
-/** O botão lima com seta: a ação principal da página. */
-export function CtaLink({ href, children, className, id }: CtaLinkProps) {
-  return (
-    <Link
+    <div
       id={id}
-      href={href}
-      className={cn(
-        "inline-flex h-14 items-center justify-center gap-2.5 rounded-full bg-lime px-[26px] text-[16px] font-bold text-on-lime transition hover:brightness-95 active:scale-[0.98]",
-        className
-      )}
+      className="mb-6 mt-20 grid scroll-mt-6 items-end gap-x-[60px] gap-y-5 sm:mt-24 lg:mb-9 lg:mt-32 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]"
     >
-      {children}
-      <ArrowRight className="h-[18px] w-[18px]" strokeWidth={2.2} aria-hidden />
-    </Link>
+      <h2 className={cn(SECTION_TITLE, "display font-bold")}>{title}</h2>
+      <p className={LEAD}>{lead}</p>
+    </div>
   );
 }

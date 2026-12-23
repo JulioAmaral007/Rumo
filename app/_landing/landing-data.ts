@@ -1,60 +1,47 @@
+import type { MonthKey } from "@/types/month";
+
 /**
- * Os números inventados das prévias da landing page, os mesmos do design do dono. Nunca vêm de conta nenhuma: a página
- * é pública e não lê dado.
+ * Os números inventados da landing page, os do design do dono. Nunca vêm de conta nenhuma: a página é pública e não lê
+ * dado. O mês de exemplo é fixo (dezembro de 2026), para o calendário e as frases baterem sempre.
  */
-export const NORMAL_DAY = 192;
+export const EXAMPLE_MONTH: MonthKey = "2026-12";
+export const EXAMPLE = { hourlyRate: 30, hoursPerDay: 8, bills: 3180 } as const;
+export const EXAMPLE_DAILY = EXAMPLE.hourlyRate * EXAMPLE.hoursPerDay;
+/** Dias já lançados no exemplo de "Um lançamento por dia". */
+export const EXAMPLE_LOGGED_DAYS = 11;
 
-type CalendarKind = "early" | "logged" | "weekend" | "today" | "planned";
+/** O mesmo valor por hora em meses diferentes. */
+export const COMPARED_MONTHS: MonthKey[] = ["2026-11", "2026-12", "2027-01", "2027-02", "2027-03"];
 
-interface CalendarCell {
-  date: number;
-  kind: CalendarKind;
-  value: number | null;
-}
+export const PROJECTED_MONTHS: MonthKey[] = [
+  "2026-12",
+  "2027-01",
+  "2027-02",
+  "2027-03",
+  "2027-04",
+  "2027-05",
+  "2027-06",
+  "2027-07",
+  "2027-08",
+  "2027-09",
+  "2027-10",
+  "2027-11",
+];
 
-const WORKED = [178, 192, 97, 198, 120, 97, 169, 182, 228, 202, 204, 227, 200, 210];
-const TODAY_INDEX = 23;
-const CYCLE_START_INDEX = 3;
-
-/** Quatro semanas, de 23/11 a 20/12: o ciclo começa no dia 26, hoje é 16/12. */
-export const BIG_CALENDAR: readonly CalendarCell[] = (() => {
-  const cells: CalendarCell[] = [];
-  let worked = 0;
-  for (let index = 0; index < 28; index++) {
-    const date = index < 8 ? 23 + index : index - 7;
-    const isWeekend = index % 7 >= 5;
-    let kind: CalendarKind = "logged";
-    if (isWeekend) kind = "weekend";
-    else if (index === TODAY_INDEX) kind = "today";
-    else if (index > TODAY_INDEX) kind = "planned";
-    else if (index < CYCLE_START_INDEX) kind = "early";
-    const value = kind === "logged" ? (WORKED[worked++] ?? null) : null;
-    cells.push({ date, kind, value });
-  }
-  return cells;
-})();
-
-export const LANDING_BILLS = [
-  { name: "Contas da casa", kind: "fixo", value: "R$ 2.000,00", isPaid: false },
-  { name: "Dentista", kind: "parcela 1 de 4", value: "R$ 191,25", isPaid: false },
-  { name: "Saúde", kind: "fixo", value: "R$ 100,00", isPaid: false },
-  { name: "MEI", kind: "fixo", value: "R$ 90,00", isPaid: true },
+export const EXAMPLE_PURCHASES = [
+  { name: "notebook", amount: 300, months: 8 },
+  { name: "curso", amount: 260, months: 4 },
 ] as const;
+export const EXAMPLE_FIXED = 2470;
+export const EXAMPLE_ONE_OFF = 150;
 
-export const INSTALLMENTS = [
-  { name: "Dentista", end: "até mar/27", total: 4, paid: 1 },
-  { name: "Computador", end: "até jul/27", total: 12, paid: 4 },
-  { name: "Academia", end: "até out/27", total: 11, paid: 0 },
+export const EXAMPLE_BILLS = [
+  { name: "Casa, minha parte", value: 1800, isPaid: false },
+  { name: "Transporte", value: 300, isPaid: false },
+  { name: "Notebook, 5 de 12", value: 300, isPaid: false },
+  { name: "Curso, 3 de 6", value: 260, isPaid: false },
+  { name: "Saúde", value: 220, isPaid: false },
+  { name: "Dentista", value: 150, isPaid: false },
+  { name: "MEI", value: 90, isPaid: true },
+  { name: "Celular", value: 60, isPaid: true },
 ] as const;
-
-const MONTH_NAMES = ["dez", "jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov"];
-const SURPLUS = [1091, 1207, 1591, 1015, 1398, 1590, 1782, 1206, 1889, 1697, 1505, 1993];
-const MONTH_INSTALLMENTS = [402, 402, 402, 211, 211, 211, 211, 104, 104, 104, 0, 0];
-const FIXED = 2423;
-
-export const FORECAST_MONTHS = MONTH_NAMES.map((name, index) => ({
-  name,
-  fixed: FIXED,
-  installments: MONTH_INSTALLMENTS[index] ?? 0,
-  surplus: SURPLUS[index] ?? 0,
-}));

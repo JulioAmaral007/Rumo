@@ -1,116 +1,112 @@
-import { Check, ScanLine } from "lucide-react";
+"use client";
 
-import { cn } from "@/lib/utils";
+import { useState } from "react";
 
-import { CARD, Eyebrow, SECTION_TITLE, WRAP } from "./landing-ui";
+import { cn, formatCurrencyBRL, round2 } from "@/lib/utils";
 
-const HOUSE_POINTS = [
-  "Metade para cada um, já descontado o que entra na casa",
-  "As compras do cartão de cada um, conferidas na fatura",
-  "Comida da semana contra o limite que vocês escolheram",
-  "A foto da nota fiscal lida por IA, com os itens e os preços que mudaram",
+import { PANEL, SectionHead, WRAP } from "./landing-ui";
+
+const BASE_CARD = 1640;
+const RENT = 1200;
+const UTILITIES = 760;
+const QUICK_BUYS = [
+  { name: "Mercado", value: 86.4 },
+  { name: "Gasolina", value: 120 },
+  { name: "Carne", value: 64.9 },
 ] as const;
 
-// Nomes e números inventados. A primeira pessoa é rosa e a segunda verde, como na página da casa.
-const PEOPLE = [
-  { name: "Ana", color: "bg-partner", isPaid: true },
-  { name: "Bruno", color: "bg-lime", isPaid: false },
-] as const;
+const BLOCK =
+  "motion-size flex min-w-0 flex-col justify-center overflow-hidden whitespace-nowrap px-2.5 sm:px-5 [&>*]:overflow-hidden [&>*]:text-ellipsis";
+const NAME = "text-[14px] font-bold sm:text-[16px]";
+const VALUE = "money text-[13px] sm:text-[15px]";
 
-const HOUSE_LINES = [
-  { name: "Contas fixas", value: "R$ 1.980,00" },
-  { name: "Cartão da casa", value: "R$ 1.244,60" },
-  { name: "Caixinhas", value: "R$ 200,00" },
-  { name: "Entradas", value: "−R$ 600,00" },
-] as const;
-
-const RECEIPT_ITEMS = [
-  { name: "Arroz 5 kg", value: "R$ 27,90" },
-  { name: "Café 500 g", value: "R$ 18,49" },
-  { name: "Banana kg", value: "R$ 6,98" },
-] as const;
-
-/** O modo Casa: uma conta à parte para quem mora junto, com a divisão do mês e a leitura da nota fiscal. */
+/** A casa dividida por dois, com compras para lançar e ver a parte de cada um mudar. */
 export function HouseSection() {
+  const [buys, setBuys] = useState<number[]>([]);
+  const extra = round2(buys.reduce((sum, value) => sum + value, 0));
+  const card = round2(BASE_CARD + extra);
+  const total = round2(card + RENT + UTILITIES);
+  const each = round2(total / 2);
+
   return (
-    <section id="casa" className={`${WRAP} scroll-mt-6 pb-28`}>
-      <div className="grid items-center gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-14">
-        <div className="flex flex-col gap-6">
-          <div className="flex flex-col gap-3.5">
-            <Eyebrow>Modo Casa</Eyebrow>
-            <h2 className={SECTION_TITLE}>E as contas da casa, divididas no meio.</h2>
-          </div>
-          <p className="m-0 max-w-[520px] text-[17px] leading-[1.55] text-muted">
-            Quem mora junto entra numa conta só da casa, separada das finanças de cada um. O Rumo soma o mês e diz quanto
-            cada pessoa paga.
-          </p>
-          <ul className="m-0 flex list-none flex-col gap-3 p-0">
-            {HOUSE_POINTS.map((point) => (
-              <li key={point} className="flex items-start gap-2.5 text-[15px] leading-[1.45]">
-                <Check className="mt-0.5 h-[18px] w-[18px] flex-none text-good" strokeWidth={2.6} aria-hidden />
-                {point}
-              </li>
-            ))}
-          </ul>
-          <p className="m-0 text-[13px] text-faint">A leitura pode errar em nota amassada: você confere os itens antes de salvar.</p>
-        </div>
-
-        <div role="img" aria-label="Prévia da página da casa: cada pessoa paga R$ 1.412,30 em dezembro" className="relative pb-36 sm:pr-10">
-          <div aria-hidden className={cn(CARD, "flex flex-col gap-4 shadow-pop")}>
-            <span className="text-[12px] font-bold uppercase tracking-[0.08em] text-muted">Casa · dezembro</span>
-            <div className="flex flex-col gap-1">
-              <span className="text-[14px] text-muted">Cada um paga</span>
-              <strong className="display text-[44px] font-bold leading-none">R$ 1.412,30</strong>
+    <section className={WRAP}>
+      <SectionHead
+        id="casa"
+        title="A casa dividida sem planilha."
+        lead="Lance as contas e as compras da casa. O Rumo soma tudo, divide por dois e diz quanto cada um paga."
+      />
+      <div className={cn(PANEL, "grid gap-9 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] lg:gap-16")}>
+        <div className="flex flex-col gap-2.5">
+          <span className="text-[15px] font-medium text-muted">Cada um paga</span>
+          <span className="money whitespace-nowrap text-[38px] font-bold leading-none tracking-[-0.045em] sm:text-[48px]">
+            {formatCurrencyBRL(each)}
+          </span>
+          <div className="mt-auto flex flex-col gap-3 pt-8">
+            <span className="text-[16px] font-semibold">Lance uma compra e veja a parte mudar</span>
+            <div className="flex flex-wrap gap-2">
+              {QUICK_BUYS.map((buy) => (
+                <button
+                  key={buy.name}
+                  type="button"
+                  onClick={() => setBuys((current) => [...current, buy.value])}
+                  className="min-h-12 cursor-pointer rounded-full bg-raised px-5 text-[15px] transition-colors hover:bg-track active:scale-[0.97]"
+                >
+                  {buy.name} <strong className="font-bold">{formatCurrencyBRL(buy.value)}</strong>
+                </button>
+              ))}
             </div>
-            <div className="grid grid-cols-2 gap-2.5">
-              {PEOPLE.map((person) => (
-                <div key={person.name} className="flex items-center gap-2.5 rounded-[14px] bg-sunken px-3.5 py-3">
-                  <span className={cn("h-3 w-3 flex-none rounded-full", person.color)} />
-                  <span className="text-[14px] font-semibold">{person.name}</span>
-                  <span className={cn("ml-auto text-[12px] font-semibold", person.isPaid ? "text-good" : "text-faint")}>
-                    {person.isPaid ? "pagou" : "falta"}
+            <div className="flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1 text-[14px] text-muted">
+              {buys.length > 0 && (
+                <>
+                  <span aria-live="polite">
+                    {buys.length} {buys.length === 1 ? "compra lançada" : "compras lançadas"}, {formatCurrencyBRL(extra / 2)} a mais para
+                    cada um
                   </span>
-                </div>
-              ))}
-            </div>
-            <div className="flex flex-col text-[14px]">
-              {HOUSE_LINES.map((line) => (
-                <div key={line.name} className="flex justify-between gap-3 border-b border-line py-2">
-                  <span className="text-muted">{line.name}</span>
-                  <span className="money">{line.value}</span>
-                </div>
-              ))}
-              <div className="flex justify-between gap-3 pt-2 font-semibold">
-                <span>Total da casa</span>
-                <span className="money">R$ 2.824,60</span>
-              </div>
+                  <button
+                    type="button"
+                    onClick={() => setBuys([])}
+                    className="min-h-11 cursor-pointer font-semibold text-ink underline underline-offset-[3px]"
+                  >
+                    Limpar
+                  </button>
+                </>
+              )}
             </div>
           </div>
-
-          <div
-            aria-hidden
-            className="absolute bottom-0 right-0 flex w-[min(280px,100%)] flex-col gap-2.5 rounded-[22px] bg-deep p-5 text-on-deep shadow-pop"
-          >
-            <div className="flex items-center justify-between gap-3">
-              <span className="flex items-center gap-2 text-[12px] font-bold uppercase tracking-[0.08em] text-on-deep-muted">
-                <ScanLine className="h-4 w-4" />
-                Nota lida
-              </span>
-              <span className="text-[12px] text-on-deep-muted">23 itens</span>
+        </div>
+        <div className="flex min-w-0 flex-col gap-2.5">
+          <div className="flex justify-between gap-3 text-[15px] text-muted">
+            <span>Para onde vai</span>
+            <span>
+              <strong className="money text-ink">{formatCurrencyBRL(total)}</strong> no mês
+            </span>
+          </div>
+          <div className="flex h-[108px] gap-1.5 sm:h-32">
+            <div className={cn(BLOCK, "rounded-[10px] rounded-tl-[24px] bg-asset-fii text-on-asset max-sm:whitespace-normal")} style={{ flex: `${card} 1 0px` }}>
+              <strong className={cn(NAME, "leading-tight")}>Cartão da casa</strong>
+              <span className={VALUE}>{formatCurrencyBRL(card)}</span>
             </div>
-            <div className="flex items-baseline justify-between gap-3">
-              <strong className="text-[15px]">Mercado do bairro</strong>
-              <strong className="money text-[15px]">R$ 287,40</strong>
+            <div className={cn(BLOCK, "rounded-[10px] bg-raised")} style={{ flex: `${RENT} 1 0px` }}>
+              <strong className={NAME}>Aluguel</strong>
+              <span className={VALUE}>{formatCurrencyBRL(RENT)}</span>
             </div>
-            <div className="flex flex-col gap-1 border-t border-deep-line pt-2 text-[12px] text-on-deep-muted">
-              {RECEIPT_ITEMS.map((item) => (
-                <div key={item.name} className="flex justify-between gap-3">
-                  <span>{item.name}</span>
-                  <span>{item.value}</span>
-                </div>
-              ))}
+            <div className={cn(BLOCK, "rounded-[10px] rounded-tr-[24px] bg-raised max-sm:whitespace-normal")} style={{ flex: `${UTILITIES} 1 0px` }}>
+              <strong className={cn(NAME, "leading-tight")}>Luz e água</strong>
+              <span className={cn(VALUE, "max-sm:hidden")}>{formatCurrencyBRL(UTILITIES)}</span>
             </div>
           </div>
+          {/* Como na página Casa: a primeira pessoa é rosa e a segunda, verde. */}
+          <div className="flex h-[108px] gap-1.5 sm:h-32">
+            <div className={cn(BLOCK, "flex-1 rounded-[10px] rounded-bl-[24px] bg-partner text-on-lime")}>
+              <strong className={NAME}>Ana</strong>
+              <span className={VALUE}>{formatCurrencyBRL(each)}</span>
+            </div>
+            <div className={cn(BLOCK, "flex-1 rounded-[10px] rounded-br-[24px] bg-lime text-on-lime")}>
+              <strong className={NAME}>Léo</strong>
+              <span className={VALUE}>{formatCurrencyBRL(each)}</span>
+            </div>
+          </div>
+          <span className="text-[15px] text-muted">Quem paga</span>
         </div>
       </div>
     </section>

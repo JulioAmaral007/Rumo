@@ -3,39 +3,37 @@ import { Check } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
-import { Eyebrow, SECTION_TITLE, START_HREF, WRAP } from "./landing-ui";
+import { PILL_LINK, START_HREF, SectionHead, WRAP } from "./landing-ui";
 
 const PLANS = [
   {
     name: "Grátis",
-    tag: null,
     price: "R$ 0",
     period: "para sempre",
-    text: "Tudo para organizar o mês de quem ganha por hora.",
+    text: "Para organizar o mês de quem ganha por hora.",
     cta: "Criar conta grátis",
     isFeatured: false,
     items: [
-      "Lançamento do dia e cronômetro",
-      "Previsão do salário do ciclo",
-      "Contas, parcelas e avulsos",
-      "Ganhos por dia no calendário",
+      "Lançar o dia e usar o cronômetro",
+      "Ver quanto vai sobrar no mês",
+      "Contas, parcelas e gastos avulsos",
+      "Dias trabalhados no calendário",
       "Reserva de emergência",
     ],
   },
   {
     name: "Rumo+",
-    tag: "Mais completo",
     price: "R$ 14,90",
     period: "por mês",
-    text: "Para quem já tem sobra e quer fazer o dinheiro trabalhar.",
+    text: "Para quem divide a casa e quer fazer o dinheiro render.",
     cta: "Testar 14 dias grátis",
     isFeatured: true,
     items: [
       "Tudo do plano Grátis",
-      "Os próximos 12 meses e o que fazer com a sobra",
+      "Os próximos 12 meses",
+      "Contas da casa divididas por dois",
       "Carteira com limites e próximo aporte",
       "Viver de renda, conta por conta",
-      "Para estudar e preço teto com checklist",
     ],
   },
 ] as const;
@@ -43,62 +41,39 @@ const PLANS = [
 /** Dois planos, o completo no card escuro. */
 export function PlansSection() {
   return (
-    <section id="planos" className={`${WRAP} flex scroll-mt-6 flex-col gap-12 pb-24 pt-28`}>
-      <div className="flex flex-col items-center gap-3.5 text-center">
-        <Eyebrow>Planos</Eyebrow>
-        <h2 className={cn(SECTION_TITLE, "max-w-[640px]")}>Comece pelo mês. Depois, cuide do que sobra.</h2>
-        <p className="m-0 max-w-[520px] text-[17px] leading-[1.55] text-muted">
-          Sem cartão para começar. Troque de plano quando quiser, sem perder nenhum lançamento.
-        </p>
-      </div>
-      <div className="mx-auto grid w-full max-w-[920px] gap-5 md:grid-cols-2">
+    <section className={WRAP}>
+      <SectionHead id="planos" title="Comece pelo mês. Depois, cuide do que sobra." lead="O plano Grátis já responde quanto vai sobrar." />
+      <div className="grid gap-5 lg:grid-cols-2">
         {PLANS.map((plan) => (
           <div
             key={plan.name}
             className={cn(
-              "flex flex-col gap-[22px] rounded-[28px] border p-8",
-              plan.isFeatured ? "border-deep bg-deep text-on-deep" : "border-line bg-surface text-ink"
+              "flex min-w-0 flex-col gap-[26px] rounded-[24px] px-[18px] py-[26px] sm:rounded-[28px] sm:p-10",
+              plan.isFeatured ? "bg-deep text-on-deep" : "bg-surface"
             )}
           >
-            <div className="flex items-center justify-between gap-3">
-              <strong className="text-[22px] tracking-[-0.02em]">{plan.name}</strong>
-              {plan.tag && (
-                <span className="rounded-full bg-lime px-3 py-[5px] text-[12px] font-bold text-on-lime">{plan.tag}</span>
-              )}
+            <div className="flex flex-col gap-3">
+              <h3 className="m-0 text-[22px] font-bold tracking-[-0.03em]">{plan.name}</h3>
+              <div className="flex items-baseline gap-2.5">
+                <span className="money whitespace-nowrap text-[46px] font-bold leading-none tracking-[-0.055em] sm:text-[60px]">{plan.price}</span>
+                <span className={cn("whitespace-nowrap text-[15px]", plan.isFeatured ? "text-on-deep-muted" : "text-muted")}>{plan.period}</span>
+              </div>
+              <p className={cn("m-0 text-[16px]", plan.isFeatured ? "text-on-deep-muted" : "text-muted")}>{plan.text}</p>
             </div>
-            <div className="flex items-baseline gap-1.5">
-              <span className="display text-[52px] font-bold leading-none">{plan.price}</span>
-              <span className={cn("text-[15px]", plan.isFeatured ? "text-on-deep-muted" : "text-muted")}>{plan.period}</span>
-            </div>
-            <span className={cn("text-[15px] leading-normal", plan.isFeatured ? "text-on-deep-muted" : "text-muted")}>
-              {plan.text}
-            </span>
-            <Link
-              href={START_HREF}
-              className={cn(
-                "flex h-[52px] items-center justify-center rounded-full text-[15px] font-bold transition hover:brightness-95",
-                plan.isFeatured ? "bg-lime text-on-lime" : "border-[1.5px] border-ink bg-surface text-ink"
-              )}
-            >
-              {plan.cta}
-            </Link>
-            <ul
-              className={cn(
-                "m-0 flex list-none flex-col gap-3 border-t p-0 pt-[22px]",
-                plan.isFeatured ? "border-deep-line" : "border-line"
-              )}
-            >
+            <ul className="m-0 flex list-none flex-col gap-3 p-0 text-[16px]">
               {plan.items.map((item) => (
-                <li key={item} className="flex items-start gap-2.5 text-[15px] leading-[1.4]">
-                  <Check
-                    className={cn("mt-px h-[18px] w-[18px] flex-none", plan.isFeatured ? "text-lime" : "text-good")}
-                    strokeWidth={2.6}
-                    aria-hidden
-                  />
+                <li key={item} className="flex gap-3">
+                  <Check className="mt-[3px] h-[18px] w-[18px] flex-none" strokeWidth={2.6} aria-hidden />
                   {item}
                 </li>
               ))}
             </ul>
+            <Link
+              href={START_HREF}
+              className={cn(PILL_LINK, "mt-auto h-[60px] text-[16px]", plan.isFeatured ? "bg-on-deep text-on-lime" : "bg-raised text-ink")}
+            >
+              {plan.cta}
+            </Link>
           </div>
         ))}
       </div>
