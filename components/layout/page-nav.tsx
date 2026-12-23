@@ -151,7 +151,9 @@ export function PageNav({ current, month, className, isDock = false }: PageNavPr
           className={cn(
             PILL_OPTION,
             isDock ? "min-w-0 flex-1 flex-col gap-0.5 px-1 text-[11px] active:scale-[0.97]" : "px-3 md:px-3.5 lg:px-[18px]",
-            id === shown ? PILL_OPTION_SELECTED : PILL_OPTION_IDLE
+            id === shown ? PILL_OPTION_SELECTED : PILL_OPTION_IDLE,
+            // Na barra translúcida o texto de apoio some sobre os cards escuros: vai em tinta cheia.
+            isDock && id !== shown && "text-ink"
           )}
         >
           <Icon className={cn("relative flex-none", isDock ? "h-[18px] w-[18px]" : "h-4 w-4")} aria-hidden />

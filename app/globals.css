@@ -68,6 +68,8 @@
 
   /* Vidro da barra do celular: fundo, contorno, brilho das bordas e sombra. */
   --glass-bg: rgb(255 255 255 / 0.42);
+  /* A barra do celular passa por cima dos cards escuros: mais cheia que o vidro, para os nomes passarem de 4,5:1. */
+  --dock-bg: rgb(255 255 255 / 0.72);
   --glass-line: rgb(14 74 67 / 0.1);
   --glass-shine: rgb(255 255 255 / 0.9);
   --glass-shade: rgb(14 74 67 / 0.18);
@@ -126,6 +128,7 @@
   --on-deep-warn: #f2a65e;
 
     --glass-bg: rgb(29 48 41 / 0.42);
+    --dock-bg: rgb(29 48 41 / 0.72);
     --glass-line: rgb(255 255 255 / 0.12);
     --glass-shine: rgb(255 255 255 / 0.22);
     --glass-shade: rgb(0 0 0 / 0.55);
@@ -178,6 +181,7 @@
   --on-deep-warn: #f2a65e;
 
   --glass-bg: rgb(29 48 41 / 0.42);
+  --dock-bg: rgb(29 48 41 / 0.72);
   --glass-line: rgb(255 255 255 / 0.12);
   --glass-shine: rgb(255 255 255 / 0.22);
   --glass-shade: rgb(0 0 0 / 0.55);
@@ -324,12 +328,13 @@
   }
 
   /*
-   * A barra do celular, no vidro líquido do iOS: mais transparente e com desfoque mais forte que o `.glass`, contorno
-   * só de luz (o brilho da borda de cima e de baixo, em vez de uma linha) e a sombra suave embaixo. A borda do trilho
-   * fica transparente no componente, porque uma classe de utilitário vence a deste arquivo.
+   * A barra do celular, no vidro líquido do iOS: mais cheia que o `.glass` (os nomes precisam ser lidos
+   * sobre os cards escuros) e com desfoque mais forte, contorno só de luz (o brilho da borda de cima e de baixo, em vez
+   * de uma linha) e a sombra suave embaixo. A borda do trilho fica transparente no
+   * componente, porque uma classe de utilitário vence a deste arquivo.
    */
   .glass-dock {
-    background-color: color-mix(in srgb, var(--glass-bg) 70%, transparent);
+    background-color: var(--dock-bg);
     background-image: linear-gradient(
       to bottom,
       color-mix(in srgb, var(--glass-shine) 30%, transparent),
