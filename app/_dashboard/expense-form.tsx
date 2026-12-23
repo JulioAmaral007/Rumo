@@ -74,7 +74,10 @@ function preview(values: ExpenseFormValues, month: MonthKey): string | null {
 
   const lastMonth = shiftMonth(month, total - current);
   const each = getInstallmentAmount(values.amount, values.installments);
-  const split = each !== null ? `${total} parcelas de ${formatCurrencyBRL(each)} · ` : "";
+  // Só o valor da parcela é guardado: quando a divisão não fecha, a soma difere do total digitado em centavos.
+  const sum = each !== null ? round2(each * total) : 0;
+  const rounding = sum !== parseCurrencyInput(values.amount) ? ` (somam ${formatCurrencyBRL(sum)})` : "";
+  const split = each !== null ? `${total} parcelas de ${formatCurrencyBRL(each)}${rounding} · ` : "";
   return `${split}Última parcela em ${monthLabel(lastMonth)}.`;
 }
 
