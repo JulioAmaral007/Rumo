@@ -9,6 +9,7 @@ import {
   getHouseMonth,
   getInvoiceCycle,
   getInvoiceItems,
+  type BillLine,
   type HouseMonth,
 } from "./house-summary.service";
 
@@ -62,21 +63,69 @@ export interface Change {
   delta: number;
 }
 
-/** O que subiu e o que caiu de um mês para o outro, do maior aumento à maior queda. */
-export function getChanges(previous: MonthSnapshot, current: MonthSnapshot, names: Record<PurchaseCategory, string>): Change[] {
+/** Uma conta sem valor em um dos dois meses (a que ainda não chegou): não há o que comparar. */
+export interface MissingBill {
+  id: string;
+  name: string;
+  /** O mês em que falta o valor. */
+  month: MonthKey;
+}
+
+export interface Comparison {
+  /** Do maior aumento à maior queda. */
+  changes: Change[];
+  /** A soma das mudanças: a diferença entre os meses só com o que dá para comparar. */
+  difference: number;
+  missing: MissingBill[];
+}
+
+/** As contas que se digitam, com o valor do mês: a simples ou, na conta com itens, cada item. */
+function getTypedBills({ summary }: MonthSnapshot): Map<string, { name: string; value: number | null }> {
+  const typed = summary.expenses.flatMap((line): Pick<BillLine, "bill" | "value">[] =>
+    line.children.length > 0 ? line.children : [line]
+  );
+  return new Map(typed.map(({ bill, value }) => [bill.id, { name: bill.name, value }]));
+}
+
+/** As contas que existem nos dois meses mas só têm valor em um deles. Uma conta nova ou encerrada não entra aqui. */
+function findMissingBills(previous: MonthSnapshot, current: MonthSnapshot): MissingBill[] {
+  const before = getTypedBills(previous);
+  return [...getTypedBills(current)].flatMap(([id, now]) => {
+    const old = before.get(id);
+    if (!old || (old.value === null) === (now.value === null)) return [];
+    return [{ id, name: now.name, month: now.value === null ? current.month : previous.month }];
+  });
+}
+
+/**
+ * O que subiu e o que caiu de um mês para o outro. A conta que ainda não chegou fica de fora dos dois lados: contada
+ * como zero, ela pareceria economia.
+ */
+export function getChanges(
+  previous: MonthSnapshot,
+  current: MonthSnapshot,
+  names: Record<PurchaseCategory, string>
+): Comparison {
+  const missing = findMissingBills(previous, current);
+  const missingIds = new Set(missing.map((bill) => bill.id));
   const toValues = (snapshot: MonthSnapshot) => {
     const values = new Map<string, { name: string; value: number }>();
     for (const [key, value] of Object.entries(snapshot.categories)) {
       values.set(key, { name: names[key as PurchaseCategory], value });
     }
-    for (const line of snapshot.summary.expenses) values.set(line.bill.id, { name: line.bill.name, value: line.value ?? 0 });
+    for (const { bill, value, children } of snapshot.summary.expenses) {
+      if (missingIds.has(bill.id)) continue;
+      const comparable = children.filter((child) => !missingIds.has(child.bill.id));
+      const total = children.length > 0 ? comparable.reduce((sum, child) => sum + (child.value ?? 0), 0) : (value ?? 0);
+      values.set(bill.id, { name: bill.name, value: total });
+    }
     values.set("boxes", { name: "Caixinhas", value: snapshot.summary.saved });
     return values;
   };
   const before = toValues(previous);
   const after = toValues(current);
 
-  return [...new Set([...before.keys(), ...after.keys()])]
+  const changes = [...new Set([...before.keys(), ...after.keys()])]
     .map((id) => {
       const old = before.get(id);
       const now = after.get(id);
@@ -90,6 +139,8 @@ export function getChanges(previous: MonthSnapshot, current: MonthSnapshot, name
     .filter((change) => !change.isEmpty)
     .map(({ id, name, delta }) => ({ id, name, delta }))
     .sort((a, b) => b.delta - a.delta);
+
+  return { changes, difference: round2(changes.reduce((sum, change) => sum + change.delta, 0)), missing };
 }
 
 export interface PaceLine {

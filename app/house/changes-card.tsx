@@ -5,8 +5,8 @@ import { ArrowLeftRight, Lightbulb } from "lucide-react";
 
 import { Card } from "@/components/ui/card";
 import { monthName } from "@/lib/month";
-import { capitalize, cn, formatCurrencyBRL, round2 } from "@/lib/utils";
-import type { Change, MonthSnapshot } from "@/services/house-compare.service";
+import { capitalize, cn, formatCurrencyBRL } from "@/lib/utils";
+import type { Comparison, MissingBill, MonthSnapshot } from "@/services/house-compare.service";
 import type { MonthKey } from "@/types/month";
 
 const money = (value: number) => formatCurrencyBRL(Math.abs(value));
@@ -15,15 +15,20 @@ interface ChangesCardProps {
   /** `null` sem dois meses para comparar. */
   previous: MonthSnapshot | null;
   current: MonthSnapshot | null;
-  changes: Change[];
+  comparison: Comparison | null;
   month: MonthKey;
   isOpen: boolean;
   className?: string;
 }
 
+/** "Água (sem valor em dezembro)": o que ficou fora da comparação e por quê. */
+function describeMissing(missing: MissingBill[]): string {
+  return missing.map((bill) => `${bill.name} (sem valor em ${monthName(bill.month)})`).join(", ");
+}
+
 /** O que mudou do mês anterior para este: barras para a direita gastaram mais, para a esquerda, menos. */
-export const ChangesCard = memo(function ChangesCard({ previous, current, changes, month, isOpen, className }: ChangesCardProps) {
-  const difference = previous && current ? round2(current.summary.total - previous.summary.total) : 0;
+export const ChangesCard = memo(function ChangesCard({ previous, current, comparison, month, isOpen, className }: ChangesCardProps) {
+  const { changes, difference, missing } = comparison ?? { changes: [], difference: 0, missing: [] };
   const widest = Math.max(1, ...changes.map((change) => Math.abs(change.delta)));
   // O item que mais puxou na mesma direção do total.
   const main = difference > 0 ? changes[0] : changes.at(-1);
@@ -86,6 +91,9 @@ export const ChangesCard = memo(function ChangesCard({ previous, current, change
               </li>
             ))}
           </ul>
+          {missing.length > 0 && (
+            <p className="text-[12px] leading-relaxed text-faint">Fora da comparação: {describeMissing(missing)}.</p>
+          )}
           {main && explains > 0 && (
             <p className="mt-auto flex gap-3 rounded-[16px] bg-sunken px-4 py-3.5 text-[13px] leading-relaxed text-muted">
               <Lightbulb className="mt-0.5 h-4 w-4 flex-none text-good" aria-hidden />

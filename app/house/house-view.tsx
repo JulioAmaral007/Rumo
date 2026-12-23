@@ -112,7 +112,7 @@ export function HouseView() {
       history: compareService.getHistory(house, month, period),
       previous: pair?.previous ?? null,
       current: pair?.current ?? null,
-      changes: pair ? compareService.getChanges(pair.previous, pair.current, CATEGORY_NAMES) : [],
+      changes: pair ? compareService.getChanges(pair.previous, pair.current, CATEGORY_NAMES) : null,
       pace: compareService.getPace(house, month, today),
       receipts: receiptService.getReceiptStats(house, month, period),
       groups: productService.getGroupBreakdown(periodReceipts),
@@ -231,7 +231,7 @@ export function HouseView() {
             <ChangesCard
               previous={comparison.previous}
               current={comparison.current}
-              changes={comparison.changes}
+              comparison={comparison.changes}
               month={month}
               isOpen={isOpen}
               className="min-w-0 [grid-area:changes]"
