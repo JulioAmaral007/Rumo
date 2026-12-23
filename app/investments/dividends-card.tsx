@@ -214,7 +214,7 @@ export function DividendsCard({ summary, assets, status, fixedMonthly, className
         <Sheet
           variant="modal"
           title="Anotar provento"
-          subtitle={`${monthLabel(month)} · para o que a brapi não informa ou informa diferente`}
+          subtitle={`${capitalize(monthLabel(month))} · para o que a brapi não informa ou informa diferente`}
           onClose={() => setIsAdding(false)}
         >
           <DividendForm

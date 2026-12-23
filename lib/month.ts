@@ -61,10 +61,9 @@ export function monthName(key: MonthKey): string {
   return MONTH_NAMES[parseMonthKey(key).monthIndex].toLowerCase();
 }
 
-/** Ex.: "Novembro de 2026". */
+/** Para o meio de frases, ex.: "novembro de 2026"; no começo, use `capitalize`. */
 export function monthLabel(key: MonthKey): string {
-  const { year, monthIndex } = parseMonthKey(key);
-  return `${MONTH_NAMES[monthIndex]} de ${year}`;
+  return `${monthName(key)} de ${parseMonthKey(key).year}`;
 }
 
 /** Ex.: "nov/26". */
