@@ -46,9 +46,7 @@ function Headline({ total, balance, isPast }: { total: number; balance: MonthBal
 
   if (total === 0) {
     return (
-      <>
-        Nada para pagar neste mês.
-      </>
+      <>Nada para pagar neste mês.</>
     );
   }
 
@@ -82,7 +80,8 @@ function describeResult(total: number, balance: MonthBalance) {
 
   const detail =
     total === 0
-      ? "Sem gastos neste mês."
+      ? // A frase de cima já diz que não há o que pagar.
+        ""
       : value > 0 && round2(value - total) >= 0
         ? `Isso é ${percent.format(total / value)} do que você ganhou.`
         : "Isso é mais do que você ganhou.";
