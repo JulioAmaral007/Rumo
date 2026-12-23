@@ -24,7 +24,7 @@ import { getTrainedDates, getWeekDates } from "./workout.service";
 // ---------------------------------------------------------------------------------------------------------------
 // Fechamento do mês
 
-/** O ciclo já fechou (passou do dia 25) e tem ao menos um lançamento: só então há o que comparar. */
+/** O ciclo já fechou (passou do fechamento) e tem ao menos um lançamento: só então há o que comparar. */
 function isCycleClosed(earnings: CycleEarnings, today: string): boolean {
   return earnings.end < today && !earnings.isUnknown;
 }

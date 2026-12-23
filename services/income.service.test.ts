@@ -2,10 +2,11 @@ import { describe, expect, it } from "vitest";
 
 import type { Income, MonthBalance } from "@/types/income";
 
+import { EMPTY_PAY_CYCLE } from "@/schemas/pay-cycle.schema";
 import { getCatchUp, getCycleEarnings, getCycleHours, getRecovery, getWorkMinutes, splitSurplus } from "./income.service";
 
 const TODAY = "2026-12-08";
-const WORK = { hourlyRate: 24, hoursPerDay: 8 };
+const WORK = { hourlyRate: 24, hoursPerDay: 8, payCycle: EMPTY_PAY_CYCLE };
 
 // Ciclo de dezembro: começa na quinta, 26/11. Um dia normal vale R$ 192.
 const daysOf = (daily: Income["daily"]) =>

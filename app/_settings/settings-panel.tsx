@@ -1,7 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { Clock, DatabaseBackup, House, Sparkles, TrendingUp } from "lucide-react";
+import { CalendarRange, Clock, DatabaseBackup, House, Sparkles, TrendingUp } from "lucide-react";
 import { toast } from "sonner";
 
 import { dataStore } from "@/repositories/data-store";
@@ -12,6 +12,7 @@ import { YieldSettingsForm } from "../investments/yield-settings-form";
 import { AiAnalysis } from "./ai-analysis";
 import { BackupBlock } from "./backup-block";
 import { DataSection } from "./data-section";
+import { PayCycleSettings } from "./pay-cycle-settings";
 import { SettingsSection } from "./settings-section";
 
 /**
@@ -75,6 +76,14 @@ export function SettingsPanel({ isHouse = false }: { isHouse?: boolean }) {
           onDone={saved}
           embedded
         />
+      </SettingsSection>
+      <SettingsSection
+        icon={CalendarRange}
+        title="Ciclo do salário"
+        description="O salário de um mês é o que você ganha até o fechamento dele. Mudar as datas só reagrupa os dias: os valores lançados não mudam."
+        className="lg:col-span-2"
+      >
+        <PayCycleSettings payCycle={income.payCycle} />
       </SettingsSection>
       <SettingsSection
         icon={Sparkles}

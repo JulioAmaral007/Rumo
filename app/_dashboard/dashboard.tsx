@@ -112,6 +112,7 @@ export function Dashboard() {
     return {
       hasExpenses: expenses.some((expense) => !expense.deletedAt),
       work: { hourlyRate: income.hourlyRate, hoursPerDay: income.hoursPerDay },
+      payCycle: income.payCycle,
       dailyPlan: incomeService.getDailyPlan(income),
       hours: incomeService.getCycleHours(earnings.days, income.hoursPerDay),
       summary,
@@ -220,6 +221,7 @@ export function Dashboard() {
           <Calendar
             key={month}
             earnings={data.earnings}
+            payCycle={data.payCycle}
             hourlyRate={data.work.hourlyRate}
             hoursPerDay={data.work.hoursPerDay}
             today={todayDate}

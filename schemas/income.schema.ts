@@ -2,6 +2,9 @@ import { z } from "zod";
 
 import { MAX_DAY_MINUTES } from "@/lib/hours";
 import { isDateValue } from "@/lib/month";
+import type { Income } from "@/types/income";
+
+import { EMPTY_PAY_CYCLE, payCycleSchema } from "./pay-cycle.schema";
 
 const DEFAULT_HOURLY_RATE = 24;
 const DEFAULT_HOURS_PER_DAY = 8;
@@ -33,13 +36,16 @@ export const incomeSchema = z.object({
   daily: z.record(dateSchema, z.number().min(0)).default({}),
   /** As horas de cada dia lançado; dias antigos, lançados em valor, não têm. */
   hours: z.record(dateSchema, workedHoursSchema).default({}),
+  /** Opcional no backup: um arquivo antigo, sem ele, mantém o ciclo configurado. */
+  payCycle: payCycleSchema.optional(),
 });
 
-export const EMPTY_INCOME: z.infer<typeof incomeSchema> = {
+export const EMPTY_INCOME: Income = {
   hourlyRate: DEFAULT_HOURLY_RATE,
   hoursPerDay: DEFAULT_HOURS_PER_DAY,
   daily: {},
   hours: {},
+  payCycle: EMPTY_PAY_CYCLE,
 };
 
 /** O lançamento de um dia são as horas; o valor é calculado. Zero e zero = não trabalhou. */

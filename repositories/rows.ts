@@ -6,6 +6,7 @@ import { assetsSchema } from "@/schemas/asset.schema";
 import { storedExpensesSchema } from "@/schemas/expense.schema";
 import { DEFAULT_HOUSE_SETTINGS, houseSchema } from "@/schemas/house.schema";
 import { EMPTY_INCOME, incomeSchema } from "@/schemas/income.schema";
+import { EMPTY_PAY_CYCLE, payCycleSchema } from "@/schemas/pay-cycle.schema";
 import { EMPTY_PORTFOLIO, portfolioSchema } from "@/schemas/investment.schema";
 import { suggestionsSchema } from "@/schemas/suggestion.schema";
 import { workoutSchema } from "@/schemas/workout.schema";
@@ -39,6 +40,7 @@ export interface SettingsRow {
   hours_per_day: number;
   cdi_rate: number;
   cdi_percent: number;
+  pay_cycle: unknown;
 }
 
 export interface WorkDayRow {
@@ -114,12 +116,14 @@ export function toIncome(settings: SettingsRow | null, days: WorkDayRow[]): Inco
       hours[row.day] = { morning: row.morning_minutes, afternoon: row.afternoon_minutes };
     }
   }
-  return incomeSchema.parse({
+  const income = incomeSchema.parse({
     hourlyRate: settings?.hourly_rate ?? EMPTY_INCOME.hourlyRate,
     hoursPerDay: settings?.hours_per_day ?? EMPTY_INCOME.hoursPerDay,
     daily,
     hours,
   });
+  // Com a linha e sem a coluna (SQL por rodar), a leitura falha em vez de ignorar o ciclo configurado.
+  return { ...income, payCycle: settings ? payCycleSchema.parse(settings.pay_cycle) : EMPTY_PAY_CYCLE };
 }
 
 export function fromDayEntry(day: string, { amount, hours }: DayEntry): WorkDayRow {

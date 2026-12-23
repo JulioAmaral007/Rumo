@@ -8,6 +8,7 @@ import type { Expense, Occurrence, TimelineRow } from "@/types/expense";
 import type { BackupFile } from "@/schemas/backup.schema";
 import { EMPTY_HOUSE } from "@/schemas/house.schema";
 import { EMPTY_INCOME } from "@/schemas/income.schema";
+import { EMPTY_PAY_CYCLE } from "@/schemas/pay-cycle.schema";
 import { EMPTY_PORTFOLIO } from "@/schemas/investment.schema";
 import { EMPTY_SUGGESTIONS } from "@/schemas/suggestion.schema";
 import { EMPTY_WORKOUT } from "@/schemas/workout.schema";
@@ -34,8 +35,6 @@ import {
   getBalances,
   getCycleEarnings,
   getEarningsGoal,
-  getPayCycle,
-  getPayMonth,
   getShortMonths,
   removeDailyEarning,
   restoreDailyEarning,
@@ -55,7 +54,7 @@ vi.mock("@/repositories/database", () => ({
     const portfolio = investments ?? remote.data?.portfolio ?? EMPTY_PORTFOLIO;
     remote.data = structuredClone({
       expenses,
-      income,
+      income: { ...income, payCycle: income.payCycle ?? remote.data?.income.payCycle ?? EMPTY_PAY_CYCLE },
       portfolio,
       assets: assets ?? remote.data?.assets ?? [],
       workout: workout ?? remote.data?.workout ?? EMPTY_WORKOUT,
@@ -224,18 +223,6 @@ describe("dados e gráficos", () => {
   it("escolhe um eixo com passos redondos", () => {
     expect(getAxisScale(3482)).toEqual({ max: 4000, ticks: [0, 1000, 2000, 3000, 4000] });
     expect(getAxisScale(0).max).toBeGreaterThan(0);
-  });
-});
-
-describe("ciclo do salário (26 a 25)", () => {
-  it("o salário de um mês vai do dia 26 anterior ao dia 25, inclusive na virada do ano", () => {
-    expect(getPayCycle("2026-12")).toEqual({ month: "2026-12", start: "2026-11-26", end: "2026-12-25" });
-    expect(getPayCycle("2027-01")).toMatchObject({ start: "2026-12-26", end: "2027-01-25" });
-    expect([getPayMonth("2026-11-25"), getPayMonth("2026-11-26"), getPayMonth("2026-12-31")]).toEqual([
-      "2026-11",
-      "2026-12",
-      "2027-01",
-    ]);
   });
 });
 
@@ -448,7 +435,7 @@ describe("salário previsto", () => {
 
   it("lê do banco os dias antigos, lançados em valor e sem horas", () => {
     const days = [{ day: "2026-11-26", amount: 210, morning_minutes: null, afternoon_minutes: null }];
-    expect(toIncome(null, days)).toEqual({ hourlyRate: 24, hoursPerDay: 8, daily: { "2026-11-26": 210 }, hours: {} });
+    expect(toIncome(null, days)).toEqual({ hourlyRate: 24, hoursPerDay: 8, daily: { "2026-11-26": 210 }, hours: {}, payCycle: EMPTY_PAY_CYCLE });
   });
 
 });

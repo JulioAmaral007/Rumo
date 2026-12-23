@@ -28,9 +28,18 @@ export interface Income {
   daily: Record<string, number>;
   /** As horas que deram origem ao ganho do dia, pela mesma data. */
   hours: Record<string, WorkedHours>;
+  /** Quando cada ciclo do salário fecha. */
+  payCycle: PayCycleRules;
 }
 
-/** O período que forma o salário de um mês: do dia 26 do mês anterior ao dia 25. */
+export interface PayCycleRules {
+  /** Dia em que o ciclo fecha, a partir de cada mês; antes de qualquer mudança, o 25. */
+  closingDays: Record<MonthKey, number>;
+  /** Fechamento próprio de um ciclo só ("YYYY-MM-DD", dentro do mês dele). */
+  ends: Record<MonthKey, string>;
+}
+
+/** O período que forma o salário de um mês: do dia seguinte ao fechamento anterior até o dele. */
 export interface PayCycle {
   month: MonthKey;
   /** "YYYY-MM-DD" */

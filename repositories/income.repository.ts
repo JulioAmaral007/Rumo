@@ -1,5 +1,5 @@
 import type { WorkSettingsInput } from "@/schemas/income.schema";
-import type { DayEntry, Income } from "@/types/income";
+import type { DayEntry, Income, PayCycleRules } from "@/types/income";
 
 import * as database from "./database";
 import { dataStore } from "./data-store";
@@ -12,6 +12,13 @@ export async function saveWorkSettings(settings: WorkSettingsInput): Promise<voi
   await dataStore.write(
     (data) => ({ ...data, income: { ...data.income, ...settings } }),
     () => database.saveWorkSettings(settings)
+  );
+}
+
+export async function savePayCycle(payCycle: PayCycleRules): Promise<void> {
+  await dataStore.write(
+    (data) => ({ ...data, income: { ...data.income, payCycle } }),
+    () => database.savePayCycle(payCycle)
   );
 }
 

@@ -1,5 +1,5 @@
 import { getHolidayName } from "@/lib/holidays";
-import { addDaysToDate, dateInMonth, currentMonthKey, shiftMonth, weekdayOfDate } from "@/lib/month";
+import { addDaysToDate, currentMonthKey, weekdayOfDate } from "@/lib/month";
 import { round2 } from "@/lib/utils";
 import * as incomeRepository from "@/repositories/income.repository";
 import type { DailyHoursInput, WorkSettingsInput } from "@/schemas/income.schema";
@@ -14,34 +14,18 @@ import type {
   EarningsGoal,
   Income,
   MonthBalance,
-  PayCycle,
+  PayCycleRules,
   WorkedHours,
 } from "@/types/income";
 import type { MonthKey } from "@/types/month";
 
-/** O salário fecha no dia 25: o ciclo seguinte começa no 26. */
-const CYCLE_START_DAY = 26;
+import { getPayCycle } from "./pay-cycle.service";
 
 /** Segunda a sexta. Fim de semana só conta quando é lançado. */
 const WORK_WEEKDAYS = [1, 2, 3, 4, 5];
 
 // ---------------------------------------------------------------------------------------------------------------
 // Cálculos (funções puras)
-
-/** O salário de um mês é o ciclo que fecha nele (dezembro: 26/11 a 25/12). */
-export function getPayCycle(month: MonthKey): PayCycle {
-  return {
-    month,
-    start: dateInMonth(shiftMonth(month, -1), CYCLE_START_DAY),
-    end: dateInMonth(month, CYCLE_START_DAY - 1),
-  };
-}
-
-/** Em qual salário entra o que foi ganho em `date`. */
-export function getPayMonth(date: string): MonthKey {
-  const month = date.slice(0, 7);
-  return Number(date.slice(8, 10)) >= CYCLE_START_DAY ? shiftMonth(month, 1) : month;
-}
 
 /** O valor de um dia normal de trabalho. */
 export function getDailyPlan({ hourlyRate, hoursPerDay }: Income): number {
@@ -66,8 +50,8 @@ function isWorkDay(date: string): boolean {
 }
 
 /** Quantos dias úteis tem o ciclo do mês (sem os feriados nacionais). */
-export function countWorkDays(month: MonthKey): number {
-  const { start, end } = getPayCycle(month);
+export function countWorkDays(month: MonthKey, rules: PayCycleRules): number {
+  const { start, end } = getPayCycle(month, rules);
   let count = 0;
   for (let date = start; date <= end; date = addDaysToDate(date, 1)) {
     if (isWorkDay(date)) count++;
@@ -81,7 +65,7 @@ export function countWorkDays(month: MonthKey): number {
  * desce quando rende menos. Feriado nacional não é dia útil: como o fim de semana, só conta quando é lançado.
  */
 export function getCycleEarnings(income: Income, month: MonthKey, today: string): CycleEarnings {
-  const cycle = getPayCycle(month);
+  const cycle = getPayCycle(month, income.payCycle);
   const dailyPlan = getDailyPlan(income);
   const days: CycleEarnings["days"] = [];
   let accumulated = 0;

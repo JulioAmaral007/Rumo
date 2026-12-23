@@ -61,6 +61,8 @@ create table public.user_settings (
   hours_per_day numeric not null default 8 check (hours_per_day > 0 and hours_per_day <= 24),
   cdi_rate numeric not null default 13.65 check (cdi_rate > 0 and cdi_rate <= 100),
   cdi_percent numeric not null default 115 check (cdi_percent > 0 and cdi_percent <= 1000),
+  -- Quando o ciclo do salário fecha: { closingDays: { "YYYY-MM": dia }, ends: { "YYYY-MM": "YYYY-MM-DD" } }.
+  pay_cycle jsonb not null default '{}'::jsonb check (jsonb_typeof(pay_cycle) = 'object'),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -483,7 +485,7 @@ as $$
     ),
     'user_settings', (
       select to_jsonb(t)
-      from (select hourly_rate, hours_per_day, cdi_rate, cdi_percent from public.user_settings) t
+      from (select hourly_rate, hours_per_day, cdi_rate, cdi_percent, pay_cycle from public.user_settings) t
     ),
     'house_bills', (
       select coalesce(jsonb_agg(to_jsonb(t) order by t.created_at, t.id), '[]'::jsonb)

@@ -220,7 +220,7 @@ export function InvestmentsView() {
       if (limits.length > 0) present.add("limits");
     }
   }
-  const workDays = incomeService.countWorkDays(month);
+  const workDays = incomeService.countWorkDays(month, stored.income.payCycle);
   const work = investmentService.getWorkEquivalent(
     { netYield: data.invested.netMonthYield, dividends: monthDividends },
     stored.income

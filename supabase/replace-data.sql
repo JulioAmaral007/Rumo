@@ -70,6 +70,11 @@ begin
   on conflict (user_id) do update
     set hourly_rate = excluded.hourly_rate, hours_per_day = excluded.hours_per_day;
 
+  -- Um backup sem o ciclo do salário mantém o configurado.
+  if jsonb_typeof(income -> 'payCycle') = 'object' then
+    update public.user_settings set pay_cycle = income -> 'payCycle' where user_id = owner;
+  end if;
+
   -- Backups sem valores guardados mantêm os atuais.
   if jsonb_typeof(investments) = 'object' then
     update public.user_settings

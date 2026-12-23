@@ -7,7 +7,8 @@ import { Card, CardHeader } from "@/components/ui/card";
 import { WEEKDAY_NAMES, dayLabel, dayMonthLabel, monthName, shiftMonth, weekdayOfDate } from "@/lib/month";
 import { cn, formatCurrencyBRL, round2 } from "@/lib/utils";
 import * as incomeService from "@/services/income.service";
-import type { CycleEarnings, EarningDay } from "@/types/income";
+import { getPayMonth } from "@/services/pay-cycle.service";
+import type { CycleEarnings, EarningDay, PayCycleRules } from "@/types/income";
 
 import { CalendarLegend } from "./calendar-legend";
 import { focusDayForm } from "./earning-form";
@@ -18,6 +19,7 @@ interface EarningsCalendarProps {
   earnings: CycleEarnings;
   hourlyRate: number;
   hoursPerDay: number;
+  payCycle: PayCycleRules;
   /** "YYYY-MM-DD" de hoje. */
   today: string;
   selectedDate: string;
@@ -72,16 +74,16 @@ function PendingDaysNotice({ earnings, onLogDay }: { earnings: CycleEarnings; on
   );
 }
 
-/** Calendário do ciclo (26 a 25) do mês escolhido no topo: o ganho de cada dia, e por onde se lança. */
+/** Calendário do ciclo do mês escolhido no topo: o ganho de cada dia, e por onde se lança. */
 export function EarningsCalendar(props: EarningsCalendarProps) {
-  const { earnings, hourlyRate, hoursPerDay, today, selectedDate, onSelectDate, className } = props;
+  const { earnings, payCycle, hourlyRate, hoursPerDay, today, selectedDate, onSelectDate, className } = props;
   const { month, days, start, end, isUnknown, pendingDays } = earnings;
   // Horas digitadas ou do cronômetro parado, ainda sem salvar: a casa de hoje as trata como lançadas (borda, cor, valor).
   const draft = useDraftHours();
   const recovery = incomeService.getRecovery(days);
   const catchUp = incomeService.getCatchUp(days, recovery, { hourlyRate, hoursPerDay }, today);
-  // Do dia 26 em diante, hoje já é do ciclo seguinte ao que está na tela.
-  const todayPayMonth = incomeService.getPayMonth(today);
+  // Depois do fechamento, hoje já é do ciclo seguinte ao que está na tela.
+  const todayPayMonth = getPayMonth(today, payCycle);
   const isTodayNext = end < today && todayPayMonth === shiftMonth(month, 1);
   // A casa cheia é um dia normal: dali para cima, o dia fica todo pintado.
   const full = Math.max(1, ...days.map((day) => day.planned));

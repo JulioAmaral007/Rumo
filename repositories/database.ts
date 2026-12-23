@@ -10,7 +10,7 @@ import type { AppData } from "@/types/app-data";
 import type { Asset } from "@/types/asset";
 import type { Expense } from "@/types/expense";
 import type { HouseBill, HouseBox, HousePurchase, HouseReceipt, HouseSettings } from "@/types/house";
-import type { DayEntry } from "@/types/income";
+import type { DayEntry, PayCycleRules } from "@/types/income";
 import type { Investment } from "@/types/investment";
 import type { MonthKey } from "@/types/month";
 import type { SuggestionBatch } from "@/types/suggestion";
@@ -131,7 +131,7 @@ const TABLE_QUERIES: Record<ListTable, { columns: string; order: string[] }> = {
   },
 };
 
-const SETTINGS_COLUMNS = "hourly_rate, hours_per_day, cdi_rate, cdi_percent";
+const SETTINGS_COLUMNS = "hourly_rate, hours_per_day, cdi_rate, cdi_percent, pay_cycle";
 const HOUSE_SETTINGS_COLUMNS = "person_a, person_b, goal_market, goal_meat, goal_fuel, weekly_limit, paid";
 
 /** O PostgREST responde assim quando a função não existe (o `add-app-data.sql` ainda não rodou). */
@@ -266,6 +266,10 @@ async function upsertSettings(settings: Partial<SettingsRow>): Promise<void> {
 
 export async function saveWorkSettings({ hourlyRate, hoursPerDay }: WorkSettingsInput): Promise<void> {
   await upsertSettings({ hourly_rate: hourlyRate, hours_per_day: hoursPerDay });
+}
+
+export async function savePayCycle(payCycle: PayCycleRules): Promise<void> {
+  await upsertSettings({ pay_cycle: payCycle });
 }
 
 export async function saveYieldSettings({ cdiRate, cdiPercent }: YieldSettingsInput): Promise<void> {

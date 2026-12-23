@@ -53,7 +53,7 @@ as $$
     ),
     'user_settings', (
       select to_jsonb(t)
-      from (select hourly_rate, hours_per_day, cdi_rate, cdi_percent from public.user_settings) t
+      from (select hourly_rate, hours_per_day, cdi_rate, cdi_percent, pay_cycle from public.user_settings) t
     ),
     'house_bills', (
       select coalesce(jsonb_agg(to_jsonb(t) order by t.created_at, t.id), '[]'::jsonb)
