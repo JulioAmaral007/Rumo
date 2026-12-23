@@ -332,8 +332,9 @@ export function AccumulatedCard(props: AccumulatedCardProps) {
   // Quanto o que foi lançado puxou o previsto para cima ou para baixo.
   const change = round2(forecast - plan);
   const toLog = round2(Math.max(forecast - total, 0));
-  // A sobra do mês (o que ficava no card de abertura): o salário previsto menos os gastos.
-  const leftover = round2(forecast - summary.total);
+  // A sobra prevista parte do salário do ciclo inteiro (o plano), e não do que foi ganho: continua assim depois do
+  // ciclo fechado ou sem mais dias para trabalhar (pedido do dono, 2026-12-23). O ganho real está em "Sobra atual".
+  const leftover = round2(plan - summary.total);
   const covers = leftover >= 0;
   // A sobra de agora: só o que já foi ganho (lançado) menos os gastos do mês.
   const currentLeftover = round2(total - summary.total);
@@ -397,10 +398,10 @@ export function AccumulatedCard(props: AccumulatedCardProps) {
 
           <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-[16px] border border-line bg-line">
             <Tile
-              label={covers ? (openDays > 0 ? "Sobra prevista" : "Sobra no mês") : "Faltam no mês"}
+              label={covers ? "Sobra prevista" : "Faltam no mês"}
               value={formatCurrencyBRL(Math.abs(leftover))}
               tone={covers ? "text-ink" : "text-bad"}
-              detail={summary.total > 0 ? "salário previsto − gastos" : "sem gastos neste mês"}
+              detail={summary.total > 0 ? "plano do ciclo − gastos" : "sem gastos neste mês"}
             />
             <Tile
               label={currentCovers ? "Sobra atual" : "Falta até agora"}
