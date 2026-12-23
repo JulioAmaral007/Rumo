@@ -67,6 +67,7 @@ export const ReceiptsCard = memo(function ReceiptsCard({ stats, months, classNam
                     />
                   </span>
                   <span className="text-[12px] text-faint">
+                    {item.storeName !== null && `${item.storeName} · `}
                     {Math.round(item.share * 100)}% das notas · {item.times} {item.times === 1 ? "vez" : "vezes"} ·{" "}
                     {formatQuantity(item.quantity)} {item.unit} · média {formatCurrencyBRL(item.averagePrice)}/{item.unit}
                   </span>

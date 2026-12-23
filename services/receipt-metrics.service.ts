@@ -77,6 +77,8 @@ export interface StoreStat {
 export interface ItemStat {
   key: string;
   name: string;
+  /** O mercado, só quando a lista tem outro produto com o mesmo nome: sem ele os dois parecem repetidos. */
+  storeName: string | null;
   unit: string;
   /** Em quantas notas apareceu. */
   times: number;
@@ -127,6 +129,7 @@ export function productKey(receipt: HouseReceipt, item: HouseReceipt["items"][nu
 
 interface Purchased {
   name: string;
+  storeName: string;
   unit: string;
   quantity: number;
   spent: number;
@@ -177,10 +180,11 @@ export function getReceiptStats(house: House, month: MonthKey, count: number): R
       thisReceipt.set(key, line);
     }
     for (const [key, line] of thisReceipt) {
-      const product = products.get(key) ?? { name: line.name, unit: line.unit, quantity: 0, spent: 0, visits: [] };
+      const product = products.get(key) ?? { quantity: 0, spent: 0, visits: [] };
       // Vale o nome e a unidade da nota mais recente.
       products.set(key, {
         name: line.name,
+        storeName: receipt.storeName,
         unit: line.unit,
         quantity: product.quantity + line.quantity,
         spent: product.spent + line.spent,
@@ -189,10 +193,11 @@ export function getReceiptStats(house: House, month: MonthKey, count: number): R
     }
   }
 
-  const topItems = [...products.entries()]
-    .map(([key, product]): ItemStat => ({
+  const heaviest = [...products.entries()]
+    .map(([key, product]) => ({
       key,
       name: product.name,
+      storeName: product.storeName,
       unit: product.unit,
       times: product.visits.length,
       quantity: Math.round(product.quantity * 1000) / 1000,
@@ -202,6 +207,10 @@ export function getReceiptStats(house: House, month: MonthKey, count: number): R
     }))
     .sort((a, b) => b.spent - a.spent || a.name.localeCompare(b.name))
     .slice(0, TOP_ITEMS);
+  const topItems = heaviest.map((item): ItemStat => ({
+    ...item,
+    storeName: heaviest.some((other) => other.key !== item.key && other.name === item.name) ? item.storeName : null,
+  }));
 
   const priceChanges = [...products.entries()]
     .flatMap(([key, product]): PriceChange[] => {

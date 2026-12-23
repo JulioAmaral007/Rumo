@@ -70,6 +70,12 @@ describe("métricas das notas", () => {
     expect(topItems[0]).toMatchObject({ name: "ARROZ 5KG", times: 3, quantity: 4, spent: 24 + 27 + 60 });
     const meat = topItems.find((line) => line.name === "FILE");
     expect(meat).toMatchObject({ unit: "KG", averagePrice: 20, quantity: 0.5 });
+    // O nome do mercado só aparece onde o mesmo produto se repete.
+    expect(topItems.filter((line) => line.name === "ARROZ 5KG").map((line) => line.storeName)).toEqual([
+      "MERCADO A",
+      "MERCADO B",
+    ]);
+    expect(meat?.storeName).toBeNull();
   });
 
   it("mostra quanto o preço mudou entre a primeira e a última vez, no mesmo mercado", () => {
