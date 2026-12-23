@@ -32,6 +32,7 @@ function describe({ box, balance, coveredMonths, coveredName }: BoxView): string
       ? `Faltam ${formatCurrencyBRL(missing)} para a meta de ${formatCurrencyBRL(box.target)}.`
       : `Meta de ${formatCurrencyBRL(box.target)} alcançada.`;
   }
+  if (coveredName !== null) return `Para pagar ${coveredName}, que está sem valor neste mês.`;
   return "Sem meta definida.";
 }
 

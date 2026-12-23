@@ -355,6 +355,8 @@ export interface BoxView {
 }
 
 export function getBoxes(house: House, month: MonthKey): BoxView[] {
+  // As linhas do mês já trazem a conta com itens valendo a soma deles.
+  const lines = toBillLines(house.bills, month);
   return [...house.boxes]
     .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
     .map((box) => {
@@ -364,7 +366,9 @@ export function getBoxes(house: House, month: MonthKey): BoxView[] {
           .reduce((total, entry) => total + entry.amount, box.openingBalance)
       );
       const bill = house.bills.find((item) => item.id === box.coversBillId);
-      const value = bill ? getBillValue(bill, month) : null;
+      const line = lines.find((item) => item.bill.id === box.coversBillId);
+      // Um item de outra conta não tem linha própria: vale o valor dele.
+      const value = line ? line.value : bill ? getBillValue(bill, month) : null;
       return {
         box,
         balance,

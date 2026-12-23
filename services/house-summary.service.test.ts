@@ -199,4 +199,11 @@ describe("divisão do mês", () => {
     expect(box?.balance).toBe(1050);
     expect(box?.coveredMonths).toBeCloseTo(1050 / 837.88);
   });
+
+  it("numa conta com itens, a caixinha cobre a soma deles", () => {
+    const boxes = house.boxes.map((item) => ({ ...item, coversBillId: "pai" }));
+    const [box] = getBoxes({ ...house, boxes }, "2026-12");
+    expect(box?.coveredName).toBe("pai");
+    expect(box?.coveredMonths).toBeCloseTo(1050 / 183.84);
+  });
 });
