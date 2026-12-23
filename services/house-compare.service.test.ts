@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { EMPTY_HOUSE } from "@/schemas/house.schema";
 import type { House, HouseBill, HousePurchase } from "@/types/house";
 
-import { getChanges, getHistory, getPace } from "./house-compare.service";
+import { getChanges, getComparisonTable, getHistory, getPace } from "./house-compare.service";
 
 function purchase(id: string, date: string, amount: number): HousePurchase {
   return { id, date, amount, category: "market", note: "", installments: 1, checkedMonths: [], createdAt: date };
@@ -88,5 +88,33 @@ describe("casa mês a mês", () => {
     expect(pace.projected).toBe(525);
     expect(pace.perWeekLeft).toBe(518);
     expect(pace.previousAtSameDay).toBe(100);
+    expect([pace.canProject, pace.averagePerWeek]).toEqual([true, 105]);
+  });
+
+  it("não projeta nos primeiros dias nem infla a média da primeira semana", () => {
+    const pace = getPace(house, "2026-12", "2026-12-01");
+    expect([pace.elapsed, pace.canProject, pace.averagePerWeek]).toEqual([5, false, 150]);
+  });
+
+  it("monta a tabela mês a mês, juntando as contas fixas", () => {
+    const fixed = { ...variableBill("internet", {}), isVariable: false, amounts: { "2026-10": 100 } };
+    const bills = [fixed, variableBill("agua", { "2026-11": 107.86 }), variableBill("luz", { "2026-11": 200, "2026-12": 230 })];
+    const table = getComparisonTable(getHistory({ ...house, bills }, "2026-12", 2), NAMES);
+    expect(table.rows.map((item) => [item.id, item.cells, item.difference])).toEqual([
+      ["market", [100, 150], 50],
+      ["agua", [107.86, "pending"], null],
+      ["luz", [200, 230], 30],
+      ["fixed", [100, 100], 0],
+    ]);
+    expect(table.totals).toEqual([507.86, 480]);
+    expect(table.totalDifference).toBe(-27.86);
+    expect(table.shareDifference).toBe(-13.93);
+    expect(table.missing.map((bill) => bill.id)).toEqual(["agua"]);
+  });
+
+  it("sem dois meses não há diferença", () => {
+    const table = getComparisonTable(getHistory(house, "2026-11", 3), NAMES);
+    expect(table.totalDifference).toBeNull();
+    expect(table.rows.map((item) => item.difference)).toEqual([null]);
   });
 });

@@ -21,17 +21,17 @@ export const StoreCompareCard = memo(function StoreCompareCard({ comparison, mon
   return (
     <Card className={cn("flex flex-col gap-4", className)}>
       <div className="flex flex-col gap-1">
-        <h3 className="flex items-center gap-2.5 text-[20px] font-semibold text-ink">
+        <h3 className="flex items-center gap-2.5 text-[17px] font-semibold text-ink">
           <Store className="h-5 w-5" strokeWidth={1.8} aria-hidden />
           Mercado a mercado
         </h3>
-        <p className="text-[13px] text-faint">
+        <p className="text-[12.5px] text-faint">
           Preço da última nota de cada mercado, em {months} {months === 1 ? "fatura" : "faturas"}
         </p>
       </div>
 
       {compared === 0 ? (
-        <p className="py-8 text-center text-[13px] leading-relaxed text-muted">
+        <p className="py-8 text-center text-[12.5px] leading-relaxed text-muted">
           Aparece quando o mesmo produto, com o mesmo nome na nota, estiver em notas de dois mercados diferentes.
         </p>
       ) : (
@@ -49,7 +49,7 @@ export const StoreCompareCard = memo(function StoreCompareCard({ comparison, mon
 
           <ul className="flex flex-col divide-y divide-line">
             {products.map((product) => (
-              <li key={`${product.name}|${product.unit}`} className="flex flex-col gap-2 py-3 text-[13px]">
+              <li key={`${product.name}|${product.unit}`} className="flex flex-col gap-2 py-3 text-[12.5px]">
                 <span className="flex items-baseline justify-between gap-3">
                   <span className="min-w-0 truncate text-ink">{product.name}</span>
                   <span className="money flex-none text-[12px] font-semibold text-muted">

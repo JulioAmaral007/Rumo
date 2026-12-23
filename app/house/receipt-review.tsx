@@ -91,14 +91,14 @@ export function ReceiptReview({ house, today, initialDraft, usage, onBack, onDon
   return (
     <div className="flex flex-col gap-5">
       <div className="flex flex-col gap-1">
-        <p className="money display text-[40px] leading-none text-ink">{formatCurrencyBRL(current.total)}</p>
-        <p className="text-[13px] text-muted">
+        <p className="money display text-[33px] leading-none text-ink">{formatCurrencyBRL(current.total)}</p>
+        <p className="text-[12.5px] text-muted">
           {count} {count === 1 ? "item" : "itens"} · entra na fatura de {monthName(getInvoiceMonth(current.date))} · leitura{" "}
           {usage.used} de {usage.limit} hoje
         </p>
       </div>
 
-      <p className="flex items-start gap-2 rounded-[16px] bg-sunken px-4 py-3.5 text-[13px] leading-relaxed text-muted">
+      <p className="flex items-start gap-2 rounded-[16px] bg-sunken px-4 py-3.5 text-[12.5px] leading-relaxed text-muted">
         <TriangleAlert className="mt-0.5 h-4 w-4 flex-none text-bad" aria-hidden />
         <span>
           A IA pode errar em nota amassada ou apagada. Compare com o papel e corrija o que precisar.
@@ -131,7 +131,7 @@ export function ReceiptReview({ house, today, initialDraft, usage, onBack, onDon
       </div>
 
       {alreadyRead ? (
-        <p role="alert" className="rounded-[16px] bg-sunken px-4 py-3.5 text-[13px] text-bad">
+        <p role="alert" className="rounded-[16px] bg-sunken px-4 py-3.5 text-[12.5px] text-bad">
           Essa nota, de {dayLabel(alreadyRead.date)}, já foi lançada. Ela não entra duas vezes.
         </p>
       ) : (
@@ -156,7 +156,7 @@ export function ReceiptReview({ house, today, initialDraft, usage, onBack, onDon
       )}
 
       {error && (
-        <p role="alert" className="text-[13px] text-bad">
+        <p role="alert" className="text-[12.5px] text-bad">
           {error}
         </p>
       )}

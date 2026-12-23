@@ -22,24 +22,24 @@ export const PricesCard = memo(function PricesCard({ changes, alerts, months, cl
   return (
     <Card className={cn("flex flex-col gap-4", className)}>
       <div className="flex flex-col gap-1">
-        <h3 className="flex items-center gap-2.5 text-[20px] font-semibold text-ink">
+        <h3 className="flex items-center gap-2.5 text-[17px] font-semibold text-ink">
           <Tag className="h-5 w-5" strokeWidth={1.8} aria-hidden />
           Preços que mudaram
         </h3>
-        <p className="text-[13px] text-faint">
+        <p className="text-[12.5px] text-faint">
           Da primeira à última nota em {months} {months === 1 ? "fatura" : "faturas"}
         </p>
       </div>
 
       {alerts.length > 0 && (
         <section aria-labelledby="price-alerts" className="flex flex-col gap-2.5 rounded-[16px] bg-sunken px-4 py-3.5">
-          <h4 id="price-alerts" className="flex items-center gap-2 text-[13px] font-semibold text-bad">
+          <h4 id="price-alerts" className="flex items-center gap-2 text-[12.5px] font-semibold text-bad">
             <TriangleAlert className="h-4 w-4 flex-none" aria-hidden />
             Subiu desde a última compra
           </h4>
           <ul className="flex flex-col gap-2">
             {alerts.map((alert) => (
-              <li key={alert.key} className="flex items-baseline justify-between gap-3 text-[13px]">
+              <li key={alert.key} className="flex items-baseline justify-between gap-3 text-[12.5px]">
                 <span className="min-w-0">
                   <span className="block truncate text-ink">{alert.name}</span>
                   <span className="text-[12px] text-faint">
@@ -61,7 +61,7 @@ export const PricesCard = memo(function PricesCard({ changes, alerts, months, cl
       )}
 
       {changes.length === 0 ? (
-        <p className="py-8 text-center text-[13px] leading-relaxed text-muted">
+        <p className="py-8 text-center text-[12.5px] leading-relaxed text-muted">
           Aparecem quando o mesmo produto estiver em duas notas do mesmo mercado (ou de lojas da mesma rede), em dias diferentes.
         </p>
       ) : (
@@ -70,7 +70,7 @@ export const PricesCard = memo(function PricesCard({ changes, alerts, months, cl
             const isUp = change.change > 0;
             const Icon = isUp ? ArrowUpRight : ArrowDownRight;
             return (
-              <li key={change.key} className="flex items-center justify-between gap-3 py-3 text-[13px]">
+              <li key={change.key} className="flex items-center justify-between gap-3 py-3 text-[12.5px]">
                 <span className="min-w-0">
                   <span className="block truncate text-ink">{change.name}</span>
                   <span className="text-[12px] text-faint">

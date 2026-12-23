@@ -352,6 +352,8 @@ export interface BoxView {
   /** Meses da conta coberta que o saldo paga; `null` sem conta escolhida ou sem valor. */
   coveredMonths: number | null;
   coveredName: string | null;
+  /** Quanto a conta coberta vale no mês; `null` sem conta escolhida ou sem valor. */
+  coveredValue: number | null;
 }
 
 export function getBoxes(house: House, month: MonthKey): BoxView[] {
@@ -374,6 +376,7 @@ export function getBoxes(house: House, month: MonthKey): BoxView[] {
         balance,
         coveredMonths: value ? balance / value : null,
         coveredName: bill?.name ?? null,
+        coveredValue: value || null,
       };
     });
 }

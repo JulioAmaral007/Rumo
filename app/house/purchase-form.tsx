@@ -33,7 +33,7 @@ interface PurchaseFormProps {
   /** Prefixo dos ids: o lançamento rápido e a janela podem estar na tela juntos. */
   idPrefix: string;
   className?: string;
-  /** O card de lançamento rápido: descrição só em Parcela e Outros, e o formulário preenche a altura do card. */
+  /** O card de lançamento rápido: descrição só em Parcela e Outros, e o valor grande em cima. */
   isQuick?: boolean;
 }
 
@@ -100,8 +100,8 @@ export function PurchaseForm({ today, month, people, purchase, onDone, idPrefix,
         id={`${idPrefix}-amount`}
         value={value}
         onValueChange={setValue}
-        className={isQuick ? "display money text-[30px] font-semibold" : "money font-semibold"}
-        wrapperClassName={isQuick ? "h-16 px-4" : undefined}
+        className={isQuick ? "money text-[26px] font-bold" : "money font-semibold"}
+        wrapperClassName={isQuick ? "h-14 rounded-[18px] px-5" : undefined}
       />
     </FormField>
   );
@@ -111,21 +111,21 @@ export function PurchaseForm({ today, month, people, purchase, onDone, idPrefix,
     </FormField>
   );
   const categoryPicker = <CategoryPicker value={category} onChange={setCategory} idPrefix={idPrefix} isQuick={isQuick} />;
-  const cardChoice = !purchase && <CardChoice people={people} value={card} onChange={setCard} idPrefix={idPrefix} isOnDeep={isQuick} />;
+  const cardChoice = !purchase && <CardChoice people={people} value={card} onChange={setCard} idPrefix={idPrefix} isOnLime={isQuick} />;
 
   return (
     <form
       onSubmit={(event) => void handleSubmit(event)}
       noValidate
       aria-label={purchase ? "Editar compra" : "Lançar compra"}
-      className={cn("flex flex-col", isQuick ? "flex-1 gap-4" : "gap-3", className)}
+      className={cn("flex flex-col", isQuick ? "gap-2.5" : "gap-3", className)}
     >
       {isQuick ? (
         // No card: o valor grande sozinho em cima, as categorias, e data e cartão lado a lado.
         <>
           {amountField}
           {categoryPicker}
-          <div className="grid grid-cols-1 gap-3 @sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 @[20rem]:grid-cols-2">
             {dateField}
             {cardChoice}
           </div>
@@ -142,14 +142,14 @@ export function PurchaseForm({ today, month, people, purchase, onDone, idPrefix,
       )}
 
       {hasNote && (
-        <div className={cn("grid grid-cols-1 gap-3", category === "installment" && "@md:grid-cols-2")}>
+        <div className={cn("grid grid-cols-1 gap-3", category === "installment" && "@[20rem]:grid-cols-2")}>
           {hasNote && (
             <FormField label="Descrição (opcional)" htmlFor={`${idPrefix}-note`}>
               <Input id={`${idPrefix}-note`} value={note} maxLength={MAX_NOTE_TEXT} autoComplete="off" onChange={(event) => setNote(event.target.value)} />
             </FormField>
           )}
           {category === "installment" && (
-            <FormField label="Faturas que faltam, com esta" htmlFor={`${idPrefix}-installments`}>
+            <FormField label={isQuick ? "Faturas, com esta" : "Faturas que faltam, com esta"} htmlFor={`${idPrefix}-installments`}>
               <Input
                 id={`${idPrefix}-installments`}
                 inputMode="numeric"
@@ -161,13 +161,18 @@ export function PurchaseForm({ today, month, people, purchase, onDone, idPrefix,
         </div>
       )}
 
-      <div className={cn("flex flex-wrap items-center justify-end gap-2.5", isQuick && "mt-auto")}>
+      <div className="flex flex-wrap items-center justify-end gap-2.5">
         {purchase && (
           <Button variant="danger" onClick={() => void handleDelete()} className="mr-auto">
             <Trash2 className="h-4 w-4" aria-hidden /> Excluir
           </Button>
         )}
-        <Button type="submit" disabled={isSaving} className={isQuick ? "h-12 w-full" : "max-sm:w-full"}>
+        <Button
+          type="submit"
+          variant={isQuick ? "ink" : "primary"}
+          disabled={isSaving}
+          className={isQuick ? "h-[52px] w-full rounded-[18px] text-[16px] font-bold" : "max-sm:w-full"}
+        >
           {purchase ? "Salvar compra" : "Lançar compra"}
         </Button>
       </div>

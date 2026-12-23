@@ -114,7 +114,7 @@ export function ReceiptSheet({ house, today, onDone }: ReceiptSheetProps) {
 
   return (
     <div className="flex flex-col gap-5">
-      <p className="text-[13px] leading-relaxed text-muted">
+      <p className="text-[12.5px] leading-relaxed text-muted">
         Tire uma foto da nota inteira, esticada e bem iluminada. A IA lê o mercado, a data e os itens, e você confere tudo
         antes de virar uma compra na fatura.
       </p>
@@ -126,7 +126,7 @@ export function ReceiptSheet({ house, today, onDone }: ReceiptSheetProps) {
               <Image src={preview} alt="A foto da nota" fill unoptimized className="object-cover" />
             </div>
           )}
-          <p className="flex items-center gap-2 text-[14px] font-medium text-ink">
+          <p className="flex items-center gap-2 text-[13px] font-medium text-ink">
             <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
             Lendo a nota…
           </p>
@@ -170,7 +170,7 @@ export function ReceiptSheet({ house, today, onDone }: ReceiptSheetProps) {
       />
 
       {error && (
-        <p role="alert" className="text-[13px] text-bad">
+        <p role="alert" className="text-[12.5px] text-bad">
           {error}
         </p>
       )}

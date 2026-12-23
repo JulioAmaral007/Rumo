@@ -15,6 +15,9 @@ import {
 
 /** O ritmo compara o mês na tela com os dois anteriores. */
 const PACE_MONTHS = 3;
+/** Antes disso, uma compra grande sozinha faria a projeção do mês disparar. */
+const PROJECTION_MIN_DAYS = 7;
+const DAYS_PER_WEEK = 7;
 /** O dia a dia do cartão: as parcelas são compras antigas e não mudam o ritmo. */
 const DAILY_CATEGORIES: readonly PurchaseCategory[] = ["market", "meat", "fuel"];
 
@@ -161,6 +164,11 @@ export interface Pace {
   /** Onde a fatura fecha no ritmo atual, e quanto dá para gastar por semana até a meta. */
   projected: number;
   perWeekLeft: number | null;
+  /** Fatura aberta há dias suficientes para a projeção dizer alguma coisa. */
+  canProject: boolean;
+  /** O gasto médio por semana até agora, e quanto a meta daria por semana. */
+  averagePerWeek: number;
+  goalPerWeek: number;
 }
 
 function getCumulative(house: House, month: MonthKey, until: string): number[] {
@@ -202,6 +210,120 @@ export function getPace(house: House, month: MonthKey, today: string): Pace {
       previous && elapsed > 0 ? (previous.points[Math.min(elapsed, previous.points.length) - 1] ?? null) : null,
     projected: elapsed > 0 ? round2((spent / elapsed) * days) : 0,
     // Com menos de uma semana pela frente, cabe o que sobrou, e não uma semana inteira no mesmo ritmo.
-    perWeekLeft: left > 0 && goal > spent ? round2((goal - spent) / Math.max(1, left / 7)) : null,
+    perWeekLeft: left > 0 && goal > spent ? round2((goal - spent) / Math.max(1, left / DAYS_PER_WEEK)) : null,
+    canProject: elapsed >= PROJECTION_MIN_DAYS && left > 0,
+    // Na primeira semana a média é o próprio gasto: dividir por menos de uma semana a inflaria.
+    averagePerWeek: elapsed > 0 ? round2(spent / Math.max(1, elapsed / DAYS_PER_WEEK)) : 0,
+    goalPerWeek: round2(goal / (days / DAYS_PER_WEEK)),
+  };
+}
+
+/** O valor de uma linha num mês: `"pending"` é a conta que não chegou, `null` é a que não existia. */
+export type TableCell = number | "pending" | null;
+
+export interface TableRow {
+  id: string;
+  name: string;
+  /** Um valor por mês, na ordem de `history`. */
+  cells: TableCell[];
+  /** O segundo mês menos o primeiro; `null` quando um dos dois não tem valor para comparar. */
+  difference: number | null;
+}
+
+export interface ComparisonTable {
+  rows: TableRow[];
+  totals: number[];
+  shares: number[];
+  /** `null` com um mês só. */
+  totalDifference: number | null;
+  shareDifference: number | null;
+  /** As contas que faltam num dos dois meses comparados. */
+  missing: MissingBill[];
+}
+
+/** As contas sem itens que repetem o mesmo valor: juntas numa linha só. */
+const FIXED_ROW_ID = "fixed";
+const CATEGORY_ROWS: readonly PurchaseCategory[] = ["market", "fuel", "meat", "installment", "other"];
+
+function getSimpleLines(snapshot: MonthSnapshot): BillLine[] {
+  return snapshot.summary.expenses.filter((line) => line.children.length === 0);
+}
+
+/** As contas de um tipo que aparecem em algum dos meses, na ordem em que surgem, sem repetir. */
+function collectBills(history: MonthSnapshot[], matches: (line: BillLine) => boolean): BillLine["bill"][] {
+  const bills = new Map<string, BillLine["bill"]>();
+  for (const snapshot of history) {
+    for (const line of snapshot.summary.expenses) if (matches(line)) bills.set(line.bill.id, line.bill);
+  }
+  return [...bills.values()];
+}
+
+/**
+ * "Mês a mês": cada categoria do cartão, cada conta que muda, as fixas juntas e cada conta com itens, com o valor de
+ * cada mês. A diferença compara os dois primeiros meses (os fechados, quando há três); com dois meses, o anterior
+ * contra o da tela. Espera `history` do mais antigo ao mais novo.
+ */
+export function getComparisonTable(history: MonthSnapshot[], names: Record<PurchaseCategory, string>): ComparisonTable {
+  const [first, second] = history;
+  const comparison = first && second ? getChanges(first, second, names) : null;
+  const deltas = new Map(comparison?.changes.map((change) => [change.id, change.delta]) ?? []);
+  const missing = comparison?.missing ?? [];
+  const missingIds = new Set(missing.map((bill) => bill.id));
+  const difference = (ids: string[]) => {
+    if (!comparison) return null;
+    return round2(ids.reduce((sum, id) => sum + (deltas.get(id) ?? 0), 0));
+  };
+  const row = (id: string, name: string, cells: TableCell[], ids = [id]): TableRow => ({
+    id,
+    name,
+    cells,
+    difference: missingIds.has(id) ? null : difference(ids),
+  });
+  const cellOf = (snapshot: MonthSnapshot, id: string): TableCell => {
+    const line = snapshot.summary.expenses.find((item) => item.bill.id === id);
+    return line ? (line.value ?? "pending") : null;
+  };
+  const hasValue = (cells: TableCell[]) => cells.some((cell) => cell === "pending" || Boolean(cell));
+
+  const categories = CATEGORY_ROWS.map((key) =>
+    row(key, names[key], history.map((snapshot) => snapshot.categories[key]))
+  );
+  const variable = collectBills(history, (line) => line.children.length === 0 && line.bill.isVariable).map((bill) =>
+    row(bill.id, bill.name, history.map((snapshot) => cellOf(snapshot, bill.id)))
+  );
+  const fixedIds = collectBills(history, (line) => line.children.length === 0 && !line.bill.isVariable).map(
+    (bill) => bill.id
+  );
+  const fixed = row(
+    FIXED_ROW_ID,
+    variable.length > 0 ? "Outras contas fixas" : "Contas fixas",
+    history.map((snapshot) =>
+      round2(
+        getSimpleLines(snapshot)
+          .filter((line) => !line.bill.isVariable)
+          .reduce((sum, line) => sum + (line.value ?? 0), 0)
+      )
+    ),
+    fixedIds
+  );
+  const grouped = collectBills(history, (line) => line.children.length > 0).map((bill) =>
+    row(bill.id, bill.name, history.map((snapshot) => cellOf(snapshot, bill.id)))
+  );
+  const boxes = row("boxes", "Caixinhas", history.map((snapshot) => snapshot.summary.saved));
+
+  const totals = history.map((snapshot) => snapshot.summary.total);
+  const shares = history.map((snapshot) => snapshot.summary.share);
+  const between = (values: number[]) => {
+    const [before, after] = values;
+    return before === undefined || after === undefined ? null : round2(after - before);
+  };
+
+  return {
+    rows: [...categories, ...variable, fixed, ...grouped, boxes].filter((item) => hasValue(item.cells)),
+    totals,
+    shares,
+    totalDifference: between(totals),
+    shareDifference: between(shares),
+    missing,
   };
 }

@@ -15,7 +15,7 @@ export function ReceiptItems({ items }: ReceiptItemsProps) {
     <ul className="scroll-pill flex max-h-64 flex-col divide-y divide-line overflow-y-auto rounded-[16px] bg-sunken px-4">
       {items.map((item, index) => (
         // A nota pode repetir o mesmo produto em duas linhas, e o código pode faltar: a posição completa a chave.
-        <li key={`${item.code}-${index}`} className="flex items-start justify-between gap-3 py-2.5 text-[13px]">
+        <li key={`${item.code}-${index}`} className="flex items-start justify-between gap-3 py-2.5 text-[12.5px]">
           <span className="min-w-0">
             <span className="block text-ink">{item.name}</span>
             <span className="text-[12px] text-faint">

@@ -71,7 +71,7 @@ export function HouseSettingsForm({ settings, onDone }: HouseSettingsFormProps) 
         ))}
       </div>
       {error && (
-        <p role="alert" className="text-[13px] text-bad">
+        <p role="alert" className="text-[12.5px] text-bad">
           {error}
         </p>
       )}

@@ -49,7 +49,7 @@ export function BoxEntryForm({ month, today, boxes, onClose }: BoxEntryFormProps
       <FormField label="Valor" htmlFor="entry-amount" error={error}>
         <CurrencyInput id="entry-amount" autoFocus value={value} onValueChange={setValue} className="money font-semibold" />
       </FormField>
-      <p className="text-[13px] text-muted">
+      <p className="text-[12.5px] text-muted">
         {direction === "in"
           ? `Entra nas contas da casa de ${monthName(month)} e é dividido por dois.`
           : "Sai do saldo da caixinha e não mexe nas contas do mês."}

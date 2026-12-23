@@ -44,11 +44,11 @@ export function PurchaseReceipt({ receipt }: PurchaseReceiptProps) {
   return (
     <section aria-labelledby="purchase-receipt-title" className="mt-5 flex flex-col gap-3 border-t border-line pt-5">
       <div className="min-w-0">
-        <h3 id="purchase-receipt-title" className="flex items-center gap-2 text-[15px] font-semibold text-ink">
+        <h3 id="purchase-receipt-title" className="flex items-center gap-2 text-[14px] font-semibold text-ink">
           <ReceiptText className="h-4 w-4 flex-none" strokeWidth={1.8} aria-hidden />
           Nota fiscal
         </h3>
-        <p className="text-[13px] text-muted">
+        <p className="text-[12.5px] text-muted">
           {receipt.storeName} · {dayLabel(receipt.date)} · {count} {count === 1 ? "item" : "itens"} ·{" "}
           <span className="money">{formatCurrencyBRL(receipt.total)}</span>
         </p>

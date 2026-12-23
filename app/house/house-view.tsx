@@ -4,7 +4,8 @@ import { useCallback, useMemo, useState } from "react";
 
 import { usePageChrome, type PageChrome } from "@/components/layout/page-chrome";
 import { Sheet } from "@/components/ui/sheet";
-import { BOARD_CLASS, getBoardStyle } from "@/lib/board";
+import { BOARD_CLASS, getBoardStyle, TOP_CARD_CLASS } from "@/lib/board";
+import { cn } from "@/lib/utils";
 import { shiftMonth, todayDateValue } from "@/lib/month";
 import { EMPTY_HOUSE } from "@/schemas/house.schema";
 import * as compareService from "@/services/house-compare.service";
@@ -23,14 +24,11 @@ import { BoxEntryForm } from "./box-entry-form";
 import { BoxForm } from "./box-form";
 import { BoxesCard } from "./boxes-card";
 import { CATEGORY_META } from "./category";
-import { CategoryHistoryCard } from "./category-history-card";
-import { ChangesCard } from "./changes-card";
-import { CostHistoryCard } from "./cost-history-card";
+import { CategoryGoalsCard } from "./category-goals-card";
 import { FoodWeekCard } from "./food-week-card";
 import { HouseHeader, type HouseTab } from "./house-header";
 import { HouseSkeleton } from "./house-skeleton";
-import { InvoiceCard } from "./invoice-card";
-import { PaceCard } from "./pace-card";
+import { MonthCompareCard } from "./month-compare-card";
 import { PurchaseEntryCard } from "./purchase-entry-card";
 import { PurchaseForm } from "./purchase-form";
 import { PurchaseReceipt } from "./purchase-receipt";
@@ -50,6 +48,9 @@ const CATEGORY_NAMES = {
   installment: CATEGORY_META.installment.plural,
   other: CATEGORY_META.other.plural,
 };
+
+/** "Mês a mês" mostra o mês na tela e os dois anteriores. */
+const COMPARED_MONTHS = 3;
 
 /** A janela aberta; `id` ausente é criar. */
 type OpenSheet =
@@ -104,22 +105,23 @@ export function HouseView() {
   }, [house, month, today]);
 
   const comparison = useMemo(() => {
-    const periodReceipts = receiptService.getPeriodReceipts(house, month, period);
-    const [previous, current] = compareService.getHistory(house, month, 2);
-    // Só compara meses seguidos: o segundo precisa ser o mês na tela.
-    const pair = previous && current?.month === month ? { previous, current } : null;
+    const history = compareService.getHistory(house, month, COMPARED_MONTHS);
     return {
-      history: compareService.getHistory(house, month, period),
-      previous: pair?.previous ?? null,
-      current: pair?.current ?? null,
-      changes: pair ? compareService.getChanges(pair.previous, pair.current, CATEGORY_NAMES) : null,
+      history,
+      table: compareService.getComparisonTable(history, CATEGORY_NAMES),
       pace: compareService.getPace(house, month, today),
-      receipts: receiptService.getReceiptStats(house, month, period),
+    };
+  }, [house, month, today]);
+
+  const receiptsView = useMemo(() => {
+    const periodReceipts = receiptService.getPeriodReceipts(house, month, period);
+    return {
+      stats: receiptService.getReceiptStats(house, month, period),
       groups: productService.getGroupBreakdown(periodReceipts),
       alerts: productService.getPriceAlerts(periodReceipts),
       stores: productService.getStoreComparison(periodReceipts),
     };
-  }, [house, month, today, period]);
+  }, [house, month, period]);
 
   const closeSheet = useCallback(() => setSheet(null), []);
   const newBill = useCallback(() => setSheet({ kind: "bill" }), []);
@@ -133,7 +135,7 @@ export function HouseView() {
 
   const isReady = stored !== null;
   const chrome = useMemo<PageChrome | null>(
-    () => (isReady ? { addLabel: "Nova compra no cartão da casa", buttonLabel: "Nova compra", onAdd: newPurchase } : null),
+    () => (isReady ? { addLabel: "Nova compra no cartão da casa", buttonLabel: "Nova compra", shortLabel: "Compra", onAdd: newPurchase } : null),
     [isReady, newPurchase]
   );
   usePageChrome(chrome);
@@ -143,7 +145,6 @@ export function HouseView() {
   const { settings } = house;
   const cycle = summaryService.getInvoiceCycle(month);
   const isOpen = today <= cycle.end;
-  const lastPurchase = view.items[0]?.purchase.date;
 
   const hasReceipts = house.receipts.length > 0;
   // A nota da compra aberta na janela de editar, com os itens e "Desligar nota".
@@ -154,9 +155,7 @@ export function HouseView() {
   if (tab === "month") {
     present.add("split");
     present.add("entry");
-    if (showRest) for (const name of ["card", "week", "bills", "boxes", "buys"]) present.add(name);
-  } else if (showRest && tab === "history") {
-    for (const name of ["cost", "changes", "pace", "cats"]) present.add(name);
+    if (showRest) for (const name of ["cats", "week", "buys", "bills", "boxes", "history"]) present.add(name);
   } else if (showRest) {
     present.add("notes");
     // Sem nenhuma nota lida, só o card que explica como começar (na área de "notes").
@@ -167,16 +166,15 @@ export function HouseView() {
     <>
       <div className={BOARD_CLASS} style={getBoardStyle(HOUSE_BOARD, present)}>
         <HouseHeader
-          people={settings.people}
           month={month}
           onMonthChange={setMonth}
           tab={tab}
           onTabChange={setTab}
           period={period}
           onPeriodChange={setPeriod}
+          today={today}
           isOpen={isOpen}
           cycleEnd={cycle.end}
-          lastPurchase={lastPurchase}
           className="min-w-0 [grid-area:head]"
         />
 
@@ -186,32 +184,41 @@ export function HouseView() {
               month={month}
               summary={view.summary}
               previousShare={view.previousShare}
-              purchaseCount={view.items.length}
               people={settings.people}
               paid={settings.paid[month]}
               isOpen={isOpen}
-              className="min-w-0 [grid-area:split]"
+              className={cn("min-w-0 [grid-area:split]", TOP_CARD_CLASS)}
             />
-            <PurchaseEntryCard month={month} today={today} people={settings.people} onScan={scanReceipt} className="min-w-0 [grid-area:entry]" />
+            <PurchaseEntryCard
+              month={month}
+              today={today}
+              people={settings.people}
+              pace={comparison.pace}
+              isOpen={isOpen}
+              cycleEnd={cycle.end}
+              onScan={scanReceipt}
+              className={cn("min-w-0 [grid-area:entry]", TOP_CARD_CLASS)}
+            />
           </>
         )}
 
         {showRest && tab === "month" && (
           <>
-            <InvoiceCard
-              month={month}
-              totals={view.totals}
-              invoice={view.summary.invoice}
-              goals={settings.goals}
-              className="min-w-0 [grid-area:card]"
-            />
+            <CategoryGoalsCard totals={view.totals} goals={settings.goals} className="min-w-0 [grid-area:cats]" />
             <FoodWeekCard
               weeks={view.weeks}
               food={view.food}
               mixes={view.weekMixes}
+              goals={settings.goals}
               className="min-w-0 [grid-area:week]"
             />
-            <BillsCard summary={view.summary} onNew={newBill} onEdit={editBill} className="min-w-0 [grid-area:bills]" />
+            <PurchasesCard month={month} items={view.items} cards={view.cards} people={settings.people} onEdit={editPurchase} className="min-w-0 [grid-area:buys]" />
+            <BillsCard
+              summary={view.summary}
+              onNew={newBill}
+              onEdit={editBill}
+              className="min-w-0 [grid-area:bills]"
+            />
             <BoxesCard
               month={month}
               boxes={view.boxes}
@@ -221,23 +228,13 @@ export function HouseView() {
               onSave={moveBox}
               className="min-w-0 [grid-area:boxes]"
             />
-            <PurchasesCard month={month} items={view.items} cards={view.cards} people={settings.people} onEdit={editPurchase} className="min-w-0 [grid-area:buys]" />
-          </>
-        )}
-
-        {showRest && tab === "history" && (
-          <>
-            <CostHistoryCard history={comparison.history} isOpen={isOpen} className="min-w-0 [grid-area:cost]" />
-            <ChangesCard
-              previous={comparison.previous}
-              current={comparison.current}
-              comparison={comparison.changes}
-              month={month}
+            <MonthCompareCard
+              history={comparison.history}
+              table={comparison.table}
               isOpen={isOpen}
-              className="min-w-0 [grid-area:changes]"
+              today={today}
+              className="min-w-0 [grid-area:history]"
             />
-            <PaceCard pace={comparison.pace} className="min-w-0 [grid-area:pace]" />
-            <CategoryHistoryCard history={comparison.history} goals={settings.goals} className="min-w-0 [grid-area:cats]" />
           </>
         )}
 
@@ -247,15 +244,15 @@ export function HouseView() {
             {!hasReceipts && <ReceiptsEmptyCard onScan={scanReceipt} className="min-w-0 [grid-area:notes]" />}
             {hasReceipts && (
               <>
-                <ReceiptsCard stats={comparison.receipts} months={period} className="min-w-0 [grid-area:notes]" />
-                <ProductTypesCard groups={comparison.groups} months={period} className="min-w-0 [grid-area:types]" />
+                <ReceiptsCard stats={receiptsView.stats} months={period} className="min-w-0 [grid-area:notes]" />
+                <ProductTypesCard groups={receiptsView.groups} months={period} className="min-w-0 [grid-area:types]" />
                 <PricesCard
-                  changes={comparison.receipts.priceChanges}
-                  alerts={comparison.alerts}
+                  changes={receiptsView.stats.priceChanges}
+                  alerts={receiptsView.alerts}
                   months={period}
                   className="min-w-0 [grid-area:prices]"
                 />
-                <StoreCompareCard comparison={comparison.stores} months={period} className="min-w-0 [grid-area:compare]" />
+                <StoreCompareCard comparison={receiptsView.stores} months={period} className="min-w-0 [grid-area:compare]" />
               </>
             )}
           </>

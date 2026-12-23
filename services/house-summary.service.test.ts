@@ -204,6 +204,7 @@ describe("divisão do mês", () => {
     const boxes = house.boxes.map((item) => ({ ...item, coversBillId: "pai" }));
     const [box] = getBoxes({ ...house, boxes }, "2026-12");
     expect(box?.coveredName).toBe("pai");
+    expect(box?.coveredValue).toBe(183.84);
     expect(box?.coveredMonths).toBeCloseTo(1050 / 183.84);
   });
 });

@@ -5,6 +5,7 @@ import { CreditCard, FileText, PiggyBank, Plus } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { CardTitle } from "@/components/ui/card-title";
 import { cn, formatCurrencyBRL } from "@/lib/utils";
 import type { HouseMonth } from "@/services/house-summary.service";
 
@@ -25,19 +26,18 @@ export const BillsCard = memo(function BillsCard({ summary, onNew, onEdit, class
   const { expenses, incomes, invoice, saved, total, net } = summary;
 
   return (
-    // Do `lg` para cima a altura é a das caixinhas ao lado: só os ladrilhos rolam.
-    <Card className={cn("flex flex-col gap-3 lg:min-h-[24rem] lg:[contain:size]", className)}>
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="flex items-center gap-2.5 text-[20px] font-semibold text-ink">
-          <FileText className="h-5 w-5" strokeWidth={1.8} aria-hidden />
-          Contas da casa
-        </h2>
-        <Button variant="outline" size="sm" onClick={onNew}>
-          <Plus className="h-4 w-4" aria-hidden /> Conta
-        </Button>
-      </div>
+    <Card className={cn("flex flex-col gap-4", className)}>
+      <CardTitle
+        icon={FileText}
+        title="Contas da casa"
+        aside={
+          <Button variant="outline" size="sm" onClick={onNew}>
+            <Plus className="h-4 w-4" aria-hidden /> Conta
+          </Button>
+        }
+      />
 
-      <div className="scroll-pill flex flex-col gap-4 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-2">
+      <div className="flex flex-col gap-4">
         <div className={GRID_CLASS}>
           <BillTile name="Cartão da casa" value={invoice} icon={CreditCard} />
           {expenses.map((line) =>

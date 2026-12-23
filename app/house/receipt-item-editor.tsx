@@ -139,7 +139,7 @@ export function ReceiptItemEditor({ items, onChange }: ReceiptItemEditorProps) {
                 type="button"
                 onClick={() => setOpenId(item.id)}
                 aria-label={`Corrigir ${item.name || "item sem nome"}`}
-                className="flex w-full cursor-pointer items-start justify-between gap-3 py-2.5 text-left text-[13px]"
+                className="flex w-full cursor-pointer items-start justify-between gap-3 py-2.5 text-left text-[12.5px]"
               >
                 <span className="min-w-0">
                   <span className={cn("block", item.name ? "text-ink" : "text-faint")}>{item.name || "Sem nome"}</span>

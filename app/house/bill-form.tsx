@@ -111,7 +111,7 @@ export function BillForm({ month, bills, bill, onClose }: BillFormProps) {
           )}
         </>
       )}
-      {hasChildren && <p className="text-[13px] text-muted">O valor desta conta é a soma dos itens dela.</p>}
+      {hasChildren && <p className="text-[12.5px] text-muted">O valor desta conta é a soma dos itens dela.</p>}
       {canHaveParent && (
         <FormField label="Faz parte de" htmlFor="bill-parent">
           <Select

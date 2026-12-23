@@ -23,17 +23,17 @@ export const ReceiptsCard = memo(function ReceiptsCard({ stats, months, classNam
   return (
     <Card className={cn("@container flex flex-col gap-5", className)}>
       <div className="flex flex-col gap-1">
-        <h3 className="flex items-center gap-2.5 text-[20px] font-semibold text-ink">
+        <h3 className="flex items-center gap-2.5 text-[17px] font-semibold text-ink">
           <ScanLine className="h-5 w-5" strokeWidth={1.8} aria-hidden />
           Notas do mercado
         </h3>
-        <p className="text-[13px] text-faint">
+        <p className="text-[12.5px] text-faint">
           {months} {months === 1 ? "fatura" : "faturas"} · {stats.receipts} {stats.receipts === 1 ? "nota lida" : "notas lidas"}
         </p>
       </div>
 
       {stats.receipts === 0 ? (
-        <p className="py-8 text-center text-[13px] text-muted">Nenhuma nota lida nesse período.</p>
+        <p className="py-8 text-center text-[12.5px] text-muted">Nenhuma nota lida nesse período.</p>
       ) : (
         <>
           <dl className="grid grid-cols-3 gap-3">
@@ -44,7 +44,7 @@ export const ReceiptsCard = memo(function ReceiptsCard({ stats, months, classNam
             ].map((stat) => (
               <div key={stat.label} className="flex min-w-0 flex-col gap-1 rounded-[16px] bg-sunken px-3.5 py-3">
                 <dt className="eyebrow">{stat.label}</dt>
-                <dd className="money text-[17px] font-semibold text-ink @sm:text-[20px]">{stat.value}</dd>
+                <dd className="money text-[15px] font-semibold text-ink @sm:text-[17px]">{stat.value}</dd>
               </div>
             ))}
           </dl>
@@ -55,7 +55,7 @@ export const ReceiptsCard = memo(function ReceiptsCard({ stats, months, classNam
             </h4>
             <ul className="flex flex-col gap-3.5">
               {stats.topItems.map((item) => (
-                <li key={item.key} className="flex flex-col gap-1.5 text-[13px]">
+                <li key={item.key} className="flex flex-col gap-1.5 text-[12.5px]">
                   <span className="flex items-baseline justify-between gap-3">
                     <span className="min-w-0 truncate text-ink">{item.name}</span>
                     <span className="money flex-none font-semibold text-ink">{formatCurrencyBRL(item.spent)}</span>
@@ -82,7 +82,7 @@ export const ReceiptsCard = memo(function ReceiptsCard({ stats, months, classNam
             </h4>
             <ul className="flex flex-col divide-y divide-line">
               {stats.stores.map((store) => (
-                <li key={store.key} className="flex items-baseline justify-between gap-3 py-2.5 text-[13px]">
+                <li key={store.key} className="flex items-baseline justify-between gap-3 py-2.5 text-[12.5px]">
                   <span className="min-w-0">
                     <span className="block truncate text-ink">{store.name}</span>
                     <span className="text-[12px] text-faint">

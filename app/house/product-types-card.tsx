@@ -22,17 +22,17 @@ export const ProductTypesCard = memo(function ProductTypesCard({ groups, months,
   return (
     <Card className={cn("flex flex-col gap-5", className)}>
       <div className="flex flex-col gap-1">
-        <h3 className="flex items-center gap-2.5 text-[20px] font-semibold text-ink">
+        <h3 className="flex items-center gap-2.5 text-[17px] font-semibold text-ink">
           <Layers className="h-5 w-5" strokeWidth={1.8} aria-hidden />
           Por tipo de produto
         </h3>
-        <p className="text-[13px] text-faint">
+        <p className="text-[12.5px] text-faint">
           O que as notas de {months} {months === 1 ? "fatura" : "faturas"} compraram
         </p>
       </div>
 
       {groups.length === 0 ? (
-        <p className="py-8 text-center text-[13px] text-muted">Nenhuma nota lida nesse período.</p>
+        <p className="py-8 text-center text-[12.5px] text-muted">Nenhuma nota lida nesse período.</p>
       ) : (
         <>
           <GroupBar groups={groups} />
@@ -40,7 +40,7 @@ export const ProductTypesCard = memo(function ProductTypesCard({ groups, months,
             {groups.map((group) => {
               const { fill, icon: Icon } = PRODUCT_GROUP_META[group.group];
               return (
-                <li key={group.group} className="flex items-start justify-between gap-3 py-3 text-[13px]">
+                <li key={group.group} className="flex items-start justify-between gap-3 py-3 text-[12.5px]">
                   <span className="flex min-w-0 items-start gap-3">
                     <span aria-hidden className="mt-0.5 flex h-8 w-8 flex-none items-center justify-center rounded-full bg-sunken">
                       <Icon className="h-4 w-4 text-muted" strokeWidth={1.8} />

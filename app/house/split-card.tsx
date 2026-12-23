@@ -1,12 +1,11 @@
 "use client";
 
 import { memo } from "react";
-import { ArrowDownRight, ArrowUpRight, Check, Equal, Info } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, Check, Equal, Users } from "lucide-react";
 import { toast } from "sonner";
 
 import { togglePaidAction } from "@/actions/house.actions";
 import { BigMoney } from "@/components/ui/big-money";
-import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { monthName, shiftMonth } from "@/lib/month";
 import { cn, formatCurrencyBRL, round2 } from "@/lib/utils";
@@ -14,7 +13,7 @@ import type { HouseMonth } from "@/services/house-summary.service";
 import type { MonthKey } from "@/types/month";
 
 import { PERSON_COLORS } from "./category";
-import { HouseCostRuler } from "./house-cost-ruler";
+import { SplitBars, type SplitPart } from "./split-bars";
 
 interface PreviousMonthPillProps {
   share: number;
@@ -34,8 +33,8 @@ function PreviousMonthPill({ share, previousShare, previousMonth, isOpen }: Prev
   return (
     <p
       className={cn(
-        "mb-1.5 flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-semibold",
-        difference > 0 ? "bg-bad/15 text-bad" : difference < 0 ? "bg-lime-soft text-good" : "bg-raised text-muted"
+        "flex items-center gap-1.5 self-start rounded-full px-3 py-1.5 text-[12.5px] font-semibold",
+        difference > 0 ? "bg-bad-soft text-bad" : difference < 0 ? "bg-lime-soft text-good" : "bg-raised text-muted"
       )}
     >
       <Icon className="h-4 w-4 flex-none" aria-hidden />
@@ -52,33 +51,48 @@ function PreviousMonthPill({ share, previousShare, previousMonth, isOpen }: Prev
   );
 }
 
+function Figure({ label, value }: { label: string; value: number }) {
+  return (
+    <div className="flex flex-col gap-0.5">
+      <span className="text-[13px] text-muted">{label}</span>
+      <span className="money text-[19px] font-bold text-ink">{formatCurrencyBRL(value)}</span>
+    </div>
+  );
+}
+
 interface SplitCardProps {
   month: MonthKey;
   summary: HouseMonth;
   /** A parte de cada um no mês anterior; `null` quando ele não teve contas. */
   previousShare: number | null;
-  /** Quantas compras a fatura do mês tem. */
-  purchaseCount: number;
   people: [string, string];
   paid: number[] | undefined;
   isOpen: boolean;
   className?: string;
 }
 
-/** "Cada um paga": o que a casa custa, o que as entradas abatem e a metade de cada pessoa. */
+/** "Cada um paga": a metade de cada pessoa, para onde o dinheiro vai, quem paga e quem já pagou. */
 export const SplitCard = memo(function SplitCard({
   month,
   summary,
   previousShare,
-  purchaseCount,
   people,
   paid,
   isOpen,
   className,
 }: SplitCardProps) {
-  const { total, incomeTotal, net, share, invoice, saved } = summary;
-  const billCount = summary.expenses.filter((line) => (line.value ?? 0) > 0).length;
-  const bills = round2(total - invoice - saved);
+  const { expenses, incomes, invoice, saved, total, incomeTotal, share } = summary;
+  const toParts = (lines: HouseMonth["expenses"]): SplitPart[] =>
+    lines.map((line) => ({ key: line.bill.id, label: line.bill.name, value: line.value ?? 0 }));
+  const costs = [
+    { key: "invoice", label: "Cartão da casa", value: invoice },
+    ...toParts(expenses),
+    { key: "boxes", label: "Caixinhas", value: saved },
+  ]
+    .filter((part) => part.value > 0)
+    .sort((a, b) => b.value - a.value);
+  const incomeParts = toParts(incomes).filter((part) => part.value > 0);
+  const incomeLabel = incomeParts.length === 1 ? `${incomeParts[0]?.label} paga` : "As entradas pagam";
 
   async function toggle(person: 0 | 1) {
     const result = await togglePaidAction(month, person);
@@ -86,77 +100,73 @@ export const SplitCard = memo(function SplitCard({
   }
 
   return (
-    <Card className={cn("hero-surface @container relative flex flex-col gap-6 overflow-hidden sm:p-8", className)}>
-      <div className="flex min-w-0 flex-col gap-3">
-        <h2 className="eyebrow">Cada um paga em {monthName(month)}</h2>
-        <div className="flex flex-wrap items-end gap-x-5 gap-y-3">
-          <p className="display text-[clamp(48px,12vw,84px)] leading-none text-ink">
+    <Card className={cn("@container flex flex-col gap-5", className)}>
+      <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-5">
+        <div className="flex min-w-0 flex-col gap-2.5">
+          <h2 className="flex items-center gap-2.5 text-[15px] font-medium text-muted">
+            <Users className="h-5 w-5 flex-none" strokeWidth={2} aria-hidden />
+            Cada um paga em {monthName(month)}
+          </h2>
+          <p className="text-[clamp(45px,11.2vw,72px)] leading-[0.9] font-bold tracking-[-0.055em] text-ink">
             <BigMoney value={share} />
           </p>
           {previousShare !== null && total > 0 && (
             <PreviousMonthPill share={share} previousShare={previousShare} previousMonth={shiftMonth(month, -1)} isOpen={isOpen} />
           )}
         </div>
-        <p className="max-w-[470px] text-[15px] leading-relaxed text-muted">
-          {total === 0 ? (
-            "Ainda não há contas neste mês. Adicione a primeira em Contas da casa."
-          ) : (
-            <>
-              A casa custa <strong className="money text-ink">{formatCurrencyBRL(total)}</strong>.
-              {incomeTotal > 0 && (
-                <>
-                  {" "}
-                  As entradas pagam <strong className="money text-ink">{formatCurrencyBRL(incomeTotal)}</strong> e o
-                  resto, <strong className="money text-ink">{formatCurrencyBRL(net)}</strong>, fica meio a meio.
-                </>
-              )}
-              {incomeTotal === 0 && " Fica meio a meio."}
-            </>
-          )}
-        </p>
+        <div className="flex flex-wrap gap-x-8 gap-y-3">
+          <Figure label="A casa custa" value={total} />
+          {incomeTotal > 0 && <Figure label={incomeLabel} value={incomeTotal} />}
+        </div>
       </div>
 
-      <HouseCostRuler bills={bills} billCount={billCount} invoice={invoice} purchaseCount={purchaseCount} />
+      {total === 0 ? (
+        <p className="flex-1 text-[14px] text-muted">Ainda não há contas neste mês. Adicione a primeira em Contas da casa.</p>
+      ) : (
+        <div className="flex flex-1 flex-col gap-4">
+          <h3 className="text-[19px] leading-[1.15] font-bold tracking-[-0.03em] text-ink sm:text-[22px]">
+            Para onde vai e quem paga
+          </h3>
+          <SplitBars costs={costs} incomes={incomeParts} people={people} share={share} />
+        </div>
+      )}
 
-      {/* As duas pessoas dividem a largura do card, em vez de deixar um vão à direita. */}
-      <ul aria-label="Quem já pagou" className="grid grid-cols-1 gap-2.5 @lg:grid-cols-2">
+      <ul aria-label="Quem já pagou" className="grid grid-cols-1 gap-3 @xl:grid-cols-2">
         {([0, 1] as const).map((person) => {
           const isPaid = paid?.includes(person) ?? false;
           return (
-            <li key={person} className="flex min-w-0 items-center gap-3 rounded-[16px] border border-line bg-surface/70 px-3.5 py-3">
+            <li key={person} className="flex min-w-0 items-center gap-3.5 rounded-[20px] bg-sunken px-4 py-3.5">
               <span
                 aria-hidden
-                className={cn("flex h-9 w-9 flex-none items-center justify-center rounded-full text-[14px] font-extrabold text-on-lime", PERSON_COLORS[person])}
+                className={cn(
+                  "flex h-11 w-11 flex-none items-center justify-center rounded-full text-[16px] font-bold text-on-lime",
+                  PERSON_COLORS[person]
+                )}
               >
                 {people[person].charAt(0).toUpperCase()}
               </span>
               <span className="flex min-w-0 flex-1 flex-col">
-                <span className="text-[14px] font-semibold text-ink">{people[person]}</span>
-                <span className="money text-[13px] text-muted">{formatCurrencyBRL(share)}</span>
+                <span className="text-[15px] font-bold text-ink">{people[person]}</span>
+                <span className="text-[13px] text-muted">{isPaid ? "Já pagou" : "Falta pagar"}</span>
               </span>
-              <Button
-                variant={isPaid ? "primary" : "outline"}
-                size="sm"
+              <button
+                type="button"
                 aria-pressed={isPaid}
+                aria-label={`${isPaid ? "Pago" : "Marcar pago"}: ${people[person]}`}
                 onClick={() => void toggle(person)}
                 disabled={share === 0}
+                className={cn(
+                  "flex min-h-11 flex-none cursor-pointer items-center gap-1.5 rounded-full px-[18px] text-[14px] font-semibold transition-[background-color,filter] disabled:pointer-events-none disabled:opacity-50",
+                  isPaid ? "bg-lime text-on-lime" : "bg-raised text-ink hover:brightness-95"
+                )}
               >
                 {isPaid && <Check className="h-4 w-4" aria-hidden />}
                 {isPaid ? "Pago" : "Marcar pago"}
-              </Button>
+              </button>
             </li>
           );
         })}
       </ul>
-
-      {/* Sem a barra "Quem paga a casa" (pedido do dono, 2026-12-20): as duas metades eram sempre iguais e os valores
-          já estão na frase de cima. O card acompanha a altura do vizinho: o aviso desce para o pé. */}
-      {isOpen && (
-        <p className="mt-auto flex items-start gap-2 text-[13px] text-faint">
-          <Info className="mt-0.5 h-4 w-4 flex-none" aria-hidden />
-          Valor parcial: cada compra no cartão da casa até o fechamento muda a parte de cada um.
-        </p>
-      )}
     </Card>
   );
 });

@@ -23,7 +23,7 @@ interface ReceiptLinkChoiceProps {
 }
 
 const OPTION_CLASS =
-  "flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 rounded-[14px] px-3.5 py-2.5 text-left text-[14px] text-ink ring-1 ring-inset transition-[background-color,box-shadow]";
+  "flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 rounded-[14px] px-3.5 py-2.5 text-left text-[13px] text-ink ring-1 ring-inset transition-[background-color,box-shadow]";
 const optionState = (isChosen: boolean) => (isChosen ? "bg-lime-soft ring-2 ring-ink" : "bg-surface ring-line hover:bg-raised");
 
 /**
