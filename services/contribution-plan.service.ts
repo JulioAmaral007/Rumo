@@ -75,3 +75,42 @@ export function getContributionPlan(
     reserve: reserve ? { missing: reserve.missing, floorMonths: reserve.floorMonths } : null,
   };
 }
+
+export interface ContributionEffect {
+  id: string;
+  name: string;
+  kind: "max" | "min";
+  /** A fatia antes e depois do aporte. */
+  before: number;
+  after: number;
+  /** O aporte do mês já põe o limite no lugar. */
+  isResolved: boolean;
+}
+
+/**
+ * O que o aporte muda em cada limite fora, sem vender nada: aportar em outro lugar dilui os tetos; no destino
+ * internacional, o valor também sobe o piso. `base` é o patrimônio de hoje (ativos mais o guardado). O menor pedido
+ * vem primeiro, com o piso dos internacionais na frente quando o aporte vai para eles.
+ */
+export function getContributionEffects(
+  checks: AllocationCheck[],
+  plan: Pick<ContributionPlan, "amount" | "destination">,
+  base: number,
+): ContributionEffect[] {
+  if (base <= 0 || plan.amount <= 0) return [];
+  const after = base + plan.amount;
+  return checks
+    .filter((check) => !check.isOk && check.fix !== null)
+    .map<ContributionEffect>((check) => {
+      const added = check.kind === "min" && plan.destination === "international" ? plan.amount : 0;
+      return {
+        id: check.id,
+        name: check.offenders.length === 1 ? check.offenders[0].ticker : check.label,
+        kind: check.kind,
+        before: check.share,
+        after: (check.share * base + added) / after,
+        isResolved: (check.fix?.contribute ?? 0) <= plan.amount,
+      };
+    })
+    .sort((a, b) => Number(b.kind === "min") - Number(a.kind === "min"));
+}

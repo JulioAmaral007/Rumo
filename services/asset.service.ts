@@ -94,21 +94,6 @@ function getPosition(asset: Asset, quote: Quote | undefined): AssetPosition | nu
 
 const sum = <T>(items: T[], read: (item: T) => number) => round2(items.reduce((total, item) => total + read(item), 0));
 
-/** Como as posições de uma classe são ordenadas: por valor, por resultado (%) ou pelo código. */
-export type PositionOrder = "value" | "result" | "name";
-
-/** Em `result`, quem não tem preço atual não tem resultado: vai para o fim, em vez de contar como 0%. */
-export function sortPositions(positions: AssetPosition[], order: PositionOrder): AssetPosition[] {
-  const byValue = (a: AssetPosition, b: AssetPosition) => b.value - a.value;
-  if (order === "name") return [...positions].sort((a, b) => a.asset.ticker.localeCompare(b.asset.ticker));
-  if (order === "value") return [...positions].sort(byValue);
-  const hasResult = (position: AssetPosition) => position.priceSource !== "cost";
-  return [...positions].sort((a, b) => {
-    if (hasResult(a) !== hasResult(b)) return hasResult(a) ? -1 : 1;
-    return b.gainShare - a.gainShare || byValue(a, b);
-  });
-}
-
 /** A carteira como está hoje, com os preços de `quotes` (por ticker). */
 export function summarizeAssets(assets: Asset[], quotes: ReadonlyMap<string, Quote>): AssetSummary {
   const positions: AssetPosition[] = [];

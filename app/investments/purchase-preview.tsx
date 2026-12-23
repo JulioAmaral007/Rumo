@@ -37,7 +37,7 @@ function getSlices({ classes, savings }: WealthSnapshot, assetClass: AssetClass,
       { key: `${current}-new`, color, value: current === assetClass ? total : 0, isNew: true },
     ];
   });
-  return [...slices, { key: "savings", color: "bg-slice-rest", value: savings, isNew: false }].filter((slice) => slice.value > 0);
+  return [...slices, { key: "savings", color: "bg-asset-reserve", value: savings, isNew: false }].filter((slice) => slice.value > 0);
 }
 
 /**
@@ -53,11 +53,11 @@ export function PurchasePreview({ assetClass, snapshot, preview, total }: Purcha
   return (
     <section aria-label="Patrimônio depois da compra" className="rounded-[20px] bg-lime-soft p-4 ring-1 ring-inset ring-lime-line sm:p-5">
       {/* Celular: uma linha, como o resumo de um recibo. */}
-      <p className="flex items-baseline justify-between gap-3 text-[14px] text-muted sm:hidden" aria-live="polite">
+      <p className="flex items-baseline justify-between gap-3 text-[13px] text-muted sm:hidden" aria-live="polite">
         <span>Patrimônio vai a</span>
-        <span className="money text-[16px] font-semibold text-ink">
+        <span className="money text-[15px] font-semibold text-ink">
           {formatCurrencyBRL(netWorthAfter)}
-          {hasTotal && <span className="ml-1.5 text-[13px] font-medium text-good">({formatSigned(total)})</span>}
+          {hasTotal && <span className="ml-1.5 text-[12.5px] font-medium text-good">({formatSigned(total)})</span>}
         </span>
       </p>
 
@@ -65,7 +65,7 @@ export function PurchasePreview({ assetClass, snapshot, preview, total }: Purcha
         <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
           <p className="eyebrow text-muted">Patrimônio depois da compra</p>
           {hasTotal && (
-            <p className="text-[13px] text-muted">
+            <p className="text-[12.5px] text-muted">
               Total da compra: <strong className="money font-semibold text-ink">{formatCurrencyBRL(total)}</strong>
             </p>
           )}
@@ -74,13 +74,13 @@ export function PurchasePreview({ assetClass, snapshot, preview, total }: Purcha
         <p className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5" aria-live="polite">
           {hasTotal && (
             <>
-              <span className="money text-[15px] text-muted line-through">{formatCurrencyBRL(netWorthBefore)}</span>
+              <span className="money text-[14px] text-muted line-through">{formatCurrencyBRL(netWorthBefore)}</span>
               <ArrowRight className="h-4 w-4 flex-none text-muted" aria-hidden />
             </>
           )}
-          <span className="money display text-[28px] text-ink">{formatCurrencyBRL(netWorthAfter)}</span>
+          <span className="money display text-[23px] text-ink">{formatCurrencyBRL(netWorthAfter)}</span>
           {hasTotal && (
-            <span className="money rounded-full bg-lime px-2.5 py-0.5 text-[12.5px] font-semibold text-on-lime">
+            <span className="money rounded-full bg-lime px-2.5 py-0.5 text-[12px] font-semibold text-on-lime">
               {formatSigned(total)}
             </span>
           )}
@@ -98,7 +98,7 @@ export function PurchasePreview({ assetClass, snapshot, preview, total }: Purcha
           </div>
         )}
 
-        <p className="text-[13px] text-muted">
+        <p className="text-[12.5px] text-muted">
           {hasTotal ? (
             <>
               {label} passa a ser <strong className="font-semibold text-ink">{formatShareExact(classShareAfter)}</strong> do

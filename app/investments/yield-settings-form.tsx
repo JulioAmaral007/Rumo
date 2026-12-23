@@ -89,7 +89,7 @@ export function YieldSettingsForm({ cdiRate, cdiPercent, onDone, embedded = fals
         A nova taxa recalcula as estimativas de todos os meses.
       </SettingsPreview>
       {error && (
-        <p role="alert" className="text-[13px] text-bad">
+        <p role="alert" className="text-[12.5px] text-bad">
           {error}
         </p>
       )}

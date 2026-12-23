@@ -17,17 +17,17 @@ export const YearGrid = memo(function YearGrid({ days }: { days: number }) {
     <div
       role="img"
       aria-label={`Um ano em ${FREEDOM_YEAR_DAYS} quadradinhos; ${formatDays(days)} já são pagos pelo saque do patrimônio`}
-      className="grid grid-flow-col grid-cols-[repeat(52,minmax(0,1fr))] grid-rows-7 gap-[2px] sm:gap-[3px]"
+      className="grid grid-cols-[repeat(26,minmax(0,1fr))] gap-[3px]"
     >
       {Array.from({ length: FREEDOM_YEAR_DAYS }, (_, index) => (
         <div
           key={index}
           className={
             index < whole
-              ? "aspect-square rounded-[2px] bg-slice-1"
+              ? "aspect-square rounded-[3px] bg-good"
               : index === whole && days > whole
-                ? "aspect-square rounded-[2px] bg-slice-1/55"
-                : "aspect-square rounded-[2px] bg-ink/10"
+                ? "aspect-square rounded-[3px] bg-chart-soft"
+                : "aspect-square rounded-[3px] bg-track"
           }
         />
       ))}

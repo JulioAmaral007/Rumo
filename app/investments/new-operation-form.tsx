@@ -78,7 +78,7 @@ export function NewOperationForm({ asset, currentPrice, hasMarketPrice, onClose,
       <OperationPreview type={type} assetClass={asset.assetClass} preview={preview} hasMarketPrice={hasMarketPrice} />
 
       {error && (
-        <p role="alert" className="text-[13px] text-bad">
+        <p role="alert" className="text-[12.5px] text-bad">
           {error}
         </p>
       )}

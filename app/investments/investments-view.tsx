@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { usePageChrome, type PageChrome } from "@/components/layout/page-chrome";
 import { Sheet } from "@/components/ui/sheet";
-import { BOARD_CLASS, getBoardStyle } from "@/lib/board";
+import { BOARD_CLASS, getBoardStyle, TOP_CARD_CLASS } from "@/lib/board";
 import { currentMonthKey, todayDateValue } from "@/lib/month";
 import { cn, round2 } from "@/lib/utils";
 import * as assetService from "@/services/asset.service";
@@ -25,21 +25,20 @@ import { DataError } from "../_dashboard/data-status";
 import { useAfterFirstPaint } from "../_dashboard/use-after-first-paint";
 import { useSelectedMonth } from "../_dashboard/use-selected-month";
 import { useStoredData } from "../_dashboard/use-stored-data";
+import { AssetSheet } from "./asset-sheet";
+import { latestQuoteReference } from "./asset-format";
 import { AssetsCard } from "./assets-card";
 import { INVESTMENTS_BOARD } from "./board-layout";
-import { DividendsCard } from "./dividends-card";
-import { latestQuoteReference } from "./asset-format";
 import { FreedomCard } from "./freedom-card";
-import { InvestmentsHeader, type InvestmentsTab } from "./investments-header";
+import { InvestmentsHeader } from "./investments-header";
 import { InvestmentsHero } from "./investments-hero";
 import { InvestmentsSkeleton } from "./investments-skeleton";
-import { InvestmentsStats } from "./investments-stats";
 import { AssetForm, preloadInvestmentForms } from "./lazy-forms";
 import { LimitsCard } from "./limits-card";
 import { dividendsUrl, quotesUrl } from "./market-urls";
+import { NextContributionCard } from "./next-contribution-card";
 import type { WealthSnapshot } from "./purchase-preview";
-import { PriceCeilingCard } from "./price-ceiling-card";
-import { SuggestionsCard } from "./suggestions-card";
+import { ReserveSheet } from "./reserve-sheet";
 import { useMarketData } from "./use-market-data";
 import { WorkMoneyCard } from "./work-money-card";
 
@@ -54,14 +53,13 @@ function toBills(occurrences: Occurrence[]): FreedomBill[] {
 const NO_ASSETS: Asset[] = [];
 const NO_EXPENSES: Expense[] = [];
 
-/** A base dos cards abaixo do topo: a altura é a do conteúdo, e cada um diz a partir de qual tela estica até a da linha. */
-const BELOW = "min-w-0 self-start";
 
 export function InvestmentsView() {
   const [month, setMonth] = useSelectedMonth();
   const [isAddingAsset, setIsAddingAsset] = useState(false);
-  // Não é guardada: a página abre sempre na carteira.
-  const [tab, setTab] = useState<InvestmentsTab>("portfolio");
+  // O painel de um ativo e o da reserva abrem do mapa do patrimônio (e o do ativo, também da tabela).
+  const [openAssetId, setOpenAssetId] = useState<string | null>(null);
+  const [isReserveOpen, setIsReserveOpen] = useState(false);
   const state = useStoredData();
   const today = todayDateValue();
   const currentMonth = currentMonthKey(today);
@@ -150,21 +148,9 @@ export function InvestmentsView() {
   );
   // O aporte do mês escolhido, para a frase do patrimônio (o rendimento do mês fica no card escuro ao lado).
   const contributions = useMemo(() => assetService.summarizeContributions(assets, month), [assets, month]);
-  // A pesquisa mensal de sugestões: a do mês escolhido (ou a mais recente antes dele), com o que já está na carteira marcado.
+  // A pesquisa mensal de sugestões, importada em Configurações.
   const suggestions = stored?.suggestions;
-  const pickedSuggestions = useMemo(
-    () => (suggestions ? suggestionService.pickBatch(suggestions, month) : null),
-    [suggestions, month]
-  );
-  const suggestionGroups = useMemo(
-    () =>
-      pickedSuggestions
-        ? suggestionService.rankSuggestions(pickedSuggestions.batch, suggestionService.getOwnedTickers(assets))
-        : [],
-    [pickedSuggestions, assets]
-  );
-  const studyCount = useMemo(() => suggestionGroups.reduce((sum, group) => sum + group.items.length, 0), [suggestionGroups]);
-  // Os combos do card "Limites" são sobre o aporte de agora: a pesquisa do mês do calendário, não a do mês na tela.
+  // Os combos do card "Próximo aporte" são sobre o aporte de agora: a pesquisa do mês do calendário, não a do mês na tela.
   const studyToday = useMemo(() => {
     const picked = suggestions ? suggestionService.pickBatch(suggestions, currentMonth) : null;
     if (!picked) return null;
@@ -182,6 +168,27 @@ export function InvestmentsView() {
     [assets, portfolio, month]
   );
 
+  const invested = data?.invested ?? null;
+  const work = useMemo(
+    () =>
+      income && invested
+        ? investmentService.getWorkEquivalent(
+            { netYield: invested.netMonthYield, dividends: dividendSummary.received + dividendSummary.upcoming },
+            income
+          )
+        : null,
+    [income, invested, dividendSummary]
+  );
+  const quotesStatus = useMemo(
+    () => ({ result: quotes.data, isLoading: quotes.isLoading, failed: quotes.failed, onReload: quotes.reload }),
+    [quotes.data, quotes.isLoading, quotes.failed, quotes.reload]
+  );
+  const dividendsStatus = useMemo(
+    () => ({ result: dividends.data, isLoading: dividends.isLoading, failed: dividends.failed, onReload: dividends.reload }),
+    [dividends.data, dividends.isLoading, dividends.failed, dividends.reload]
+  );
+  const openReserve = useCallback(() => setIsReserveOpen(true), []);
+
   // O botão "Novo" do cabeçalho (no layout).
   const openAssetForm = useCallback(() => setIsAddingAsset(true), []);
   const isReady = stored !== null && data !== null;
@@ -194,45 +201,29 @@ export function InvestmentsView() {
   );
   usePageChrome(chrome);
 
-  if (!stored || !data) {
+  if (!stored || !data || !work) {
     return state.status === "error" ? <DataError /> : <InvestmentsSkeleton />;
   }
 
-  const monthDividends = dividendSummary.received + dividendSummary.upcoming;
   const isLoadingQuotes = quotes.isLoading && !quotes.data;
+  const showNext = hasAny && (limits.length > 0 || (investBudget ?? 0) > 0);
   // Os cards que existem agora: a disposição de cada tamanho de tela se refaz sem os que faltam. O topo (patrimônio,
-  // dinheiro trabalhando, faixa de números) já entra no primeiro desenho; o que vem depois, junto das colunas de baixo.
-  const present = new Set(["head"]);
-  const isStudy = tab === "study";
-  if (!isStudy) present.add("hero");
-  if (!isStudy && hasAny) present.add("work");
-  if (!isStudy && hasAssets) present.add("stats");
-  if (showRest && isStudy) {
-    present.add("suggestions");
-    present.add("ceiling");
-  } else if (showRest) {
-    present.add("assets");
+  // próximo aporte) entra no primeiro desenho; o que vem depois, só depois dele.
+  const present = new Set(["head", "hero"]);
+  if (showNext) present.add("next");
+  if (showRest) {
+    if (hasAny) present.add("work");
+    if (hasAny || market.closed.length > 0) present.add("assets");
+    if (hasAssets && limits.length > 0) present.add("limits");
     present.add("freedom");
-    present.add("suggestions");
-    present.add("ceiling");
-    if (hasAssets) {
-      present.add("div");
-      if (limits.length > 0) present.add("limits");
-    }
   }
-  const workDays = incomeService.countWorkDays(month, stored.income.payCycle);
-  const work = investmentService.getWorkEquivalent(
-    { netYield: data.invested.netMonthYield, dividends: monthDividends },
-    stored.income
-  );
+  const netWorth = round2(market.value + savingsToday);
+
   return (
     <>
       {/* A mesma prancha do painel: uma disposição por tamanho de tela, cada card só diz o nome da sua área. */}
       <div className={BOARD_CLASS} style={getBoardStyle(INVESTMENTS_BOARD, present)}>
         <InvestmentsHeader
-          tab={tab}
-          onTabChange={setTab}
-          studyCount={studyCount}
           month={month}
           currentMonth={currentMonth}
           onMonthChange={setMonth}
@@ -241,81 +232,70 @@ export function InvestmentsView() {
           isLoadingQuotes={isLoadingQuotes}
           className="min-w-0 [grid-area:head]"
         />
-        {!isStudy && (
-          <InvestmentsHero
-            month={month}
-            currentMonth={currentMonth}
-            assets={market}
-            savings={data.reserveToday.total}
-            contributions={contributions}
-            hasAssets={hasAssets}
-            isFirstUse={!hasAny}
-            className="min-w-0 [grid-area:hero]"
+        <InvestmentsHero
+          month={month}
+          currentMonth={currentMonth}
+          assets={market}
+          reserve={data.reserveToday}
+          reserveProjection={data.reserveProjection}
+          contributions={contributions}
+          onOpenAsset={setOpenAssetId}
+          onOpenReserve={openReserve}
+          onAdd={openAssetForm}
+          className={cn("min-w-0 [grid-area:hero]", TOP_CARD_CLASS)}
+        />
+        {showNext && (
+          <NextContributionCard
+            checks={limits}
+            reserveCheck={reserveCheck}
+            budget={investBudget}
+            month={currentMonth}
+            netWorth={netWorth}
+            averageContribution={monthlyContribution}
+            study={studyToday}
+            summary={market}
+            savings={savingsToday}
+            onAdd={openAssetForm}
+            className={cn("min-w-0 [grid-area:next]", TOP_CARD_CLASS)}
           />
         )}
 
-        {!isStudy && hasAny && <WorkMoneyCard work={work} workDays={workDays} income={stored.income} className="min-w-0 [grid-area:work]" />}
-
-        {!isStudy && hasAssets && (
-          <InvestmentsStats
-            assets={market}
-            performance={performance}
-            tax={tax}
-            isLoadingQuotes={isLoadingQuotes}
-            className="min-w-0 [grid-area:stats]"
-          />
-        )}
-
-
-        {showRest && !isStudy && (
+        {showRest && (
           <>
-            <AssetsCard
-              summary={market}
-              reserve={data.reserveToday}
-              reserveProjection={data.reserveProjection}
-              quotes={{
-                result: quotes.data,
-                isLoading: quotes.isLoading,
-                failed: quotes.failed,
-                onReload: quotes.reload,
-              }}
-              onAdd={openAssetForm}
-              // Esticados até a mesma altura (no máximo a de cada card), ativos e proventos terminam juntos.
-              className={cn(BELOW, "lg:self-stretch [grid-area:assets]")}
-            />
-
-            {hasAssets && (
-              <>
-                <DividendsCard
-                  summary={dividendSummary}
-                  assets={assets}
-                  status={{
-                    result: dividends.data,
-                    isLoading: dividends.isLoading,
-                    failed: dividends.failed,
-                    onReload: dividends.reload,
-                  }}
-                  fixedMonthly={selectedCosts.fixedTotal}
-                  className={cn(BELOW, "lg:self-stretch [grid-area:div]")}
-                />
-                {/* Limites, aportes e evolução terminam juntos: esticam até a altura do maior. */}
-                {limits.length > 0 && (
-                  <LimitsCard
-                    checks={limits}
-                    reserveCheck={reserveCheck}
-                    outdated={outdatedPrices}
-                    investBudget={investBudget}
-                    month={currentMonth}
-                    study={studyToday}
-                    summary={market}
-                    savings={savingsToday}
-                    isLoadingQuotes={isLoadingQuotes}
-                    className={cn(BELOW, "lg:self-stretch [grid-area:limits]")}
-                  />
-                )}
-              </>
+            {hasAssets && limits.length > 0 && (
+              <LimitsCard
+                checks={limits}
+                reserveCheck={reserveCheck}
+                outdated={outdatedPrices}
+                isLoadingQuotes={isLoadingQuotes}
+                className="min-w-0 [grid-area:limits]"
+              />
             )}
-            {/* Gastos fixos do painel contra o patrimônio de hoje: a conta é local, sem brapi além das cotações já pedidas. */}
+            {hasAny && (
+              <WorkMoneyCard
+                work={work}
+                workDays={incomeService.countWorkDays(month, stored.income.payCycle)}
+                income={stored.income}
+                summary={dividendSummary}
+                fixedMonthly={selectedCosts.fixedTotal}
+                assets={assets}
+                status={dividendsStatus}
+                className="min-w-0 [grid-area:work]"
+              />
+            )}
+            {(hasAny || market.closed.length > 0) && (
+              <AssetsCard
+                summary={market}
+                savings={savingsToday}
+                performance={performance}
+                tax={tax}
+                quotes={quotesStatus}
+                onOpen={setOpenAssetId}
+                onAdd={openAssetForm}
+                className="min-w-0 [grid-area:assets]"
+              />
+            )}
+            {/* Gastos do painel contra o patrimônio de hoje: a conta é local, sem brapi além das cotações já pedidas. */}
             <FreedomCard
               month={currentMonth}
               fixedMonthly={currentCosts.fixedTotal}
@@ -325,26 +305,15 @@ export function InvestmentsView() {
               singleAverage={singleAverage}
               monthlyContribution={monthlyContribution}
               history={wealthHistory}
-              netWorth={round2(market.value + savingsToday)}
-              className={cn(BELOW, "lg:self-stretch [grid-area:freedom]")}
+              netWorth={netWorth}
+              className="min-w-0 [grid-area:freedom]"
             />
-          </>
-        )}
-
-        {showRest && isStudy && (
-          <>
-            {/* Só mostra o que foi importado: não precisa de ativos nem de dados da brapi. */}
-            <SuggestionsCard
-              picked={pickedSuggestions}
-              groups={suggestionGroups}
-              month={month}
-              className={cn(BELOW, "[grid-area:suggestions]")}
-            />
-            {/* Só conta com números digitados: não precisa de ativos nem de dados da brapi. */}
-            <PriceCeilingCard className={cn(BELOW, "[grid-area:ceiling]")} />
           </>
         )}
       </div>
+
+      {openAssetId && <AssetSheet assetId={openAssetId} summary={market} onClose={() => setOpenAssetId(null)} />}
+      {isReserveOpen && <ReserveSheet reserve={data.reserveToday} onClose={() => setIsReserveOpen(false)} />}
 
       {isAddingAsset && (
         <Sheet

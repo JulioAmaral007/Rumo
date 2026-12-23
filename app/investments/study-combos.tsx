@@ -19,18 +19,18 @@ function Combo({ combo }: { combo: StudyCombo }) {
         {combo.legs.map((leg) => (
           <li key={leg.ticker} className="flex items-baseline justify-between gap-3">
             <span className="min-w-0">
-              <span className="block text-[14px] font-semibold text-ink">
+              <span className="block text-[13px] font-semibold text-ink">
                 {leg.units} × {leg.ticker}
               </span>
               <span className="block text-[12px] text-muted">
                 {KIND_NAMES[leg.kind]} · {formatCurrencyBRL(leg.price)} cada{leg.isOwned && " · na carteira"}
               </span>
             </span>
-            <span className="money flex-none text-[14px] text-ink">{formatCurrencyBRL(leg.cost)}</span>
+            <span className="money flex-none text-[13px] text-ink">{formatCurrencyBRL(leg.cost)}</span>
           </li>
         ))}
       </ul>
-      <p className="mt-auto border-t border-line pt-2 text-[12.5px] text-muted">
+      <p className="mt-auto border-t border-line pt-2 text-[12px] text-muted">
         Total <span className="money font-semibold text-ink">{formatCurrencyBRL(combo.total)}</span> · sobra{" "}
         <span className="money">{formatCurrencyBRL(combo.leftover)}</span>
       </p>
@@ -69,7 +69,7 @@ export function StudyCombos({ groups, researchedAt, budget, summary, savings, cl
     <section aria-label="Cabe no aporte" className={cn("flex flex-col", className)}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <h3 className="text-[15px] font-semibold text-ink">Para estudar: cabe em {formatCurrencyBRL(budget)}</h3>
+          <h3 className="text-[14px] font-semibold text-ink">Para estudar: cabe em {formatCurrencyBRL(budget)}</h3>
           <FoldButton
             isCollapsed={isCollapsed}
             subject="as sugestões que cabem no aporte"
@@ -80,7 +80,7 @@ export function StudyCombos({ groups, researchedAt, budget, summary, savings, cl
           <button
             type="button"
             onClick={() => setRound((current) => current + 1)}
-            className="flex min-h-11 items-center gap-1.5 rounded-full border border-line px-4 text-[13px] font-semibold text-ink transition-colors hover:bg-sunken"
+            className="flex min-h-11 items-center gap-1.5 rounded-full border border-line px-4 text-[12.5px] font-semibold text-ink transition-colors hover:bg-sunken"
           >
             <RefreshCw className="h-3.5 w-3.5" aria-hidden />
             Outras opções
@@ -95,7 +95,7 @@ export function StudyCombos({ groups, researchedAt, budget, summary, savings, cl
             ))}
           </ul>
         ) : (
-          <p className="text-[13.5px] text-muted">Nenhuma combinação da pesquisa cabe nesse valor.</p>
+          <p className="text-[13px] text-muted">Nenhuma combinação da pesquisa cabe nesse valor.</p>
         )}
         <p className="text-[12px] text-faint">
           Preços da pesquisa de {researchedAt.slice(0, 10).split("-").reverse().join("/")}: confira a cotação. Renda fixa

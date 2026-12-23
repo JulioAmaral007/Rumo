@@ -62,13 +62,13 @@ export function WealthSection({ history, target = null }: { history: WealthPoint
         <>
           <div className={cn("flex flex-wrap items-end justify-between gap-x-4 gap-y-1", target && "hidden")}>
             <div className="flex flex-col gap-1">
-              <p className="text-[13px] text-muted">Juntado até {monthName(last.month)}</p>
-              <p className="display text-[clamp(28px,2.6vw,34px)] leading-none tracking-[-0.035em] text-ink">
+              <p className="text-[12.5px] text-muted">Juntado até {monthName(last.month)}</p>
+              <p className="display text-[clamp(23px,2.1vw,28px)] leading-none tracking-[-0.035em] text-ink">
                 <BigMoney value={last.total} />
               </p>
             </div>
             {last.month !== first.month && (
-              <p className="money text-[13px] text-muted">
+              <p className="money text-[12.5px] text-muted">
                 {formatSigned(round2(last.total - first.total))} desde {monthName(first.month)}
               </p>
             )}
@@ -88,12 +88,12 @@ export function WealthSection({ history, target = null }: { history: WealthPoint
             }}
           />
 
-          <dl className="grid grid-cols-2 gap-3 text-[12.5px] text-muted">
+          <dl className="grid grid-cols-2 gap-3 text-[12px] text-muted">
             <LegendRow dot="bg-slice-1" label="Ativos (custo)" value={last.assetsAtCost} />
             <LegendRow dot="bg-slice-rest" label="Reserva (CDI)" value={last.reserve} />
           </dl>
           {stepShare !== null && target && (
-            <p className="text-[12.5px] text-muted">
+            <p className="text-[12px] text-muted">
               A linha tracejada no topo é {percentFormat.format(stepShare * 100)}% da meta (
               <span className="money">{formatCurrencyBRL(stepShare * target)}</span>
               ): as barras sobem até o próximo degrau que o patrimônio alcança.
@@ -105,7 +105,7 @@ export function WealthSection({ history, target = null }: { history: WealthPoint
         </>
       ) : (
         <div className="flex flex-1 items-center justify-center rounded-[20px] border border-dashed border-ink/20 px-4 py-8 text-center">
-          <p className="max-w-sm text-[13px] text-muted">Nada juntado nos meses até aqui.</p>
+          <p className="max-w-sm text-[12.5px] text-muted">Nada juntado nos meses até aqui.</p>
         </div>
       )}
     </div>

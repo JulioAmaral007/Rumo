@@ -34,7 +34,7 @@ export function OperationPreview({ type, assetClass, preview, hasMarketPrice }: 
   if (!preview) {
     return (
       <section aria-label="Efeito na posição" className="rounded-[20px] bg-lime-soft p-4 ring-1 ring-inset ring-lime-line sm:p-5">
-        <p className="text-[13px] text-muted">
+        <p className="text-[12.5px] text-muted">
           Digite a quantidade e o preço para ver o que {isBuy ? "esta compra" : "esta venda"} muda na posição.
         </p>
       </section>
@@ -47,7 +47,7 @@ export function OperationPreview({ type, assetClass, preview, hasMarketPrice }: 
   if (!isValid) {
     return (
       <section aria-label="Efeito na posição" className="rounded-[20px] bg-bad/10 p-4 ring-1 ring-inset ring-bad/30 sm:p-5">
-        <p role="alert" className="text-[13px] font-medium text-bad">
+        <p role="alert" className="text-[12.5px] font-medium text-bad">
           Esta venda passa do que você tinha na data escolhida. Confira a quantidade e a data.
         </p>
       </section>
@@ -57,11 +57,11 @@ export function OperationPreview({ type, assetClass, preview, hasMarketPrice }: 
   return (
     <section aria-label="Efeito na posição" className="rounded-[20px] bg-lime-soft p-4 ring-1 ring-inset ring-lime-line sm:p-5">
       {/* Celular: uma linha. */}
-      <p className="flex items-baseline justify-between gap-3 text-[14px] text-muted sm:hidden" aria-live="polite">
+      <p className="flex items-baseline justify-between gap-3 text-[13px] text-muted sm:hidden" aria-live="polite">
         <span>{isBuy ? "Preço médio vai a" : "Você fica com"}</span>
-        <span className="money text-[16px] font-semibold text-ink">
+        <span className="money text-[15px] font-semibold text-ink">
           {isBuy ? formatCurrencyBRL(averageAfter) : formatUnits(assetClass, quantityAfter)}
-          <span className="ml-1.5 text-[13px] font-medium text-muted">
+          <span className="ml-1.5 text-[12.5px] font-medium text-muted">
             · {isBuy ? formatUnits(assetClass, quantityAfter) : formatSigned(realized)}
           </span>
         </span>
@@ -70,7 +70,7 @@ export function OperationPreview({ type, assetClass, preview, hasMarketPrice }: 
       <div className="hidden flex-col gap-3 sm:flex">
         <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
           <p className="eyebrow text-muted">{isBuy ? "Preço médio depois da compra" : "Posição depois da venda"}</p>
-          <p className="text-[13px] text-muted">
+          <p className="text-[12.5px] text-muted">
             {isBuy ? "Total" : "Você recebe"}: <strong className="money font-semibold text-ink">{formatCurrencyBRL(total)}</strong>
           </p>
         </div>
@@ -78,18 +78,18 @@ export function OperationPreview({ type, assetClass, preview, hasMarketPrice }: 
         <p className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5" aria-live="polite">
           {hasBefore && (
             <>
-              <span className="money text-[15px] text-muted line-through">
+              <span className="money text-[14px] text-muted line-through">
                 {isBuy ? formatCurrencyBRL(averageBefore) : formatUnits(assetClass, quantityBefore)}
               </span>
               <ArrowRight className="h-4 w-4 flex-none text-muted" aria-hidden />
             </>
           )}
-          <span className="money display text-[28px] text-ink">
+          <span className="money display text-[23px] text-ink">
             {isBuy ? formatCurrencyBRL(averageAfter) : formatUnits(assetClass, quantityAfter)}
           </span>
           <span
             className={cn(
-              "money rounded-full px-2.5 py-0.5 text-[12.5px] font-semibold",
+              "money rounded-full px-2.5 py-0.5 text-[12px] font-semibold",
               isBuy || realized >= 0 ? "bg-lime text-on-lime" : "bg-bad/15 text-bad"
             )}
           >
@@ -97,7 +97,7 @@ export function OperationPreview({ type, assetClass, preview, hasMarketPrice }: 
           </span>
         </p>
 
-        <p className="text-[13px] text-muted">
+        <p className="text-[12.5px] text-muted">
           {isBuy ? (
             <>
               Investido vai a {formatCurrencyBRL(investedAfter)}.{hasMarketPrice && hasBefore && ` ${describeResult(preview)}`}

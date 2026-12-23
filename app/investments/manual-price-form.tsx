@@ -43,7 +43,7 @@ export function ManualPriceForm({ asset }: { asset: Asset }) {
       >
         <CurrencyInput id="manual-price" value={value} onValueChange={setValue} className="money font-semibold" />
       </FormField>
-      <p className="text-[13px] text-muted">
+      <p className="text-[12.5px] text-muted">
         {isTreasury
           ? "O preço de venda de um título, como aparece no Tesouro Direto ou na corretora."
           : isCrypto

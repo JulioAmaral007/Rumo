@@ -40,3 +40,25 @@ export interface WealthPoint {
   reserve: number;
   total: number;
 }
+
+/** Um ativo citado numa frase sobre o resultado. */
+export interface AssetResultRef {
+  ticker: string;
+  assetClass: AssetClass;
+  gain: number;
+}
+
+export interface AssetResultInsight {
+  direction: "up" | "down" | "even";
+  /** O ganho de preço somado, só das posições com preço atual. */
+  total: number;
+  /** Quantas posições têm preço atual, e quantas estão acima e abaixo do que custaram. */
+  priced: number;
+  above: number;
+  below: number;
+  /** Quem sozinho responde por mais da metade do resultado; `null` sem um destaque. */
+  dominant: AssetResultRef | null;
+  /** O único ativo acima (ou abaixo), quando há um só. */
+  onlyAbove: AssetResultRef | null;
+  onlyBelow: AssetResultRef | null;
+}

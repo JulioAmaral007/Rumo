@@ -44,7 +44,7 @@ export function AssetDetails({ asset, position, onDelete }: AssetDetailsProps) {
       {position ? (
         <PositionSummary position={position} />
       ) : (
-        <p className="rounded-[20px] bg-sunken p-4 text-[13px] text-muted">
+        <p className="rounded-[20px] bg-sunken p-4 text-[12.5px] text-muted">
           Vendido por inteiro: não conta mais na carteira. Os proventos de quando você o tinha continuam.
         </p>
       )}

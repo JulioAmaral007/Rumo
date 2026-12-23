@@ -22,7 +22,7 @@ export function FormActions({ submitLabel, isSubmitting = false, onCancel, cance
       <Button type="button" variant="outline" size="lg" onClick={onCancel} className="hidden sm:inline-flex">
         {cancelLabel}
       </Button>
-      <Button type="submit" size="lg" disabled={isSubmitting} className="max-sm:h-14 max-sm:w-full max-sm:text-[16px]">
+      <Button type="submit" size="lg" disabled={isSubmitting} className="max-sm:h-14 max-sm:w-full max-sm:text-[15px]">
         <Check className="h-[18px] w-[18px]" aria-hidden />
         {submitLabel}
       </Button>

@@ -101,20 +101,20 @@ export function InvestmentForm({ month, position, onClose }: InvestmentFormProps
                   onValueChange={field.onChange}
                   onBlur={field.onBlur}
                   wrapperClassName="max-sm:h-auto max-sm:justify-center max-sm:bg-transparent max-sm:py-1 max-sm:ring-0"
-                  className="money font-semibold max-sm:text-center max-sm:text-[48px] max-sm:leading-tight max-sm:tracking-tight"
+                  className="money font-semibold max-sm:text-center max-sm:text-[38px] max-sm:leading-tight max-sm:tracking-tight"
                 />
               )}
             />
           </FormField>
         </div>
       </div>
-      <p className="text-[13px] text-muted">
+      <p className="text-[12.5px] text-muted">
         {investment
           ? `Guardou mais, resgatou ou quer acertar com o saldo do banco? O novo valor vale de ${monthLabel(month)} em diante; os meses anteriores não mudam.`
           : `Começa a render em ${monthLabel(month)}.`}
       </p>
       {error && (
-        <p role="alert" className="text-[13px] text-bad">
+        <p role="alert" className="text-[12.5px] text-bad">
           {error}
         </p>
       )}

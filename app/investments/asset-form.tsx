@@ -131,7 +131,7 @@ function AssetFields({ assetClass, wealth, onClose }: AssetFieldsProps) {
       {/* No celular o total da compra é o número grande do formulário; de `sm` em diante ele está na prévia. */}
       <div className="text-center sm:hidden" aria-live="polite">
         <p className="eyebrow">Total da compra</p>
-        <p className="display mt-1 text-[48px] leading-none text-ink">
+        <p className="display mt-1 text-[38px] leading-none text-ink">
           <BigMoney value={total} />
         </p>
       </div>
@@ -178,7 +178,7 @@ function AssetFields({ assetClass, wealth, onClose }: AssetFieldsProps) {
         />
       </div>
 
-      <p className="text-[13px] text-muted">
+      <p className="text-[12.5px] text-muted">
         {isTreasury
           ? "O Tesouro não tem cotação automática no app: atualize o preço do título quando quiser, tocando nele."
           : isCrypto
@@ -191,7 +191,7 @@ function AssetFields({ assetClass, wealth, onClose }: AssetFieldsProps) {
       <PurchasePreview assetClass={assetClass} snapshot={wealth} preview={preview} total={total} />
 
       {error && (
-        <p role="alert" className="text-[13px] text-bad">
+        <p role="alert" className="text-[12.5px] text-bad">
           {error}
         </p>
       )}

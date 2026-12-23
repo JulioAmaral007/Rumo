@@ -1,137 +1,128 @@
-import { Check, Lightbulb } from "lucide-react";
+import { useState } from "react";
+import { Check } from "lucide-react";
 
 import { monthName, shiftMonth } from "@/lib/month";
 import { cn, formatCurrencyBRL } from "@/lib/utils";
-import type { BiggestBillInsight, FreedomStep, TimeToGoal } from "@/services/financial-freedom.service";
-import { MAX_YEARS_TO_GOAL } from "@/services/financial-freedom.service";
+import { MAX_YEARS_TO_GOAL, type FreedomStep, type TimeToGoal } from "@/services/financial-freedom.service";
 import type { MonthKey } from "@/types/month";
 
-import { formatShareExact } from "./asset-format";
+/** Quantas contas aparecem antes do "Ver todas". */
+const VISIBLE_STEPS = 8;
+/** A largura da barra mais longa, para sobrar lugar ao prazo ao lado dela. */
+const LONGEST_BAR = 78;
 
-const percentFormat = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 0 });
-
-/** Só as próximas metas: as de depois estão longe demais para dizer algo hoje. */
-const VISIBLE_STEPS = 5;
+const wholeReais = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
 
 /** "1 mês", "8 meses", "1 ano", "15 anos". */
-function formatDuration(months: number): string {
+export function formatDuration(months: number): string {
   if (months < 12) return `${months} ${months === 1 ? "mês" : "meses"}`;
   const years = Math.round(months / 12);
   return `${years} ${years === 1 ? "ano" : "anos"}`;
 }
 
-/** O prazo em poucas palavras: "~3 anos"; no degrau atual, o mês em que chega ("nov/27"). */
+/** O prazo em poucas palavras; na conta que se está alcançando, o mês em que chega ("dez/27"), se for perto. */
 function formatEta(time: TimeToGoal, month: MonthKey, isCurrent: boolean): string {
   switch (time.kind) {
     case "reached":
-      return "feito";
+      return "já paga";
     case "no-input":
       return "sem aportes";
     case "too-long":
       return `mais de ${MAX_YEARS_TO_GOAL} anos`;
     case "months": {
-      if (isCurrent) {
+      if (isCurrent && time.months <= 24) {
         const arrival = shiftMonth(month, time.months);
         return `${monthName(arrival).slice(0, 3)}/${arrival.slice(2, 4)}`;
       }
-      return `~${formatDuration(time.months)}`;
+      return formatDuration(time.months);
     }
   }
 }
 
-/** "cerca de 15 anos"; para o texto corrido do insight. */
-function formatSpan(time: TimeToGoal): string {
-  if (time.kind === "months") {
-    return time.months < 12 ? formatDuration(time.months) : `cerca de ${formatDuration(time.months)}`;
-  }
-  return time.kind === "too-long" ? `mais de ${MAX_YEARS_TO_GOAL} anos` : "sem prazo";
+const GRID =
+  "grid grid-cols-[minmax(0,96px)_minmax(0,1fr)_auto] items-center gap-x-2.5 @lg:grid-cols-[154px_minmax(0,1fr)_100px] @lg:gap-x-[18px]";
+
+interface StepProps {
+  step: FreedomStep;
+  month: MonthKey;
+  /** O prazo mais longo da escada, em meses: a escala das barras. */
+  longest: number;
+  /** A conta que sozinha pesa mais da metade da meta. */
+  isHeaviest: boolean;
 }
 
-function Step({ step, index, month, netWorth }: { step: FreedomStep; index: number; month: MonthKey; netWorth: number }) {
-  const { isCurrent, isReached } = step;
+function Step({ step, month, longest, isHeaviest }: StepProps) {
+  const { name, monthly, target, time, isCurrent, isReached } = step;
+  const months = time.kind === "months" ? time.months : time.kind === "too-long" ? longest : 0;
+  const width = isReached ? 4 : months > 0 ? Math.max((months / longest) * LONGEST_BAR, 2) : 0;
   return (
-    <li className="relative flex gap-3.5 py-[9px]">
-      <div
-        aria-hidden
-        className={cn(
-          "z-10 grid h-7 w-7 flex-none place-items-center rounded-full border-2 text-[12px] font-bold",
-          isCurrent
-            ? "border-ink bg-ink text-on-ink"
-            : isReached
-              ? "border-slice-1 bg-lime-soft text-good"
-              : "border-line bg-surface text-muted",
-        )}
-      >
-        {isReached ? <Check className="h-3.5 w-3.5" strokeWidth={2.8} /> : index + 1}
-      </div>
-      <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-        <div className="flex items-baseline justify-between gap-3">
-          <span className={cn("text-[15px]", isCurrent ? "font-semibold text-ink" : "font-medium text-muted")}>
-            {step.name} <span className="money text-[13px] font-normal text-muted">{formatCurrencyBRL(step.monthly)}/mês</span>
-          </span>
-          <span className={cn("whitespace-nowrap text-[14px] font-semibold", isCurrent ? "text-good" : "text-muted")}>
-            {formatEta(step.time, month, isCurrent)}
-          </span>
-        </div>
-        <span className="text-[12px] text-muted">
-          Patrimônio de {formatCurrencyBRL(step.target)}
-          {isCurrent && ` · você tem ${formatCurrencyBRL(netWorth)}, ${formatShareExact(step.progress)}`}
+    <li className={cn(GRID, "min-h-14 border-t border-line py-1.5")}>
+      <span className="flex min-w-0 flex-col">
+        <span className="text-[15px] leading-tight font-semibold break-words text-ink">{name}</span>
+        <span className="money text-[13px] text-muted">
+          {formatCurrencyBRL(monthly)}
+          <span className="hidden @lg:inline"> por mês</span>
         </span>
-        {isCurrent && (
-          <div aria-hidden className="h-2 overflow-hidden rounded-full bg-ink/10">
-            <div className="motion-size h-full rounded-full bg-slice-1" style={{ width: `${step.progress * 100}%` }} />
-          </div>
+      </span>
+      <span className="flex min-w-0 items-center gap-3">
+        {width > 0 && (
+          <span
+            aria-hidden
+            className={cn("h-[26px] min-w-1 shrink rounded-lg motion-size", isHeaviest ? "bg-bad" : "bg-chart-soft")}
+            style={{ flexBasis: `${width}%` }}
+          />
         )}
-      </div>
+        {isReached && <Check className="h-4 w-4 flex-none text-good" strokeWidth={2.8} aria-hidden />}
+        <strong className={cn("text-[15px] whitespace-nowrap", isHeaviest ? "text-bad" : "text-good", isCurrent && "font-extrabold")}>
+          {formatEta(time, month, isCurrent)}
+        </strong>
+      </span>
+      <span className="money text-right text-[14px] whitespace-nowrap text-muted">
+        <span className="sr-only">Patrimônio </span>
+        {wholeReais.format(target)}
+      </span>
     </li>
   );
 }
 
-/** "Conta por conta": a meta em degraus, das menores às maiores, cada um somando a conta às de baixo. */
-export function FreedomLadder({ steps, month, netWorth }: { steps: FreedomStep[]; month: MonthKey; netWorth: number }) {
-  if (steps.length === 0) return null;
-  // Começa na meta atual; perto do fim (ou com tudo pago), completa com as já alcançadas.
-  const lastStart = Math.max(steps.length - VISIBLE_STEPS, 0);
-  const current = steps.findIndex((step) => step.isCurrent);
-  const start = current < 0 ? lastStart : Math.min(current, lastStart);
-  const visible = steps.slice(start, start + VISIBLE_STEPS);
-  const later = steps.length - start - visible.length;
-  return (
-    <div className="flex flex-col gap-2.5">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-        <h3 className="text-[15px] font-semibold text-ink">Conta por conta</h3>
-        <span className="text-[13px] text-muted">cada degrau soma a conta às de cima</span>
-      </div>
-      <ol className="relative flex flex-col">
-        <div aria-hidden className="absolute top-6 bottom-6 left-[13px] w-0.5 bg-line" />
-        {visible.map((step, index) => (
-          <Step key={step.id} step={step} index={start + index} month={month} netWorth={netWorth} />
-        ))}
-      </ol>
-      {later > 0 && (
-        <p className="text-[12.5px] text-muted">
-          Mais {later} {later === 1 ? "meta" : "metas"} depois destas.
-        </p>
-      )}
-    </div>
-  );
+interface FreedomLadderProps {
+  steps: FreedomStep[];
+  month: MonthKey;
+  /** O nome da conta que pesa mais da metade da meta; `null` sem nenhuma. */
+  heaviestId: string | null;
 }
 
-/** A conta que pesa mais da metade da meta, e o que mudaria sem ela. */
-export function BiggestBillNote({ insight }: { insight: BiggestBillInsight }) {
-  const { name, share, targetWithout, timeWithout, timeFull } = insight;
-  const full = timeFull.kind === "months" ? formatDuration(timeFull.months) : null;
+/** A meta conta por conta, das menores às maiores: cada linha soma a conta às de cima. */
+export function FreedomLadder({ steps, month, heaviestId }: FreedomLadderProps) {
+  const [showAll, setShowAll] = useState(false);
+  if (steps.length === 0) return null;
+  const longest = Math.max(...steps.map((step) => (step.time.kind === "months" ? step.time.months : 0)), 1);
+  // Recolhida, começa um pouco antes da conta que se está alcançando.
+  const current = steps.findIndex((step) => step.isCurrent);
+  const start = showAll ? 0 : Math.max(Math.min(current - 2, steps.length - VISIBLE_STEPS), 0);
+  const visible = showAll ? steps : steps.slice(start, start + VISIBLE_STEPS);
+  const hidden = steps.length - visible.length;
   return (
-    <div className="flex gap-3 rounded-2xl bg-sunken px-[18px] py-4 text-[14px] leading-snug text-muted">
-      <Lightbulb className="mt-0.5 h-[18px] w-[18px] flex-none text-good" aria-hidden />
-      <span>
-        <strong className="font-semibold text-ink">
-          {name} é {percentFormat.format(share * 100)}% da meta.
-        </strong>{" "}
-        {timeWithout.kind === "reached"
-          ? `Sem ela, o patrimônio de hoje já paga o resto (meta de ${formatCurrencyBRL(targetWithout)}).`
-          : `Sem ela, viver de renda pede ${formatCurrencyBRL(targetWithout)}: ${formatSpan(timeWithout)} no ritmo de hoje${full !== null ? `, não ${full}` : ""}.`}
-      </span>
+    <div>
+      <div aria-hidden className={cn(GRID, "pb-2 text-[13px] text-muted")}>
+        <span>Conta</span>
+        <span>Tempo no ritmo de hoje</span>
+        <span className="text-right">Patrimônio</span>
+      </div>
+      <ol>
+        {visible.map((step) => (
+          <Step key={step.id} step={step} month={month} longest={longest} isHeaviest={step.id === heaviestId} />
+        ))}
+      </ol>
+      {(hidden > 0 || showAll) && steps.length > VISIBLE_STEPS && (
+        <button
+          type="button"
+          onClick={() => setShowAll((value) => !value)}
+          className="min-h-11 cursor-pointer text-[13px] font-semibold text-ink underline underline-offset-4"
+        >
+          {showAll ? "Ver menos" : `Ver todas as ${steps.length} contas`}
+        </button>
+      )}
     </div>
   );
 }

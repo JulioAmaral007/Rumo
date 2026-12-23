@@ -37,8 +37,8 @@ interface FigureProps {
 function Figure({ label, children, className }: FigureProps) {
   return (
     <div className={cn("min-w-0", className)}>
-      <dt className="text-[13px] text-muted">{label}</dt>
-      <dd className="money text-[16px] font-semibold text-ink sm:text-[18px]">{children}</dd>
+      <dt className="text-[12.5px] text-muted">{label}</dt>
+      <dd className="money text-[15px] font-semibold text-ink sm:text-[16px]">{children}</dd>
     </div>
   );
 }

@@ -4,22 +4,32 @@ import type { Asset, AssetClass, AssetSummary, InternationalKind } from "@/types
 import type { DividendProblem, MarketProblem } from "@/types/market";
 
 interface ClassInfo {
-  /** No título de um grupo. */
+  /** Para a classe toda (legendas). */
   label: string;
+  /** Para um ativo só (a linha da tabela). */
+  one: string;
   /** Num botão. */
   short: string;
-  /** Cor na barra de divisão, na ordem das fatias (validada para daltonismo). Sempre com legenda. */
+  /** Cor do bloco no mapa do patrimônio e do ponto na tabela. Sempre com o nome escrito junto. */
   color: string;
 }
 
 export const CLASS_INFO: Record<AssetClass, ClassInfo> = {
-  stock: { label: "Ações", short: "Ação", color: "bg-slice-1" },
-  fii: { label: "Fundos imobiliários", short: "FII", color: "bg-slice-2" },
-  etf: { label: "ETFs", short: "ETF", color: "bg-slice-3" },
-  treasury: { label: "Tesouro Direto", short: "Tesouro", color: "bg-slice-4" },
-  crypto: { label: "Criptoativos", short: "Cripto", color: "bg-slice-5" },
-  international: { label: "Internacionais", short: "Exterior", color: "bg-slice-6" },
+  stock: { label: "Ações", one: "Ação", short: "Ação", color: "bg-asset-stock" },
+  fii: { label: "Fundos imobiliários", one: "Fundo imobiliário", short: "FII", color: "bg-asset-fii" },
+  etf: { label: "ETFs", one: "ETF", short: "ETF", color: "bg-asset-etf" },
+  treasury: { label: "Tesouro", one: "Tesouro", short: "Tesouro", color: "bg-asset-treasury" },
+  crypto: { label: "Cripto", one: "Cripto", short: "Cripto", color: "bg-asset-crypto" },
+  international: { label: "Internacionais", one: "Internacional", short: "Exterior", color: "bg-asset-international" },
 };
+
+const COUNT_WORDS = ["zero", "um", "dois", "três", "quatro", "cinco", "seis", "sete", "oito", "nove", "dez"];
+const FEMININE_COUNT_WORDS: Record<number, string> = { 1: "uma", 2: "duas" };
+
+/** O número por extenso até dez ("quatro", "duas"); acima disso, em algarismos. */
+export function spellCount(count: number, isFeminine = false): string {
+  return (isFeminine ? FEMININE_COUNT_WORDS[count] : undefined) ?? COUNT_WORDS[count] ?? String(count);
+}
 
 /** O tipo de um ativo do exterior: o nome na lista e o exemplo de código. */
 export const INTERNATIONAL_KIND_INFO: Record<InternationalKind, { label: string; example: string }> = {

@@ -1,68 +1,184 @@
-import type { LucideIcon } from "lucide-react";
+import { useState } from "react";
 
 import { cn, formatCurrencyBRL } from "@/lib/utils";
+import { GOLD_TICKERS } from "@/services/asset.service";
+import type { AssetGroup, AssetPosition, AssetSummary } from "@/types/asset";
 
-import { formatShareExact } from "./asset-format";
-import { FoldButton } from "./fold";
+import { CLASS_INFO, formatChange, formatQuantity, formatShareExact, formatSigned, INTERNATIONAL_KIND_INFO } from "./asset-format";
+import { CLASS_ICONS } from "./asset-icons";
+import { FoldButton, FoldPanel } from "./fold";
 
 /**
- * As colunas da lista de ativos. Estreita, cada linha tem o nome à esquerda e o valor à direita; a partir de um card
- * largo (`@3xl`, container query do card) a linha vira tabela: ativo, quantidade × preço médio, valor, resultado e
- * a barrinha. Quem usa precisa estar dentro de um `@container`.
+ * As colunas. Estreita, cada linha tem o nome à esquerda e o valor à direita; a partir de um card largo (`@4xl`,
+ * container query do card) vira tabela: ativo, quantidade e preço médio, valor, resultado, em % e a barrinha.
  */
 const ROW_GRID =
-  "grid items-center gap-x-4 grid-cols-[minmax(0,1fr)_auto] @3xl:grid-cols-[minmax(130px,1.3fr)_minmax(140px,1.3fr)_110px_140px_minmax(120px,1fr)]";
+  "grid items-center gap-x-4 grid-cols-[minmax(0,1fr)_auto] @4xl:grid-cols-[minmax(0,26fr)_minmax(0,20fr)_minmax(0,12fr)_minmax(0,13fr)_minmax(0,9fr)_minmax(0,20fr)]";
 
-/** O botão de uma linha da lista: o card todo é a área de toque. */
-export const ROW_BUTTON_CLASS = cn(
-  ROW_GRID,
-  "min-h-14 w-full cursor-pointer rounded-[14px] px-2 py-2.5 text-left transition-colors hover:bg-sunken @3xl:px-3"
-);
+const toneOf = (value: number) => (value < 0 ? "text-bad" : value > 0 ? "text-good" : "text-muted");
 
-/** Os títulos das colunas: só na tabela larga. */
-export function TableHead() {
+/** O que o nome da classe não diz: o ouro, o tipo do exterior e o preço que não vem de cotação. */
+function describeAsset({ asset, priceSource }: AssetPosition): string | null {
+  const parts = [
+    GOLD_TICKERS.includes(asset.ticker.toLocaleUpperCase()) ? "ETF de ouro" : null,
+    asset.internationalKind ? INTERNATIONAL_KIND_INFO[asset.internationalKind].label : null,
+    priceSource === "manual" ? "preço digitado" : priceSource === "cost" ? "sem preço atual" : null,
+  ].filter(Boolean);
+  return parts.length > 0 ? parts.join(", ") : null;
+}
+
+/** A barrinha do resultado: o zero no meio, de −50% a +50%; o que passa disso encosta na ponta. */
+function ResultBar({ gainShare, hasPrice }: { gainShare: number; hasPrice: boolean }) {
+  const span = Math.min(Math.max(Math.abs(gainShare) * 100, 1.5), 50);
+  const isDown = gainShare < 0;
   return (
-    <div
-      aria-hidden
-      className={cn(
-        ROW_GRID,
-        "hidden border-b border-line px-3 py-2.5 text-[12px] font-semibold uppercase tracking-[0.06em] text-muted @3xl:grid"
+    <span aria-hidden className="relative hidden h-2.5 rounded-full bg-track @4xl:block">
+      {hasPrice && gainShare !== 0 && (
+        <span
+          className={cn("absolute inset-y-0 rounded-full motion-size", isDown ? "bg-bad" : "bg-good")}
+          style={{ left: `${isDown ? 50 - span : 50}%`, width: `${span}%` }}
+        />
       )}
-    >
-      <span>Ativo</span>
-      <span>Quantidade × preço médio</span>
-      <span className="text-right">Valor hoje</span>
-      <span className="text-right">Resultado</span>
-      <span className="text-center">−50% · 0 · +50%</span>
-    </div>
+      <span className="absolute -inset-y-1 left-[calc(50%-1px)] w-0.5 bg-faint" />
+    </span>
   );
 }
 
-interface GroupHeadingProps {
-  /** O ícone da classe (`CLASS_ICONS`): diz o que é o grupo antes de o nome ser lido. */
-  icon: LucideIcon;
-  name: string;
-  /** A fatia do patrimônio todo (0,2 = 20%). */
-  share: number;
-  total: number;
-  /** A classe está recolhida: os ativos dela não aparecem na lista. */
-  isCollapsed: boolean;
-  /** Quantos ativos a classe tem (dito a quem lê pela tela quando ela está recolhida). */
-  count: number;
-  onToggle: () => void;
+function PositionRow({ position, onOpen }: { position: AssetPosition; onOpen: (id: string) => void }) {
+  const { asset, quantity, averagePrice, value, gain, gainShare, priceSource } = position;
+  const hasPrice = priceSource !== "cost";
+  const paid = `${formatQuantity(quantity)} × ${formatCurrencyBRL(averagePrice)}`;
+  const detail = describeAsset(position);
+  return (
+    <li className="border-t border-line">
+      <button
+        type="button"
+        onClick={() => onOpen(asset.id)}
+        title="Ver e editar"
+        className={cn(ROW_GRID, "min-h-[60px] w-full cursor-pointer py-2.5 text-left transition-colors hover:bg-sunken")}
+      >
+        <span className="flex min-w-0 items-center gap-3">
+          <span aria-hidden className={cn("size-2.5 flex-none rounded-[3px]", CLASS_INFO[asset.assetClass].color)} />
+          <span className="flex min-w-0 flex-col">
+            <span className="truncate text-[15px] font-bold text-ink">{asset.ticker}</span>
+            {detail && <span className="text-[13px] leading-tight text-muted">{detail}</span>}
+            <span className="money text-[12.5px] text-muted @4xl:hidden">{paid}</span>
+          </span>
+        </span>
+
+        <span className="money hidden text-[15px] text-ink @4xl:block">{paid}</span>
+
+        <span className="text-right">
+          <span className="money block text-[15px] font-bold text-ink">{formatCurrencyBRL(value)}</span>
+          {/* Estreito, o resultado fica embaixo do valor; na tabela larga ele tem coluna própria. */}
+          <span className={cn("money block text-[12.5px] font-semibold @4xl:hidden", hasPrice ? toneOf(gain) : "text-faint")}>
+            {hasPrice ? `${formatSigned(gain)} · ${formatChange(gainShare)}` : "sem preço atual"}
+          </span>
+        </span>
+
+        <span className={cn("money hidden text-right text-[15px] font-semibold @4xl:block", hasPrice ? toneOf(gain) : "text-faint")}>
+          {hasPrice ? formatSigned(gain) : "—"}
+        </span>
+        <span className={cn("money hidden text-right text-[15px] font-bold @4xl:block", hasPrice ? toneOf(gain) : "text-faint")}>
+          {hasPrice ? formatChange(gainShare) : "—"}
+        </span>
+        <ResultBar gainShare={gainShare} hasPrice={hasPrice} />
+        <span className="sr-only">, ver e editar</span>
+      </button>
+    </li>
+  );
 }
 
-/** O cabeçalho de uma classe: ícone, nome, botão de recolher, fatia do patrimônio e quanto vale. */
-export function GroupHeading({ icon: Icon, name, share, total, isCollapsed, count, onToggle }: GroupHeadingProps) {
+interface GroupProps {
+  group: AssetGroup;
+  /** O patrimônio todo (ativos e reserva), para a fatia da classe. */
+  netWorth: number;
+  isCollapsed: boolean;
+  onToggle: () => void;
+  onOpen: (id: string) => void;
+}
+
+/** Uma classe: ícone, nome, botão de recolher, fatia do patrimônio e quanto vale; embaixo, os ativos dela. */
+function Group({ group, netWorth, isCollapsed, onToggle, onOpen }: GroupProps) {
+  const name = CLASS_INFO[group.assetClass].label;
+  const Icon = CLASS_ICONS[group.assetClass];
   return (
-    <h3 className="flex items-center gap-2 px-2 pt-1 pb-1.5 text-[13px] font-semibold text-muted @3xl:px-3">
-      <Icon className="h-4 w-4 flex-none text-muted" aria-hidden />
-      {/* Quebra em vez de cortar: "Fundos imobiliários" não cabe numa linha em todo card. */}
-      <span className="min-w-0 leading-tight">{name}</span>
-      <FoldButton isCollapsed={isCollapsed} subject={name} count={count} unit={["ativo", "ativos"]} onToggle={onToggle} />
-      <span className="flex-1" />
-      <span className="money flex-none font-medium">{formatShareExact(share)}</span>
-      <span className="money min-w-[5.5rem] flex-none text-right text-ink">{formatCurrencyBRL(total)}</span>
-    </h3>
+    <section className="border-t border-line pt-2 first:border-t-0">
+      <h3 className="flex min-h-11 items-center gap-2 text-[14px] font-semibold text-muted">
+        <Icon className="h-[18px] w-[18px] flex-none" aria-hidden />
+        {/* Quebra em vez de cortar: "Fundos imobiliários" não cabe numa linha em todo card. */}
+        <span className="min-w-0 leading-tight text-ink">{name}</span>
+        <FoldButton isCollapsed={isCollapsed} subject={name} count={group.positions.length} unit={["ativo", "ativos"]} onToggle={onToggle} />
+        <span className="flex-1" />
+        <span className="money flex-none font-medium">{formatShareExact(netWorth > 0 ? group.value / netWorth : 0)}</span>
+        <span className="money min-w-[5.5rem] flex-none text-right text-ink">{formatCurrencyBRL(group.value)}</span>
+      </h3>
+      <FoldPanel isCollapsed={isCollapsed}>
+        <ul>
+          {[...group.positions]
+            .sort((a, b) => b.value - a.value)
+            .map((position) => (
+              <PositionRow key={position.asset.id} position={position} onOpen={onOpen} />
+            ))}
+        </ul>
+      </FoldPanel>
+    </section>
+  );
+}
+
+interface AssetTableProps {
+  summary: AssetSummary;
+  netWorth: number;
+  onOpen: (id: string) => void;
+}
+
+/** Os ativos com posição separados por classe (em cada uma, do que mais vale para o que menos vale) e o total. */
+export function AssetTable({ summary, netWorth, onOpen }: AssetTableProps) {
+  // Classes recolhidas: só da tela, não é guardado (volta tudo aberto ao recarregar).
+  const [collapsed, setCollapsed] = useState<ReadonlySet<AssetGroup["assetClass"]>>(new Set());
+  const toggle = (assetClass: AssetGroup["assetClass"]) =>
+    setCollapsed((current) => {
+      const next = new Set(current);
+      if (!next.delete(assetClass)) next.add(assetClass);
+      return next;
+    });
+  const { invested, value, gain } = summary;
+  const gainShare = invested > 0 ? gain / invested : 0;
+  return (
+    <div>
+      <div aria-hidden className={cn(ROW_GRID, "hidden pb-2.5 text-[13px] text-muted @4xl:grid")}>
+        <span>Ativo</span>
+        <span>Quantidade e preço médio</span>
+        <span className="text-right">Vale hoje</span>
+        <span className="text-right">Resultado</span>
+        <span className="text-right">Em %</span>
+        <span className="text-center">−50% a +50%</span>
+      </div>
+      {summary.groups.map((group) => (
+        <Group
+          key={group.assetClass}
+          group={group}
+          netWorth={netWorth}
+          isCollapsed={collapsed.has(group.assetClass)}
+          onToggle={() => toggle(group.assetClass)}
+          onOpen={onOpen}
+        />
+      ))}
+      <div className={cn(ROW_GRID, "border-t-2 border-ink pt-4 text-[15px] font-bold text-ink")}>
+        <span className="flex flex-col">
+          Total em ativos
+          <span className="money text-[12.5px] font-medium text-muted @4xl:hidden">Pagou {formatCurrencyBRL(invested)}</span>
+        </span>
+        <span className="money hidden @4xl:block">Pagou {formatCurrencyBRL(invested)}</span>
+        <span className="text-right">
+          <span className="money block">{formatCurrencyBRL(value)}</span>
+          <span className={cn("money block text-[12.5px] @4xl:hidden", toneOf(gain))}>
+            {formatSigned(gain)} · {formatChange(gainShare)}
+          </span>
+        </span>
+        <span className={cn("money hidden text-right @4xl:block", toneOf(gain))}>{formatSigned(gain)}</span>
+        <span className={cn("money hidden text-right @4xl:block", toneOf(gain))}>{formatChange(gainShare)}</span>
+      </div>
+    </div>
   );
 }

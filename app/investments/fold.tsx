@@ -62,22 +62,3 @@ export function FoldPanel({ isCollapsed, children, className, innerClassName }: 
     </div>
   );
 }
-
-interface FoldableBodyProps {
-  isCollapsed: boolean;
-  /** O espaço entre os blocos e acima do primeiro (o do card, que fica sem `gap` para o título não deixar vão). */
-  className?: string;
-  children: ReactNode;
-}
-
-/**
- * O corpo de um card inteiro que recolhe, tudo abaixo do título. Aberto, ocupa a altura que sobra (os cards esticados
- * da linha continuam repartindo o espaço); recolhido, fica só o título.
- */
-export function FoldableBody({ isCollapsed, className, children }: FoldableBodyProps) {
-  return (
-    <FoldPanel isCollapsed={isCollapsed} className={cn(!isCollapsed && "min-h-0 flex-1")} innerClassName="flex flex-col">
-      <div className={cn("flex flex-1 flex-col", className)}>{children}</div>
-    </FoldPanel>
-  );
-}

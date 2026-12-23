@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { AllocationCheck } from "@/types/asset";
 import type { ReserveCheck } from "@/types/overview";
 
-import { getContributionPlan } from "./contribution-plan.service";
+import { getContributionEffects, getContributionPlan } from "./contribution-plan.service";
 
 const check = (overrides: Partial<AllocationCheck>): AllocationCheck => ({
   id: "stock",
@@ -71,5 +71,29 @@ describe("getContributionPlan", () => {
 
   it("devolve null sem limite de fatia fora", () => {
     expect(getContributionPlan([check({})], reserve(), null)).toBeNull();
+  });
+});
+
+describe("getContributionEffects", () => {
+  const over = check({ id: "crypto", label: "Cripto", isOk: false, share: 0.04, limit: 0.02, fix: { contribute: 500, reserveBreaksFloor: false } });
+  const floor = check({
+    id: "international",
+    label: "Internacionais",
+    kind: "min",
+    isOk: false,
+    share: 0.05,
+    limit: 0.1,
+    fix: { contribute: 80, reserveBreaksFloor: false },
+  });
+
+  it("dilui os tetos e sobe o piso quando o aporte vai para internacionais", () => {
+    const [first, second] = getContributionEffects([over, floor], { amount: 250, destination: "international" }, 1000);
+    expect(first).toMatchObject({ id: "international", after: 0.24, isResolved: true });
+    expect(second).toMatchObject({ id: "crypto", after: 0.032, isResolved: false });
+  });
+
+  it("sem patrimônio ou sem valor não há o que prever", () => {
+    expect(getContributionEffects([over], { amount: 0, destination: "free" }, 1000)).toEqual([]);
+    expect(getContributionEffects([over], { amount: 10, destination: "free" }, 0)).toEqual([]);
   });
 });

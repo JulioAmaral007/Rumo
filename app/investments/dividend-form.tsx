@@ -57,10 +57,10 @@ function MonthBar({ ticker, others, typed, before }: MonthBarProps) {
 
   return (
     <section aria-label="Proventos do mês" className="rounded-[18px] bg-sunken p-4">
-      <p className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 text-[14px] text-muted" aria-live="polite">
+      <p className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 text-[13px] text-muted" aria-live="polite">
         <span>Proventos do mês</span>
         <span>
-          <strong className="money text-[16px] font-semibold text-ink">{formatCurrencyBRL(after)}</strong>
+          <strong className="money text-[15px] font-semibold text-ink">{formatCurrencyBRL(after)}</strong>
           {rest > 0 && <> de {formatCurrencyBRL(scale)}</>}
         </span>
       </p>
@@ -152,11 +152,11 @@ export function DividendForm({ month, assets, payments, events, onClose }: Divid
               setError(undefined);
             }}
             wrapperClassName="max-sm:h-auto max-sm:justify-center max-sm:bg-transparent max-sm:py-1 max-sm:ring-0"
-            className="money font-semibold max-sm:text-center max-sm:text-[48px] max-sm:leading-tight max-sm:tracking-tight"
+            className="money font-semibold max-sm:text-center max-sm:text-[38px] max-sm:leading-tight max-sm:tracking-tight"
           />
         </FormField>
         {fetched && (
-          <p className="mt-1.5 flex flex-wrap items-center gap-x-2 text-[13px] text-muted max-sm:justify-center">
+          <p className="mt-1.5 flex flex-wrap items-center gap-x-2 text-[12.5px] text-muted max-sm:justify-center">
             <span>A brapi previa {describeFetched(fetched)}</span>
             {toDigits(fetched.amount) !== value && (
               <Button variant="ghost" size="sm" onClick={() => setValue(toDigits(fetched.amount))} className="h-8 px-2.5">
@@ -167,7 +167,7 @@ export function DividendForm({ month, assets, payments, events, onClose }: Divid
         )}
       </div>
 
-      <p className="text-[13px] text-muted">
+      <p className="text-[12.5px] text-muted">
         É o total que o ativo pagou em {monthLabel(month)}. Ele substitui, só neste mês, o que a brapi informar para o
         mesmo ativo.
       </p>

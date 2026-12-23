@@ -37,8 +37,8 @@ export function OperationTypePicker({ value, onChange }: OperationTypePickerProp
           >
             <Icon className={cn("hidden h-[22px] w-[22px] flex-none sm:block", selected ? "text-on-ink-accent" : "text-muted")} aria-hidden />
             <span className="min-w-0">
-              <span className="block text-[15px] leading-tight font-semibold">{option.label}</span>
-              <span className={cn("mt-1 hidden text-[12.5px] leading-snug sm:block", selected ? "text-on-ink/70" : "text-muted")}>
+              <span className="block text-[14px] leading-tight font-semibold">{option.label}</span>
+              <span className={cn("mt-1 hidden text-[12px] leading-snug sm:block", selected ? "text-on-ink/70" : "text-muted")}>
                 {option.description}
               </span>
             </span>

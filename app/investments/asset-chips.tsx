@@ -39,7 +39,7 @@ export function AssetChips({ assets, value, onChange, isMarked, markLabel }: Ass
             aria-checked={selected}
             onClick={() => onChange(asset.id)}
             className={cn(
-              "flex h-11 min-w-11 cursor-pointer items-center justify-center gap-2 rounded-full pr-4 pl-3.5 text-[14px] font-semibold ring-1 ring-inset transition-[background-color,color,box-shadow,transform] active:scale-[0.97]",
+              "flex h-11 min-w-11 cursor-pointer items-center justify-center gap-2 rounded-full pr-4 pl-3.5 text-[13px] font-semibold ring-1 ring-inset transition-[background-color,color,box-shadow,transform] active:scale-[0.97]",
               selected ? "bg-ink text-on-ink ring-ink" : "bg-sunken text-ink ring-line hover:bg-raised"
             )}
           >

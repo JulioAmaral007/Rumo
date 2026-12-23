@@ -29,7 +29,7 @@ export function OperationHistory({ asset }: { asset: Asset }) {
 
   return (
     <details className="group rounded-[20px] ring-1 ring-inset ring-line">
-      <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2.5 rounded-[20px] px-4 text-[14px] font-medium text-ink outline-none transition-colors hover:bg-raised focus-visible:ring-2 focus-visible:ring-ink [&::-webkit-details-marker]:hidden">
+      <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2.5 rounded-[20px] px-4 text-[13px] font-medium text-ink outline-none transition-colors hover:bg-raised focus-visible:ring-2 focus-visible:ring-ink [&::-webkit-details-marker]:hidden">
         <History className="h-4 w-4 flex-none text-muted" aria-hidden />
         Compras e vendas
         <span className="text-muted">· {asset.operations.length}</span>
@@ -39,14 +39,14 @@ export function OperationHistory({ asset }: { asset: Asset }) {
         {[...asset.operations].reverse().map((operation) => (
           <li key={operation.id} className="flex items-center gap-3 border-t border-line py-1.5">
             <span className="min-w-0 flex-1">
-              <span className="block text-[14px] font-medium text-ink">
+              <span className="block text-[13px] font-medium text-ink">
                 {operation.type === "buy" ? "Compra" : "Venda"} em {shortDate(operation.date)}
               </span>
               <span className="money block text-[12px] text-muted">
                 {formatQuantity(operation.quantity)} × {formatCurrencyBRL(operation.price)}
               </span>
             </span>
-            <span className="money flex-none text-[14px] font-semibold text-ink">
+            <span className="money flex-none text-[13px] font-semibold text-ink">
               {formatCurrencyBRL(operation.quantity * operation.price)}
             </span>
             {asset.operations.length > 1 && (

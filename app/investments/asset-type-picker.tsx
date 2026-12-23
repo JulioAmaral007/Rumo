@@ -29,7 +29,7 @@ export function AssetTypePicker<T extends string>({ options, value, onChange, ..
             aria-checked={selected}
             onClick={() => onChange(option.value)}
             className={cn(
-              "flex min-h-16 min-w-0 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-[16px] px-1.5 text-[13px] font-medium ring-1 ring-inset transition-[background-color,color,box-shadow,transform] active:scale-[0.97] sm:min-h-14 sm:flex-row sm:gap-2.5 sm:px-3 sm:text-[14px]",
+              "flex min-h-16 min-w-0 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-[16px] px-1.5 text-[12.5px] font-medium ring-1 ring-inset transition-[background-color,color,box-shadow,transform] active:scale-[0.97] sm:min-h-14 sm:flex-row sm:gap-2.5 sm:px-3 sm:text-[13px]",
               selected ? "bg-ink text-on-ink ring-ink" : "bg-sunken text-ink ring-line hover:bg-raised"
             )}
           >

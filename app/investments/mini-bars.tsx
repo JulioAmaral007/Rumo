@@ -46,8 +46,8 @@ export function MiniBars({ title, columns, selectedIndex, readout, scaleMax, mar
   return (
     <div className={cn("flex flex-col gap-3", className)}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <h3 className="text-[15px] font-semibold text-ink">{title}</h3>
-        <span className="money text-[13px] text-muted" aria-live="off">
+        <h3 className="text-[14px] font-semibold text-ink">{title}</h3>
+        <span className="money text-[12.5px] text-muted" aria-live="off">
           {readout(scrub.index)}
         </span>
       </div>
