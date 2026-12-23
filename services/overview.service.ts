@@ -13,12 +13,14 @@ import type {
   TrainingComparison,
   TrainingLink,
   TrainingWeek,
+  TrainingWeekSummary,
 } from "@/types/overview";
 import type { MonthKey } from "@/types/month";
 import type { Workout } from "@/types/workout";
 
 import { getHolding } from "./asset.service";
 import { summarizePortfolio } from "./investment.service";
+import { getPlan } from "./workout-plan.service";
 import { getTrainedDates, getWeekDates } from "./workout.service";
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -202,3 +204,25 @@ export function getTrainingLink(workout: Workout, income: Income, today: string)
   return { ...base, weeks, comparison: weeks.length >= NEEDED_WEEKS ? compareWeeks(weeks) : null };
 }
 
+/** Quantas semanas "Treino e trabalho" mostra: a de agora e as duas antes dela. */
+const RECENT_WEEKS = 3;
+
+/** As horas trabalhadas e os treinos das últimas semanas, da mais antiga para a de agora. */
+export function getRecentTrainingWeeks(workout: Workout, income: Income, today: string): TrainingWeekSummary[] {
+  const trained = getTrainedDates(workout);
+  const planned = getPlan(workout).week.filter(Boolean).length;
+  const thisMonday = getWeekDates(today)[0];
+
+  return Array.from({ length: RECENT_WEEKS }, (_, index) => {
+    const start = addDaysToDate(thisMonday, -7 * (RECENT_WEEKS - 1 - index));
+    const dates = getWeekDates(start);
+    return {
+      start,
+      end: dates[6],
+      trainings: dates.filter((date) => trained.has(date)).length,
+      planned,
+      minutes: dates.reduce((sum, date) => sum + getDayMinutes(income, date), 0),
+      isCurrent: start === thisMonday,
+    };
+  });
+}

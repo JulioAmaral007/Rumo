@@ -128,6 +128,15 @@ export interface TrainingWeek {
   minutes: number;
 }
 
+/** Uma das últimas semanas na tela do treino, inclusive a que está em andamento. */
+export interface TrainingWeekSummary extends TrainingWeek {
+  /** O domingo. */
+  end: string;
+  /** Quantos dias de treino a semana pede. */
+  planned: number;
+  isCurrent: boolean;
+}
+
 interface TrainingGroup {
   weeks: number;
   /** Média de minutos trabalhados por semana. */

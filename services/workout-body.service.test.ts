@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { Workout } from "@/types/workout";
 
-import { getMeasureChange, getWeightTrend } from "./workout-body.service";
+import { getMeasureTable, getWeightTrend } from "./workout-body.service";
 
 type Measures = Workout["measures"];
 
@@ -49,23 +49,26 @@ describe("getWeightTrend", () => {
   });
 });
 
-describe("getMeasureChange", () => {
-  const waist: Measures = {
-    "2026-11-01": { waist: 85 },
-    "2026-11-20": { waist: 84 },
-    "2026-12-08": { waist: 83.5 },
+describe("getMeasureTable", () => {
+  const measures: Measures = {
+    "2026-10-16": { arm: 32.5, waist: 82.5 },
+    "2026-11-01": { arm: 32.8 },
+    "2026-11-16": { arm: 33 },
   };
 
-  it("compares with the oldest reading inside the window", () => {
-    expect(getMeasureChange(waist, "waist", 28)).toEqual({
-      last: { date: "2026-12-08", value: 83.5, reps: null },
-      change: -0.5,
-      since: "2026-11-20",
-    });
+  it("shows the last two dates before today and the change since the first of them", () => {
+    const table = getMeasureTable({ ...measures, "2026-12-16": { arm: 33.5 } }, "2026-12-16");
+    expect(table.dates).toEqual(["2026-11-01", "2026-11-16"]);
+    expect(table.rows.arm).toEqual({ past: [32.8, 33], today: 33.5, change: 0.7 });
+    expect(table.rows.waist).toEqual({ past: [null, null], today: null, change: null });
   });
 
-  it("has no change with a single reading, and nothing without any", () => {
-    expect(getMeasureChange({ "2026-12-08": { arm: 38 } }, "arm", 28)).toMatchObject({ change: null, since: null });
-    expect(getMeasureChange({}, "arm", 28)).toBeNull();
+  it("keeps the tape-measure days in the columns when there is a weighing after them", () => {
+    const table = getMeasureTable({ ...measures, "2026-12-09": { weight: 72 } }, "2026-12-16");
+    expect(table.dates).toEqual(["2026-11-01", "2026-11-16"]);
+  });
+
+  it("compares the past readings while today has none", () => {
+    expect(getMeasureTable(measures, "2026-12-16").rows.arm.change).toBe(0.2);
   });
 });

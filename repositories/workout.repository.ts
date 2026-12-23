@@ -1,5 +1,5 @@
 import type { AppData } from "@/types/app-data";
-import type { DayMeasures, Workout, WorkoutLogEntry } from "@/types/workout";
+import type { DayMeasures, Workout, WorkoutLogEntry, WorkoutPlan } from "@/types/workout";
 
 import * as database from "./database";
 import { dataStore } from "./data-store";
@@ -36,6 +36,14 @@ export async function saveLogEntry(exercise: string, day: string, entry: Workout
   await dataStore.write(
     (data) => withWorkout(data, withLogEntry(data.workout, exercise, day, entry)),
     () => (entry ? database.upsertWorkoutLog(exercise, day, entry) : database.deleteWorkoutLog(exercise, day))
+  );
+}
+
+/** Grava a semana e as fichas, no lugar das que havia. */
+export async function savePlan(plan: WorkoutPlan): Promise<void> {
+  await dataStore.write(
+    (data) => withWorkout(data, { ...data.workout, plan }),
+    () => database.saveWorkoutPlan(plan)
   );
 }
 

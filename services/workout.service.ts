@@ -1,8 +1,7 @@
-/** Treino: cargas por exercício e medidas do corpo. As contas daqui são puras; as gravações vão pelo repositório. */
-import { parseDecimal } from "@/lib/decimal";
+/** Treino: o registro das séries, a semana e as medidas. As contas daqui são puras; as gravações vão pelo repositório. */
+import { formatDecimal, parseDecimal } from "@/lib/decimal";
 import { addDaysToDate, dayMonthLabel, isDateValue, weekdayOfDate } from "@/lib/month";
-import { roundToHalf } from "@/lib/utils";
-import { EXERCISE_INDEX, WEEK_PLAN, exerciseIdOf, getSession, storedExerciseId } from "@/lib/workout/plan";
+import { EXERCISE_INDEX, getSession, storedExerciseId } from "@/lib/workout/plan";
 import { isPostureLogId } from "@/lib/workout/posture";
 import * as workoutRepository from "@/repositories/workout.repository";
 import { legacyBackupSchema, type LogEntryInput, type MeasuresInput } from "@/schemas/workout.schema";
@@ -11,10 +10,13 @@ import type {
   ExerciseLog,
   HistoryDay,
   MeasureKey,
-  SeriesPoint,
   Workout,
   WorkoutLogEntry,
+  WorkoutPlan,
+  WorkoutSet,
 } from "@/types/workout";
+
+import { findDaySession, getExerciseName, getPlan, getSheet } from "./workout-plan.service";
 
 /** Sempre o mesmo objeto para um exercício sem registro: quem recebe por props não redesenha à toa. */
 const NO_LOG: ExerciseLog = {};
@@ -23,58 +25,36 @@ export function getExerciseLog(workout: Workout, exerciseId: string): ExerciseLo
   return workout.logs[exerciseId] ?? NO_LOG;
 }
 
-/** Os dias de um registro, do mais novo ao mais antigo. */
-function datesNewestFirst(log: ExerciseLog): string[] {
-  return Object.keys(log).sort().reverse();
-}
-
 /** O topo da faixa de repetições: "8–12" → 12. */
 export function topOfRange(reps: string): number {
   const numbers = reps.match(/\d+/g);
   return numbers ? Number(numbers[numbers.length - 1]) : 0;
 }
 
-/** A carga de trabalho de referência: a do dia na tela, senão a do último treino com carga até ele. */
-export function getWorkKg(log: ExerciseLog, date: string): number | null {
-  const withLoad = datesNewestFirst(log).filter((item) => item <= date && (log[item].kg ?? 0) > 0);
-  const reference = withLoad[0];
-  return reference ? log[reference].kg : null;
+/** O começo da faixa de repetições: "8–12" → 8. */
+export function bottomOfRange(reps: string): number {
+  return Number(reps.match(/\d+/)?.[0] ?? 0);
 }
 
-/** "50% × 6–8" vira "50% (20 kg) × 6–8" quando há uma carga de referência. */
-export function withWarmupWeights(text: string, workKg: number | null): string {
-  if (!workKg) return text;
-  return text.replace(/(\d+)%/g, (match, percent: string) => {
-    const kg = String(roundToHalf((workKg * Number(percent)) / 100)).replace(".", ",");
-    return `${match} (${kg} kg)`;
-  });
+/** "27,5 kg"; sem carga (o peso do próprio corpo), "peso do corpo". */
+export function describeKg(kg: number | null): string {
+  return kg ? `${formatDecimal(kg, 2)} kg` : "peso do corpo";
 }
 
-/** O último treino antes do dia na tela: o número a bater. */
-export function getPrevious(log: ExerciseLog, date: string): { date: string; entry: WorkoutLogEntry } | null {
-  const previous = datesNewestFirst(log).find((item) => item < date);
-  return previous ? { date: previous, entry: log[previous] } : null;
+/** "30 kg × 8": uma série, para uma linha. */
+export function describeSet({ kg, reps }: WorkoutSet): string {
+  if (reps === null) return describeKg(kg);
+  return kg ? `${describeKg(kg)} × ${reps}` : `${reps} rep.`;
 }
 
-/** Os últimos `limit` treinos do exercício com carga, do mais novo ao mais antigo, para a lista de cada exercício. */
-export function getRecentSessions(log: ExerciseLog, limit: number): { date: string; entry: WorkoutLogEntry }[] {
-  return datesNewestFirst(log)
-    .slice(0, limit)
-    .map((date) => ({ date, entry: log[date] }));
-}
-
-export function getMeasureSeries(measures: Workout["measures"], key: MeasureKey): SeriesPoint[] {
-  return Object.keys(measures)
-    .sort()
-    .flatMap((date) => {
-      const value = measures[date][key];
-      return value ? [{ date, value, reps: null }] : [];
-    });
-}
-
-/** A medida anterior a `date` (a mais recente de um dia diferente), para comparar com a de hoje. */
-export function getMeasureBefore(measures: Workout["measures"], key: MeasureKey, date: string): SeriesPoint | null {
-  return getMeasureSeries(measures, key).filter((point) => point.date < date).at(-1) ?? null;
+/** As séries de um dia numa linha: "27,5 kg × 10, 10, 9" quando a carga é a mesma; senão, série a série. */
+export function describeSets(sets: readonly WorkoutSet[]): string {
+  if (sets.length === 0) return "só anotação";
+  const [first] = sets;
+  const sameLoad = sets.every((set) => (set.kg ?? 0) === (first.kg ?? 0) && set.reps !== null);
+  if (!sameLoad) return sets.map(describeSet).join(" · ");
+  const reps = sets.map((set) => set.reps).join(", ");
+  return first.kg ? `${describeKg(first.kg)} × ${reps}` : `${reps} rep.`;
 }
 
 /** Os sete dias da semana de `today`, de segunda a domingo. */
@@ -84,42 +64,28 @@ export function getWeekDates(today: string): string[] {
   return Array.from({ length: 7 }, (_, index) => addDaysToDate(monday, index));
 }
 
-/** Os dias em que há ao menos um registro do treino. Marcar só a postura não é ter treinado. */
+/** Os dias com ao menos uma série. Só anotar, ou marcar só a postura, não é ter treinado. */
 export function getTrainedDates(workout: Workout): ReadonlySet<string> {
   const dates = new Set<string>();
   for (const [id, log] of Object.entries(workout.logs)) {
     if (isPostureLogId(id)) continue;
-    for (const date of Object.keys(log)) dates.add(date);
+    for (const [date, entry] of Object.entries(log)) if (entry.sets.length > 0) dates.add(date);
   }
   return dates;
 }
 
-/**
- * Quanto da sessão de cada dia útil da semana já foi registrado (0 a 1: exercícios com registro no dia ÷ exercícios da
- * sessão), por data. Sábado e domingo não têm sessão e ficam de fora.
- */
-export function getWeekProgress(workout: Workout, weekDates: readonly string[]): Record<string, number> {
-  const progress: Record<string, number> = {};
-  for (const { weekday, session } of WEEK_PLAN) {
-    const date = weekDates[(weekday + 6) % 7];
-    const { exercises, id } = getSession(session);
-    if (!date || exercises.length === 0) continue;
-    const logged = exercises.filter((exercise) => workout.logs[exerciseIdOf(id, exercise.key)]?.[date] !== undefined);
-    progress[date] = logged.length / exercises.length;
-  }
-  return progress;
-}
-
-/** Os últimos `limit` dias de treino, com o que foi feito em cada um, na ordem do plano. */
-export function getHistory(workout: Workout, limit: number): HistoryDay[] {
+/** Os dias de treino, do mais novo ao mais antigo, com o que foi feito em cada um. `month` limita a um mês. */
+export function getHistory(workout: Workout, limit: number, month?: string): HistoryDay[] {
+  const plan = getPlan(workout);
   const byDate = new Map<string, HistoryDay["lines"]>();
   for (const [id, log] of Object.entries(workout.logs)) {
-    const planned = EXERCISE_INDEX.get(id);
-    // Um exercício que saiu do plano continua no banco, mas não tem nome nem lugar aqui.
-    if (!planned) continue;
+    const name = getExerciseName(plan, id);
+    // A postura e um exercício que o app já não conhece não têm linha aqui.
+    if (!name) continue;
     for (const [date, entry] of Object.entries(log)) {
+      if (month && !date.startsWith(month)) continue;
       const lines = byDate.get(date) ?? [];
-      lines.push({ id, name: planned.name, entry });
+      lines.push({ id, name, entry });
       byDate.set(date, lines);
     }
   }
@@ -129,17 +95,18 @@ export function getHistory(workout: Workout, limit: number): HistoryDay[] {
     .reverse()
     .slice(0, limit)
     .map((date) => {
-      const lines = (byDate.get(date) ?? []).sort(
-        (a, b) => (EXERCISE_INDEX.get(a.id)?.order ?? 0) - (EXERCISE_INDEX.get(b.id)?.order ?? 0)
-      );
-      return { date, session: EXERCISE_INDEX.get(lines[0].id)?.session.tab ?? "", lines };
+      const lines = byDate.get(date) ?? [];
+      const session = findDaySession(plan, lines.map((line) => line.id));
+      const order = new Map(session ? getSheet(plan, session).map((item, index) => [item.id, index]) : []);
+      lines.sort((a, b) => (order.get(a.id) ?? order.size) - (order.get(b.id) ?? order.size));
+      return {
+        date,
+        session: session ? getSession(session).tab : "Treino",
+        sets: lines.reduce((sum, line) => sum + line.entry.sets.length, 0),
+        note: lines.flatMap((line) => line.entry.note ?? []).join(" "),
+        lines,
+      };
     });
-}
-
-/** "42,5 kg × 10": o que se fez, para uma linha. */
-export function describeEntry({ kg, reps }: WorkoutLogEntry): string {
-  const load = kg === null ? "—" : `${String(kg).replace(".", ",")} kg`;
-  return reps === null ? load : `${load} × ${reps}`;
 }
 
 /** Todo o registro em texto, do dia mais antigo ao mais novo, para colar onde a pessoa quiser. */
@@ -148,15 +115,23 @@ export function historyAsText(workout: Workout): string {
   if (days.length === 0) return "Nenhum registro.";
   return days
     .map(({ date, session, lines }) => {
-      const rows = lines.map(({ name, entry }) => `  ${name} — ${describeEntry(entry)}`);
+      const rows = lines.map(({ name, entry }) => {
+        const note = entry.note ? ` (${entry.note})` : "";
+        return `  ${name} — ${describeSets(entry.sets)}${note}`;
+      });
       return [`${dayMonthLabel(date)} · ${session}`, ...rows].join("\n");
     })
     .join("\n\n");
 }
 
-export async function saveEntry({ exercise, date, kg, reps }: LogEntryInput): Promise<void> {
-  // Sem carga nem repetições, não há o que guardar: o registro do dia some.
-  await workoutRepository.saveLogEntry(exercise, date, kg === null && reps === null ? null : { kg, reps });
+export async function saveEntry({ exercise, date, sets, note }: LogEntryInput): Promise<void> {
+  // Sem série nem anotação, não há o que guardar: o registro do dia some.
+  const entry = sets.length === 0 && note === null ? null : { sets, note };
+  await workoutRepository.saveLogEntry(exercise, date, entry);
+}
+
+export async function savePlan(plan: WorkoutPlan): Promise<void> {
+  await workoutRepository.savePlan(plan);
 }
 
 export async function saveMeasures({ date, values }: MeasuresInput): Promise<void> {
@@ -214,7 +189,8 @@ function parseLegacyBackup(text: string): LegacyImport | null {
       if (!isRecord(item) || typeof item.d !== "string" || !isDateValue(item.d)) continue;
       const kg = legacyNumber(item.kg, 1000, false);
       const reps = legacyNumber(item.r, 1000, true);
-      if (kg !== null || reps !== null) logsByKey.set(`${exercise}|${item.d}`, { exercise, day: item.d, entry: { kg, reps } });
+      if (kg === null && reps === null) continue;
+      logsByKey.set(`${exercise}|${item.d}`, { exercise, day: item.d, entry: { sets: [{ kg, reps }], note: null } });
     }
   }
   const logs = [...logsByKey.values()];
@@ -246,6 +222,11 @@ export async function importLegacyBackup(text: string): Promise<{ error?: string
 
   const current = workoutRepository.readWorkout();
   const measures = legacy.measures.map(({ day, values }) => ({ day, values: { ...current.measures[day], ...values } }));
-  await workoutRepository.mergeWorkout(legacy.logs, measures);
+  // A anotação feita aqui não existe no app antigo: ela fica.
+  const logs = legacy.logs.map((item) => ({
+    ...item,
+    entry: { ...item.entry, note: current.logs[item.exercise]?.[item.day]?.note ?? null },
+  }));
+  await workoutRepository.mergeWorkout(logs, measures);
   return { logs: legacy.logs.length, days: new Set(legacy.logs.map((item) => item.day)).size };
 }

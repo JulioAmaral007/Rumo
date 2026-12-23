@@ -108,20 +108,36 @@ begin
     from jsonb_array_elements(assets) as item;
   end if;
 
-  -- E os treinos: sem eles no arquivo, ficam os atuais.
+  -- E os treinos: sem eles no arquivo, ficam os atuais. A semana e as fichas, sem a chave `plan`, também.
   if jsonb_typeof(workout) = 'object' then
+    if workout ? 'plan' then
+      update public.user_settings set workout_plan = nullif(workout -> 'plan', 'null'::jsonb) where user_id = owner;
+    end if;
+
     delete from public.workout_logs where user_id = owner;
     delete from public.body_measures where user_id = owner;
 
-    insert into public.workout_logs (user_id, exercise, day, kg, reps)
-    select
-      owner,
-      exercise.key,
-      entry.key::date,
-      (entry.value ->> 'kg')::numeric,
-      (entry.value ->> 'reps')::smallint
-    from jsonb_each(coalesce(workout -> 'logs', '{}'::jsonb)) as exercise,
-      jsonb_each(exercise.value) as entry;
+    insert into public.workout_logs (user_id, exercise, day, kg, reps, sets, note)
+    select owner, row.exercise, row.day, (top.value ->> 'kg')::numeric, (top.value ->> 'reps')::smallint, row.sets, row.note
+    from (
+      select
+        exercise.key as exercise,
+        entry.key::date as day,
+        -- Um registro de antes das séries (só carga e repetições) vale como uma série.
+        nullif(
+          coalesce(entry.value -> 'sets', jsonb_build_array(entry.value - 'note')),
+          '[]'::jsonb
+        ) as sets,
+        entry.value ->> 'note' as note
+      from jsonb_each(coalesce(workout -> 'logs', '{}'::jsonb)) as exercise,
+        jsonb_each(exercise.value) as entry
+    ) as row
+    left join lateral (
+      select item as value
+      from jsonb_array_elements(row.sets) as item
+      order by (item ->> 'kg')::numeric desc nulls last, (item ->> 'reps')::integer desc nulls last
+      limit 1
+    ) as top on true;
 
     insert into public.body_measures (user_id, day, measures)
     select owner, item.key::date, item.value

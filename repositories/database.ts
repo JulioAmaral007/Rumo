@@ -14,7 +14,7 @@ import type { DayEntry, PayCycleRules } from "@/types/income";
 import type { Investment } from "@/types/investment";
 import type { MonthKey } from "@/types/month";
 import type { SuggestionBatch } from "@/types/suggestion";
-import type { DayMeasures, WorkoutLogEntry } from "@/types/workout";
+import type { DayMeasures, WorkoutLogEntry, WorkoutPlan } from "@/types/workout";
 
 import {
   fromAsset,
@@ -28,6 +28,7 @@ import {
   fromInvestment,
   fromLogEntry,
   fromMeasures,
+  fromWorkoutPlan,
   fromSuggestionBatch,
   toAssets,
   toExpenses,
@@ -110,7 +111,7 @@ const TABLE_QUERIES: Record<ListTable, { columns: string; order: string[] }> = {
     columns: "id, asset_class, ticker, international_kind, operations, manual_price, manual_dividends",
     order: ["created_at", "id"],
   },
-  workout_logs: { columns: "exercise, day, kg, reps", order: ["day", "exercise"] },
+  workout_logs: { columns: "exercise, day, kg, reps, sets, note", order: ["day", "exercise"] },
   body_measures: { columns: "day, measures", order: ["day"] },
   buy_suggestions: { columns: "month, researched_at, items", order: ["month"] },
   house_bills: {
@@ -131,7 +132,7 @@ const TABLE_QUERIES: Record<ListTable, { columns: string; order: string[] }> = {
   },
 };
 
-const SETTINGS_COLUMNS = "hourly_rate, hours_per_day, cdi_rate, cdi_percent, pay_cycle";
+const SETTINGS_COLUMNS = "hourly_rate, hours_per_day, cdi_rate, cdi_percent, pay_cycle, workout_plan";
 const HOUSE_SETTINGS_COLUMNS = "person_a, person_b, goal_market, goal_meat, goal_fuel, weekly_limit, paid";
 
 /** O PostgREST responde assim quando a função não existe (o `add-app-data.sql` ainda não rodou). */
@@ -228,7 +229,7 @@ export async function fetchAppData(): Promise<AppData> {
     income: toIncome(rows.user_settings, rows.work_days),
     portfolio: toPortfolio(rows.user_settings, rows.investments),
     assets: toAssets(rows.assets),
-    workout: toWorkout(rows.workout_logs, rows.body_measures),
+    workout: toWorkout(rows.workout_logs, rows.body_measures, rows.user_settings),
     suggestions: toSuggestions(rows.buy_suggestions),
     house: toHouse(rows.house_settings, rows.house_bills, rows.house_purchases, rows.house_receipts, rows.house_boxes),
   };
@@ -302,6 +303,10 @@ export async function upsertWorkoutLog(exercise: string, day: string, entry: Wor
 
 export async function deleteWorkoutLog(exercise: string, day: string): Promise<void> {
   assertSaved(await createClient().from("workout_logs").delete().eq("exercise", exercise).eq("day", day));
+}
+
+export async function saveWorkoutPlan(plan: WorkoutPlan): Promise<void> {
+  await upsertSettings(fromWorkoutPlan(plan));
 }
 
 export async function upsertBodyMeasures(day: string, measures: DayMeasures): Promise<void> {

@@ -7,7 +7,9 @@
  * mover um exercício de sessão ou juntar dois, use `LOG_ID_OVERRIDES`.
  */
 
-export type SessionId = "pe" | "pu" | "pl" | "cp";
+export const SESSION_IDS = ["pu", "pl", "pe", "cp"] as const;
+
+export type SessionId = (typeof SESSION_IDS)[number];
 
 /** Os grupos musculares em que o volume semanal é contado. */
 export const MUSCLES = [
@@ -58,6 +60,8 @@ export interface PlanExercise {
   /** Os percentuais (50%, 80%) são da carga de trabalho do dia: o app mostra o peso de cada um. */
   warmup: { text: string; none: boolean };
   note?: string;
+  /** Quanto somar quando dá para subir a carga, em kg (o que o halter ou o aparelho permitem). */
+  step: number;
   /** Precisa de liberação de fisioterapeuta ou ortopedista antes de entrar (escoliose). */
   flag?: boolean;
   restSeconds: number;
@@ -76,11 +80,6 @@ export interface PlanSession {
   id: SessionId;
   /** O nome curto, nos botões e na semana. */
   tab: string;
-  title: string;
-  /** Em quais dias da semana cai, por extenso curto. */
-  days: string;
-  /** Pernas pedem um aumento de carga maior (5–10%) que o tronco (2,5–5%). */
-  lowerBody: boolean;
   warmup: string | null;
   exercises: PlanExercise[];
   aside: PlanAside | null;
@@ -98,9 +97,6 @@ export const SESSIONS: readonly PlanSession[] = [
   {
     id: "pe",
     tab: "Perna",
-    title: "Perna",
-    days: "Ter + Sex",
-    lowerBody: true,
     warmup: null,
     exercises: [
       {
@@ -112,6 +108,7 @@ export const SESSIONS: readonly PlanSession[] = [
         muscles: { quads: 1 },
         warmup: { text: RAMP, none: false },
         note: "Primeiro exercício: é aqui que joelho e quadríceps aquecem para o resto da sessão.",
+        step: 5,
         restSeconds: 90,
         restLabel: "90 s",
       },
@@ -124,6 +121,7 @@ export const SESSIONS: readonly PlanSession[] = [
         muscles: { hamstrings: 1 },
         warmup: { text: RAMP, none: false },
         note: "Sentada, não deitada: quadril flexionado alonga os isquiotibiais sob tensão.",
+        step: 5,
         restSeconds: 120,
         restLabel: "2 min",
       },
@@ -136,6 +134,7 @@ export const SESSIONS: readonly PlanSession[] = [
         muscles: { quads: 1, glutes: 0.5 },
         warmup: { text: ONE_RAMP, none: false },
         note: "Faixa subiu de 6–10 para 8–12: com o quadríceps pré-cansado pela extensora, a carga absoluta cai — o que também alivia a lombar. Pés um pouco altos na plataforma para mais glúteo. Sem retroversão de pelve no fundo.",
+        step: 10,
         restSeconds: 150,
         restLabel: "2–3 min",
       },
@@ -148,6 +147,7 @@ export const SESSIONS: readonly PlanSession[] = [
         muscles: { glutes: 1 },
         warmup: { text: ONE_RAMP, none: false },
         note: "Tronco inclinado à frente, antebraços nos joelhos: recruta também as fibras superiores do glúteo máximo. Amplitude completa, sem isometria no pico.",
+        step: 5,
         restSeconds: 60,
         restLabel: "60 s",
       },
@@ -160,6 +160,7 @@ export const SESSIONS: readonly PlanSession[] = [
         muscles: { calves: 1 },
         warmup: { text: ONE_RAMP, none: false },
         note: "No leg press ou sentada. Pausa de 2 s no alongamento, não no encurtamento.",
+        step: 10,
         restSeconds: 60,
         restLabel: "60 s",
       },
@@ -173,17 +174,15 @@ export const SESSIONS: readonly PlanSession[] = [
         warmup: { text: "não precisa — 1ª série válida com carga conservadora", none: true },
         note: "Carga progressiva. Flexão de tronco sob resistência — alternativas no Extra.",
         flag: true,
+        step: 2.5,
         restSeconds: 60,
         restLabel: "60 s",
       },
     ],
     aside: {
-      title: "Mesma sessão nos dois dias",
+      title: "Sem leg press",
       tone: "neutral",
       paragraphs: [
-        {
-          text: "Terça e sexta são idênticas. O registro guarda por data, então na sexta o “anterior” mostra o que você fez na terça.",
-        },
         {
           lead: "Sem leg press:",
           text: "búlgaro com halteres, 3 × 8–12 por perna — 3 e não 4, porque cansa bem mais por série. Depois disso, hack ou Smith com os pés à frente. Evite agachamento livre sem liberação.",
@@ -195,9 +194,6 @@ export const SESSIONS: readonly PlanSession[] = [
   {
     id: "pu",
     tab: "Empurrar",
-    title: "Empurrar",
-    days: "Qua",
-    lowerBody: false,
     warmup: "Mobilidade de ombro com elástico 1 × 20 · manguito rotação externa na polia 2 × 15",
     exercises: [
       {
@@ -209,6 +205,7 @@ export const SESSIONS: readonly PlanSession[] = [
         muscles: PRESS,
         warmup: { text: RAMP, none: false },
         note: "Descer até alongamento confortável do peitoral.",
+        step: 2.5,
         restSeconds: 150,
         restLabel: "2–3 min",
       },
@@ -221,6 +218,7 @@ export const SESSIONS: readonly PlanSession[] = [
         muscles: { chest: 1 },
         warmup: { text: WORKED, none: true },
         note: "Sem isometria no pico — controlar a fase alongada.",
+        step: 5,
         restSeconds: 90,
         restLabel: "90 s",
       },
@@ -232,6 +230,7 @@ export const SESSIONS: readonly PlanSession[] = [
         rir: "RIR 1–2",
         muscles: { shoulderFront: 1, shoulderSide: 0.5, triceps: 0.5 },
         warmup: { text: ONE_RAMP, none: false },
+        step: 5,
         restSeconds: 120,
         restLabel: "2 min",
       },
@@ -243,7 +242,8 @@ export const SESSIONS: readonly PlanSession[] = [
         rir: "RIR 0–1",
         muscles: { shoulderSide: 1 },
         warmup: { text: WORKED, none: true },
-        note: "Mesmo exercício da segunda: o histórico é um só.",
+        note: "Mesmo exercício da ficha Extra: o histórico é um só.",
+        step: 1,
         restSeconds: 60,
         restLabel: "60 s",
       },
@@ -256,6 +256,7 @@ export const SESSIONS: readonly PlanSession[] = [
         muscles: { triceps: 1 },
         warmup: { text: "não precisa — tríceps já trabalhado nos supinos", none: true },
         note: "Cotovelos colados ao corpo, abra a corda no fim do movimento. Suba até o antebraço passar da horizontal para pegar a fase alongada.",
+        step: 2.5,
         restSeconds: 60,
         restLabel: "60 s",
       },
@@ -268,6 +269,7 @@ export const SESSIONS: readonly PlanSession[] = [
         muscles: { calves: 1 },
         warmup: { text: ONE_RAMP, none: false },
         note: "Entrou para a panturrilha chegar a 9 séries na semana. Pausa de 2 s no alongamento.",
+        step: 5,
         restSeconds: 60,
         restLabel: "60 s",
       },
@@ -277,9 +279,6 @@ export const SESSIONS: readonly PlanSession[] = [
   {
     id: "pl",
     tab: "Puxar",
-    title: "Puxar",
-    days: "Qui",
-    lowerBody: false,
     warmup: null,
     exercises: [
       {
@@ -291,6 +290,7 @@ export const SESSIONS: readonly PlanSession[] = [
         muscles: PULL,
         warmup: { text: RAMP, none: false },
         note: "Pegada pronada, um pouco mais aberta que os ombros. Deixe os braços estenderem por completo em cima para alongar o dorsal. Tronco levemente inclinado para trás, sem balançar para puxar.",
+        step: 5,
         restSeconds: 150,
         restLabel: "2–3 min",
       },
@@ -304,6 +304,7 @@ export const SESSIONS: readonly PlanSession[] = [
         warmup: { text: ONE_RAMP, none: false },
         note: "Peito apoiado em banco inclinado a ~45°. A versão clássica, com joelho no banco e tronco suspenso, impõe carga assimétrica ao tronco em semi-flexão.",
         flag: true,
+        step: 2,
         restSeconds: 120,
         restLabel: "2 min",
       },
@@ -316,6 +317,7 @@ export const SESSIONS: readonly PlanSession[] = [
         muscles: PULL,
         warmup: { text: WORKED, none: true },
         note: "Tronco estável, sem oscilação lombar.",
+        step: 5,
         restSeconds: 90,
         restLabel: "90 s",
       },
@@ -328,6 +330,7 @@ export const SESSIONS: readonly PlanSession[] = [
         muscles: { back: 1 },
         warmup: { text: WORKED, none: true },
         note: "Braço estendido. Vetor diferente das remadas — não é redundância.",
+        step: 2.5,
         restSeconds: 90,
         restLabel: "90 s",
       },
@@ -339,6 +342,7 @@ export const SESSIONS: readonly PlanSession[] = [
         rir: "RIR 1",
         muscles: { biceps: 1 },
         warmup: { text: ONE_RAMP, none: false },
+        step: 2,
         restSeconds: 90,
         restLabel: "90 s",
       },
@@ -350,6 +354,7 @@ export const SESSIONS: readonly PlanSession[] = [
         rir: "RIR 0–1",
         muscles: { biceps: 1 },
         warmup: { text: WORKED, none: true },
+        step: 1,
         restSeconds: 60,
         restLabel: "60 s",
       },
@@ -359,9 +364,6 @@ export const SESSIONS: readonly PlanSession[] = [
   {
     id: "cp",
     tab: "Extra",
-    title: "Complementar",
-    days: "Seg",
-    lowerBody: false,
     warmup: null,
     exercises: [
       {
@@ -372,6 +374,7 @@ export const SESSIONS: readonly PlanSession[] = [
         rir: "RIR 1–2",
         muscles: PULL,
         warmup: { text: RAMP, none: false },
+        step: 5,
         restSeconds: 120,
         restLabel: "2 min",
       },
@@ -383,7 +386,8 @@ export const SESSIONS: readonly PlanSession[] = [
         rir: "RIR 1–2",
         muscles: PRESS,
         warmup: { text: ONE_RAMP, none: false },
-        note: "Veio da quarta: o peito passa a ter dois dias na semana, com cerca de 6 séries em cada.",
+        note: "O peito passa a ter dois dias na semana, com cerca de 6 séries em cada.",
+        step: 5,
         restSeconds: 120,
         restLabel: "2 min",
       },
@@ -395,6 +399,7 @@ export const SESSIONS: readonly PlanSession[] = [
         rir: "RIR 1",
         muscles: { chest: 1 },
         warmup: { text: ONE_RAMP, none: false },
+        step: 2.5,
         restSeconds: 90,
         restLabel: "90 s",
       },
@@ -406,7 +411,8 @@ export const SESSIONS: readonly PlanSession[] = [
         rir: "RIR 0–1",
         muscles: { shoulderSide: 1 },
         warmup: { text: ONE_RAMP, none: false },
-        note: "Mesmo exercício da quarta: o histórico é um só.",
+        note: "Mesmo exercício da ficha Empurrar: o histórico é um só.",
+        step: 1,
         restSeconds: 60,
         restLabel: "60 s",
       },
@@ -418,6 +424,7 @@ export const SESSIONS: readonly PlanSession[] = [
         rir: "RIR 1",
         muscles: { shoulderRear: 1 },
         warmup: { text: WORKED, none: true },
+        step: 2.5,
         restSeconds: 60,
         restLabel: "60 s",
       },
@@ -429,6 +436,7 @@ export const SESSIONS: readonly PlanSession[] = [
         rir: "RIR 1",
         muscles: { biceps: 1 },
         warmup: { text: ONE_RAMP, none: false },
+        step: 2.5,
         restSeconds: 90,
         restLabel: "90 s",
       },
@@ -440,6 +448,7 @@ export const SESSIONS: readonly PlanSession[] = [
         rir: "RIR 0–1",
         muscles: { triceps: 1 },
         warmup: { text: ONE_RAMP, none: false },
+        step: 2.5,
         restSeconds: 60,
         restLabel: "60 s",
       },
@@ -452,6 +461,7 @@ export const SESSIONS: readonly PlanSession[] = [
         muscles: { core: 1 },
         warmup: { text: WORKED, none: true },
         note: "Banco ou suspenso. Progredir com peso entre os pés depois de 15 repetições.",
+        step: 2,
         restSeconds: 60,
         restLabel: "60 s",
       },
@@ -473,14 +483,8 @@ export const SESSIONS: readonly PlanSession[] = [
   },
 ];
 
-/** Os cinco dias de treino da semana e a sessão de cada um. Sábado e domingo são descanso e cardio. */
-export const WEEK_PLAN: readonly { weekday: number; label: string; session: SessionId }[] = [
-  { weekday: 1, label: "Seg", session: "cp" },
-  { weekday: 2, label: "Ter", session: "pe" },
-  { weekday: 3, label: "Qua", session: "pu" },
-  { weekday: 4, label: "Qui", session: "pl" },
-  { weekday: 5, label: "Sex", session: "pe" },
-];
+/** A semana padrão, de segunda a domingo: a ficha de cada dia (`null` é descanso). */
+export const DEFAULT_WEEK: readonly (SessionId | null)[] = ["cp", "pe", "pu", "pl", "pe", null, null];
 
 /**
  * Exercícios cujo registro fica sob o id de outra sessão: o supino máquina mudou da quarta para a segunda, e a
@@ -507,10 +511,6 @@ export function exerciseIdOf(session: SessionId, key: string): string {
 /** Um id que veio de fora (backup do app Treino) no id em que o registro vive hoje. */
 export function storedExerciseId(id: string): string {
   return LOG_ID_OVERRIDES[id] ?? id;
-}
-
-export function totalSets(session: PlanSession): number {
-  return session.exercises.reduce((sum, exercise) => sum + exercise.sets, 0);
 }
 
 interface IndexedExercise {

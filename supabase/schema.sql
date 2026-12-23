@@ -63,6 +63,8 @@ create table public.user_settings (
   cdi_percent numeric not null default 115 check (cdi_percent > 0 and cdi_percent <= 1000),
   -- Quando o ciclo do salário fecha: { closingDays: { "YYYY-MM": dia }, ends: { "YYYY-MM": "YYYY-MM-DD" } }.
   pay_cycle jsonb not null default '{}'::jsonb check (jsonb_typeof(pay_cycle) = 'object'),
+  -- A semana e as fichas do treino, quando a pessoa mexeu nelas: { week, sheets, custom }.
+  workout_plan jsonb check (jsonb_typeof(workout_plan) = 'object'),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -221,8 +223,8 @@ create policy "own rows" on public.assets for all to authenticated
   with check ((select auth.uid()) = user_id);
 
 -- ---------------------------------------------------------------------------------------------------------------
--- Treino. workout_logs: um registro por exercício e dia (a carga e as repetições da série de trabalho; o id do
--- exercício é o do plano do app, como "pe-extensora"). body_measures: as medidas do corpo de cada dia, em
+-- Treino. workout_logs: um registro por exercício e dia: as séries (`sets`, [{ "kg": 30, "reps": 8 }, ...]), a
+-- anotação e, em `kg` e `reps`, a série mais pesada (o id do exercício é o do plano do app, como "pe-extensora"). body_measures: as medidas do corpo de cada dia, em
 -- { "weight": 72.4, "waist": 80, ... }; as chaves são conferidas pelo app.
 
 create function public.is_positive_numbers(map jsonb)
@@ -250,10 +252,12 @@ create table public.workout_logs (
   day date not null,
   kg numeric(7, 2) check (kg between 0 and 1000),
   reps smallint check (reps between 0 and 1000),
+  sets jsonb check (jsonb_typeof(sets) = 'array'),
+  note text check (char_length(note) <= 200),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   primary key (user_id, exercise, day),
-  constraint workout_logs_not_empty check (kg is not null or reps is not null)
+  constraint workout_logs_not_empty check (kg is not null or reps is not null or note is not null)
 );
 
 create table public.body_measures (

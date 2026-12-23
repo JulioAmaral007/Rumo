@@ -1,26 +1,15 @@
-/**
- * Força: o 1RM estimado de cada treino, o conselho de carga do próximo e os recordes. Puro, sem gravar nada. Como o
- * app guarda uma carga e uma repetição por exercício por dia (a série de trabalho), tudo aqui parte desse par.
- */
-import { addDaysToDate } from "@/lib/month";
-import { roundToHalf } from "@/lib/utils";
-import { EXERCISE_INDEX } from "@/lib/workout/plan";
-import type { ExerciseLog, ProgressAdvice, RecordEntry, SeriesPoint, Workout } from "@/types/workout";
+/** Força: a carga de cada treino, o conselho para o próximo e o aquecimento. Puro, sem gravar nada. */
+import { formatDecimal } from "@/lib/decimal";
+import type { ExerciseLog, LoadPoint, ProgressAdvice, SheetExercise, WorkoutSet } from "@/types/workout";
 
 import { topOfRange } from "./workout.service";
 
 /** Quantos treinos seguidos sem bater o melhor até ali contam como estagnação (o guia manda checar sono e dieta). */
 export const STALL_SESSIONS = 3;
 
-interface Session {
-  date: string;
-  kg: number;
-  reps: number;
-  oneRepMax: number;
-}
-
-function roundTenth(value: number): number {
-  return Math.round(value * 10) / 10;
+interface Session extends LoadPoint {
+  /** Para comparar um treino com o outro: o 1RM estimado ou, sem carga, o máximo de repetições. */
+  score: number;
 }
 
 /**
@@ -31,43 +20,34 @@ export function estimateOneRepMax(kg: number, reps: number): number {
   return reps <= 1 ? kg : kg * (1 + reps / 30);
 }
 
-/** Os treinos com carga e repetições até `date`, do mais antigo ao mais novo. */
-function getSessions(log: ExerciseLog, date: string): Session[] {
-  return Object.keys(log)
-    .sort()
-    .filter((day) => day <= date)
-    .flatMap((day) => {
-      const { kg, reps } = log[day];
-      return kg && kg > 0 && reps && reps > 0
-        ? [{ date: day, kg, reps, oneRepMax: roundTenth(estimateOneRepMax(kg, reps)) }]
-        : [];
-    });
+function toSession(date: string, sets: readonly WorkoutSet[]): Session | null {
+  const kg = Math.max(0, ...sets.map((set) => set.kg ?? 0));
+  const reps = sets.flatMap((set) => (set.reps ? [set.reps] : []));
+  if (kg === 0 && reps.length === 0) return null;
+  const score =
+    kg > 0 ? Math.max(kg, ...sets.map((set) => estimateOneRepMax(set.kg ?? 0, set.reps ?? 0))) : Math.max(...reps);
+  return { date, kg, reps, score: Math.round(score * 10) / 10 };
 }
 
-/**
- * A força de cada dia (1RM estimado), do mais antigo ao mais novo: sobe quando sobe a carga ou quando sobem as
- * repetições. Sem repetições em nenhum dia, cai para a carga pura.
- */
-export function getStrengthSeries(log: ExerciseLog): SeriesPoint[] {
-  const sessions = getSessions(log, "9999-12-31");
-  if (sessions.length > 0) {
-    return sessions.map(({ date, oneRepMax }) => ({ date, value: oneRepMax, reps: null }));
-  }
+function getSessions(log: ExerciseLog, keep: (date: string) => boolean): Session[] {
   return Object.keys(log)
+    .filter(keep)
     .sort()
-    .flatMap((date) => {
-      const { kg } = log[date];
-      return kg && kg > 0 ? [{ date, value: kg, reps: null }] : [];
-    });
+    .flatMap((date) => toSession(date, log[date].sets) ?? []);
+}
+
+/** A carga de cada treino até `until`, do mais antigo ao mais novo. */
+export function getLoadPoints(log: ExerciseLog, until: string): LoadPoint[] {
+  return getSessions(log, (date) => date <= until).map(({ date, kg, reps }) => ({ date, kg, reps }));
 }
 
 /** Quantos dos últimos treinos, em fila, não passaram do melhor que veio antes. */
 function countStalledSessions(sessions: readonly Session[]): number {
-  let best = sessions[0]?.oneRepMax ?? 0;
+  let best = sessions[0]?.score ?? 0;
   let run = 0;
   for (const session of sessions.slice(1)) {
-    if (session.oneRepMax > best) {
-      best = session.oneRepMax;
+    if (session.score > best) {
+      best = session.score;
       run = 0;
     } else {
       run += 1;
@@ -76,99 +56,52 @@ function countStalledSessions(sessions: readonly Session[]): number {
   return run;
 }
 
+type Target = Pick<SheetExercise, "reps" | "sets" | "step">;
+
 /**
- * O que fazer no próximo treino do exercício, pelo último registro até `date`:
- * - topo da faixa batido → subir a carga (2,5–5% no tronco, 5–10% nas pernas); só vale se foi em todas as séries,
- *   e quem sabe é a pessoa;
+ * Quantas repetições ainda faltam para todas as séries chegarem ao topo da faixa; 0 é "já dá para subir". Um registro
+ * de uma série só (os de antes das séries) vale pela série de trabalho.
+ */
+export function getRepsToRaise(reps: readonly number[], { reps: range, sets }: Target): number {
+  const top = topOfRange(range);
+  if (reps.length === 1 && reps[0] >= top) return 0;
+  const done = reps.slice(0, sets).reduce((sum, value) => sum + Math.min(value, top), 0);
+  return Math.max(0, sets * top - done);
+}
+
+/**
+ * O que fazer no treino de `date`, pelo que veio antes dele:
+ * - todas as séries no topo da faixa → subir um passo de carga;
  * - {@link STALL_SESSIONS} treinos sem passar do melhor → conferir sono, comida e adesão antes de mexer;
- * - senão → manter a carga e buscar uma repetição a mais.
+ * - senão → manter a carga e buscar mais repetições.
  */
-export function getProgressAdvice(
-  log: ExerciseLog,
-  topReps: number,
-  lowerBody: boolean,
-  date: string
-): ProgressAdvice | null {
-  if (topReps === 0) return null;
-  const sessions = getSessions(log, date);
-  const last = sessions.at(-1);
-  if (!last) return null;
-  const isToday = last.date === date;
+export function getProgressAdvice(log: ExerciseLog, target: Target, date: string): ProgressAdvice | null {
+  const sessions = getSessions(log, (day) => day < date);
+  const session = sessions.at(-1);
+  if (!session) return null;
+  const last: LoadPoint = { date: session.date, kg: session.kg, reps: session.reps };
 
-  if (last.reps >= topReps) {
-    return {
-      kind: "raise",
-      kg: last.kg,
-      reps: last.reps,
-      from: roundToHalf(last.kg * (lowerBody ? 1.05 : 1.025)),
-      to: roundToHalf(last.kg * (lowerBody ? 1.1 : 1.05)),
-      isToday,
-    };
+  if (last.reps.length > 0 && getRepsToRaise(last.reps, target) === 0) {
+    return { kind: "raise", kg: last.kg + target.step, last };
   }
-
   const stalled = countStalledSessions(sessions);
-  if (stalled >= STALL_SESSIONS) return { kind: "stalled", sessions: stalled, isToday };
-  return { kind: "hold", kg: last.kg, reps: last.reps, target: last.reps + 1, isToday };
+  if (stalled >= STALL_SESSIONS) return { kind: "stalled", sessions: stalled, last };
+  return { kind: "hold", kg: last.kg, last };
 }
 
-/** O conselho de carga do plano inteiro, de uma vez: quem pode subir a carga e quem está parado. */
-export interface ProgressSummary {
-  /** Bateram o topo da faixa no último treino, na ordem do plano. */
-  raise: string[];
-  /** {@link STALL_SESSIONS} treinos ou mais sem passar do melhor, na ordem do plano. */
-  stalled: string[];
+/** A carga do aquecimento, num valor que dá para montar: múltiplo do passo, nunca menos que um passo. */
+function roundToStep(value: number, step: number): string {
+  return formatDecimal(Math.max(step, Math.round(value / step) * step), 2);
 }
 
-/**
- * Junta o conselho de cada exercício com registro (o mesmo da linha embaixo dele, {@link getProgressAdvice}), para ver
- * sem abrir sessão por sessão. Um exercício que aparece em duas sessões conta uma vez.
- */
-export function getProgressSummary(logs: Workout["logs"], today: string): ProgressSummary {
-  const raise: string[] = [];
-  const stalled: string[] = [];
-
-  for (const [id, { name, session, exercise }] of EXERCISE_INDEX) {
-    const log = logs[id];
-    if (!log) continue;
-    const advice = getProgressAdvice(log, topOfRange(exercise.reps), session.lowerBody, today);
-    if (advice?.kind === "raise") raise.push(name);
-    else if (advice?.kind === "stalled") stalled.push(name);
+/** A frase do aquecimento de um exercício, com as cargas quando já se sabe a de trabalho. */
+export function describeWarmup({ warmup, step }: Pick<SheetExercise, "warmup" | "step">, workKg: number | null): string {
+  if (warmup === "none") return "Sem série de aquecimento neste.";
+  if (!workKg) {
+    return warmup === "ramp"
+      ? "Aqueça com metade da carga e depois com 80%."
+      : "Aqueça com 80% da carga, 3 a 4 vezes.";
   }
-
-  return { raise, stalled };
-}
-
-/**
- * O último recorde de cada exercício nos últimos `days` dias: o treino em que o 1RM estimado passou o melhor de
- * todos os anteriores. O primeiro treino de um exercício não é recorde (não há contra o que comparar). Do mais
- * novo ao mais antigo.
- */
-export function getRecentRecords(logs: Workout["logs"], today: string, days: number): RecordEntry[] {
-  const since = addDaysToDate(today, -days);
-  const records: RecordEntry[] = [];
-
-  for (const [id, log] of Object.entries(logs)) {
-    const planned = EXERCISE_INDEX.get(id);
-    if (!planned) continue;
-
-    const sessions = getSessions(log, today);
-    let best = sessions[0]?.oneRepMax ?? 0;
-    let latest: RecordEntry | null = null;
-    for (const session of sessions.slice(1)) {
-      if (session.oneRepMax <= best) continue;
-      latest = {
-        id,
-        name: planned.name,
-        date: session.date,
-        kg: session.kg,
-        reps: session.reps,
-        oneRepMax: session.oneRepMax,
-        gain: roundTenth(session.oneRepMax - best),
-      };
-      best = session.oneRepMax;
-    }
-    if (latest && latest.date >= since) records.push(latest);
-  }
-
-  return records.sort((a, b) => (a.date === b.date ? b.gain - a.gain : a.date < b.date ? 1 : -1));
+  const heavy = `${roundToStep(workKg * 0.8, step)} kg × 4`;
+  return warmup === "ramp" ? `Aqueça com ${roundToStep(workKg * 0.5, step)} kg × 8 e ${heavy}.` : `Aqueça com ${heavy}.`;
 }

@@ -3,7 +3,8 @@
  * massa o peso é a primeira métrica; a cintura e as medidas de braço e coxa dizem se o ganho é músculo.
  */
 import { addDaysToDate, daysBetweenDates } from "@/lib/month";
-import type { MeasureChange, MeasureKey, SeriesPoint, WeightTrend, Workout } from "@/types/workout";
+import { MEASURE_KEYS } from "@/schemas/workout.schema";
+import type { MeasureKey, MeasureTable, SeriesPoint, WeightTrend, Workout } from "@/types/workout";
 
 /** Ganho de peso por semana, em fração do peso, que costuma ser apontado como ganho magro (0,25% a 0,5%). */
 const WEEKLY_GAIN = { min: 0.0025, max: 0.005 } as const;
@@ -19,7 +20,7 @@ function seriesOf(measures: Workout["measures"], key: MeasureKey): SeriesPoint[]
     .sort()
     .flatMap((date) => {
       const value = measures[date][key];
-      return value ? [{ date, value, reps: null }] : [];
+      return value ? [{ date, value }] : [];
     });
 }
 
@@ -65,15 +66,32 @@ export function getWeightTrend(measures: Workout["measures"]): WeightTrend | nul
   return { average, asOf: latest.date, perWeek, band, status };
 }
 
-/**
- * A medida mais recente e quanto mudou desde a mais antiga dentro de `days` dias antes dela. Com uma medição só, a
- * mudança é `null`; sem nenhuma, tudo é `null`.
- */
-export function getMeasureChange(measures: Workout["measures"], key: MeasureKey, days: number): MeasureChange | null {
-  const points = seriesOf(measures, key);
-  const last = points.at(-1);
-  if (!last) return null;
-  const base = points.find((point) => point.date >= addDaysToDate(last.date, -days));
-  if (!base || base.date === last.date) return { last, change: null, since: null };
-  return { last, change: roundTo(last.value - base.value, 2), since: base.date };
+/** Quantas medições antigas a tabela mostra ao lado da de hoje. */
+const TABLE_COLUMNS = 2;
+
+/** A mudança desde o primeiro valor mostrado até `current` (o de hoje ou, sem ele, o último). */
+export function getMeasureDelta(past: readonly (number | null)[], current: number | null): number | null {
+  const known = past.filter((value): value is number => value !== null);
+  const latest = current ?? known.at(-1);
+  const first = known[0];
+  if (latest === undefined || first === undefined || (current === null && known.length < 2)) return null;
+  return roundTo(latest - first, 2);
+}
+
+/** As últimas medições antes de `today`, a de hoje e a mudança de cada medida. */
+export function getMeasureTable(measures: Workout["measures"], today: string): MeasureTable {
+  const before = Object.keys(measures)
+    .filter((date) => date < today)
+    .sort();
+  // As colunas são os dias de fita métrica: uma pesagem avulsa não pode apagar a comparação das medidas.
+  const taped = before.filter((date) => Object.keys(measures[date]).some((key) => key !== "weight"));
+  const dates = (taped.length > 0 ? taped : before).slice(-TABLE_COLUMNS);
+  const rows = Object.fromEntries(
+    MEASURE_KEYS.map((key) => {
+      const past = dates.map((date) => measures[date][key] ?? null);
+      const current = measures[today]?.[key] ?? null;
+      return [key, { past, today: current, change: getMeasureDelta(past, current) }];
+    })
+  ) as MeasureTable["rows"];
+  return { dates, rows };
 }

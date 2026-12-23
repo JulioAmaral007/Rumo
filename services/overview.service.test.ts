@@ -173,7 +173,7 @@ describe("getTrainingLink", () => {
       // Semanas de mais treino têm 4 dias de trabalho; as de menos, 5.
       const workDays = trainings >= 4 ? 4 : 5;
       for (let day = 0; day < workDays; day++) loggedDay(income, addDaysToDate(start, day), 480);
-      for (let day = 0; day < trainings; day++) logs["pe-extensora"][addDaysToDate(start, day)] = { kg: 10, reps: 10 };
+      for (let day = 0; day < trainings; day++) logs["pe-extensora"][addDaysToDate(start, day)] = { sets: [{ kg: 10, reps: 10 }], note: null };
     });
     return { income, workout: { ...EMPTY_WORKOUT, logs } };
   }
@@ -193,7 +193,7 @@ describe("getTrainingLink", () => {
   it("waits for enough weeks and ignores the weeks before the first workout", () => {
     const { income, workout } = build();
     // Só treinos a partir de 16/11: as semanas de antes não contam (não havia registro de treino).
-    const late: Workout = { ...workout, logs: { "pe-extensora": { "2026-11-16": { kg: 10, reps: 10 } } } };
+    const late: Workout = { ...workout, logs: { "pe-extensora": { "2026-11-16": { sets: [{ kg: 10, reps: 10 }], note: null } } } };
     const link = getTrainingLink(late, income, TODAY);
     expect(link.weeks.map((week) => week.start)).toEqual(["2026-11-16", "2026-11-23"]);
     expect(link.comparison).toBeNull();
@@ -203,7 +203,7 @@ describe("getTrainingLink", () => {
   it("does not compare when every week had the same training", () => {
     const { income, workout } = build();
     const logs: Workout["logs"] = { "pe-extensora": {} };
-    for (const start of weekStarts) logs["pe-extensora"][start] = { kg: 10, reps: 10 };
+    for (const start of weekStarts) logs["pe-extensora"][start] = { sets: [{ kg: 10, reps: 10 }], note: null };
     expect(getTrainingLink({ ...workout, logs }, income, TODAY).comparison).toBeNull();
   });
 });

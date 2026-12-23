@@ -17,7 +17,7 @@ import type { DayEntry, Income, WorkedHours } from "@/types/income";
 import type { Investment, Portfolio } from "@/types/investment";
 import type { MonthKey } from "@/types/month";
 import type { SuggestionBatch, Suggestions } from "@/types/suggestion";
-import type { DayMeasures, Workout, WorkoutLogEntry } from "@/types/workout";
+import type { DayMeasures, Workout, WorkoutLogEntry, WorkoutPlan, WorkoutSet } from "@/types/workout";
 
 export interface ExpenseRow {
   id: string;
@@ -41,6 +41,7 @@ export interface SettingsRow {
   cdi_rate: number;
   cdi_percent: number;
   pay_cycle: unknown;
+  workout_plan: unknown;
 }
 
 export interface WorkDayRow {
@@ -176,8 +177,11 @@ export function fromInvestment({ id, name, balances }: Investment): InvestmentRo
 export interface WorkoutLogRow {
   exercise: string;
   day: string;
+  /** A série mais pesada do dia (ou a única, num registro de antes das séries). */
   kg: number | null;
   reps: number | null;
+  sets: WorkoutSet[] | null;
+  note: string | null;
 }
 
 export interface BodyMeasuresRow {
@@ -185,23 +189,43 @@ export interface BodyMeasuresRow {
   measures: DayMeasures;
 }
 
-export function toWorkout(logs: WorkoutLogRow[], measures: BodyMeasuresRow[]): Workout {
+function toLogEntry({ kg, reps, sets, note }: WorkoutLogRow): WorkoutLogEntry {
+  if (sets) return { sets, note };
+  return { sets: kg === null && reps === null ? [] : [{ kg, reps }], note };
+}
+
+export function toWorkout(
+  logs: WorkoutLogRow[],
+  measures: BodyMeasuresRow[],
+  settings: SettingsRow | null
+): Workout {
+  // Sem as colunas (o SQL por rodar, ou a `get_app_data` antiga), ler como se não houvesse séries faria a próxima
+  // gravação apagar as que há no banco: melhor falhar.
+  if (logs.some((row) => row.sets === undefined || row.note === undefined) || (settings && settings.workout_plan === undefined)) {
+    throw new Error("Treino sem as colunas das séries: rode o add-workout-sets.sql e o add-app-data.sql");
+  }
   const byExercise: Record<string, Record<string, WorkoutLogEntry>> = {};
   for (const row of logs) {
-    (byExercise[row.exercise] ??= {})[row.day] = { kg: row.kg, reps: row.reps };
+    (byExercise[row.exercise] ??= {})[row.day] = toLogEntry(row);
   }
   return workoutSchema.parse({
     logs: byExercise,
     measures: Object.fromEntries(measures.map((row) => [row.day, row.measures])),
+    plan: settings?.workout_plan ?? null,
   });
 }
 
-export function fromLogEntry(exercise: string, day: string, { kg, reps }: WorkoutLogEntry): WorkoutLogRow {
-  return { exercise, day, kg, reps };
+export function fromLogEntry(exercise: string, day: string, { sets, note }: WorkoutLogEntry): WorkoutLogRow {
+  const top = [...sets].sort((a, b) => (b.kg ?? 0) - (a.kg ?? 0) || (b.reps ?? 0) - (a.reps ?? 0))[0];
+  return { exercise, day, kg: top?.kg ?? null, reps: top?.reps ?? null, sets: sets.length > 0 ? sets : null, note };
 }
 
 export function fromMeasures(day: string, measures: DayMeasures): BodyMeasuresRow {
   return { day, measures };
+}
+
+export function fromWorkoutPlan(plan: WorkoutPlan): Pick<SettingsRow, "workout_plan"> {
+  return { workout_plan: plan };
 }
 
 export interface BuySuggestionRow {
