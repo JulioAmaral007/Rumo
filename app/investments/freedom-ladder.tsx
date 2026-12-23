@@ -13,6 +13,13 @@ const percentFormat = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 0 
 /** Só as próximas metas: as de depois estão longe demais para dizer algo hoje. */
 const VISIBLE_STEPS = 5;
 
+/** "1 mês", "8 meses", "1 ano", "15 anos". */
+function formatDuration(months: number): string {
+  if (months < 12) return `${months} ${months === 1 ? "mês" : "meses"}`;
+  const years = Math.round(months / 12);
+  return `${years} ${years === 1 ? "ano" : "anos"}`;
+}
+
 /** O prazo em poucas palavras: "~3 anos"; no degrau atual, o mês em que chega ("nov/27"). */
 function formatEta(time: TimeToGoal, month: MonthKey, isCurrent: boolean): string {
   switch (time.kind) {
@@ -27,7 +34,7 @@ function formatEta(time: TimeToGoal, month: MonthKey, isCurrent: boolean): strin
         const arrival = shiftMonth(month, time.months);
         return `${monthName(arrival).slice(0, 3)}/${arrival.slice(2, 4)}`;
       }
-      return time.months < 12 ? `~${time.months} meses` : `~${Math.round(time.months / 12)} anos`;
+      return `~${formatDuration(time.months)}`;
     }
   }
 }
@@ -35,7 +42,7 @@ function formatEta(time: TimeToGoal, month: MonthKey, isCurrent: boolean): strin
 /** "cerca de 15 anos"; para o texto corrido do insight. */
 function formatSpan(time: TimeToGoal): string {
   if (time.kind === "months") {
-    return time.months < 12 ? `${time.months} meses` : `cerca de ${Math.round(time.months / 12)} anos`;
+    return time.months < 12 ? formatDuration(time.months) : `cerca de ${formatDuration(time.months)}`;
   }
   return time.kind === "too-long" ? `mais de ${MAX_YEARS_TO_GOAL} anos` : "sem prazo";
 }
@@ -113,7 +120,7 @@ export function FreedomLadder({ steps, month, netWorth }: { steps: FreedomStep[]
 /** A conta que pesa mais da metade da meta, e o que mudaria sem ela. */
 export function BiggestBillNote({ insight }: { insight: BiggestBillInsight }) {
   const { name, share, targetWithout, timeWithout, timeFull } = insight;
-  const full = timeFull.kind === "months" ? Math.round(timeFull.months / 12) : null;
+  const full = timeFull.kind === "months" ? formatDuration(timeFull.months) : null;
   return (
     <div className="flex gap-3 rounded-2xl bg-sunken px-[18px] py-4 text-[14px] leading-snug text-muted">
       <Lightbulb className="mt-0.5 h-[18px] w-[18px] flex-none text-good" aria-hidden />

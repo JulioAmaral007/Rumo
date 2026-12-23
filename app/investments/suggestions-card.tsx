@@ -18,6 +18,9 @@ import { PanelHeader } from "./panel-header";
 import { SuggestionDetail } from "./suggestion-detail";
 import { getSuggestionKey, RankHeader, SuggestionRow } from "./suggestion-row";
 
+const numberFormat = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 2 });
+const pvpFormat = new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
 const KIND_LABELS: Record<SuggestionKind, string> = {
   stock: "Ações",
   fii: "FIIs",
@@ -121,10 +124,10 @@ export const SuggestionsCard = memo(function SuggestionsCard({
               Pesquisa feita em {formatResearchDate(picked.batch.researchedAt)}{" "}
               na web: preços e números mudam e podem estar errados, confira nas
               fontes antes de qualquer compra. O preço teto usa{" "}
-              {DEFAULT_ASSUMPTIONS.minYield}% de yield mínimo (Bazin) e{" "}
-              {DEFAULT_ASSUMPTIONS.requiredReturn}% de retorno com{" "}
-              {DEFAULT_ASSUMPTIONS.growth}% de crescimento (Gordon). Nos FIIs, {DEFAULT_ASSUMPTIONS.fiiMonthlyYield}% de yield ao mês,{" "}
-              {DEFAULT_ASSUMPTIONS.fiiAnnualYield}% ao ano e P/VP de {DEFAULT_ASSUMPTIONS.fiiPvp}. É uma lista
+              {numberFormat.format(DEFAULT_ASSUMPTIONS.minYield)}% de yield mínimo (Bazin) e{" "}
+              {numberFormat.format(DEFAULT_ASSUMPTIONS.requiredReturn)}% de retorno com{" "}
+              {numberFormat.format(DEFAULT_ASSUMPTIONS.growth)}% de crescimento (Gordon). Nos FIIs, {numberFormat.format(DEFAULT_ASSUMPTIONS.fiiMonthlyYield)}% de yield ao mês,{" "}
+              {numberFormat.format(DEFAULT_ASSUMPTIONS.fiiAnnualYield)}% ao ano e P/VP de {pvpFormat.format(DEFAULT_ASSUMPTIONS.fiiPvp)}. É uma lista
               para estudar, não uma recomendação de compra.
             </p>
           </>
