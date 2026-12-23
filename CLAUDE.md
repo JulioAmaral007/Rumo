@@ -47,7 +47,7 @@ them in Vercel as well. In Supabase, run `supabase/schema.sql` and then
 confirmed. A database created before crypto needs `supabase/add-crypto.sql`, and one created before international assets needs
 `supabase/add-international.sql` (each widens the `asset_class` check) **before** the new version is used to add one. A database created before the international kind (stock/ETF/BDR) needs `supabase/add-international-kind.sql` **before** the new version opens (without the column the assets don't load or save), and then `replace-data.sql` again. A database created before the assets needs `supabase/add-assets.sql` and then `replace-data.sql` again:
 without the table the data doesn't load. The same goes for the workout tables: a database created before them needs
-`supabase/add-workout.sql` **before** the new version opens, and then `replace-data.sql` again. A database created before the buy suggestions needs `supabase/add-suggestions.sql` **before** the new version opens (without the table the data doesn't load), and then `replace-data.sql` again. A database created before the house page needs `supabase/add-house.sql` **before** the new version opens (without the tables no account loads its data), and then `replace-data.sql` again. A database created before the receipts needs `supabase/add-house-receipts.sql` **before** the new version opens (without the table the house data doesn't load), and then `replace-data.sql` again. A database created before the receipt photos needs `supabase/add-receipt-photos.sql` (the access key becomes optional; safe to repeat) before a note without a key is saved. `supabase/add-app-data.sql` (new and existing databases, after every other script; safe to repeat) creates `get_app_data`, which loads the whole account in one request; without it the app still works, with one request per table (13), so run it again whenever a table or a loaded column changes. `supabase/merge-elevlat-history.sql` (run once, safe to repeat) folds the Monday lateral raise history (`cp-elevlat`) into `pu-elevlat`; until it runs, those old records are only hidden, not lost. `supabase/clear-before-december.sql` is a one-off clean-up (hours up to 25/11,
+`supabase/add-workout.sql` **before** the new version opens, and then `replace-data.sql` again. A database created before the buy suggestions needs `supabase/add-suggestions.sql` **before** the new version opens (without the table the data doesn't load), and then `replace-data.sql` again. A database created before the house page needs `supabase/add-house.sql` **before** the new version opens (without the tables no account loads its data), and then `replace-data.sql` again. A database created before the receipts needs `supabase/add-house-receipts.sql` **before** the new version opens (without the table the house data doesn't load), and then `replace-data.sql` again. A database created before the receipt photos needs `supabase/add-receipt-photos.sql` (the access key becomes optional; safe to repeat) before a note without a key is saved. `supabase/add-app-data.sql` (new and existing databases, after every other script; safe to repeat) creates `get_app_data`, which loads the whole account in one request; without it the app still works, with one request per table (13), so run it again whenever a table or a loaded column changes. A database created before the salary cycle settings needs `supabase/add-pay-cycle.sql` **before** the new version opens (without the column the data doesn't load), and then `replace-data.sql` and `add-app-data.sql` again. `supabase/merge-elevlat-history.sql` (run once, safe to repeat) folds the Monday lateral raise history (`cp-elevlat`) into `pu-elevlat`; until it runs, those old records are only hidden, not lost. `supabase/clear-before-december.sql` is a one-off clean-up (hours up to 25/11,
 old expenses) for starting fresh in December 2026; it destroys data, so back up first.
 
 ## Auth
@@ -73,6 +73,7 @@ old expenses) for starting fresh in December 2026; it destroys data, so back up 
   on phones). `/login` and the landing page `/` draw the same `ThemeToggle` alone.
 - **Configurações** (owner's request, 2026-12-05): the one place for what the user adjusts, in a side panel opened from
   the account menu (`app/_settings/`, lazy). It holds the hourly rate and hours per day (`work-settings-form.tsx`), the
+  salary cycle dates (`pay-cycle-settings.tsx`, below), the
   CDI rate and percentage (`yield-settings-form.tsx`) and "Seus dados" (`data-section.tsx`: download/import the backup,
   export the investments, copy the workout log, import the old Treino app's file). Those forms take `embedded` (no autofocus, no "Cancelar")
   and save without closing the panel. **These controls exist only there**: don't put a button for them back on a page.
@@ -163,7 +164,7 @@ Component ("use client")
 - **Bills are paid on the 10th of the following month** (credit card due date; `getDueDate`), but the app's "current
   month" is the **calendar month**: `currentMonthKey(today)` (`lib/month.ts`). It drives the default page, "Mês atual"
   and which months count as past. (Until 2026-12-04 it stayed on the previous month until the 10th; the owner asked
-  for the calendar month when starting to use the app for real in December.) From the 26th on, today belongs to the
+  for the calendar month when starting to use the app for real in December.) After the cycle closes (the 25th by default), today belongs to the
   pay cycle of the month after the current one: the calendar says so, and the user moves the month at the top to log it.
 
 ## Domain model
@@ -190,14 +191,21 @@ types, `rows.ts` and `replace_data` (`supabase/replace-data.sql`). The names bel
     (full soft delete if that is the first month); "Excluir de todos os meses" is in the edit form.
   - `paidMonths` drives the paid checkmarks and the month ring.
   - Nothing is materialised per month: `getOccurrence(expense, month)` computes it.
-- `rumo:income` — `{ hourlyRate, hoursPerDay, daily, hours }` (defaults R$ 24 and 8h).
+- `rumo:income` — `{ hourlyRate, hoursPerDay, daily, hours, payCycle }` (defaults R$ 24 and 8h).
   - The user types **hours, not money**: two fields, morning and afternoon (`lib/hours.ts` parses them; stored as
     integer **minutes** in `hours[date] = { morning, afternoon }`). `daily[date]` is computed from them with the rate
     at save time and kept, so a rate change never rewrites logged days. Entries from before this have `daily` only;
     keep them readable. Both maps are written together (`saveDay`).
   - `daily[date]` = what was **actually earned** that day (one value per day, never a future day); **0 = didn't work**.
-  - A month's salary is the **pay cycle from the 26th of the previous month to the 25th** (`getPayCycle`; days from the
-    26th on belong to the next month's salary, `getPayMonth`).
+  - A month's salary is the **pay cycle that closes in that month**, by default from the 26th of the previous month to
+    the 25th (`services/pay-cycle.service.ts`: `getPayCycle`, `getPayMonth`, tested; days after the close belong to the
+    next month's salary). **The dates are adjustable** (owner's request, 2026-12-23; Configurações → "Ciclo do salário"):
+    `payCycle.closingDays[month]` = closing day from that month on (31 = last day; saving one removes later changes) and
+    `payCycle.ends[month]` = one cycle's own closing date. Only closing dates are stored: a cycle starts the day after the
+    previous one closes, so no day is left out or counted twice, and editing a start moves the previous cycle's end. A
+    cycle **closes inside its own month** (schema rule; it keeps the cycles in order). Changing dates regroups logged days,
+    never their values. Stored in `user_settings.pay_cycle`; a backup without it keeps the current one. It doesn't touch
+    the house card invoice.
   - **Expected salary ("previsto") is computed, never typed** (`getCycleEarnings`): each logged day counts what was
     logged; each Monday–Friday without an entry counts `hourlyRate × hoursPerDay`; weekends and national holidays count only when logged. So
     it rises when a day pays more and falls when it pays less.
@@ -354,12 +362,9 @@ types, `rows.ts` and `replace_data` (`supabase/replace-data.sql`). The names bel
 
 Computed, never stored (`services/overview.service.ts`, types in `types/overview.ts`); no new tables, nothing in the backup.
 
-- `month-close-card.tsx` ("Fechamento de <mês>", right after the summary row): only when the selected month's pay cycle
-  has closed (`end < today`) and has entries. "Previsto" = `CycleEarnings.plan` (every workday at `hoursPerDay`, with
-  **today's** rate and hours: a raise changes old months' plan too, and the card says so); "Entrou" = what was logged;
-  "Sobrou" = entrou − the month's expenses. Unlogged workdays count as zero in "Entrou" and the card warns about them.
-  The two bars carry their own name and value, so there is no legend under them (removed 2026-12-20, owner's request:
-  it repeated every value), only a line saying what the dashed mark is.
+- **There is no month-close card** (`month-close-card.tsx`, "Fechamento de <mês>", was removed at the owner's request,
+  2026-12-23): don't bring it back. `getMonthClose` stays, only to feed "O que fazer com a sobra" in a closed cycle
+  (what was logged minus the month's expenses; unlogged workdays count as zero).
 - **No repeated numbers on the dashboard** (owner's request, 2026-12-20, after a UX review): the title row's "Hoje"
   pill has no "N de M dias úteis" count (the calendar's "lançados" count was being confused with it), and the month
   ruler has no "sobre R$ X do salário" line (the hero sentence says the salary). Don't add them back.
@@ -383,7 +388,8 @@ Computed, never stored (`services/overview.service.ts`, types in `types/overview
   expenses and a known salary): a suggested split of the surplus **the person already has** (owner's request, 2026-12-21: the
   "Sobra atual" tile of "Salário do ciclo", what was logged minus the month's expenses, **not** the forecast; with nothing logged yet it is
   the expenses as a shortfall, "Falta até agora"; what comes in later raises it and the card says so; `isForecast` and `secured` were removed); in a closed cycle, what was
-  actually left; then it shows no big number, since "Fechamento" already has it, owner's request 2026-12-20). The percentages are **rules of thumb, not research findings** (the card says it's not advice), fixed in
+  actually left, under "Sobrou" / "Faltou", with the big number (back since 2026-12-23, when the "Fechamento" card was
+  removed). The percentages are **rules of thumb, not research findings** (the card says it's not advice), fixed in
   `SPLITS`, by reserve stage (savings ÷ fixed expenses plus the month's installments,
   `commitmentMonths`, the "Reserva" card's base; owner's request, 2026-12-23): under 1 month 70 reserve / 20 time off and year's costs /
   10 free; 1 to 6 months 70 reserve / 20 invest / 10 free (the time-off slice went into the reserve, owner's request,
@@ -395,9 +401,9 @@ Computed, never stored (`services/overview.service.ts`, types in `types/overview
   and its 6-month cap don't change. **Before the split**, it holds back what the next 6 months can't pay by themselves (the lowest point of their
   running balance). While part of the salary is still expected it says how much is already left over. With a shortfall
   there is no split: extra hours that cover it, and using the savings before the card's revolving credit. Not stored and
-  not a goal: the app doesn't track whether it was followed. It sits **beside "Próximos meses"** (owner's request,
-  2026-12-08): `forecast:6 surplus:6` (half each, owner's request) from `lg`, right after it below that. From `lg` it uses `contain: size` (minimum
-  40rem), so the row's height comes from the forecast, and its content scrolls under the title.
+  not a goal: the app doesn't track whether it was followed. It sits beside "Reserva" (`reserve:4 surplus:8` from `lg`), and
+  its blocks **stretch to the card's full height** (owner's request, 2026-12-23): the value box puts the value at the top and
+  the text at the foot, and the slices share the list's leftover height.
 
 ## brapi
 
@@ -509,7 +515,8 @@ Hand-built with HTML/CSS/SVG (no chart library). Designed **for the phone first*
   normal day up, then in its own green, `--cell-full`, with `text-on-lime` — the owner's choice; faint numbers = planned value, dashed border = workday without entry; amber with a dot when that day has already passed). The day's hours are entered in `today-card.tsx` ("Lançar hoje", `earning-form.tsx`: the dark `--deep` card next to the
   hero; it is **the** day form, for today by default and for whatever day is picked in the calendar, then titled "Lançar
   horas"; "Dia normal", Manhã/Tarde, "Não trabalhei", "Apagar"). `accumulated-card.tsx` ("Salário do ciclo") is two columns:
-  the forecast, four number tiles (sobra prevista — "Sobra no mês" with nothing left to log, "Faltam no mês" in `bad` when short; owner's request, 2026-12-15: it and the hero's big number swapped, so the hero now shows the **salário já ganho** and the surplus lives here —, sobra atual (o já ganho menos os gastos do mês; "Falta até agora" em `bad` quando negativa, owner's request, 2026-12-20, replacing the média por dia), a lançar — with the amber "N já passou · lançar" link to the
+  the forecast, four number tiles ("Sobra prevista" = **plano do ciclo** − expenses, not the forecast, so it doesn't turn into what was earned when
+  the cycle closes or nothing is left to log (owner's request, 2026-12-23); "Faltam no mês" in `bad` when short; owner's request, 2026-12-15: it and the hero's big number swapped, so the hero now shows the **salário já ganho** and the surplus lives here —, sobra atual (o já ganho menos os gastos do mês; "Falta até agora" em `bad` quando negativa, owner's request, 2026-12-20, replacing the média por dia), a lançar — with the amber "N já passou · lançar" link to the
   oldest unlogged day —, plano do ciclo; they replaced the old stats strip), a line with the **hours logged in the cycle against the plan's** (owner's request, 2026-12-20; `getCycleHours`, tested: manhã + tarde of the days with hours, every workday at `hoursPerDay`; days logged only in money are counted apart and said, never converted) and the "já paguei o mês?" message on the left (since 2026-12-20 it only says what the tiles don't: the day the expenses were covered or, in an open cycle, about how many work days are still needed; the "Pelo previsto, cobre… e sobra X" sentence and the amount still missing were removed because they repeated the tiles, owner's request);
   on the right two areas, earned and expected, over horizontal bands for what the salary covers (fixed → installments →
   singles) with the month's expenses as a goal line.
@@ -686,7 +693,7 @@ match what the app does (national holidays are not workdays, the surplus split u
   (<640, one column, order of use), tablet (640–1023, 2 columns), laptop (1024–1535), and wide (`2xl`, 1536+). The
   dashboard is the exception (2026-12-08): it uses `LATE_TABLET_BOARD_CLASS`, one column up to 799px and two from 800px,
   because half a screen narrower than that cuts the calendar's day values and the expense names. There
-  is no ultrawide size: the content stops at 1620px. Dashboard areas: `hero today close salary calendar expenses weight installments reserve forecast surplus` (no balanced-columns body: the redesign of 2026-12-08 follows the owner's `Rumo — Painel` file, with the month title as a row above the board); `/investments`:
+  is no ultrawide size: the content stops at 1620px. Dashboard areas: `hero today salary calendar expenses weight installments reserve forecast surplus` (no balanced-columns body: the redesign of 2026-12-08 follows the owner's `Rumo — Painel` file, with the month title as a row above the board); `/investments`:
   `head hero work stats assets div limits freedom evolution ceiling` (no balanced-columns body, see its section); `/workout`: `head hero week stats session volume records loads measures training posture guide`. A new card needs a name in every size
   of its page's `BOARD` and a line in the view's `present` set (inside `showRest` if it is below the first ones). Rows
   stretch to the tallest card, so pair cards of similar height, or cap the long one and let its content scroll. The old
