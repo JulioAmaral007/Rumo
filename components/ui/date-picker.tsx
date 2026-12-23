@@ -226,7 +226,7 @@ export function DatePicker({ id, value, onChange, onBlur, min, max, ref, "aria-i
                 aria-live="polite"
                 aria-label={mode === "days" ? "Escolher outro mês ou ano" : "Voltar para os dias"}
                 onClick={() => setMode(mode === "days" ? "months" : "days")}
-                className="display h-10 min-w-0 flex-1 cursor-pointer truncate rounded-full px-3 text-[16px] text-ink transition-colors hover:bg-ink/5"
+                className="display h-10 min-w-0 flex-1 cursor-pointer truncate rounded-full px-3 text-[15px] text-ink transition-colors hover:bg-ink/5"
               >
                 {mode === "days" ? `${MONTH_NAMES[Number(view.slice(5)) - 1]} ${viewYear}` : viewYear}
               </button>
@@ -271,7 +271,7 @@ export function DatePicker({ id, value, onChange, onBlur, min, max, ref, "aria-i
                         aria-current={isToday ? "date" : undefined}
                         onClick={() => select(date)}
                         className={cn(
-                          "flex h-10 w-full cursor-pointer items-center justify-center rounded-full text-[14px] transition-colors hover:bg-ink/5 disabled:pointer-events-none disabled:opacity-30",
+                          "flex h-10 w-full cursor-pointer items-center justify-center rounded-full text-[13px] transition-colors hover:bg-ink/5 disabled:pointer-events-none disabled:opacity-30",
                           isToday && !isSelected && "font-semibold ring-1 ring-inset ring-ink/40",
                           isSelected && "bg-lime font-semibold text-on-lime hover:bg-lime hover:brightness-95"
                         )}
@@ -299,7 +299,7 @@ export function DatePicker({ id, value, onChange, onBlur, min, max, ref, "aria-i
                         setMode("days");
                       }}
                       className={cn(
-                        "h-11 cursor-pointer rounded-full text-[14px] transition-colors hover:bg-ink/5 disabled:pointer-events-none disabled:opacity-30",
+                        "h-11 cursor-pointer rounded-full text-[13px] transition-colors hover:bg-ink/5 disabled:pointer-events-none disabled:opacity-30",
                         isCurrent && "bg-lime-soft font-semibold ring-1 ring-inset ring-lime-line"
                       )}
                     >
@@ -311,7 +311,7 @@ export function DatePicker({ id, value, onChange, onBlur, min, max, ref, "aria-i
             )}
 
             <div className="mt-2 flex items-center justify-between border-t border-line pt-2">
-              <span className="px-2 text-[13px] text-muted">{hasValue ? formatDate(value) : "Sem data"}</span>
+              <span className="px-2 text-[12.5px] text-muted">{hasValue ? formatDate(value) : "Sem data"}</span>
               <Button
                 variant="outline"
                 size="sm"

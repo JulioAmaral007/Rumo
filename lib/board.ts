@@ -35,6 +35,13 @@ export const BOARD_CLASS =
 export const LATE_TABLET_BOARD_CLASS =
   PHONE_CLASS + "min-[50rem]:grid-cols-2 min-[50rem]:[grid-template-areas:var(--board-tablet)] " + LARGE_CLASS;
 
+/**
+ * Os dois primeiros cards de Painel, Investimentos, Treino e Casa, a partir do `lg`: sempre do mesmo tamanho nas quatro
+ * páginas (pedido do dono; a largura é 8 e 4 colunas em todas). A altura é fixa, a que o mapa do patrimônio pede: o
+ * conteúdo é desenhado para caber nela, e o que passar (um aviso, um campo a mais) rola dentro do card.
+ */
+export const TOP_CARD_CLASS = "scroll-pill lg:h-[43rem] lg:overflow-y-auto";
+
 type Grid = string[][];
 
 function parseRow(row: string): string[] {

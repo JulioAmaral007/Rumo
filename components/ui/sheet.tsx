@@ -165,13 +165,13 @@ function SheetPanel({ title, onClose, children, variant = "side", subtitle, subt
         <div className={cn("flex items-center justify-between gap-3", isModal && "max-sm:-mt-3 sm:items-start")}>
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-              <h2 id={titleId} className={cn("display min-w-0 leading-none text-ink", isModal ? "text-[26px] sm:text-[30px]" : "text-[26px]")}>
+              <h2 id={titleId} className={cn("display min-w-0 leading-none text-ink", isModal ? "text-[22px] sm:text-[25px]" : "text-[22px]")}>
                 {title}
               </h2>
               {isModal && badge}
             </div>
             {isModal && subtitle && (
-              <p className={cn("mt-2 text-[13px] text-muted sm:text-[14px]", !subtitleOnPhone && "hidden sm:block")}>
+              <p className={cn("mt-2 text-[12.5px] text-muted sm:text-[13px]", !subtitleOnPhone && "hidden sm:block")}>
                 {subtitle}
               </p>
             )}

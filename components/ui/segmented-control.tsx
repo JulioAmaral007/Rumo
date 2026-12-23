@@ -16,6 +16,8 @@ interface SegmentedControlProps<T extends string | number> {
   stretch?: boolean;
   /** Muitas opções para uma linha: viram uma grade de quatro por linha, na largura toda (painel estreito). */
   compact?: boolean;
+  /** Direto sobre o fundo da página: o trilho é da cor do card. Dentro de um card ele é rebaixado. */
+  onPage?: boolean;
 }
 
 function findSelected(group: HTMLElement) {
@@ -33,6 +35,7 @@ export function SegmentedControl<T extends string | number>({
   onChange,
   stretch = false,
   compact = false,
+  onPage = false,
   ...props
 }: SegmentedControlProps<T>) {
   const groupRef = useRef<HTMLDivElement>(null);
@@ -67,7 +70,7 @@ export function SegmentedControl<T extends string | number>({
       role="radiogroup"
       aria-label={props["aria-label"]}
       // O raio da grade acompanha o da pílula (22px) mais a folga de 4px.
-      className={cn(PILL_TRACK, compact && "grid w-full grid-cols-4 rounded-[27px]")}
+      className={cn(PILL_TRACK, !onPage && "bg-sunken", compact && "grid w-full grid-cols-4 rounded-[27px]")}
     >
       <span ref={pillRef} aria-hidden className={PILL_THUMB} />
       {options.map((option) => {
@@ -85,7 +88,7 @@ export function SegmentedControl<T extends string | number>({
               PILL_OPTION,
               "px-3.5 active:scale-[0.97]",
               stretch && "min-h-11 flex-1 px-3 py-1",
-              compact && "min-w-0 px-1 text-[13px]",
+              compact && "min-w-0 px-1 text-[12.5px]",
               selected ? PILL_OPTION_SELECTED : PILL_OPTION_IDLE
             )}
           >

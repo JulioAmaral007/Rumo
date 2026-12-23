@@ -172,7 +172,7 @@ export function Select({ id, value, options, onChange, placeholder = "Escolher",
                   onPointerMove={() => activeIndex !== index && setActiveIndex(index)}
                   onClick={() => choose(index)}
                   className={cn(
-                    "flex h-11 cursor-pointer items-center gap-2 rounded-full px-3.5 text-[15px] transition-colors",
+                    "flex h-11 cursor-pointer items-center gap-2 rounded-full px-3.5 text-[14px] transition-colors",
                     index === activeIndex && "bg-ink/5",
                     isSelected && "font-semibold"
                   )}

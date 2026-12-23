@@ -21,10 +21,10 @@ function Inline({ text }: { text: string }) {
 }
 
 const HEADING_CLASS = {
-  1: "text-[20px] font-semibold text-ink",
-  2: "mt-2 text-[17px] font-semibold text-ink",
-  3: "mt-1 text-[15px] font-semibold text-ink",
-  4: "text-[14px] font-semibold text-ink",
+  1: "text-[17px] font-semibold text-ink",
+  2: "mt-2 text-[15px] font-semibold text-ink",
+  3: "mt-1 text-[14px] font-semibold text-ink",
+  4: "text-[13px] font-semibold text-ink",
 } as const;
 
 function Block({ block }: { block: MarkdownBlock }) {
@@ -61,7 +61,7 @@ function Block({ block }: { block: MarkdownBlock }) {
       return (
         // Uma tabela larga rola dentro dela; o texto em volta não.
         <div className="scroll-pill overflow-x-auto rounded-[14px] ring-1 ring-inset ring-line">
-          <table className="w-full border-collapse text-left text-[13px]">
+          <table className="w-full border-collapse text-left text-[12.5px]">
             <thead className="bg-sunken">
               <tr>
                 {block.header.map((cell, column) => (
@@ -105,7 +105,7 @@ interface MarkdownProps {
 export const Markdown = memo(function Markdown({ text, className }: MarkdownProps) {
   const blocks = useMemo(() => parseMarkdown(text), [text]);
   return (
-    <div className={cn("flex flex-col gap-3 text-[14.5px] leading-relaxed text-ink", className)}>
+    <div className={cn("flex flex-col gap-3 text-[13.5px] leading-relaxed text-ink", className)}>
       {blocks.map((block, index) => (
         // A resposta só cresce no fim: o índice é estável para os blocos que já chegaram.
         <Block key={`${index}:${block.type}`} block={block} />

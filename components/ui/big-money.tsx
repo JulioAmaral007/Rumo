@@ -21,9 +21,9 @@ export function BigMoney({ value, instant = false }: BigMoneyProps) {
       <span className="sr-only">{formatCurrencyBRL(value)}</span>
       <span aria-hidden className="whitespace-nowrap">
         {sign}
-        <span className="mr-[0.14em] text-[0.62em] font-medium tracking-normal text-muted">R$</span>
+        <span className="mr-[0.25em] text-[max(0.32em,14px)] font-semibold tracking-normal text-muted">R$</span>
         {integer}
-        <span className="text-[0.5em] font-medium tracking-normal text-faint">,{cents}</span>
+        <span className="text-[max(0.42em,14px)] font-bold tracking-normal text-muted">,{cents}</span>
       </span>
     </>
   );

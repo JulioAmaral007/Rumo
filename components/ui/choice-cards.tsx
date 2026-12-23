@@ -35,8 +35,8 @@ export function ChoiceCards<T extends string>({ options, value, onChange, classN
             )}
           >
             <Icon className={cn("mb-2 h-[22px] w-[22px]", selected ? "text-on-ink-accent" : "text-muted")} aria-hidden />
-            <span className="text-[15px] leading-tight font-semibold">{option.label}</span>
-            <span className={cn("text-[12.5px] leading-snug", selected ? "text-on-ink/70" : "text-muted")}>
+            <span className="text-[14px] leading-tight font-semibold">{option.label}</span>
+            <span className={cn("text-[12px] leading-snug", selected ? "text-on-ink/70" : "text-muted")}>
               {option.description}
             </span>
           </button>

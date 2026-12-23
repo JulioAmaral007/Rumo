@@ -28,13 +28,15 @@ function AddButton() {
   const chrome = usePageChromeValue();
   return (
     <Button
+      variant="ink"
       className="px-4 font-semibold disabled:opacity-100 sm:px-5"
       onClick={chrome?.onAdd}
       disabled={!chrome}
       title={chrome?.addLabel}
     >
       <Plus className="h-4 w-4" strokeWidth={2.2} />
-      <span>
+      {chrome?.shortLabel && <span className="min-[400px]:hidden">{chrome.shortLabel}</span>}
+      <span className={cn(chrome?.shortLabel && "max-[399px]:hidden")}>
         {chrome?.buttonLabel ?? (
           <>
             Novo<span className="hidden lg:inline"> lançamento</span>
@@ -71,7 +73,7 @@ export function AppHeader() {
     >
       <Link href={isHouse ? HOME_BY_MODE.house : HOME_BY_MODE.personal} aria-label="Rumo, início" className="flex min-h-11 flex-none items-center gap-2.5 justify-self-start rounded-md">
         <Logo className="h-[30px] w-[30px]" />
-        <span className="text-[24px] font-bold leading-none tracking-[-0.03em] text-ink">rumo</span>
+        <span className="text-[20px] font-bold leading-none tracking-[-0.03em] text-ink">rumo</span>
       </Link>
       {!isHouse && (
         <Suspense fallback={<PageNav current={current} className="max-sm:hidden" />}>
@@ -87,7 +89,7 @@ export function AppHeader() {
       {!isHouse && (
         <FloatingPageNav anchorRef={headerRef}>
           <Suspense fallback={null}>
-            <PageNavWithMonth current={current} className="border-transparent bg-transparent" />
+            <PageNavWithMonth current={current} />
           </Suspense>
         </FloatingPageNav>
       )}

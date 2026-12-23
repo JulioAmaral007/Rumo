@@ -16,7 +16,7 @@ export function ThemeToggle() {
       }}
       aria-label={`Tema ${label}. Mudar para ${nextLabel}`}
       title={`Tema: ${label}`}
-      className="flex h-11 w-11 flex-none cursor-pointer items-center justify-center rounded-full border border-line text-ink transition-colors hover:bg-raised"
+      className="flex h-11 w-11 flex-none cursor-pointer items-center justify-center rounded-full bg-surface text-ink transition-colors hover:bg-raised"
     >
       <Icon className="h-[18px] w-[18px]" />
     </button>

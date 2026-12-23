@@ -19,7 +19,7 @@ const SettingsPanel = dynamic(
 );
 
 const ROUND_BUTTON =
-  "flex h-11 w-11 flex-none cursor-pointer items-center justify-center rounded-full border border-line bg-surface text-ink transition-colors hover:bg-raised";
+  "flex h-11 w-11 flex-none cursor-pointer items-center justify-center rounded-full bg-surface text-ink transition-colors hover:bg-raised";
 
 /**
  * Sai da conta depois de perguntar: um toque sem querer no canto do cabeçalho não pode deslogar. A saída é um POST
@@ -41,7 +41,7 @@ export async function signOut() {
 }
 
 const ITEM =
-  "flex h-11 w-full cursor-pointer items-center gap-3 rounded-full px-3.5 text-left text-[15px] text-ink transition-colors hover:bg-ink/5 focus-visible:bg-ink/5 focus-visible:outline-none";
+  "flex h-11 w-full cursor-pointer items-center gap-3 rounded-full px-3.5 text-left text-[14px] text-ink transition-colors hover:bg-ink/5 focus-visible:bg-ink/5 focus-visible:outline-none";
 
 /**
  * O botão da conta, em todos os tamanhos de tela: as configurações e a saída ficam atrás dele. O tema fica de fora,

@@ -11,6 +11,8 @@ export interface PageChrome {
   addLabel: string;
   /** O texto do botão, quando não é "Novo lançamento". */
   buttonLabel?: string;
+  /** O texto em telas abaixo de 400px, quando o `buttonLabel` não cabe ao lado da marca. */
+  shortLabel?: string;
   onAdd: () => void;
 }
 

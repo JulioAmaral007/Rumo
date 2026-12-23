@@ -110,11 +110,11 @@ function ConfirmPanel({ request }: { request: Request }) {
           </span>
         )}
         <div className="flex flex-col gap-1.5">
-          <h2 id={titleId} className="display text-[22px] leading-tight text-ink">
+          <h2 id={titleId} className="display text-[19px] leading-tight text-ink">
             {options.title}
           </h2>
           {options.description && (
-            <p id={descriptionId} className="text-[14px] text-muted">
+            <p id={descriptionId} className="text-[13px] text-muted">
               {options.description}
             </p>
           )}
