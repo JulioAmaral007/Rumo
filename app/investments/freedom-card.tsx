@@ -64,7 +64,7 @@ interface FreedomCardProps {
   month: MonthKey;
   fixedMonthly: number;
   installmentMonthly: number;
-  /** Cada gasto fixo e cada parcela do mês: os degraus da escada. */
+  /** Cada gasto fixo e cada parcela que segue depois do mês: os degraus da escada. */
   fixedBills: FreedomBill[];
   installmentBills: FreedomBill[];
   /** O gasto médio com avulsos nos últimos 6 meses. */
@@ -124,7 +124,7 @@ export const FreedomCard = memo(function FreedomCard({
           <div className="grid gap-x-10 gap-y-6 @3xl:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
             <div className="flex min-w-0 flex-col gap-5">
             <p className="text-[12.5px] leading-snug text-muted">
-              Seu padrão de vida atual: fixos, parcelas e o gasto médio com avulsos nos últimos 6 meses (
+              Seu padrão de vida atual: fixos, parcelas que seguem depois de {monthName(month)} e o gasto médio com avulsos nos últimos 6 meses (
               {formatCurrencyBRL(singleAverage)} por mês).
             </p>
 

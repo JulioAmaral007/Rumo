@@ -136,7 +136,12 @@ export function InvestmentsView() {
   // Os fixos do mês escolhido: o que os proventos cobrem em "Proventos".
   const selectedCosts = useMemo(() => expenseService.summarizeMonth(expenses, month), [expenses, month]);
   const fixedBills = useMemo(() => toBills(currentCosts.fixed), [currentCosts]);
-  const installmentBills = useMemo(() => toBills(currentCosts.installments), [currentCosts]);
+  // A parcela que acaba neste mês não é um gasto a sustentar: fica fora da meta e da escada.
+  const installmentBills = useMemo(
+    () => toBills(expenseService.getContinuingInstallments(currentCosts)),
+    [currentCosts]
+  );
+  const installmentMonthly = round2(installmentBills.reduce((sum, bill) => sum + bill.monthly, 0));
   const singleAverage = useMemo(() => expenseService.averageSingleTotal(expenses, currentMonth), [expenses, currentMonth]);
   // O ritmo de aporte do card "Viver de renda": a média de compras de ativos nos últimos 12 meses.
   const monthlyContribution = useMemo(
@@ -314,7 +319,7 @@ export function InvestmentsView() {
             <FreedomCard
               month={currentMonth}
               fixedMonthly={currentCosts.fixedTotal}
-              installmentMonthly={currentCosts.installmentTotal}
+              installmentMonthly={installmentMonthly}
               fixedBills={fixedBills}
               installmentBills={installmentBills}
               singleAverage={singleAverage}

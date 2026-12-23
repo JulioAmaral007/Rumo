@@ -53,6 +53,14 @@ function sumAmounts(occurrences: Occurrence[]): number {
   return round2(occurrences.reduce((sum, occurrence) => sum + occurrence.amount, 0));
 }
 
+/** As parcelas que seguem depois do mês: a que está na última não custa mais nada no mês seguinte. */
+export function getContinuingInstallments(summary: MonthSummary): Occurrence[] {
+  return summary.installments.filter(({ expense }) => {
+    const lastMonth = getLastMonth(expense);
+    return lastMonth === null || lastMonth > summary.month;
+  });
+}
+
 /** Parcelas que faltam depois desta (a própria não conta). */
 function remainingAfter(occurrence: Occurrence): number {
   const { expense, installmentNumber } = occurrence;

@@ -19,6 +19,7 @@ import {
   averageSingleTotal,
   createExpense,
   editExpense,
+  getContinuingInstallments,
   getForecast,
   getOpenInstallmentsTotal,
   setPaid,
@@ -131,6 +132,14 @@ describe("gasto fixo", () => {
 });
 
 describe("compra parcelada", () => {
+  it("separa as que seguem depois do mês da que está na última parcela", async () => {
+    const base = { kind: "installment", month: "2026-12", amount: 100, installments: 3 } as const;
+    await createExpense({ ...base, name: "Acaba", currentNumber: 3 });
+    await createExpense({ ...base, name: "Segue", currentNumber: 2 });
+    const continuing = getContinuingInstallments(summarizeMonth(readAllExpenses(), "2026-12"));
+    expect(continuing.map((item) => item.expense.name)).toEqual(["Segue"]);
+  });
+
   // Cadastrada em andamento: em nov/26 está na parcela 3 de 5.
   beforeEach(() =>
     createExpense({
