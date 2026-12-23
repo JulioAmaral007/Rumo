@@ -79,11 +79,11 @@ export function SignInForm({ initialMode }: { initialMode: AppMode }) {
         {...register("password")}
       />
       {error && (
-        <p id={FORM_ERROR_ID} role="alert" className="text-[13px] text-bad">
+        <p id={FORM_ERROR_ID} role="alert" className="text-[12.5px] text-bad">
           {error}
         </p>
       )}
-      <Button type="submit" size="lg" className="mt-2 h-14 w-full text-[15px]" disabled={isBusy}>
+      <Button type="submit" size="lg" className="mt-2 h-14 w-full text-[14px]" disabled={isBusy}>
         {isBusy && <Loader2 className="h-5 w-5 animate-spin" aria-hidden />}
         {isBusy ? "Entrando…" : "Entrar"}
       </Button>

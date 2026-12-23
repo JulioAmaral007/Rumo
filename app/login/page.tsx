@@ -28,7 +28,7 @@ export default async function LoginPage() {
           <div className="absolute inset-x-4 top-4 flex items-center justify-between gap-2 lg:justify-start">
             <Link
               href={LANDING_PATH}
-              className="flex h-11 items-center gap-2 rounded-full px-4 text-[14px] font-medium text-muted transition-colors hover:bg-raised hover:text-ink"
+              className="flex h-11 items-center gap-2 rounded-full px-4 text-[13px] font-medium text-muted transition-colors hover:bg-raised hover:text-ink"
             >
               <ArrowLeft className="h-4 w-4" aria-hidden />
               Início
@@ -39,12 +39,12 @@ export default async function LoginPage() {
           <div className="flex w-full max-w-[400px] flex-col items-center text-center">
             <p className="flex items-center gap-2.5">
               <Logo />
-              <span className="display text-[28px] leading-none text-ink">rumo</span>
+              <span className="display text-[23px] leading-none text-ink">rumo</span>
             </p>
-            <h1 className="display mt-6 text-balance text-[clamp(28px,7vw,36px)] leading-[1.1] text-ink">
+            <h1 className="display mt-6 text-balance text-[clamp(23px,5.6vw,30px)] leading-[1.1] text-ink">
               Bom te ver de novo
             </h1>
-            <p className="mt-3 max-w-[36ch] text-balance text-[15px] text-muted">
+            <p className="mt-3 max-w-[36ch] text-balance text-[14px] text-muted">
               Escolha o que abrir: as suas finanças ou as contas da casa.
             </p>
 

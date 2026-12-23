@@ -54,7 +54,7 @@ export function PayCycleSettings({ payCycle }: { payCycle: PayCycleRules }) {
           {customMonths.length > 0 && (
             <ul className="flex flex-col gap-2 border-t border-line pt-3">
               {customMonths.map((custom) => (
-                <li key={custom} className="flex flex-wrap items-center justify-between gap-2 text-[13.5px]">
+                <li key={custom} className="flex flex-wrap items-center justify-between gap-2 text-[13px]">
                   <span>
                     <strong className="font-semibold">{capitalize(monthLabel(custom))}</strong>
                     <span className="text-muted"> · {cycleRange(getPayCycle(custom, payCycle))}</span>

@@ -66,7 +66,7 @@ export function PasswordField({ error, rejectedById, onBlur, ...inputProps }: Pa
         {...inputProps}
       />
       {isCapsLockOn && (
-        <p id={CAPS_LOCK_ID} role="status" className="mt-1.5 text-[12.5px] text-bad">
+        <p id={CAPS_LOCK_ID} role="status" className="mt-1.5 text-[12px] text-bad">
           Caps Lock está ligado
         </p>
       )}

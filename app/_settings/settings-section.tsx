@@ -24,8 +24,8 @@ export function SettingsSection({ icon: Icon, title, description, children, clas
           <Icon className="h-5 w-5" aria-hidden />
         </span>
         <div className="min-w-0 pt-0.5">
-          <h3 className="text-[17px] leading-tight font-semibold text-ink">{title}</h3>
-          <p className="mt-1 text-[13.5px] leading-snug text-muted">{description}</p>
+          <h3 className="text-[15px] leading-tight font-semibold text-ink">{title}</h3>
+          <p className="mt-1 text-[13px] leading-snug text-muted">{description}</p>
         </div>
       </header>
       {children}
@@ -44,8 +44,8 @@ export function SettingsBlock({ title, description, children }: SettingsBlockPro
   return (
     <div className="flex flex-col gap-3 rounded-[18px] bg-surface p-4 ring-1 ring-inset ring-line">
       <div>
-        <h4 className="text-[15px] font-semibold text-ink">{title}</h4>
-        <p className="mt-0.5 text-[13.5px] leading-snug text-muted">{description}</p>
+        <h4 className="text-[14px] font-semibold text-ink">{title}</h4>
+        <p className="mt-0.5 text-[13px] leading-snug text-muted">{description}</p>
       </div>
       <div className="flex flex-wrap gap-2.5">{children}</div>
     </div>
@@ -57,7 +57,7 @@ export function SettingsPreview({ children }: { children: React.ReactNode }) {
   return (
     <p
       aria-live="polite"
-      className="rounded-[16px] bg-lime-soft px-4 py-3 text-[13.5px] leading-snug text-ink ring-1 ring-inset ring-lime-line"
+      className="rounded-[16px] bg-lime-soft px-4 py-3 text-[13px] leading-snug text-ink ring-1 ring-inset ring-lime-line"
     >
       {children}
     </p>

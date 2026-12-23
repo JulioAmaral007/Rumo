@@ -24,7 +24,7 @@ export function SettingsPanel({ isHouse = false }: { isHouse?: boolean }) {
 
   if (state.status !== "ready") {
     return (
-      <p role="status" className="py-16 text-center text-[13px] text-muted">
+      <p role="status" className="py-16 text-center text-[12.5px] text-muted">
         {state.status === "loading" ? "Carregando seus dados…" : "Não foi possível carregar seus dados. Recarregue a página."}
       </p>
     );

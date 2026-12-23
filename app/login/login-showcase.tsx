@@ -7,7 +7,6 @@ import {
   Repeat,
   ShoppingBag,
   Sparkles,
-  Target,
   Timer,
   Wallet,
   type LucideIcon,
@@ -28,7 +27,6 @@ const TAGS: { label: string; icon: LucideIcon; color: string; position: string }
   { label: "Horas do dia", icon: Timer, color: "text-good", position: "left-[7%] top-[6%]" },
   { label: "Investimentos", icon: ChartColumn, color: "text-ink", position: "right-[9%] top-[9%]" },
   { label: "Fixos", icon: Repeat, color: "text-accent", position: "left-[24%] top-[21%]" },
-  { label: "Preço teto", icon: Target, color: "text-ink", position: "right-[4%] top-[25%]" },
   { label: "Avulsos", icon: ShoppingBag, color: "text-single", position: "left-[4%] top-[39%]" },
   { label: "Parcelas", icon: CreditCard, color: "text-parcel", position: "right-[3%] top-[42%]" },
   { label: "Notas fiscais", icon: ReceiptText, color: "text-ink", position: "left-[6%] top-[56%]" },
@@ -62,7 +60,7 @@ export function LoginShowcase({ className }: { className?: string }) {
           <span
             key={label}
             className={cn(
-              "absolute flex h-12 items-center gap-2.5 rounded-full border border-line bg-surface px-5 text-[14px] font-medium text-muted",
+              "absolute flex h-12 items-center gap-2.5 rounded-full border border-line bg-surface px-5 text-[13px] font-medium text-muted",
               position
             )}
           >
@@ -73,10 +71,10 @@ export function LoginShowcase({ className }: { className?: string }) {
       </div>
 
       <div className="px-8 pb-[clamp(32px,6vh,72px)] text-center">
-        <p className="display mx-auto max-w-[20ch] text-balance text-[clamp(26px,2.4vw,36px)] leading-[1.1] text-ink">
+        <p className="display mx-auto max-w-[20ch] text-balance text-[clamp(22px,1.9vw,30px)] leading-[1.1] text-ink">
           Veja <span className="text-good">pra onde vai o salário</span> antes de ele chegar
         </p>
-        <p className="mx-auto mt-3 max-w-[46ch] text-balance text-[15px] text-muted">
+        <p className="mx-auto mt-3 max-w-[46ch] text-balance text-[14px] text-muted">
           O que este mês custa e quanto sobra, com os investimentos, os treinos e as contas da casa no mesmo lugar.
         </p>
       </div>

@@ -89,14 +89,14 @@ export function AiAnalysis({ assets, portfolio, expenses, income }: AiAnalysisPr
         )}
       </div>
 
-      {!canAnalyze && <p className="text-[13px] text-muted">Cadastre um ativo ou um valor guardado para ter o que analisar.</p>}
+      {!canAnalyze && <p className="text-[12.5px] text-muted">Cadastre um ativo ou um valor guardado para ter o que analisar.</p>}
 
       {(statusText || usage) && (
         <p
           role="status"
           aria-live="polite"
           className={cn(
-            "flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px]",
+            "flex flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px]",
             status === "error" ? "text-bad" : "text-muted"
           )}
         >
