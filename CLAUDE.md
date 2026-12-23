@@ -370,8 +370,8 @@ Computed, never stored (`services/overview.service.ts`, types in `types/overview
   "Limites" reserve floor agree; `fixedMonthly` stays exact for the other readings, and the card rounds it too only to tell real installments from rounding): months of **fixed expenses plus the month's installments** the savings (`rumo:investments`,
   estimated for the selected month) cover: the same base as the reserve floor of "Limites" (`commitmentMonths`,
   `commitmentWithAssetsMonths`; owner's request, 2026-12-20, so the two pages show the same number), with a line saying
-  how long the same reserve lasts once the installments end (fixed only). The surplus stages still use fixed expenses
-  only (`savedMonths`; since 2026-12-23 that card says so, or its "6 meses" seemed to contradict this one), and so does the analysis prompt. Assets enter **at cost** (average price), not at quote, so the dashboard never calls brapi; the headline
+  how long the same reserve lasts once the installments end (fixed only). The surplus stages and reserve goals use this same
+  base (owner's request, 2026-12-23); only the coverage line of the analysis prompt still says months of fixed expenses (`savedMonths`). Assets enter **at cost** (average price), not at quote, so the dashboard never calls brapi; the headline
   counts only the savings. The 3, 6 and 12 month marks are a reference, not a stored goal (goals stay removed): 3–6
   is what is usually said for steady income and 6–12 for variable income, which is the owner's (paid by the hour).
 - `app/workout/training-card.tsx` ("Treino e trabalho"; **moved from the dashboard to `/workout`**, owner's request,
@@ -384,12 +384,13 @@ Computed, never stored (`services/overview.service.ts`, types in `types/overview
   "Sobra atual" tile of "Salário do ciclo", what was logged minus the month's expenses, **not** the forecast; with nothing logged yet it is
   the expenses as a shortfall, "Falta até agora"; what comes in later raises it and the card says so; `isForecast` and `secured` were removed); in a closed cycle, what was
   actually left; then it shows no big number, since "Fechamento" already has it, owner's request 2026-12-20). The percentages are **rules of thumb, not research findings** (the card says it's not advice), fixed in
-  `SPLITS`, by reserve stage (savings ÷ fixed expenses): under 1 month 70 reserve / 20 time off and year's costs /
+  `SPLITS`, by reserve stage (savings ÷ fixed expenses plus the month's installments,
+  `commitmentMonths`, the "Reserva" card's base; owner's request, 2026-12-23): under 1 month 70 reserve / 20 time off and year's costs /
   10 free; 1 to 6 months 70 reserve / 20 invest / 10 free (the time-off slice went into the reserve, owner's request,
   2026-12-17); 6 or more 50 invest / 30 / 20 free (lean months and year's costs
   are one slice, owner's request, 2026-12-17). Without fixed
-  expenses the middle one is used. The reserve never gets more than what is missing for 6 months (the rest goes to
-  invest). The card's text shows **one reserve goal at a time** (owner's request, 2026-12-08): 3 months of fixed expenses,
+  expenses or installments the middle one is used. The reserve never gets more than what is missing for 6 months (the rest goes to
+  invest). The card's text shows **one reserve goal at a time** (owner's request, 2026-12-08): 3 months of fixed expenses and installments,
   then 6, then 12 (`reserveGoal`), with the months to get there (the saved amount was dropped on 2026-12-20, owner's request: the "Reserva" card beside it shows it); this is only what is written, the split
   and its 6-month cap don't change. **Before the split**, it holds back what the next 6 months can't pay by themselves (the lowest point of their
   running balance). While part of the salary is still expected it says how much is already left over. With a shortfall
