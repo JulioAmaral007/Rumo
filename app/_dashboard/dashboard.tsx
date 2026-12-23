@@ -23,7 +23,6 @@ import { InstallmentsCard } from "./installments-card";
 import { ExpenseSheet } from "./expense-sheet";
 import { preloadDashboardForms } from "./lazy-forms";
 import { MonthExpensesCard } from "./month-expenses-card";
-import { MonthCloseCard } from "./month-close-card";
 import { MonthHeading } from "./month-heading";
 import { MonthHero } from "./month-hero";
 import { ReserveCard } from "./reserve-card";
@@ -45,7 +44,6 @@ const MonthExpenses = memo(MonthExpensesCard);
 const TopExpenses = memo(TopExpensesCard);
 const Forecast = memo(ForecastSection);
 const Installments = memo(InstallmentsCard);
-const Close = memo(MonthCloseCard);
 const Reserve = memo(ReserveCard);
 const Surplus = memo(SurplusCard);
 
@@ -104,7 +102,7 @@ export function Dashboard() {
     );
     const earnings = incomeService.getCycleEarnings(income, month, todayDate);
     const balance = incomeService.getBalance(income, summary, todayDate);
-    // Só um mês que já fechou tem fechamento; antes disso o card nem aparece.
+    // Só existe num ciclo já fechado: aí a sugestão da sobra usa o que de fato sobrou.
     const close = overviewService.getMonthClose(earnings, summary, todayDate);
     const reserve = overviewService.getReserve(portfolio, assets, summary, month);
     // A sugestão da sobra olha os meses seguintes por conta própria: não muda com o alcance escolhido na previsão.
@@ -118,7 +116,6 @@ export function Dashboard() {
       summary,
       balance,
       earnings,
-      close,
       reserve,
       surplus: surplusService.getSurplusPlan({
         balance,
@@ -164,7 +161,6 @@ export function Dashboard() {
   // Os cards que existem agora: a disposição de cada tamanho de tela se refaz sem os que faltam (e sem os que só
   // entram depois da primeira pintura).
   const present = new Set(["hero", "today", "calendar", "salary"]);
-  if (data.close) present.add("close");
   if (showRest) {
     present.add("expenses");
     present.add("reserve");
@@ -205,8 +201,6 @@ export function Dashboard() {
             hoursPerDay={data.work.hoursPerDay}
             className="min-w-0 [grid-area:today]"
           />
-          {/* Num mês que já fechou, o resultado vem logo depois do resumo: é o que se abre o mês passado para ver. */}
-          {data.close && <Close close={data.close} work={data.work} className="min-w-0 [grid-area:close]" />}
           <Accumulated
             earnings={data.earnings}
             summary={data.summary}

@@ -100,12 +100,15 @@ function Shares({ plan }: { plan: SurplusPlan }) {
           />
         ))}
       </div>
-      <ul className="mt-3 flex flex-col divide-y divide-line">
+      <ul className="mt-3 flex grow flex-col divide-y divide-line">
         {shares.map((share) => {
           const { color, hint } = BUCKETS[share.bucket];
           const label = SURPLUS_BUCKET_LABELS[share.bucket];
           return (
-            <li key={share.bucket} className="grid grid-cols-[10px_minmax(0,1fr)_auto] gap-x-2.5 py-2.5">
+            <li
+              key={share.bucket}
+              className="grid grow grid-cols-[10px_minmax(0,1fr)_auto] content-center gap-x-2.5 py-2.5"
+            >
               <span className={cn("mt-1.5 h-2.5 w-2.5 rounded-[3px]", color)} aria-hidden />
               <span className="min-w-0">
                 <span className="block text-[14px] font-semibold text-ink">{label}</span>
@@ -126,38 +129,34 @@ function Shares({ plan }: { plan: SurplusPlan }) {
 /** O que fazer com o que sobra no mês: uma divisão sugerida, que muda com a reserva e com os meses seguintes. */
 export function SurplusCard({ plan, className }: SurplusCardProps) {
   const { month, surplus, isClosed, held, heldFor, divisible } = plan;
-  const label = surplus < 0 ? "Falta até agora" : "Sobra até agora";
+  const openLabel = surplus < 0 ? "Falta até agora" : "Sobra até agora";
+  const closedLabel = surplus < 0 ? "Faltou" : "Sobrou";
+  const label = isClosed ? closedLabel : openLabel;
 
   return (
-    // Ao lado da reserva (não mais dos próximos meses), a altura é a do próprio conteúdo: sem mínimo nem `contain`.
+    // A linha tem a altura do card mais alto (ele ou a "Reserva"): os blocos esticam até o fim, sem sobrar vazio.
     <Card className={cn("@container flex flex-col", className)}>
       <CardHeader variant="panel" icon={PiggyBank} title="O que fazer com a sobra" aside={`de ${monthName(month)}`} />
 
-      <div className="scroll-pill lg:-mr-3 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-3">
-        <div className="grid gap-5 @3xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] @3xl:gap-8">
-          <div className="flex flex-col gap-1.5 self-start rounded-[20px] bg-sunken px-[18px] py-4 text-[13px] text-muted">
-            {/* Num mês fechado, o card "Fechamento" já mostra o que sobrou ou faltou em destaque: aqui não se repete. */}
-            {isClosed ? (
-              <p className="text-[14px] font-medium text-ink">
-                {surplus > 0
-                  ? `A divisão do que sobrou em ${monthName(month)}, como está no fechamento.`
-                  : `Nada sobrou em ${monthName(month)} para dividir.`}
+      <div className="scroll-pill flex flex-1 flex-col lg:-mr-3 lg:min-h-0 lg:overflow-y-auto lg:pr-3">
+        <div className="grid grow gap-5 @3xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] @3xl:gap-8">
+          <div className="flex flex-col justify-between gap-4 rounded-[20px] bg-sunken px-[18px] py-4 text-[13px] text-muted">
+            {/* O valor no alto e a explicação no pé: a caixa tem a altura da lista ao lado. */}
+            <div>
+              <p>{label}</p>
+              <p
+                className={cn("display text-[clamp(32px,3.4vw,44px)] leading-tight", surplus < 0 ? "text-bad" : "text-ink")}
+              >
+                <BigMoney value={Math.abs(surplus)} />
               </p>
-            ) : (
-              <>
-                <p>{label}</p>
-                <p
-                  className={cn("display text-[clamp(32px,3.4vw,44px)] leading-tight", surplus < 0 ? "text-bad" : "text-ink")}
-                >
-                  <BigMoney value={Math.abs(surplus)} />
-                </p>
-              </>
-            )}
-            {surplus > 0 && <ReserveNote plan={plan} />}
-            {!isClosed && <p>Conta só o que já foi lançado: o que ainda entrar no mês aumenta a sobra.</p>}
+            </div>
+            <div className="flex flex-col gap-1.5">
+              {surplus > 0 && <ReserveNote plan={plan} />}
+              {!isClosed && <p>Conta só o que já foi lançado: o que ainda entrar no mês aumenta a sobra.</p>}
+            </div>
           </div>
 
-          <div className="min-w-0">
+          <div className="flex min-w-0 flex-col">
             {surplus <= 0 ? (
               <>
                 {surplus === 0 && <p className="mb-3 text-[13.5px] text-muted">Não sobra nada para dividir.</p>}
