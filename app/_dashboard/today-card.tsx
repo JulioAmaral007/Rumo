@@ -1,44 +1,42 @@
-import { Clock } from "lucide-react";
-
 import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
-import type { CycleEarnings } from "@/types/income";
+import type { CatchUp, Coverage, CycleEarnings, CycleRecovery } from "@/types/income";
 
+import { CoverageBlock } from "./coverage-block";
 import { EarningForm } from "./earning-form";
 
 interface TodayCardProps {
   earnings: CycleEarnings;
-  /** O dia aberto: hoje, a menos que se tenha escolhido outro no calendário. */
+  /** O dia aberto: hoje, a menos que se tenha escolhido outro na faixa de dias. */
   selectedDate: string;
   /** "YYYY-MM-DD" de hoje. */
   today: string;
   /** É com ele que as horas lançadas viram o valor do dia. */
   hourlyRate: number;
-  /** A jornada combinada, lançada de um toque pelo "Dia normal". */
+  /** A jornada combinada: a meta do cronômetro. */
   hoursPerDay: number;
+  /** `null` sem contas no mês: não há o que cobrir. */
+  coverage: Coverage | null;
+  recovery: CycleRecovery;
+  catchUp: CatchUp | null;
   className?: string;
 }
 
 /**
- * "Lançar hoje": o lançamento diário, a ação mais frequente do app, num cartão escuro de destaque ao lado do resumo do
- * mês. É também o formulário de qualquer dia do ciclo: ao tocar noutro dia do calendário, é ele que abre, e o título
- * deixa de dizer "hoje".
+ * "Lançar hoje": o lançamento diário, a ação mais frequente do app, no cartão lima ao lado do salário. É também o
+ * formulário de qualquer dia do ciclo (ao tocar noutro dia da faixa, é ele que abre), e embaixo diz quanto trabalho
+ * falta para pagar as contas.
  */
-export function TodayCard({ earnings, selectedDate, today, hourlyRate, hoursPerDay, className }: TodayCardProps) {
+export function TodayCard(props: TodayCardProps) {
+  const { earnings, selectedDate, today, hourlyRate, hoursPerDay, coverage, recovery, catchUp, className } = props;
   const selected = earnings.days.find((day) => day.date === selectedDate);
-  const isToday = selectedDate === today;
 
   return (
     <Card
       id="hoje"
-      aria-label={isToday ? "Lançar hoje" : "Lançar horas do dia"}
-      className={cn("flex flex-col gap-3 border-deep bg-deep text-on-deep sm:p-6", className)}
+      aria-label={selectedDate === today ? "Lançar hoje" : "Lançar horas do dia"}
+      className={cn("lime-scope flex flex-col gap-4 bg-lime text-ink", className)}
     >
-      <p className="eyebrow flex items-center gap-2 text-[13px] font-semibold text-lime">
-        <Clock className="h-4 w-4 flex-none" strokeWidth={2} aria-hidden />
-        {isToday ? "Lançar hoje" : "Lançar horas"}
-      </p>
-
       {selected && selected.date <= today ? (
         // A `key` recomeça o formulário ao trocar de dia ou quando o que está salvo muda.
         <EarningForm
@@ -50,9 +48,11 @@ export function TodayCard({ earnings, selectedDate, today, hourlyRate, hoursPerD
           hoursPerDay={hoursPerDay}
         />
       ) : (
-        <p className="rounded-[20px] bg-deep-empty p-[18px] text-[13px] text-on-deep-muted">
-          Os dias abrem para lançamento quando chegarem.
-        </p>
+        <p className="rounded-[20px] bg-raised p-[18px] text-[14px] text-ink">Os dias abrem para lançamento quando chegarem.</p>
+      )}
+
+      {coverage && (
+        <CoverageBlock earnings={earnings} coverage={coverage} recovery={recovery} catchUp={catchUp} today={today} />
       )}
     </Card>
   );

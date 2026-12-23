@@ -1,7 +1,7 @@
 /** Dados derivados para os gráficos e destaques do dashboard (funções puras). */
-import { monthsBetween, shiftMonth } from "@/lib/month";
+import { shiftMonth } from "@/lib/month";
 import { round2 } from "@/lib/utils";
-import type { BreakdownItem, Expense, Insights, InstallmentExpense, MonthSummary, TimelineRow } from "@/types/expense";
+import type { Expense, Insights } from "@/types/expense";
 import type { MonthKey } from "@/types/month";
 
 import { getLastMonth, getOpenInstallmentsTotal } from "./expense.service";
@@ -34,63 +34,4 @@ export function getInsights(expenses: Expense[], today: MonthKey): Insights {
       : null,
     freeFrom: lastToEnd ? shiftMonth(lastToEnd, 1) : null,
   };
-}
-
-/** Linhas da linha do tempo, na janela de `count` meses a partir de `from`; quem acaba antes vem primeiro. */
-export function getTimeline(expenses: Expense[], from: MonthKey, count: number): TimelineRow[] {
-  const windowEnd = shiftMonth(from, count - 1);
-  const toRow = ({ expense, lastMonth }: { expense: InstallmentExpense; lastMonth: MonthKey }): TimelineRow => {
-    const firstVisible = expense.startMonth > from ? expense.startMonth : from;
-    return {
-      id: expense.id,
-      name: expense.name,
-      amount: expense.amount,
-      startIndex: monthsBetween(from, firstVisible),
-      endIndex: Math.min(count - 1, monthsBetween(from, lastMonth)),
-      continues: lastMonth > windowEnd,
-      lastMonth,
-      remaining: monthsBetween(firstVisible, lastMonth) + 1,
-      installments: expense.installments,
-    };
-  };
-
-  return openInstallments(expenses, from)
-    .filter(({ expense }) => expense.startMonth <= windowEnd)
-    .map(toRow)
-    .sort((a, b) => a.lastMonth.localeCompare(b.lastMonth) || b.amount - a.amount);
-}
-
-/** Os maiores gastos do mês; o que passar de `limit` linhas vira um item só. */
-export function getBreakdown(summary: MonthSummary, limit = 7): BreakdownItem[] {
-  const share = (amount: number) => (summary.total > 0 ? amount / summary.total : 0);
-  const ranked = [...summary.fixed, ...summary.installments, ...summary.singles]
-    .sort((a, b) => b.amount - a.amount)
-    .map(
-      (occurrence): BreakdownItem => ({
-        id: occurrence.expense.id,
-        name: occurrence.expense.name,
-        amount: occurrence.amount,
-        kind: occurrence.expense.kind,
-        share: share(occurrence.amount),
-      })
-    );
-
-  if (ranked.length <= limit) return ranked;
-
-  const rest = ranked.slice(limit - 1);
-  const restAmount = round2(rest.reduce((sum, item) => sum + item.amount, 0));
-  return [
-    ...ranked.slice(0, limit - 1),
-    { id: "rest", name: `Outros ${rest.length} gastos`, amount: restAmount, kind: null, share: share(restAmount) },
-  ];
-}
-
-/** Escala do eixo: de zero até um teto "redondo", em poucos passos iguais. */
-export function getAxisScale(maxValue: number, steps = 5): { max: number; ticks: number[] } {
-  const rawStep = Math.max(maxValue, 1) / steps;
-  const magnitude = 10 ** Math.floor(Math.log10(rawStep));
-  const factor = [1, 2, 2.5, 5, 10].find((candidate) => candidate * magnitude >= rawStep) ?? 10;
-  const step = factor * magnitude;
-  const count = Math.max(1, Math.ceil(Math.max(maxValue, 1) / step));
-  return { max: step * count, ticks: Array.from({ length: count + 1 }, (_, index) => index * step) };
 }

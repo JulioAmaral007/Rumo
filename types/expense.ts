@@ -81,28 +81,3 @@ export interface Insights {
   freeFrom: MonthKey | null;
 }
 
-/** Uma compra parcelada desenhada sobre a janela de meses do gráfico. */
-export interface TimelineRow {
-  id: string;
-  name: string;
-  amount: number;
-  /** Posições (0 = primeiro mês da janela) do primeiro e do último mês visíveis. */
-  startIndex: number;
-  endIndex: number;
-  /** Continua depois do fim da janela. */
-  continues: boolean;
-  lastMonth: MonthKey;
-  /** Parcelas do primeiro mês da janela (ou do início, se for futuro) até o fim. */
-  remaining: number;
-  installments: number;
-}
-
-export interface BreakdownItem {
-  id: string;
-  name: string;
-  amount: number;
-  /** `null` no item que agrupa o restante. */
-  kind: ExpenseKind | null;
-  /** Fração do total do mês, de 0 a 1. */
-  share: number;
-}

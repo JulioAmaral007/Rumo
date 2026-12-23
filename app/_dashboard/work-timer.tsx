@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { Timer } from "lucide-react";
 
 import { MAX_DAY_MINUTES, formatClock, formatHours, parseHoursInput } from "@/lib/hours";
 import { formatCurrencyBRL } from "@/lib/utils";
@@ -21,6 +22,7 @@ function parseTimeOfDay(text: string): number | null {
 }
 
 interface TimeFieldProps {
+  id?: string;
   label: string;
   value: string;
   placeholder: string;
@@ -30,12 +32,13 @@ interface TimeFieldProps {
   onCommit: () => void;
 }
 
-function TimeField({ label, value, placeholder, disabled, onChange, onCommit }: TimeFieldProps) {
+function TimeField({ id, label, value, placeholder, disabled, onChange, onCommit }: TimeFieldProps) {
   // O rótulo fica dentro do campo (uma linha a menos de altura) e o <label> inteiro é a área de toque.
   return (
-    <label className="flex h-10 min-w-0 flex-1 cursor-text items-center gap-2 rounded-[12px] bg-deep px-3 ring-1 ring-inset ring-on-deep-muted/40 transition-shadow focus-within:ring-on-deep has-[:disabled]:opacity-50">
-      <span className="flex-none text-[12px] text-on-deep-muted">{label}</span>
+    <label className="flex h-11 min-w-0 flex-1 cursor-text items-center gap-2 rounded-[12px] bg-surface px-3 ring-1 ring-inset ring-line transition-shadow focus-within:ring-ink has-[:disabled]:opacity-50">
+      <span className="flex-none text-[12.5px] text-muted">{label}</span>
       <input
+        id={id}
         inputMode="decimal"
         autoComplete="off"
         placeholder={placeholder}
@@ -51,7 +54,7 @@ function TimeField({ label, value, placeholder, disabled, onChange, onCommit }: 
           onCommit();
         }}
         // 16px: menor que isso faz o iOS dar zoom.
-        className="money w-full min-w-0 bg-transparent text-[16px] font-semibold text-on-deep outline-none placeholder:text-on-deep-muted disabled:pointer-events-none"
+        className="money w-full min-w-0 bg-transparent text-[16px] font-semibold text-ink outline-none placeholder:text-faint disabled:pointer-events-none"
       />
     </label>
   );
@@ -74,10 +77,13 @@ interface WorkTimerProps {
   onStop: (minutes: number) => Promise<boolean>;
 }
 
+/** O campo da hora de início, que recebe o cursor quando o cronômetro abre. */
+const START_ID = "work-timer-start";
+
 /**
  * O cronômetro de "Lançar hoje": a pessoa diz a hora em que começou e o relógio conta (a barra marca a meta do período, mas o relógio não para nela); ao dizer
  * a hora em que parou, as horas vão para o campo da manhã (ou da tarde) e o relógio zera para o período seguinte. Não
- * grava nada sozinho: quem salva é o "Salvar horas".
+ * grava nada sozinho: quem salva é o "Salvar". Fica sempre à mostra em "Lançar hoje" (pedido do dono).
  */
 export function WorkTimer({ today, period, carriedMinutes, goalMinutes, hourlyRate, dayComplete, onStop }: WorkTimerProps) {
   const { startMinute, elapsedMs, setStart } = useWorkTimer(today);
@@ -121,6 +127,8 @@ export function WorkTimer({ today, period, carriedMinutes, goalMinutes, hourlyRa
     setError(undefined);
   }
 
+  const isCounting = startMinute !== null;
+
   async function commitStop() {
     if (stopDraft.trim() === "") return;
     const stopMinute = parseTimeOfDay(stopDraft);
@@ -145,25 +153,29 @@ export function WorkTimer({ today, period, carriedMinutes, goalMinutes, hourlyRa
   }
 
   return (
-    <div className="flex flex-col gap-2 rounded-[18px] bg-deep-empty p-2.5">
+    <div className="@container flex flex-col gap-2 rounded-[20px] bg-raised p-3">
       <div className="flex items-center justify-between gap-3">
-        {/* `role="timer"` não anuncia a cada segundo; o texto ao lado é o que se lê em voz alta. */}
-        <span
-          role="timer"
-          aria-label={`Tempo da ${periodLabel.toLowerCase()}`}
-          className="display money text-[26px] leading-none tracking-[-0.03em] tabular-nums"
-        >
-          {formatClock(totalMs)}
-        </span>
-        <div className="flex min-w-0 flex-col items-end gap-1">
-          {/* Sem `aria-live`: mudaria a cada poucos segundos. O total do dia é lido em "Lançar horas". */}
+        <div className="flex min-w-0 items-center gap-2.5">
+          <Timer className="h-5 w-5 flex-none text-ink" aria-hidden />
+          {/* `role="timer"` não anuncia a cada segundo; o texto ao lado é o que se lê em voz alta. */}
           <span
-            aria-label={`Ganho da ${periodLabel.toLowerCase()}: ${formatCurrencyBRL(earned)}`}
-            className="money text-[16px] font-semibold leading-none tabular-nums text-lime"
+            role="timer"
+            aria-label={`Tempo da ${periodLabel.toLowerCase()}`}
+            className="display money text-[23px] leading-none tracking-[-0.03em] text-ink tabular-nums"
           >
-            {formatCurrencyBRL(earned)}
+            {formatClock(totalMs)}
+          </span>
+          <span className="text-[13px] font-semibold text-ink @max-[19rem]:sr-only">
+            {isCounting ? periodLabel : "Cronômetro"}
           </span>
         </div>
+        {/* Sem `aria-live`: mudaria a cada poucos segundos. O total do dia é lido acima. */}
+        <span
+          aria-label={`Ganho da ${periodLabel.toLowerCase()}: ${formatCurrencyBRL(earned)}`}
+          className="money text-[16px] leading-none font-bold text-ink tabular-nums"
+        >
+          {formatCurrencyBRL(earned)}
+        </span>
       </div>
 
       <div
@@ -172,13 +184,14 @@ export function WorkTimer({ today, period, carriedMinutes, goalMinutes, hourlyRa
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={Math.round(progress.ratio * 100)}
-        className="h-1.5 overflow-hidden rounded-full bg-deep-line"
+        className="h-2 overflow-hidden rounded-full bg-line"
       >
-        <div className="motion-size h-full rounded-full bg-lime" style={{ width: `${progress.ratio * 100}%` }} />
+        <div className="motion-size h-full rounded-full bg-ink" style={{ width: `${progress.ratio * 100}%` }} />
       </div>
 
       <div className="flex gap-2.5">
         <TimeField
+          id={START_ID}
           label="Comecei"
           placeholder="8h"
           value={startText}
@@ -196,7 +209,7 @@ export function WorkTimer({ today, period, carriedMinutes, goalMinutes, hourlyRa
       </div>
 
       {error && (
-        <p role="alert" className="text-[13px] text-bad">
+        <p role="alert" className="text-[12.5px] font-semibold text-bad">
           {error}
         </p>
       )}

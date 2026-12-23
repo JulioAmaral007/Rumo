@@ -251,7 +251,7 @@ export function ExpenseForm({ month, occurrence, onClose }: ExpenseFormProps) {
                   onValueChange={field.onChange}
                   onBlur={field.onBlur}
                   wrapperClassName="max-sm:h-auto max-sm:justify-center max-sm:bg-transparent max-sm:py-1 max-sm:ring-0"
-                  className="money font-semibold max-sm:text-center max-sm:text-[40px] max-sm:leading-tight max-sm:tracking-tight"
+                  className="money font-semibold max-sm:text-center max-sm:text-[33px] max-sm:leading-tight max-sm:tracking-tight"
                 />
               )}
             />
@@ -310,7 +310,7 @@ export function ExpenseForm({ month, occurrence, onClose }: ExpenseFormProps) {
 
       <ExpenseImpact month={month} kind={values.kind} delta={delta} hint={expense ? null : hint} />
       {expense?.kind === "installment" && (
-        <p className="-mt-2 text-[13px] text-muted">As mudanças valem para todas as parcelas. {hint}</p>
+        <p className="-mt-2 text-[12.5px] text-muted">As mudanças valem para todas as parcelas. {hint}</p>
       )}
 
       <div className="mt-auto flex flex-col gap-4">
@@ -331,7 +331,7 @@ export function ExpenseForm({ month, occurrence, onClose }: ExpenseFormProps) {
           <Button type="button" variant="outline" size="lg" onClick={onClose} className="hidden sm:inline-flex">
             {expense ? "Cancelar" : "Fechar"}
           </Button>
-          <Button type="submit" size="lg" disabled={formState.isSubmitting} className="max-sm:h-14 max-sm:w-full max-sm:text-[16px]">
+          <Button type="submit" size="lg" disabled={formState.isSubmitting} className="max-sm:h-14 max-sm:w-full max-sm:text-[15px]">
             {expense ? "Salvar" : "Adicionar gasto"}
           </Button>
         </div>

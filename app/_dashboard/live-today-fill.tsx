@@ -36,7 +36,7 @@ export function LiveTodayFill({ today, hourlyRate, base, full, idleText, valueCl
       {live > 0 && (
         <span
           aria-hidden
-          className={cn("motion-size absolute inset-x-0 z-0", complete ? "bg-cell-full" : "bg-cell-fill")}
+          className={cn("motion-size absolute inset-x-0 z-0", complete ? "bg-cell-full" : "bg-chart-soft")}
           style={{
             bottom: `${Math.min(100, (base / full) * 100)}%`,
             height: `${Math.min(100 - Math.min(100, (base / full) * 100), (live / full) * 100)}%`,
@@ -44,7 +44,7 @@ export function LiveTodayFill({ today, hourlyRate, base, full, idleText, valueCl
         />
       )}
       <span
-        className={cn(valueClassName, "z-10", live > 0 && (complete ? "text-on-lime" : "text-ink"))}
+        className={cn(valueClassName, "z-10", live > 0 && (total / full >= 0.34 ? "text-on-lime" : "text-ink"))}
         title={live > 0 ? `Contando agora: ${formatCurrencyBRL(total)}` : undefined}
       >
         {live > 0 ? cellNumber.format(total) : idleText}

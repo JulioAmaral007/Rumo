@@ -9,7 +9,6 @@ import type {
   InstallmentExpense,
   MonthSummary,
   Occurrence,
-  TimelineRow,
 } from "@/types/expense";
 import type { MonthKey } from "@/types/month";
 
@@ -71,22 +70,9 @@ function remainingAfter(occurrence: Occurrence): number {
 /** Ordem pelo valor da conta: do mais caro ao mais barato ou o contrário. */
 export type AmountOrder = "desc" | "asc";
 
-/** Ordem das compras parceladas na linha do tempo. */
-export type TimelineOrder = "end" | "amount" | "remaining";
-
 export function sortByAmount(occurrences: Occurrence[], order: AmountOrder): Occurrence[] {
   const direction = order === "desc" ? -1 : 1;
   return [...occurrences].sort((a, b) => direction * (a.amount - b.amount));
-}
-
-/**
- * As compras abertas na ordem escolhida: `end` é a da linha do tempo (quem acaba primeiro), `amount` a maior parcela
- * primeiro e `remaining` quem ainda tem mais parcelas por pagar. O empate fica como estava.
- */
-export function sortTimeline(rows: TimelineRow[], order: TimelineOrder): TimelineRow[] {
-  if (order === "end") return rows;
-  const read = (row: TimelineRow) => (order === "amount" ? row.amount : row.remaining);
-  return [...rows].sort((a, b) => read(b) - read(a));
 }
 
 export function summarizeMonth(expenses: Expense[], month: MonthKey): MonthSummary {

@@ -1,32 +1,94 @@
 import Link from "next/link";
-import { LifeBuoy } from "lucide-react";
+import { ArrowRight, LifeBuoy } from "lucide-react";
 
-import { Card, CardHeader } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
+import { CardTitle } from "@/components/ui/card-title";
 import { ceilToHundred, cn, formatCurrencyBRL } from "@/lib/utils";
 import type { Reserve } from "@/types/overview";
-
-import { LegendItem } from "./month-ruler";
 
 const monthsFormat = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1 });
 
 /**
- * Marcas de referência da régua: o que se costuma recomendar (3 a 6 meses com renda estável, 6 a 12 com renda
- * variável, como a de quem ganha por hora). Não são metas guardadas.
+ * As metas de referência: o que se costuma recomendar (3 a 6 meses com renda estável, 6 a 12 com renda variável, como
+ * a de quem ganha por hora). Não são metas guardadas; a de agora é a primeira ainda não alcançada.
  */
 const MARKS = [3, 6, 12];
+const BLOCKS = 12;
 
 interface ReserveCardProps {
   reserve: Reserve;
+  /** Em quantos meses a sugestão da sobra chega à próxima meta; `null` sem ritmo para estimar. */
+  monthsToGoal: number | null;
   className?: string;
 }
 
-const monthsWord = (value: number) => (value >= 2 ? "meses" : "mês");
+const months = (value: number) => `${monthsFormat.format(value)} ${value >= 2 ? "meses" : "mês"}`;
 
-function Empty({ children }: { children: React.ReactNode }) {
+/** Doze blocos, um por mês de gastos: os cheios já estão guardados e os contornados são a meta de agora. */
+function Blocks({ saved, goal }: { saved: number; goal: number }) {
   return (
-    <div className="flex flex-1 items-center justify-center rounded-[20px] border border-dashed border-ink/20 px-4 py-10 text-center">
-      <p className="max-w-sm text-[13px] text-muted">{children}</p>
+    <div
+      role="img"
+      aria-label={`${monthsFormat.format(saved)} de ${BLOCKS} meses guardados; a meta agora é ${goal} meses`}
+      className="grid grid-cols-6 gap-1.5"
+    >
+      {Array.from({ length: BLOCKS }, (_, index) => (
+        <span key={index} className={cn("flex h-11 overflow-hidden rounded-[10px] bg-track", index < goal && "border-2 border-good")}>
+          <span className="motion-size bg-good" style={{ width: `${Math.min(1, Math.max(0, saved - index)) * 100}%` }} />
+        </span>
+      ))}
     </div>
+  );
+}
+
+interface ReserveBodyProps {
+  reserve: Reserve;
+  /** Quantos meses o guardado cobre, pelos fixos mais as parcelas. */
+  covered: number;
+  monthsToGoal: number | null;
+}
+
+function ReserveBody({ reserve, covered, monthsToGoal }: ReserveBodyProps) {
+  const { saved, commitmentMonthly: monthly, fixedMonthly } = reserve;
+  const goal = MARKS.find((mark) => covered < mark);
+  // Os fixos também sobem para a centena seguinte, como o total: o arredondamento sozinho não vira "parcela".
+  const hasInstallments = monthly > ceilToHundred(fixedMonthly);
+  const goalAmount = monthly * (goal ?? MARKS[MARKS.length - 1]);
+
+  return (
+    <>
+      <div className="flex flex-col gap-2">
+        <Blocks saved={covered} goal={goal ?? BLOCKS} />
+        <p className="text-[13px] text-muted">
+          Cada bloco é um mês de {hasInstallments ? "fixos e parcelas" : "gastos fixos"} (
+          {formatCurrencyBRL(monthly)}). Os contornados são a meta de agora.
+        </p>
+        {/* Quanto é preciso ter guardado para cada meta. */}
+        <ul className="flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-muted">
+          {MARKS.map((mark) => (
+            <li key={mark}>
+              {mark} meses <span className="money font-semibold text-ink">{formatCurrencyBRL(monthly * mark)}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <div className="mt-auto flex flex-col gap-2.5 rounded-[20px] bg-sunken p-[18px]">
+        <p className="text-[16px] font-bold tracking-[-0.02em] text-ink">
+          {goal ? `Próxima meta: ${goal} meses` : `${BLOCKS} meses guardados: meta cumprida`}
+        </p>
+        <div aria-hidden className="h-2.5 overflow-hidden rounded-full bg-track">
+          <div className="motion-size h-full rounded-full bg-good" style={{ width: `${Math.min(100, (saved / goalAmount) * 100)}%` }} />
+        </div>
+        <p className="text-[14px] text-muted">
+          <strong className="money text-ink">{formatCurrencyBRL(saved)}</strong>
+          {goal ? ` de ${formatCurrencyBRL(goalAmount)}.` : " guardados."}
+          {goal && monthsToGoal !== null && monthsToGoal > 0 && (
+            <> {monthsToGoal === 1 ? "Falta cerca de 1 mês" : `Faltam uns ${monthsToGoal} meses`} neste ritmo.</>
+          )}
+        </p>
+      </div>
+    </>
   );
 }
 
@@ -35,134 +97,40 @@ function Empty({ children }: { children: React.ReactNode }) {
  * da reserva em "Limites", para o número ser igual nas duas páginas (pedido do dono, 2026-12-20). A divisão da sobra
  * usa a mesma base.
  */
-export function ReserveCard({ reserve, className }: ReserveCardProps) {
-  const { saved, assetsAtCost, fixedMonthly, commitmentMonthly, commitmentMonths, commitmentWithAssetsMonths } = reserve;
+export function ReserveCard({ reserve, monthsToGoal, className }: ReserveCardProps) {
+  const { saved, assetsAtCost, fixedMonthly, commitmentMonths, commitmentWithAssetsMonths } = reserve;
+  const covered = fixedMonthly > 0 && reserve.hasAnything ? commitmentMonths : null;
+  // Quando as parcelas acabarem, sobram só os fixos: a mesma reserva passa a durar mais.
+  const fixedOnly = fixedMonthly > 0 ? saved / ceilToHundred(fixedMonthly) : 0;
+  const notes: string[] = [];
+  if (covered !== null) {
+    if (fixedOnly - covered >= 0.1) notes.push(`Só com os fixos, quando as parcelas acabarem, ${months(fixedOnly)}.`);
+    if (assetsAtCost > 0 && commitmentWithAssetsMonths !== null) {
+      notes.push(`Com os ativos pelo que custaram, ${months(commitmentWithAssetsMonths)}.`);
+    }
+  }
 
   return (
-    <Card className={cn("flex flex-col", className)}>
-      <CardHeader
-        variant="panel"
+    <Card className={cn("flex flex-col gap-5", className)}>
+      <CardTitle
         icon={LifeBuoy}
-        title="Reserva"
-        aside={
-          <Link href="/investments" className="font-medium text-ink underline-offset-2 hover:underline">
-            Ver investimentos
-          </Link>
-        }
+        title={covered === null ? "Reserva" : `A reserva segura ${months(covered)}`}
+        subtitle={notes.join(" ") || undefined}
       />
 
-      {!reserve.hasAnything ? (
-        <Empty>
-          Nada guardado ainda. Em <Link href="/investments" className="font-medium text-ink underline">Investimentos</Link>{" "}
-          você registra o que guarda, e aqui aparece quantos meses de gastos isso sustenta.
-        </Empty>
-      ) : fixedMonthly <= 0 || commitmentMonths === null || commitmentWithAssetsMonths === null ? (
-        <Empty>Cadastre gastos fixos para medir quantos meses o que você guardou sustenta.</Empty>
+      {covered !== null ? (
+        <ReserveBody reserve={reserve} covered={covered} monthsToGoal={monthsToGoal} />
       ) : (
-        <ReserveBody
-          saved={saved}
-          assetsAtCost={assetsAtCost}
-          fixedMonthly={fixedMonthly}
-          monthly={commitmentMonthly}
-          savedMonths={commitmentMonths}
-          withAssetsMonths={commitmentWithAssetsMonths}
-        />
+        <p className="text-[14px] text-muted">
+          {reserve.hasAnything
+            ? "Cadastre gastos fixos para medir quantos meses o que você guardou sustenta."
+            : "Nada guardado ainda. Em Investimentos você registra o que guarda, e aqui aparece quantos meses de gastos isso sustenta."}
+        </p>
       )}
+
+      <Link href="/investments" className="flex min-h-11 items-center gap-2 self-start text-[14px] font-semibold text-ink hover:underline">
+        Ver investimentos <ArrowRight className="h-4 w-4" aria-hidden />
+      </Link>
     </Card>
-  );
-}
-
-interface ReserveBodyProps {
-  saved: number;
-  assetsAtCost: number;
-  fixedMonthly: number;
-  /** O que sai num mês: fixos mais parcelas. */
-  monthly: number;
-  savedMonths: number;
-  withAssetsMonths: number;
-}
-
-function ReserveBody({ saved, assetsAtCost, fixedMonthly, monthly, savedMonths, withAssetsMonths }: ReserveBodyProps) {
-  // A régua vai até a última marca ou até o que há, com uma folga à direita.
-  const domain = Math.max(MARKS[MARKS.length - 1] + 1, Math.ceil(withAssetsMonths) + 1);
-  const assetsMonths = withAssetsMonths - savedMonths;
-  // Os fixos também sobem para a centena seguinte, como o total: o arredondamento sozinho não vira "parcela".
-  const roundedFixed = ceilToHundred(fixedMonthly);
-  const hasInstallments = monthly > roundedFixed;
-  // Quando as parcelas acabarem, sobram só os fixos: a mesma reserva passa a durar mais.
-  const fixedOnlyMonths = saved / roundedFixed;
-
-  return (
-    <>
-      <div className="rounded-[20px] bg-sunken px-[18px] py-4">
-        <p className="text-[13px] text-muted">O guardado sustenta</p>
-        <p className="display mt-0.5 text-[clamp(32px,3.4vw,44px)] leading-tight text-ink">
-          {monthsFormat.format(savedMonths)}
-          <span className="ml-2 text-[0.42em] font-medium tracking-normal text-muted">
-            {monthsWord(savedMonths)} de {hasInstallments ? "fixos e parcelas" : "gastos fixos"}
-          </span>
-        </p>
-        <p className="mt-1 text-[13px] text-muted">
-          {hasInstallments ? "Fixos e parcelas custam" : "Os fixos custam"} {formatCurrencyBRL(monthly)} por mês.
-          {hasInstallments && (
-            <>
-              {" "}
-              Quando as parcelas acabarem, a mesma reserva cobre {monthsFormat.format(fixedOnlyMonths)}{" "}
-              {monthsWord(fixedOnlyMonths)}.
-            </>
-          )}
-        </p>
-      </div>
-
-      <div className="mt-6" aria-hidden>
-        <div className="relative">
-          <div className="flex h-9 gap-[3px] overflow-hidden rounded-[12px] bg-sunken">
-            <span
-              className="rounded-[4px] rounded-l-[12px] bg-slice-rest motion-size"
-              style={{ width: `${(savedMonths / domain) * 100}%` }}
-            />
-            {assetsAtCost > 0 && (
-              <span className="rounded-[4px] bg-slice-1 motion-size" style={{ width: `${(assetsMonths / domain) * 100}%` }} />
-            )}
-          </div>
-          {MARKS.map((mark) => (
-            <span
-              key={mark}
-              className="absolute -inset-y-1 w-px bg-ink/50"
-              style={{ left: `${(mark / domain) * 100}%` }}
-            />
-          ))}
-        </div>
-        <div className="relative mt-1.5 h-4 text-[11px] text-faint">
-          {MARKS.map((mark) => (
-            <span key={mark} className="absolute -translate-x-1/2 whitespace-nowrap" style={{ left: `${(mark / domain) * 100}%` }}>
-              {mark} meses
-            </span>
-          ))}
-        </div>
-      </div>
-
-      {/* Quanto é preciso ter guardado para cada marca da régua. */}
-      <ul className="mt-4 flex flex-col divide-y divide-line text-[14px]">
-        {MARKS.map((mark) => (
-          <li key={mark} className="flex items-baseline justify-between gap-3 py-1.5">
-            <span className="text-muted">{mark} meses</span>
-            <span className="money font-semibold text-ink">{formatCurrencyBRL(monthly * mark)}</span>
-          </li>
-        ))}
-      </ul>
-
-      <ul className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3">
-        <LegendItem dot="bg-slice-rest" label="Guardado" value={formatCurrencyBRL(saved)} note="rende o CDI, estimado" />
-        {assetsAtCost > 0 && (
-          <LegendItem
-            dot="bg-slice-1"
-            label="Ativos"
-            value={formatCurrencyBRL(assetsAtCost)}
-            note={`pelo que custaram: com eles, ${monthsFormat.format(withAssetsMonths)} ${monthsWord(withAssetsMonths)}`}
-          />
-        )}
-      </ul>
-    </>
   );
 }

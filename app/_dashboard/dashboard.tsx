@@ -3,32 +3,30 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { usePageChrome, type PageChrome } from "@/components/layout/page-chrome";
-import { LATE_TABLET_BOARD_CLASS, getBoardStyle } from "@/lib/board";
-import { currentMonthKey, monthsBetween, shiftMonth, todayDateValue } from "@/lib/month";
+import { LATE_TABLET_BOARD_CLASS, getBoardStyle, TOP_CARD_CLASS } from "@/lib/board";
+import { cn } from "@/lib/utils";
+import { currentMonthKey, shiftMonth, todayDateValue } from "@/lib/month";
 import type { MonthKey } from "@/types/month";
 import * as chartService from "@/services/chart.service";
 import * as expenseService from "@/services/expense.service";
 import * as incomeService from "@/services/income.service";
+import * as payCycleService from "@/services/pay-cycle.service";
 import * as overviewService from "@/services/overview.service";
 import * as surplusService from "@/services/surplus.service";
 
-import { AccumulatedCard } from "./accumulated-card";
+import { BillsCard } from "./bills-card";
 import { DASHBOARD_BOARD } from "./board-layout";
 import { DashboardSkeleton } from "./dashboard-skeleton";
 import { DataError } from "./data-status";
 import { focusDayForm } from "./earning-form";
-import { EarningsCalendar } from "./earnings-calendar";
-import { ForecastSection } from "./forecast-section";
-import { InstallmentsCard } from "./installments-card";
 import { ExpenseSheet } from "./expense-sheet";
+import { ForecastCard } from "./forecast-card";
 import { preloadDashboardForms } from "./lazy-forms";
-import { MonthExpensesCard } from "./month-expenses-card";
 import { MonthHeading } from "./month-heading";
-import { MonthHero } from "./month-hero";
 import { ReserveCard } from "./reserve-card";
-import { SurplusCard } from "./surplus-card";
+import { SalaryHero } from "./salary-hero";
 import { TodayCard } from "./today-card";
-import { TopExpensesCard } from "./top-expenses-card";
+import { TrainingLinkCard } from "./training-link-card";
 import { useAfterFirstPaint } from "./use-after-first-paint";
 import { useSelectedMonth } from "./use-selected-month";
 import { useStoredData } from "./use-stored-data";
@@ -36,20 +34,12 @@ import { useStoredData } from "./use-stored-data";
 // Escolher um dia ou abrir o painel muda o estado daqui: com `memo`, só redesenha o card cujas props mudaram.
 // Por isso os cards recebem tudo por props, e o que vai para eles precisa ser estável (`data`, `useCallback`).
 const Heading = memo(MonthHeading);
-const Hero = memo(MonthHero);
+const Hero = memo(SalaryHero);
 const Today = memo(TodayCard);
-const Calendar = memo(EarningsCalendar);
-const Accumulated = memo(AccumulatedCard);
-const MonthExpenses = memo(MonthExpensesCard);
-const TopExpenses = memo(TopExpensesCard);
-const Forecast = memo(ForecastSection);
-const Installments = memo(InstallmentsCard);
+const Bills = memo(BillsCard);
+const Forecast = memo(ForecastCard);
 const Reserve = memo(ReserveCard);
-const Surplus = memo(SurplusCard);
-
-/** A linha das parcelas vai até a última delas, dentro destes limites. */
-const MIN_TIMELINE_MONTHS = 6;
-const MAX_TIMELINE_MONTHS = 24;
+const Training = memo(TrainingLinkCard);
 
 export function Dashboard() {
   const [month, setMonth] = useSelectedMonth();
@@ -75,6 +65,11 @@ export function Dashboard() {
     [month, setMonth]
   );
   const logPendingDay = useCallback((date: string) => openDay(date, month), [openDay, month]);
+  // Um toque num dia da faixa abre o dia no lançamento. No celular ele fica abaixo: a tela vai até ele, sem abrir o teclado.
+  const selectDay = useCallback((date: string) => {
+    setPickedDate(date);
+    document.getElementById("hoje")?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }, []);
   // O calendário só existe no mês certo depois de a URL mudar: o foco espera por ele.
   useEffect(() => {
     if (!focusRequest || focusRequest.month !== month || handledFocus.current === focusRequest) return;
@@ -91,15 +86,10 @@ export function Dashboard() {
 
   const data = useMemo(() => {
     if (!stored) return null;
-    const { expenses, income, portfolio, assets } = stored;
+    const { expenses, income, portfolio, assets, workout } = stored;
     const summary = expenseService.summarizeMonth(expenses, month);
     // Todos os cards partem do mês escolhido no topo.
     const forecast = expenseService.getForecast(expenses, month, range);
-    const insights = chartService.getInsights(expenses, month);
-    const timelineCount = Math.min(
-      MAX_TIMELINE_MONTHS,
-      Math.max(MIN_TIMELINE_MONTHS, insights.freeFrom ? monthsBetween(month, insights.freeFrom) : 0)
-    );
     const earnings = incomeService.getCycleEarnings(income, month, todayDate);
     const balance = incomeService.getBalance(income, summary, todayDate);
     // Só existe num ciclo já fechado: aí a sugestão da sobra usa o que de fato sobrou.
@@ -107,31 +97,39 @@ export function Dashboard() {
     const reserve = overviewService.getReserve(portfolio, assets, summary, month);
     // A sugestão da sobra olha os meses seguintes por conta própria: não muda com o alcance escolhido na previsão.
     const upcoming = expenseService.getForecast(expenses, shiftMonth(month, 1), surplusService.SURPLUS_LOOKAHEAD_MONTHS);
+    const hasExpenses = expenses.some((expense) => !expense.deletedAt);
+    const recovery = incomeService.getRecovery(earnings.days);
     return {
-      hasExpenses: expenses.some((expense) => !expense.deletedAt),
+      hasExpenses,
       work: { hourlyRate: income.hourlyRate, hoursPerDay: income.hoursPerDay },
-      payCycle: income.payCycle,
       dailyPlan: incomeService.getDailyPlan(income),
       hours: incomeService.getCycleHours(earnings.days, income.hoursPerDay),
       summary,
       balance,
       earnings,
+      recovery,
+      catchUp: incomeService.getCatchUp(earnings.days, recovery, income, todayDate),
+      coverage: incomeService.getCoverage(earnings, summary.total),
       reserve,
-      surplus: surplusService.getSurplusPlan({
-        balance,
-        close,
-        reserve,
-        upcoming: incomeService.getBalances(income, upcoming, todayDate),
-        hourlyRate: income.hourlyRate,
-      }),
+      surplus: hasExpenses
+        ? surplusService.getSurplusPlan({
+            balance,
+            close,
+            reserve,
+            upcoming: incomeService.getBalances(income, upcoming, todayDate),
+            hourlyRate: income.hourlyRate,
+          })
+        : null,
       previousTotal: expenseService.summarizeMonth(expenses, shiftMonth(month, -1)).total,
       forecast,
       balances: incomeService.getBalances(income, forecast, todayDate),
-      timelineCount,
-      timeline: chartService.getTimeline(expenses, month, timelineCount),
-      insights,
+      insights: chartService.getInsights(expenses, month),
+      training: overviewService.getTrainingLink(workout, income, todayDate),
+      // O ciclo seguinte, quando o do mês na tela já fechou e hoje entra no próximo.
+      todayPayMonth:
+        month === currentMonth && todayDate > earnings.end ? payCycleService.getPayMonth(todayDate, income.payCycle) : null,
     };
-  }, [stored, month, todayDate, range]);
+  }, [stored, month, todayDate, currentMonth, range]);
 
   // O botão "Novo" do cabeçalho (no layout).
   const isReady = data !== null;
@@ -156,112 +154,80 @@ export function Dashboard() {
       : (lastEntryDate ?? (end < todayDate ? end : start));
 
   const { hasExpenses } = data;
-  const hasRanking = data.summary.total > 0;
-  const hasInstallments = hasExpenses && data.insights.nextRelief !== null;
   // Os cards que existem agora: a disposição de cada tamanho de tela se refaz sem os que faltam (e sem os que só
   // entram depois da primeira pintura).
-  const present = new Set(["hero", "today", "calendar", "salary"]);
+  const present = new Set(["hero", "today"]);
   if (showRest) {
-    present.add("expenses");
+    present.add("bills");
     present.add("reserve");
-    if (hasRanking) present.add("weight");
-    if (hasExpenses) {
-      // Sem gastos a "sobra" seria o salário inteiro: não há o que sugerir ainda.
-      if (data.surplus) present.add("surplus");
-      present.add("forecast");
-      if (hasInstallments) present.add("installments");
-    }
+    present.add("training");
+    if (hasExpenses) present.add("forecast");
   }
 
   return (
     <>
-      <div className="flex flex-col gap-4 sm:gap-5 2xl:gap-6">
-        <Heading
-          month={month}
-          onMonthChange={setMonth}
-          earnings={data.earnings}
-          currentMonth={currentMonth}
-          today={todayDate}
-        />
+      <div className="flex flex-col gap-4 sm:gap-5">
+        <Heading month={month} onMonthChange={setMonth} earnings={data.earnings} currentMonth={currentMonth} today={todayDate} />
         {/* Sem moldura: `BOARD` desenha cada tamanho de tela e cada card diz só o nome da sua área. */}
         <div className={LATE_TABLET_BOARD_CLASS} style={getBoardStyle(DASHBOARD_BOARD, present)}>
           <Hero
-            summary={data.summary}
-            previousTotal={data.previousTotal}
-            balance={data.balance}
-            currentMonth={currentMonth}
-            className="min-w-0 [grid-area:hero]"
+            key={month}
+            earnings={data.earnings}
+            expenses={data.summary.total}
+            previousExpenses={data.previousTotal}
+            coverage={data.coverage}
+            recovery={data.recovery}
+            hours={data.hours}
+            dailyPlan={data.dailyPlan}
+            hourlyRate={data.work.hourlyRate}
+            today={todayDate}
+            todayPayMonth={data.todayPayMonth}
+            selectedDate={selectedDate}
+            onSelectDate={selectDay}
+            onLogDay={logPendingDay}
+            className={cn("min-w-0 [grid-area:hero]", TOP_CARD_CLASS)}
           />
-          {/* O lançamento diário é a ação mais frequente: fica ao lado do resumo, e é ele o formulário do dia escolhido no calendário. */}
+          {/* O lançamento diário é a ação mais frequente: fica ao lado do salário, e é ele o formulário do dia escolhido. */}
           <Today
             earnings={data.earnings}
             selectedDate={selectedDate}
             today={todayDate}
             hourlyRate={data.work.hourlyRate}
             hoursPerDay={data.work.hoursPerDay}
-            className="min-w-0 [grid-area:today]"
-          />
-          <Accumulated
-            earnings={data.earnings}
-            summary={data.summary}
-            dailyPlan={data.dailyPlan}
-            hours={data.hours}
-            today={todayDate}
-            selectedDate={selectedDate}
-            onSelectDate={setPickedDate}
-            onLogDay={logPendingDay}
-            className="min-w-0 [grid-area:salary]"
-          />
-          <Calendar
-            key={month}
-            earnings={data.earnings}
-            payCycle={data.payCycle}
-            hourlyRate={data.work.hourlyRate}
-            hoursPerDay={data.work.hoursPerDay}
-            today={todayDate}
-            selectedDate={selectedDate}
-            onSelectDate={setPickedDate}
-            // A partir de 1024px os cards da linha têm a mesma altura; abaixo, o calendário fica com a dele.
-            className="min-w-0 self-start lg:self-stretch [grid-area:calendar]"
+            coverage={data.summary.total > 0 && !data.earnings.isUnknown ? data.coverage : null}
+            recovery={data.recovery}
+            catchUp={data.catchUp}
+            className={cn("min-w-0 [grid-area:today]", TOP_CARD_CLASS)}
           />
 
           {showRest && (
             <>
-              {/* `key` fecha edições abertas ao trocar de mês: elas se referem ao mês anterior. */}
-              <MonthExpenses
-                key={month}
+              <Bills
                 summary={data.summary}
+                balance={data.balance}
+                surplus={data.surplus}
                 onAddExpense={openForm}
                 isFirstUse={!hasExpenses}
-                className="min-w-0 [grid-area:expenses]"
+                className="min-w-0 [grid-area:bills]"
               />
-              {hasRanking && <TopExpenses summary={data.summary} hourlyRate={data.work.hourlyRate} className="min-w-0 [grid-area:weight]" />}
-
               {hasExpenses && (
-                <>
-                  {data.surplus && <Surplus plan={data.surplus} className="min-w-0 [grid-area:surplus]" />}
-                  {hasInstallments && (
-                    <Installments
-                      insights={data.insights}
-                      rows={data.timeline}
-                      count={data.timelineCount}
-                      month={month}
-                      className="min-w-0 [grid-area:installments]"
-                    />
-                  )}
-                  <Forecast
-                    forecast={data.forecast}
-                    balances={data.balances}
-                    range={range}
-                    onRangeChange={setRange}
-                    dailyPlan={data.dailyPlan}
-                    className="min-w-0 [grid-area:forecast]"
-                  />
-                </>
+                <Forecast
+                  forecast={data.forecast}
+                  balances={data.balances}
+                  insights={data.insights}
+                  range={range}
+                  onRangeChange={setRange}
+                  dailyPlan={data.dailyPlan}
+                  className="min-w-0 [grid-area:forecast]"
+                />
               )}
-
-              {/* Cruza áreas: o guardado contra os compromissos do mês. "Treino e trabalho" foi para a página de treino. */}
-              <Reserve reserve={data.reserve} className="min-w-0 [grid-area:reserve]" />
+              {/* Cruza áreas: o guardado contra os compromissos do mês. */}
+              <Reserve
+                reserve={data.reserve}
+                monthsToGoal={data.surplus?.monthsToGoal ?? null}
+                className="min-w-0 [grid-area:reserve]"
+              />
+              <Training link={data.training} className="min-w-0 [grid-area:training]" />
             </>
           )}
         </div>

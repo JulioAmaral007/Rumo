@@ -95,7 +95,7 @@ export function WorkSettingsForm({ hourlyRate, hoursPerDay, onDone, embedded = f
         Vale para os dias sem lançamento; os valores que você já lançou não mudam.
       </SettingsPreview>
       {error && (
-        <p role="alert" className="text-[13px] text-bad">
+        <p role="alert" className="text-[12.5px] text-bad">
           {error}
         </p>
       )}

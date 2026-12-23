@@ -131,11 +131,18 @@ export interface CatchUp {
   minutesPerDay: number;
 }
 
-/** O quanto os ganhos já cobrem os gastos do mês. */
-export interface EarningsGoal {
-  remaining: number;
-  /** Dias de trabalho que faltam, no ritmo da média; `null` sem média. */
-  daysNeeded: number | null;
-  /** Primeiro dia em que o acumulado alcançou os gastos. */
+/** Quanto o salário do ciclo já cobre dos gastos do mês e o que ainda falta para isso. */
+export interface Coverage {
+  /** O que o já lançado não paga. */
+  missing: number;
+  /** Dia em que o lançado alcançou os gastos; `null` se ainda não alcançou. */
   coveredOn: string | null;
+  /** Dia em que o previsto alcança os gastos; `null` se o ciclo não basta. */
+  expectedOn: string | null;
+  /** Dias úteis já lançados. */
+  loggedDays: number;
+  /** Dias úteis sem lançamento. */
+  openDays: number;
+  /** Quantos deles pagam o que falta; `null` quando nem todos bastam. */
+  daysToCover: number | null;
 }

@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import type { Income, MonthBalance } from "@/types/income";
+import type { Income } from "@/types/income";
 
 import { EMPTY_PAY_CYCLE } from "@/schemas/pay-cycle.schema";
-import { getCatchUp, getCycleEarnings, getCycleHours, getRecovery, getWorkMinutes, splitSurplus } from "./income.service";
+import { getCatchUp, getCoverage, getCycleEarnings, getCycleHours, getRecovery } from "./income.service";
 
 const TODAY = "2026-12-08";
 const WORK = { hourlyRate: 24, hoursPerDay: 8, payCycle: EMPTY_PAY_CYCLE };
@@ -44,6 +44,24 @@ describe("recuperação dos dias abaixo do normal", () => {
   });
 });
 
+describe("quando o salário cobre as contas", () => {
+  const earnings = getCycleEarnings({ ...WORK, daily: { "2026-11-26": 192 }, hours: {} }, "2026-12", TODAY);
+
+  it("conta os dias úteis em aberto que pagam o que falta", () => {
+    const coverage = getCoverage(earnings, 600);
+    expect(coverage).toMatchObject({ missing: 408, coveredOn: null, loggedDays: 1, daysToCover: 3 });
+    expect(coverage.expectedOn).toBe("2026-12-01");
+  });
+
+  it("não pede dia nenhum quando o lançado já cobre", () => {
+    expect(getCoverage(earnings, 100)).toMatchObject({ missing: 0, coveredOn: "2026-11-26", daysToCover: 0 });
+  });
+
+  it("diz que o ciclo não basta quando falta mais do que os dias rendem", () => {
+    expect(getCoverage(earnings, 1_000_000)).toMatchObject({ daysToCover: null, expectedOn: null });
+  });
+});
+
 describe("feriados", () => {
   const cycle = (month: string, daily: Income["daily"] = {}) =>
     getCycleEarnings({ ...WORK, daily, hours: {} }, month, TODAY);
@@ -66,19 +84,6 @@ describe("feriados", () => {
   });
 });
 
-describe("contas em horas de trabalho", () => {
-  it("divide pelo valor da hora e arredonda o minuto para cima", () => {
-    expect(getWorkMinutes(1200, 24)).toBe(3000);
-    // R$ 10 a R$ 24/h = 25 min; R$ 10,01 já passa: 26 min.
-    expect(getWorkMinutes(10, 24)).toBe(25);
-    expect(getWorkMinutes(10.01, 24)).toBe(26);
-  });
-
-  it("sem valor da hora não há conta", () => {
-    expect(getWorkMinutes(100, 0)).toBeNull();
-  });
-});
-
 describe("horas do ciclo", () => {
   // O ciclo de dezembro (26/11 a 25/12) tem 21 dias úteis (o Natal é feriado): o plano é 21 × 8h.
   it("soma manhã e tarde dos dias com horas e conta à parte os lançados só em valor", () => {
@@ -94,31 +99,6 @@ describe("horas do ciclo", () => {
     };
     const { days } = getCycleEarnings(income, "2026-12", TODAY);
     expect(getCycleHours(days, WORK.hoursPerDay)).toEqual({ logged: 800, planned: 21 * 480, withoutHours: 1 });
-  });
-});
-
-describe("sobra do mês entre ganho e a lançar", () => {
-  const balanceOf = (income: number, earned: number | null, expenses: number): MonthBalance => ({
-    month: "2026-12",
-    income,
-    earned,
-    expenses,
-    balance: income - expenses,
-  });
-
-  it("separa o que o já ganho paga do que depende de lançar", () => {
-    // Previsto 4000 − gastos 3000 = 1000 de sobra; só 3200 entraram: 200 já são sobra.
-    expect(splitSurplus(balanceOf(4000, 3200, 3000))).toEqual({ secured: 200, pending: 800 });
-  });
-
-  it("tudo fica a lançar enquanto o ganho não passa dos gastos ou nada foi lançado", () => {
-    expect(splitSurplus(balanceOf(4000, 2500, 3000))).toEqual({ secured: 0, pending: 1000 });
-    expect(splitSurplus(balanceOf(4000, null, 3000))).toEqual({ secured: 0, pending: 1000 });
-  });
-
-  it("tudo é ganho quando não falta lançar nada, e sem sobra não há o que separar", () => {
-    expect(splitSurplus(balanceOf(4000, 4000, 3000))).toEqual({ secured: 1000, pending: 0 });
-    expect(splitSurplus(balanceOf(2000, 2000, 3000))).toEqual({ secured: 0, pending: 0 });
   });
 });
 

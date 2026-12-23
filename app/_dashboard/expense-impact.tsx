@@ -82,30 +82,30 @@ export function ExpenseImpact({ month, kind, delta, hint }: ExpenseImpactProps) 
     >
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <p className="eyebrow text-muted">{label}</p>
-        {hint && <p className="text-[12.5px] text-muted sm:text-right">{hint}</p>}
+        {hint && <p className="text-[12px] text-muted sm:text-right">{hint}</p>}
       </div>
 
       <p className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5" aria-live="polite">
         {change && (
           <>
-            <span className="money text-[15px] text-muted line-through">{formatCurrencyBRL(before)}</span>
+            <span className="money text-[14px] text-muted line-through">{formatCurrencyBRL(before)}</span>
             <ArrowRight className="h-4 w-4 flex-none text-muted" aria-hidden />
           </>
         )}
-        <span className={cn("money display text-[24px] sm:text-[28px]", isShort ? "text-bad" : "text-ink")}>
+        <span className={cn("money display text-[20px] sm:text-[23px]", isShort ? "text-bad" : "text-ink")}>
           {formatCurrencyBRL(after)}
         </span>
         {change && (
           <span
             className={cn(
-              "money rounded-full px-2.5 py-0.5 text-[12.5px] font-semibold",
+              "money rounded-full px-2.5 py-0.5 text-[12px] font-semibold",
               isGain ? "bg-lime text-on-lime" : "bg-bad/15 text-bad"
             )}
           >
             {change}
           </span>
         )}
-        {isShort && <span className="text-[12.5px] font-medium text-bad">fica faltando</span>}
+        {isShort && <span className="text-[12px] font-medium text-bad">fica faltando</span>}
       </p>
 
       {domain > 0 && (

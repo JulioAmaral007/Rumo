@@ -4,7 +4,7 @@ import { currentMonthKey, getDueDate } from "@/lib/month";
 import { dataStore } from "@/repositories/data-store";
 import { readAllExpenses } from "@/repositories/expense.repository";
 import { toIncome } from "@/repositories/rows";
-import type { Expense, Occurrence, TimelineRow } from "@/types/expense";
+import type { Expense, Occurrence } from "@/types/expense";
 import type { BackupFile } from "@/schemas/backup.schema";
 import { EMPTY_HOUSE } from "@/schemas/house.schema";
 import { EMPTY_INCOME } from "@/schemas/income.schema";
@@ -15,7 +15,7 @@ import { EMPTY_WORKOUT } from "@/schemas/workout.schema";
 import type { AppData } from "@/types/app-data";
 
 import { restoreBackup, createBackup } from "./backup.service";
-import { getAxisScale, getBreakdown, getInsights, getTimeline } from "./chart.service";
+import { getInsights } from "./chart.service";
 import {
   averageSingleTotal,
   createExpense,
@@ -25,17 +25,13 @@ import {
   getOpenInstallmentsTotal,
   setPaid,
   sortByAmount,
-  sortTimeline,
   stopExpense,
   summarizeMonth,
   undoRemoval,
 } from "./expense.service";
 import {
   getBalance,
-  getBalances,
   getCycleEarnings,
-  getEarningsGoal,
-  getShortMonths,
   removeDailyEarning,
   restoreDailyEarning,
   setDailyHours,
@@ -184,16 +180,6 @@ describe("compra parcelada", () => {
     });
   });
 
-  it("desenha a linha do tempo dentro da janela", () => {
-    expect(getTimeline(readAllExpenses(), "2026-11", 12)[0]).toMatchObject({
-      startIndex: 0,
-      endIndex: 2,
-      remaining: 3,
-      continues: false,
-    });
-    expect(getTimeline(readAllExpenses(), "2026-11", 2)[0]).toMatchObject({ endIndex: 1, continues: true });
-  });
-
   it("quitar antes encurta a compra", async () => {
     await stopExpense(only().id, "2026-12");
     expect([totalIn("2026-11"), totalIn("2026-12")]).toEqual([33.33, 0]);
@@ -211,19 +197,6 @@ describe("dados e gráficos", () => {
     expect((await restoreBackup('{"app":"rumo","version":2}')).error).toBeDefined();
   });
 
-  it("agrupa o que passa do limite de barras", async () => {
-    for (let amount = 1; amount <= 9; amount++) {
-      await createExpense({ kind: "fixed", month: "2026-11", name: `Gasto ${amount}`, amount });
-    }
-    const items = getBreakdown(summarizeMonth(readAllExpenses(), "2026-11"), 4);
-    expect(items.map((item) => item.amount)).toEqual([9, 8, 7, 21]);
-    expect(items.at(-1)?.name).toBe("Outros 6 gastos");
-  });
-
-  it("escolhe um eixo com passos redondos", () => {
-    expect(getAxisScale(3482)).toEqual({ max: 4000, ticks: [0, 1000, 2000, 3000, 4000] });
-    expect(getAxisScale(0).max).toBeGreaterThan(0);
-  });
 });
 
 describe("gastos avulsos", () => {
@@ -240,7 +213,6 @@ describe("gastos avulsos", () => {
     const summary = summarizeMonth(readAllExpenses(), "2026-11");
     expect(summary).toMatchObject({ fixedTotal: 1500, installmentTotal: 0, singleTotal: 89.9, total: 1589.9 });
     expect(summary.singles.map((item) => item.expense.name)).toEqual(["Remédio"]);
-    expect(getBreakdown(summary).map((item) => item.kind)).toEqual(["fixed", "single"]);
   });
 
   it("pode ser editado, pago, removido e restaurado", async () => {
@@ -406,19 +378,6 @@ describe("salário previsto", () => {
     expect(readIncome().daily).toEqual({});
   });
 
-  it("diz quantos dias faltam e em que dia os gastos foram cobertos", async () => {
-    await earn("2026-11-26", 300);
-    expect(getEarningsGoal(december(), 500)).toEqual({ remaining: 200, daysNeeded: 1, coveredOn: null });
-    await earn("2026-11-27", 250);
-    expect(getEarningsGoal(december(), 500)).toEqual({ remaining: 0, daysNeeded: null, coveredOn: "2026-11-27" });
-  });
-
-  it("aponta os meses em que o previsto não cobre", async () => {
-    await createExpense({ kind: "installment", month: "2026-12", name: "TV", amount: 3000, installments: 2, currentNumber: 1 });
-    const balances = getBalances(readIncome(), getForecast(readAllExpenses(), "2026-11", 4), TODAY);
-    expect(getShortMonths(balances).map((item) => item.month)).toEqual(["2026-12", "2027-01"]);
-  });
-
   it("vai junto no backup", async () => {
     await earn("2026-11-26", 240);
     await setWorkSettings({ hourlyRate: 25, hoursPerDay: 6 });
@@ -468,25 +427,6 @@ describe("ordem da lista de contas", () => {
     expect(ids(list)).toEqual(["a", "b", "c"]);
   });
 
-  it("ordena as compras parceladas por término, maior parcela ou parcelas que faltam", () => {
-    const row = (id: string, amount: number, remaining: number): TimelineRow => ({
-      id,
-      name: id,
-      amount,
-      startIndex: 0,
-      endIndex: remaining - 1,
-      continues: false,
-      lastMonth: "2027-01",
-      remaining,
-      installments: 12,
-    });
-    const rows = [row("x", 100, 2), row("y", 300, 5), row("z", 200, 9)];
-    const names = (items: TimelineRow[]) => items.map((item) => item.id);
-    expect(names(sortTimeline(rows, "end"))).toEqual(["x", "y", "z"]);
-    expect(names(sortTimeline(rows, "amount"))).toEqual(["y", "z", "x"]);
-    expect(names(sortTimeline(rows, "remaining"))).toEqual(["z", "y", "x"]);
-    expect(names(rows)).toEqual(["x", "y", "z"]);
-  });
 });
 
 describe("averageSingleTotal", () => {

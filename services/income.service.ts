@@ -8,10 +8,10 @@ import type {
   CatchUp,
   CycleEarnings,
   CycleHours,
+  Coverage,
   CycleRecovery,
   DayEntry,
   EarningDay,
-  EarningsGoal,
   Income,
   MonthBalance,
   PayCycleRules,
@@ -101,15 +101,6 @@ export function getCycleEarnings(income: Income, month: MonthKey, today: string)
 }
 
 /**
- * Quantos minutos de trabalho, no valor da hora de hoje, pagam um valor: a conta em horas, para quem ganha por hora.
- * Arredonda para cima, no minuto (é o trabalho que falta para pagar). `null` sem valor da hora.
- */
-export function getWorkMinutes(amount: number, hourlyRate: number): number | null {
-  if (hourlyRate <= 0) return null;
-  return Math.ceil(round2((Math.max(0, amount) / hourlyRate) * 60));
-}
-
-/**
  * As horas lançadas no ciclo contra as do plano (cada dia útil na jornada combinada, a de hoje). Lançamento antigo,
  * feito só em valor, não tem horas: é contado à parte para a tela avisar, nunca convertido pelo valor da hora.
  */
@@ -172,15 +163,26 @@ export function getCatchUp(
   return { days: remaining, minutesPerDay: Math.round(hoursPerDay * 60) + extraMinutes };
 }
 
-export function getEarningsGoal(earnings: CycleEarnings, expenses: number): EarningsGoal {
-  const remaining = round2(Math.max(0, expenses - earnings.total));
-  const covered = expenses > 0 ? earnings.days.find((day) => day.accumulated >= expenses) : undefined;
+/**
+ * Quando o salário alcança os gastos do mês e quantos dias de trabalho isso ainda pede. `coveredOn` é o dia em que o
+ * já lançado cobriu; `expectedOn`, o dia em que o previsto cobre. Os dias que faltam são contados sobre os dias úteis
+ * ainda sem lançamento, cada um na jornada combinada (o mesmo que o previsto faz).
+ */
+export function getCoverage(earnings: CycleEarnings, expenses: number): Coverage {
+  const missing = round2(Math.max(0, expenses - earnings.total));
+  const coveredOn = expenses > 0 ? (earnings.days.find((day) => day.accumulated >= expenses)?.date ?? null) : null;
+  const expectedOn = expenses > 0 ? (earnings.days.find((day) => day.projected >= expenses)?.date ?? null) : null;
+  const open = earnings.days.filter((day) => day.amount === null && day.planned > 0);
+  const loggedDays = earnings.days.filter((day) => day.amount !== null && day.planned > 0).length;
 
-  return {
-    remaining,
-    daysNeeded: remaining > 0 && earnings.average > 0 ? Math.ceil(remaining / earnings.average) : null,
-    coveredOn: covered?.date ?? null,
-  };
+  let daysToCover: number | null = missing > 0 ? null : 0;
+  let sum = 0;
+  for (let index = 0; daysToCover === null && index < open.length; index++) {
+    sum = round2(sum + open[index].planned);
+    if (sum >= missing) daysToCover = index + 1;
+  }
+
+  return { missing, coveredOn, expectedOn, loggedDays, openDays: open.length, daysToCover };
 }
 
 /**
@@ -204,21 +206,6 @@ export function getBalance(income: Income, summary: MonthSummary, today: string)
 
 export function getBalances(income: Income, forecast: ForecastMonth[], today: string): MonthBalance[] {
   return forecast.map((summary) => getBalance(income, summary, today));
-}
-
-/**
- * A sobra prevista de um mês dividida em duas: a que o já ganho (lançado) paga depois dos gastos e a que só existe se o
- * resto do salário entrar (dias ainda sem lançamento). Sem nenhum lançamento, tudo é "a lançar". Sem sobra, as duas são 0.
- */
-export function splitSurplus({ balance, earned, expenses }: MonthBalance): { secured: number; pending: number } {
-  const surplus = Math.max(balance ?? 0, 0);
-  const secured = Math.min(surplus, Math.max(round2((earned ?? 0) - expenses), 0));
-  return { secured, pending: round2(surplus - secured) };
-}
-
-/** Os meses que a renda não cobre; sem salário informado não dá para dizer. */
-export function getShortMonths(balances: MonthBalance[]): MonthBalance[] {
-  return balances.filter((item) => item.balance !== null && item.balance < 0);
 }
 
 // ---------------------------------------------------------------------------------------------------------------

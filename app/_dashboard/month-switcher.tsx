@@ -1,6 +1,5 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
 import { monthName, parseMonthKey, shiftMonth } from "@/lib/month";
 import { capitalize, cn } from "@/lib/utils";
 import type { MonthKey } from "@/types/month";
@@ -8,42 +7,36 @@ import type { MonthKey } from "@/types/month";
 interface MonthSwitcherProps {
   month: MonthKey;
   onMonthChange: (month: MonthKey) => void;
-  /** O título de uma página de cards, mais baixo que o do topo do painel (`/investments`). */
-  compact?: boolean;
   className?: string;
 }
 
-/** O título da página: o mês na tela, com as setas que o trocam. */
-export function MonthSwitcher({ month, onMonthChange, compact = false, className }: MonthSwitcherProps) {
+const ARROW =
+  "flex h-11 w-11 flex-none cursor-pointer items-center justify-center rounded-full bg-surface text-ink transition-colors hover:bg-raised";
+
+/** O título da página: o mês na tela, seguido das setas que o trocam. */
+export function MonthSwitcher({ month, onMonthChange, className }: MonthSwitcherProps) {
   const { year } = parseMonthKey(month);
 
   return (
-    // No celular o seletor fica no meio da tela; o teto de largura não deixa as setas irem para as bordas.
-    <div
-      className={cn(
-        "mx-auto flex w-full max-w-[20rem] items-center gap-2 sm:mx-0 sm:w-auto sm:max-w-none sm:gap-3",
-        className
-      )}
-    >
-      <Button variant="outline" size="icon" onClick={() => onMonthChange(shiftMonth(month, -1))} aria-label="Mês anterior">
-        <ChevronLeft className="h-5 w-5" />
-      </Button>
+    <div className={cn("flex items-center gap-3", className)}>
       {/* A largura mínima segura as setas no lugar enquanto o nome do mês muda. */}
       <h1
         aria-live="polite"
-        className={cn(
-          "display flex min-w-0 flex-1 flex-col items-center leading-none tracking-[-0.045em] text-ink sm:min-w-[7.1em] sm:flex-none sm:flex-row sm:justify-center sm:gap-x-[0.25em]",
-          compact ? "text-[clamp(30px,8vw,36px)] sm:text-[clamp(34px,4vw,44px)]" : "text-[clamp(34px,10vw,48px)] sm:text-[clamp(40px,5.8vw,76px)]"
-        )}
+        className="min-w-0 text-[clamp(25px,7.2vw,36px)] leading-[1.05] font-bold tracking-[-0.04em] whitespace-nowrap text-ink sm:min-w-[7.1em]"
       >
-        <span key={month} className="animate-rise">
+        <span key={month} className="inline-block animate-rise">
           {capitalize(monthName(month))}
-        </span>
-        <span className="text-[0.55em] font-medium text-faint sm:text-[1em]">{year}</span>
+        </span>{" "}
+        <span className="font-medium text-faint">{year}</span>
       </h1>
-      <Button variant="outline" size="icon" onClick={() => onMonthChange(shiftMonth(month, 1))} aria-label="Próximo mês">
-        <ChevronRight className="h-5 w-5" />
-      </Button>
+      <div className="ml-auto flex gap-1.5">
+        <button type="button" onClick={() => onMonthChange(shiftMonth(month, -1))} aria-label="Mês anterior" className={ARROW}>
+          <ChevronLeft className="h-[18px] w-[18px]" />
+        </button>
+        <button type="button" onClick={() => onMonthChange(shiftMonth(month, 1))} aria-label="Próximo mês" className={ARROW}>
+          <ChevronRight className="h-[18px] w-[18px]" />
+        </button>
+      </div>
     </div>
   );
 }
