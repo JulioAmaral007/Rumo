@@ -27,9 +27,11 @@ interface EarningsCalendarProps {
 
 const cellNumber = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 0 });
 
-/** A que altura da casa (0 a 1, de baixo para cima) ficam o número do dia e o valor. */
-const NUMBER_HEIGHT = 0.8;
-const VALUE_HEIGHT = 0.22;
+/** A faixa da casa (0 a 1, de baixo para cima) que o número do dia e o valor ocupam, com uma folga. */
+const NUMBER_SPAN = { from: 0.64, to: 0.9 };
+const VALUE_SPAN = { from: 0.1, to: 0.4 };
+/** Texto cortado pela borda do recuperado: nenhuma cor serve para os dois lados, então ele ganha um fundo próprio. */
+const EDGE_TEXT = "rounded-[3px] bg-surface text-ink shadow-[0_0_0_2px_var(--surface)]";
 
 /** Não trabalhou: marcado como tal ou feriado sem lançamento. */
 function isDayOff({ amount, holiday }: EarningDay): boolean {
@@ -129,8 +131,11 @@ export function EarningsCalendar(props: EarningsCalendarProps) {
           const recovered = recovery.byDate[day.date] ?? 0;
           // O recuperado tem cor própria de texto: vale para o que cair sobre ele.
           const earnedShare = (day.amount ?? 0) / full;
-          const isOnRecovered = (height: number) =>
-            recovered > 0 && earnedShare <= height && earnedShare + recovered / full >= height;
+          const recoveredTop = earnedShare + recovered / full;
+          const recoveredText = ({ from, to }: { from: number; to: number }) => {
+            if (recovered <= 0 || recoveredTop <= from || earnedShare >= to) return undefined;
+            return earnedShare <= from && recoveredTop >= to ? "text-on-cell-recovered" : EDGE_TEXT;
+          };
           // Dia útil sem lançamento: entra no previsto.
           const expected = day.amount === null && planned > 0;
           // Já passou e segue sem lançamento: pede atenção, ao contrário do que ainda vai chegar.
@@ -190,7 +195,7 @@ export function EarningsCalendar(props: EarningsCalendarProps) {
                   worked || recovered > 0 ? "text-ink" : isOff ? "text-muted" : "text-faint",
                   isToday && "font-bold text-ink underline underline-offset-2",
                   complete && "text-on-lime",
-                  isOnRecovered(NUMBER_HEIGHT) && "text-on-cell-recovered"
+                  recoveredText(NUMBER_SPAN)
                 )}
               >
                 {index === 0 || day.day === 1 ? dayMonthLabel(day.date) : day.day}
@@ -201,7 +206,7 @@ export function EarningsCalendar(props: EarningsCalendarProps) {
                   isOff ? "text-[11px] sm:text-[12px]" : "text-[12px] sm:text-[13px]",
                   worked || recovered > 0 ? "text-ink" : isOff ? "text-muted" : "text-faint",
                   complete && "text-on-lime",
-                  isOnRecovered(VALUE_HEIGHT) && "text-on-cell-recovered"
+                  recoveredText(VALUE_SPAN)
                 );
                 const idleText = cellValue({ ...day, planned });
                 // Hoje enche junto com o cronômetro de "Lançar hoje".
