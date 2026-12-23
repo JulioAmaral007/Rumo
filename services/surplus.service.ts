@@ -28,7 +28,7 @@ export const SURPLUS_BUCKET_LABELS: Record<SurplusBucket, string> = {
 /** Quantos meses à frente são olhados para saber se a sobra de agora precisa cobrir algum. */
 export const SURPLUS_LOOKAHEAD_MONTHS = 6;
 
-/** Meses de gastos fixos da reserva cheia: o piso do que se costuma falar para renda variável (6 a 12). */
+/** Meses de fixos e parcelas da reserva cheia: o piso do que se costuma falar para renda variável (6 a 12). */
 export const RESERVE_TARGET_MONTHS = 6;
 /** As metas mostradas, uma de cada vez: os mesmos marcos do card "Reserva". Não mudam a divisão. */
 const RESERVE_GOAL_MONTHS = [3, RESERVE_TARGET_MONTHS, 12];
@@ -59,7 +59,7 @@ const SPLITS: Record<SurplusStage, Slice[]> = {
   ],
 };
 
-/** Sem gastos fixos não há como medir a reserva: vale o meio do caminho. */
+/** Sem gastos fixos nem parcelas não há como medir a reserva: vale o meio do caminho. */
 function getStage(savedMonths: number | null): SurplusStage {
   if (savedMonths === null) return "building";
   if (savedMonths < STARTER_MONTHS) return "start";
@@ -112,10 +112,10 @@ function capReserve(shares: SurplusShare[], missing: number, total: number): Sur
   return invest ? capped : [...capped, withAmount("invest", excess)];
 }
 
-function getReserveGoal({ saved, fixedMonthly }: Reserve): ReserveGoal | null {
-  if (fixedMonthly <= 0) return null;
+function getReserveGoal({ saved, commitmentMonthly }: Reserve): ReserveGoal | null {
+  if (commitmentMonthly <= 0) return null;
 
-  const goals = RESERVE_GOAL_MONTHS.map((months) => ({ months, amount: round2(fixedMonthly * months) }));
+  const goals = RESERVE_GOAL_MONTHS.map((months) => ({ months, amount: round2(commitmentMonthly * months) }));
   const next = goals.find((goal) => saved < goal.amount);
   return next ? { ...next, isReached: false } : { ...goals[goals.length - 1], isReached: true };
 }
@@ -140,11 +140,12 @@ export function getSurplusPlan({ balance, close, reserve, upcoming, hourlyRate }
   const available = Math.max(0, surplus);
   const held = Math.min(available, getUpcomingNeed(upcoming));
   const divisible = round2(available - held);
-  const stage = getStage(reserve.savedMonths);
-  // Quanto a reserva ainda aceita até ficar cheia; `null` sem gastos fixos para medir.
+  // A mesma base do card "Reserva": fixos mais as parcelas do mês (pedido do dono, 2026-12-23).
+  const stage = getStage(reserve.commitmentMonths);
+  // Quanto a reserva ainda aceita até ficar cheia; `null` sem gasto para medir.
   const reserveMissing =
-    reserve.fixedMonthly > 0
-      ? round2(Math.max(0, reserve.fixedMonthly * RESERVE_TARGET_MONTHS - reserve.saved))
+    reserve.commitmentMonthly > 0
+      ? round2(Math.max(0, reserve.commitmentMonthly * RESERVE_TARGET_MONTHS - reserve.saved))
       : null;
   const reserveGoal = getReserveGoal(reserve);
 

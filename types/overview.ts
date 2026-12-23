@@ -74,7 +74,7 @@ export interface SurplusShare {
 
 /** A meta da reserva que o card mostra: o primeiro marco ainda não alcançado. */
 export interface ReserveGoal {
-  /** Meses de gastos fixos do marco. */
+  /** Meses de fixos e parcelas do marco. */
   months: number;
   amount: number;
   /** Só no último marco: já foi alcançado e não há próximo. */
@@ -98,7 +98,7 @@ export interface SurplusPlan {
   shares: SurplusShare[];
   /** O que há guardado hoje no mês escolhido. */
   saved: number;
-  /** `null` sem gastos fixos. */
+  /** `null` sem gastos fixos nem parcelas. */
   reserveGoal: ReserveGoal | null;
   /** Meses para chegar à meta guardando o sugerido, sem contar o rendimento. */
   monthsToGoal: number | null;

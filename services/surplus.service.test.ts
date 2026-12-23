@@ -65,6 +65,14 @@ describe("getSurplusPlan", () => {
     expect(planOf(1000, reserveOf(500, 0))?.reserveGoal).toBeNull();
   });
 
+  it("counts the installments in the reserve goal and stage", () => {
+    const reserve = { ...reserveOf(6000), commitmentMonthly: 1500, commitmentMonths: 4 };
+    const plan = planOf(1000, reserve);
+
+    expect(plan?.stage).toBe("building");
+    expect(plan?.reserveGoal).toEqual({ months: 6, amount: 9000, isReached: false });
+  });
+
   it("sends to investments what the reserve doesn't need", () => {
     const plan = planOf(1000, reserveOf(5800));
 

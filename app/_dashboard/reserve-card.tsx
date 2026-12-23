@@ -33,7 +33,7 @@ function Empty({ children }: { children: React.ReactNode }) {
 /**
  * Quantos meses do que sai todo mês (fixos mais as parcelas em andamento) o guardado sustenta: a mesma base do piso
  * da reserva em "Limites", para o número ser igual nas duas páginas (pedido do dono, 2026-12-20). A divisão da sobra
- * continua usando só os fixos, por baixo.
+ * usa a mesma base.
  */
 export function ReserveCard({ reserve, className }: ReserveCardProps) {
   const { saved, assetsAtCost, fixedMonthly, commitmentMonthly, commitmentMonths, commitmentWithAssetsMonths } = reserve;

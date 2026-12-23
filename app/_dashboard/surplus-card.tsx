@@ -56,15 +56,13 @@ function ReserveNote({ plan }: { plan: SurplusPlan }) {
     <>
       <p className="font-medium text-ink">
         {stage === "ready"
-          ? `Reserva de ${RESERVE_TARGET_MONTHS} meses de gastos fixos completa: dá para investir mais e aproveitar mais.`
-          : `Foco: guardar ${reserveGoal.months} meses de gastos fixos`}
+          ? `Reserva de ${RESERVE_TARGET_MONTHS} meses de fixos e parcelas completa: dá para investir mais e aproveitar mais.`
+          : `Foco: guardar ${reserveGoal.months} meses de fixos e parcelas`}
         {stage !== "ready" &&
           (!reserveGoal.isReached && monthsToGoal !== null
             ? ` · ${monthsToGoal === 1 ? "falta 1 mês" : `faltam ${monthsToGoal} meses`} nesse ritmo.`
             : ".")}
       </p>
-      {/* O card "Reserva" mede fixos e parcelas: sem dizer a base, os "6 meses" dos dois parecem se contradizer. */}
-      <p>Aqui a meta conta só os fixos; o card “Reserva” soma também as parcelas em andamento.</p>
     </>
   );
 }
