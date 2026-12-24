@@ -67,9 +67,12 @@ export type SurplusBucket = "reserve" | "buffer" | "invest" | "free";
 
 export interface SurplusShare {
   bucket: SurplusBucket;
-  /** Parte do que há para dividir, de 0 a 100. */
+  /** Parte da sobra antes dos avulsos, de 0 a 100. */
   percent: number;
+  /** O que fica na fatia, já sem os avulsos. */
   amount: number;
+  /** Quanto dos gastos avulsos do mês saiu desta fatia. */
+  usedBySingles: number;
 }
 
 /** A meta da reserva que o card mostra: o primeiro marco ainda não alcançado. */
@@ -84,7 +87,10 @@ export interface ReserveGoal {
 /** A sugestão do que fazer com a sobra do mês. */
 export interface SurplusPlan {
   month: MonthKey;
-  /** O que já se tem no mês (ganho lançado − gastos); negativo quando falta. Nunca a sobra prevista. */
+  /**
+   * O que já se tem no mês: ganho lançado − fixos e parcelas; negativo quando falta. Nunca a sobra prevista. Os avulsos
+   * ficam de fora: é a sobra que paga por eles.
+   */
   surplus: number;
   /** O ciclo já fechou: a sobra é a que de fato houve. */
   isClosed: boolean;
@@ -92,10 +98,15 @@ export interface SurplusPlan {
   held: number;
   /** O primeiro desses meses. */
   heldFor: MonthKey | null;
-  /** surplus − held, nunca negativo: o que as partes somam. */
+  /** surplus − held, nunca negativo: a base dos percentuais. */
   divisible: number;
   stage: SurplusStage;
+  /** Somam `divisible` − `singles`: os avulsos já saíram, primeiro da fatia livre. Vazio se eles usam tudo. */
   shares: SurplusShare[];
+  /** Os gastos avulsos do mês, pagos pela sobra. */
+  singles: number;
+  /** Quanto falta para pagar tudo, avulsos inclusive; 0 quando a sobra dá conta. */
+  missing: number;
   /** O que há guardado hoje no mês escolhido. */
   saved: number;
   /** `null` sem gastos fixos nem parcelas. */

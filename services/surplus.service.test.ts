@@ -25,8 +25,8 @@ const reserveOf = (saved: number, fixedMonthly = 1000): Reserve => ({
   hasAnything: saved > 0,
 });
 
-const planOf = (surplus: number, reserve: Reserve, upcoming: MonthBalance[] = []) =>
-  getSurplusPlan({ balance: balanceOf(surplus), close: null, reserve, upcoming, hourlyRate: 24 });
+const planOf = (surplus: number, reserve: Reserve, upcoming: MonthBalance[] = [], singles = 0) =>
+  getSurplusPlan({ balance: balanceOf(surplus), close: null, reserve, singles, upcoming, hourlyRate: 24 });
 
 const amounts = (plan: ReturnType<typeof planOf>) =>
   Object.fromEntries((plan?.shares ?? []).map((share) => [share.bucket, share.amount]));
@@ -86,6 +86,33 @@ describe("getSurplusPlan", () => {
     expect(total).toBe(33333);
   });
 
+  it("takes the one-off expenses only from the free slice", () => {
+    // 960 restam depois de 40 de avulsos: a sobra é 1000, e só o livre fica menor.
+    const plan = planOf(960, reserveOf(2000), [], 40);
+
+    expect(plan).toMatchObject({ surplus: 1000, divisible: 1000, missing: 0 });
+    expect(amounts(plan)).toEqual({ reserve: 700, invest: 200, free: 60 });
+    expect(plan?.shares.find((share) => share.bucket === "free")).toMatchObject({ percent: 10, usedBySingles: 40 });
+  });
+
+  it("takes from the other slices, the reserve last, what the free one can't pay", () => {
+    expect(amounts(planOf(850, reserveOf(0), [], 150))).toEqual({ reserve: 700, buffer: 150, free: 0 });
+    expect(amounts(planOf(600, reserveOf(2000), [], 400))).toEqual({ reserve: 600, invest: 0, free: 0 });
+  });
+
+  it("splits nothing when the one-off expenses pass the surplus, and says how much is missing", () => {
+    // Sobram 100 dos fixos e parcelas, contra 220 de avulsos.
+    const plan = planOf(-120, reserveOf(0), [], 220);
+
+    expect(plan).toMatchObject({ surplus: 100, shares: [], held: 0, missing: 120, hoursToCover: 5 });
+  });
+
+  it("holds back only what is left after the one-off expenses", () => {
+    const plan = planOf(100, reserveOf(0), [balanceOf(-400, "2027-01")], 50);
+
+    expect(plan).toMatchObject({ surplus: 150, held: 100, divisible: 50, shares: [] });
+  });
+
   it("holds back what the next months can't pay by themselves", () => {
     const plan = planOf(1000, reserveOf(0), [balanceOf(100, "2027-01"), balanceOf(-400, "2027-02")]);
 
@@ -111,7 +138,7 @@ describe("getSurplusPlan", () => {
   it("uses what was already earned, not the forecast, while part of the salary is still expected", () => {
     // Previsto 3000 − 2000 de gastos = 1000, mas só 2500 entraram: a sobra de agora é 500.
     const balance: MonthBalance = { ...balanceOf(1000), earned: 2500 };
-    const plan = getSurplusPlan({ balance, close: null, reserve: reserveOf(0), upcoming: [], hourlyRate: 24 });
+    const plan = getSurplusPlan({ balance, close: null, reserve: reserveOf(0), singles: 0, upcoming: [], hourlyRate: 24 });
 
     expect(plan?.surplus).toBe(500);
     expect(plan?.divisible).toBe(500);
@@ -119,7 +146,7 @@ describe("getSurplusPlan", () => {
 
   it("counts nothing as earned when no day was logged yet, but the salary is projected", () => {
     const balance: MonthBalance = { ...balanceOf(1000), earned: null };
-    const plan = getSurplusPlan({ balance, close: null, reserve: reserveOf(0), upcoming: [], hourlyRate: 24 });
+    const plan = getSurplusPlan({ balance, close: null, reserve: reserveOf(0), singles: 0, upcoming: [], hourlyRate: 24 });
 
     expect(plan?.surplus).toBe(-2000);
     expect(plan?.shares).toEqual([]);
@@ -128,6 +155,6 @@ describe("getSurplusPlan", () => {
   it("has nothing to say without a known salary", () => {
     const balance: MonthBalance = { ...balanceOf(0), income: null, earned: null, balance: null };
 
-    expect(getSurplusPlan({ balance, close: null, reserve: reserveOf(0), upcoming: [], hourlyRate: 24 })).toBeNull();
+    expect(getSurplusPlan({ balance, close: null, reserve: reserveOf(0), singles: 0, upcoming: [], hourlyRate: 24 })).toBeNull();
   });
 });

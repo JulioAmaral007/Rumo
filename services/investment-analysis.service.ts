@@ -121,8 +121,8 @@ function availableSection({ surplus }: Pick<AnalysisInput, "surplus">): string[]
   }
 
   const month = monthName(surplus.month);
-  if (surplus.surplus <= 0) {
-    const shortfall = surplus.surplus < 0 ? `: faltam ${money(-surplus.surplus)} para fechar as contas` : "";
+  if (surplus.surplus <= surplus.singles) {
+    const shortfall = surplus.missing > 0 ? `: faltam ${money(surplus.missing)} para fechar as contas` : "";
     return [
       AVAILABLE_TITLE,
       `Em ${month} não sobra nada${shortfall}. Não há dinheiro novo para aportar neste mês; o plano de aporte deve partir de zero agora e dizer o que fazer quando voltar a sobrar.`,
@@ -134,8 +134,8 @@ function availableSection({ surplus }: Pick<AnalysisInput, "surplus">): string[]
   const toReserve = amountOf("reserve");
   const toInvest = amountOf("invest");
   const kind = surplus.isClosed
-    ? "o que de fato sobrou, ciclo fechado"
-    : "o que já foi ganho menos os gastos do mês, ciclo aberto";
+    ? "o que foi ganho menos fixos e parcelas, ciclo fechado"
+    : "o que já foi ganho menos fixos e parcelas, ciclo aberto";
   const shares = surplus.shares.filter((item) => item.amount > 0);
 
   return [
@@ -145,6 +145,11 @@ function availableSection({ surplus }: Pick<AnalysisInput, "surplus">): string[]
     ...(surplus.held > 0 && surplus.heldFor
       ? [
           `- Antes de dividir, ${money(surplus.held)} ficam separados para ${monthName(surplus.heldFor)}, que não fecha só com o salário dele.`,
+        ]
+      : []),
+    ...(surplus.singles > 0
+      ? [
+          `- Os gastos avulsos do mês (${money(surplus.singles)}) saem dessa sobra, primeiro da fatia livre; os valores abaixo são o que resta em cada uma.`,
         ]
       : []),
     "",

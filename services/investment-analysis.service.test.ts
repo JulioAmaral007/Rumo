@@ -130,18 +130,20 @@ describe("buildAnalysisPrompt", () => {
       divisible: 1122.03,
       stage: "building",
       shares: [
-        { bucket: "reserve", percent: 50, amount: 561.03 },
-        { bucket: "invest", percent: 20, amount: 224.4 },
-        { bucket: "buffer", percent: 20, amount: 224.4 },
-        { bucket: "free", percent: 10, amount: 112.2 },
+        { bucket: "reserve", percent: 50, amount: 561.03, usedBySingles: 0 },
+        { bucket: "invest", percent: 20, amount: 224.4, usedBySingles: 0 },
+        { bucket: "buffer", percent: 20, amount: 224.4, usedBySingles: 0 },
+        { bucket: "free", percent: 10, amount: 112.2, usedBySingles: 0 },
       ],
+      singles: 0,
+      missing: 0,
       saved: 3611.89,
       reserveGoal: { months: 3, amount: 7270.05, isReached: false },
       monthsToGoal: 7,
       hoursToCover: null,
     };
     const withSurplus = buildAnalysisPrompt(makeInput({ surplus }));
-    expect(withSurplus).toContain("- Sobra de dezembro: R$ 1.122,03 (o que já foi ganho menos os gastos do mês, ciclo aberto).");
+    expect(withSurplus).toContain("- Sobra de dezembro: R$ 1.122,03 (o que já foi ganho menos fixos e parcelas, ciclo aberto).");
     expect(withSurplus).toContain("| Folgas e gastos do ano | R$ 224,40 | 20% |");
     expect(withSurplus).toContain(
       "**Para aportar em dezembro: R$ 561,03 na reserva de emergência (liquidez diária, a CDI) e R$ 224,40 em investimentos de longo prazo, R$ 785,43 no total.**"
@@ -160,6 +162,8 @@ describe("buildAnalysisPrompt", () => {
           divisible: 0,
           stage: "start",
           shares: [],
+          singles: 0,
+          missing: 200,
           saved: 0,
           reserveGoal: null,
           monthsToGoal: null,

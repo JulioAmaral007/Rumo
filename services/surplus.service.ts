@@ -59,6 +59,9 @@ const SPLITS: Record<SurplusStage, Slice[]> = {
   ],
 };
 
+/** De onde saem os gastos avulsos: da fatia livre e, se ela não bastar, das outras, da menos urgente à reserva. */
+const SINGLES_ORDER: SurplusBucket[] = ["free", "buffer", "invest", "reserve"];
+
 /** Sem gastos fixos nem parcelas não há como medir a reserva: vale o meio do caminho. */
 function getStage(savedMonths: number | null): SurplusStage {
   if (savedMonths === null) return "building";
@@ -89,6 +92,7 @@ function split(amount: number, slices: Slice[]): SurplusShare[] {
   return slices.map((slice, index) => ({
     ...slice,
     amount: (parts[index] + (index === 0 ? leftover : 0)) / 100,
+    usedBySingles: 0,
   }));
 }
 
@@ -103,6 +107,7 @@ function capReserve(shares: SurplusShare[], missing: number, total: number): Sur
     bucket,
     amount,
     percent: Math.round((amount / total) * 100),
+    usedBySingles: 0,
   });
   const capped = shares.map((share) => {
     if (share.bucket === "reserve") return withAmount("reserve", missing);
@@ -110,6 +115,25 @@ function capReserve(shares: SurplusShare[], missing: number, total: number): Sur
   });
   // Na primeira fase não há fatia de investimento: ela nasce só para receber o excedente.
   return invest ? capped : [...capped, withAmount("invest", excess)];
+}
+
+/**
+ * O gasto avulso é dinheiro livre já usado: sai da fatia livre, não de todas (pedido do dono, 2026-12-24). O que passar
+ * dela sai das seguintes, para as partes continuarem somando o que de fato há.
+ */
+function deductSingles(shares: SurplusShare[], singles: number): SurplusShare[] {
+  let remaining = singles;
+  const used = new Map<SurplusBucket, number>();
+  for (const bucket of SINGLES_ORDER) {
+    const amount = shares.find((share) => share.bucket === bucket)?.amount ?? 0;
+    const taken = Math.min(amount, remaining);
+    used.set(bucket, taken);
+    remaining = round2(remaining - taken);
+  }
+  return shares.map((share) => {
+    const usedBySingles = used.get(share.bucket) ?? 0;
+    return { ...share, amount: round2(share.amount - usedBySingles), usedBySingles };
+  });
 }
 
 function getReserveGoal({ saved, commitmentMonthly }: Reserve): ReserveGoal | null {
@@ -125,21 +149,34 @@ interface SurplusInput {
   /** Só existe num ciclo já fechado: aí vale o que de fato sobrou. */
   close: MonthClose | null;
   reserve: Reserve;
+  /** Os gastos avulsos do mês (já dentro de `balance.expenses`). */
+  singles: number;
   /** Os saldos dos meses seguintes ao escolhido, em ordem. */
   upcoming: MonthBalance[];
   hourlyRate: number;
 }
 
 /** `null` quando não se sabe o salário do mês (mês passado sem lançamentos). */
-export function getSurplusPlan({ balance, close, reserve, upcoming, hourlyRate }: SurplusInput): SurplusPlan | null {
-  // Sem salário conhecido não há o que dividir; com ele, vale o que já se tem (o ganho lançado menos os gastos), e não
+export function getSurplusPlan({
+  balance,
+  close,
+  reserve,
+  singles,
+  upcoming,
+  hourlyRate,
+}: SurplusInput): SurplusPlan | null {
+  // Sem salário conhecido não há o que dividir; com ele, vale o que já se tem (o ganho lançado menos as contas), e não
   // a sobra prevista (pedido do dono, 2026-12-21): o que ainda não entrou só aparece quando entrar.
   if (balance.balance === null) return null;
-  const surplus = close ? close.left : round2((balance.earned ?? 0) - balance.expenses);
+  const afterSingles = close ? close.left : round2((balance.earned ?? 0) - balance.expenses);
+  // O avulso é pago pela sobra, então não a diminui (pedido do dono, 2026-12-24).
+  const surplus = round2(afterSingles + singles);
+  const missing = Math.max(0, round2(-afterSingles));
 
-  const available = Math.max(0, surplus);
+  // Só dá para separar o que resta depois dos avulsos, que já foram gastos.
+  const available = Math.max(0, afterSingles);
   const held = Math.min(available, getUpcomingNeed(upcoming));
-  const divisible = round2(available - held);
+  const divisible = Math.max(0, round2(surplus - held));
   // A mesma base do card "Reserva": fixos mais as parcelas do mês (pedido do dono, 2026-12-23).
   const stage = getStage(reserve.commitmentMonths);
   // Quanto a reserva ainda aceita até ficar cheia; `null` sem gasto para medir.
@@ -149,8 +186,9 @@ export function getSurplusPlan({ balance, close, reserve, upcoming, hourlyRate }
       : null;
   const reserveGoal = getReserveGoal(reserve);
 
-  let shares = divisible > 0 ? split(divisible, SPLITS[stage]) : [];
+  let shares = divisible > singles ? split(divisible, SPLITS[stage]) : [];
   if (reserveMissing !== null) shares = capReserve(shares, reserveMissing, divisible);
+  shares = deductSingles(shares, singles);
   const toReserve = shares.find((share) => share.bucket === "reserve")?.amount ?? 0;
 
   const goalMissing = reserveGoal ? round2(Math.max(0, reserveGoal.amount - reserve.saved)) : 0;
@@ -164,9 +202,11 @@ export function getSurplusPlan({ balance, close, reserve, upcoming, hourlyRate }
     divisible,
     stage,
     shares,
+    singles,
+    missing,
     saved: reserve.saved,
     reserveGoal,
     monthsToGoal: toReserve > 0 && goalMissing > 0 ? Math.ceil(goalMissing / toReserve) : null,
-    hoursToCover: !close && surplus < 0 && hourlyRate > 0 ? Math.ceil(-surplus / hourlyRate) : null,
+    hoursToCover: !close && missing > 0 && hourlyRate > 0 ? Math.ceil(missing / hourlyRate) : null,
   };
 }

@@ -28,6 +28,7 @@ export function getMonthSurplusPlan({ income, expenses, reserve, month, today }:
     balance: incomeService.getBalance(income, monthSummary, today),
     close: overviewService.getMonthClose(earnings, monthSummary, today),
     reserve,
+    singles: monthSummary.singleTotal,
     upcoming: incomeService.getBalances(income, upcoming, today),
     hourlyRate: income.hourlyRate,
   });

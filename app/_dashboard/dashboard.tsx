@@ -116,6 +116,7 @@ export function Dashboard() {
             balance,
             close,
             reserve,
+            singles: summary.singleTotal,
             upcoming: incomeService.getBalances(income, upcoming, todayDate),
             hourlyRate: income.hourlyRate,
           })
