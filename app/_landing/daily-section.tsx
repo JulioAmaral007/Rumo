@@ -13,8 +13,8 @@ const WORK_DAYS = getWorkDates(EXAMPLE_MONTH).length;
 // A divisão que o app sugere para quem já tem de 1 a 6 meses de reserva, sobre a sobra do exemplo (R$ 2.100).
 const SPLIT = [
   { bucket: "reserve", value: 1470 },
-  { bucket: "invest", value: 420 },
-  { bucket: "free", value: 210 },
+  { bucket: "invest", value: 315 },
+  { bucket: "free", value: 315 },
 ] as const;
 
 const DEMO = "flex flex-col gap-2.5 rounded-[22px] bg-sunken p-6 lg:min-h-[332px]";

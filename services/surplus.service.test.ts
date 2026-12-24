@@ -44,7 +44,7 @@ describe("getSurplusPlan", () => {
     const plan = planOf(1000, reserveOf(2000));
 
     expect(plan?.stage).toBe("building");
-    expect(amounts(plan)).toEqual({ reserve: 700, invest: 200, free: 100 });
+    expect(amounts(plan)).toEqual({ reserve: 700, invest: 150, free: 150 });
   });
 
   it("stops feeding a full reserve", () => {
@@ -76,7 +76,7 @@ describe("getSurplusPlan", () => {
   it("sends to investments what the reserve doesn't need", () => {
     const plan = planOf(1000, reserveOf(5800));
 
-    expect(amounts(plan)).toEqual({ reserve: 200, invest: 700, free: 100 });
+    expect(amounts(plan)).toEqual({ reserve: 200, invest: 650, free: 150 });
   });
 
   it("adds up to the surplus to the cent", () => {
@@ -91,8 +91,8 @@ describe("getSurplusPlan", () => {
     const plan = planOf(960, reserveOf(2000), [], 40);
 
     expect(plan).toMatchObject({ surplus: 1000, divisible: 1000, missing: 0 });
-    expect(amounts(plan)).toEqual({ reserve: 700, invest: 200, free: 60 });
-    expect(plan?.shares.find((share) => share.bucket === "free")).toMatchObject({ percent: 10, usedBySingles: 40 });
+    expect(amounts(plan)).toEqual({ reserve: 700, invest: 150, free: 110 });
+    expect(plan?.shares.find((share) => share.bucket === "free")).toMatchObject({ percent: 15, usedBySingles: 40 });
   });
 
   it("takes from the other slices, the reserve last, what the free one can't pay", () => {

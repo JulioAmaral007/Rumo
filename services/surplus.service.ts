@@ -49,8 +49,9 @@ const SPLITS: Record<SurplusStage, Slice[]> = {
   ],
   building: [
     { bucket: "reserve", percent: 70 },
-    { bucket: "invest", percent: 20 },
-    { bucket: "free", percent: 10 },
+    // 15 e 15 a pedido do dono (2026-12-24); eram 20 e 10.
+    { bucket: "invest", percent: 15 },
+    { bucket: "free", percent: 15 },
   ],
   ready: [
     { bucket: "invest", percent: 50 },
