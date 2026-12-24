@@ -24,7 +24,7 @@ function InstallmentTrack({ occurrence }: { occurrence: Occurrence }) {
   const ending = lastMonth === month ? "última" : lastMonth ? `até ${monthShortLabel(lastMonth)}` : null;
 
   return (
-    <span className="flex items-center gap-3 pb-3.5 pl-[38px]">
+    <span className="flex items-center -mt-1 gap-3 pb-2.5 pl-[38px]">
       <span className="flex min-w-0 flex-1 gap-[3px]" aria-hidden>
         {Array.from({ length: expense.installments }, (_, index) => (
           <span
@@ -68,7 +68,7 @@ export function BillRow({ occurrence }: { occurrence: Occurrence }) {
 
   return (
     <li className="group animate-fade border-t border-line">
-      <div className="flex min-h-12 items-center gap-3">
+      <div className="flex min-h-11 items-center gap-3">
         <span className="flex w-[26px] flex-none justify-center">
           <ToggleCheck checked={paid} onClick={handleTogglePaid} aria-label={`${expense.name}: pago`} />
         </span>
@@ -76,7 +76,7 @@ export function BillRow({ occurrence }: { occurrence: Occurrence }) {
           type="button"
           onClick={() => setIsEditing(true)}
           title="Editar"
-          className="flex min-h-12 min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-md py-1.5 text-left"
+          className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-md py-1.5 text-left"
         >
           <span className={cn("min-w-0 flex-1 text-[15px] font-medium break-words", paid ? "text-faint" : "text-ink")}>
             {expense.name}

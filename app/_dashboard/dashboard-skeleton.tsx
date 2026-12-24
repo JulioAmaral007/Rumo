@@ -39,7 +39,7 @@ export function DashboardSkeleton() {
 
           <SkeletonCard className="[grid-area:bills]">
             <SkeletonHeading />
-            <Bone className="h-[60px] w-full rounded-[16px]" />
+            <Bone className="h-11 w-full rounded-[16px]" />
             <SkeletonRows count={5} />
           </SkeletonCard>
 
