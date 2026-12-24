@@ -386,13 +386,17 @@ Computed, never stored (`services/overview.service.ts`, types in `types/overview
 - **The surplus split** (`surplus-column.tsx`, the last column of "Para onde vai o salário"; it was its own card, "O que
   fazer com a sobra", until the December 2026 design; `services/surplus.service.ts`, only with expenses and a known
   salary): a suggested split of the surplus **the person already has** (owner's request, 2026-12-21: what was logged minus
-  the month's expenses, **not** the forecast; with nothing logged yet it is the expenses as a shortfall, "Falta até
+  the month's fixed expenses and installments, **not** the forecast; with nothing logged yet it is those as a shortfall, "Falta até
   agora"); in a closed cycle, what was actually left, under "Sobrou" / "Faltou". The percentages are **rules of thumb,
   not research findings** (the card says it's not advice), fixed in `SPLITS`, by reserve stage (savings ÷ fixed expenses
   plus the month's installments, `commitmentMonths`): under 1 month 70 reserve / 20 time off and year's costs / 10 free;
-  1 to 6 months 70 reserve / 20 invest / 10 free; 6 or more 50 invest / 30 / 20 free. Without fixed expenses or
+  1 to 6 months 70 reserve / 15 invest / 15 free (owner's request, 2026-12-24); 6 or more 50 invest / 30 / 20 free. Without fixed expenses or
   installments the middle one is used. The reserve never gets more than what is missing for 6 months (the rest goes to
-  invest). The note shows one reserve goal at a time (3, then 6, then 12 months, `reserveGoal`). **Before the split**, it
+  invest). **One-off expenses are paid by the surplus, so they don't reduce it** (owner's request, 2026-12-24;
+  `deductSingles`, tested): the column's surplus is what was logged minus fixed and installments, and the one-offs are taken from "Livre" and, only when it runs out, from
+  "Folgas", "Investir" and the reserve, in that order, so the slices add up to the money that is really
+  left (`SurplusShare.usedBySingles`). When they pass the surplus there is no split and the column says how much is missing
+  (`SurplusPlan.missing`). The hero, the salary bar and the forecast still subtract them: they show cash, not the split. The note shows one reserve goal at a time (3, then 6, then 12 months, `reserveGoal`). **Before the split**, it
   holds back what the next 6 months can't pay by themselves (the lowest point of their running balance). With a shortfall
   there is no split: extra hours that cover it, and using the savings before the card's revolving credit. Not stored and
   not a goal: the app doesn't track whether it was followed.
@@ -466,9 +470,16 @@ titles are sentences that answer the card's question, with an icon beside them (
   "Salvar", the timer, and "Não trabalhei" / "Apagar" beside the date), for today or the day picked in the strip, and at the foot
   `coverage-block.tsx` (`getCoverage`: how many work days still pay the bills, one block per cycle workday, the new hours
   per day that close the plan, `getCatchUp`, and how much was already recovered).
-- `bills-card.tsx` (`bills`, "Para onde vai o salário"): the salary bar (fixed, installments, one-off, surplus), then the
-  month's bills in columns to mark as paid (`bill-row.tsx`; an installment has one small block per installment) with
-  "N de M contas pagas · faltam R$ X até dd/mm", and the surplus column. Lists are biggest first: **no sort button, no
+- `bills-card.tsx` (`bills`, "Para onde vai o salário"; redrawn 2026-12-24 at the owner's request): `salary-bar.tsx` with
+  the whole month's salary (forecast), bills (fixed, installments) and, after a wider gap, the surplus (what remains,
+  one-offs), then **three columns: Fixos, Parcelas with the one-offs under it, and Sobra** (owner's request; from a card width of `@4xl`; at half
+  width the surplus goes below, across both; one column on phones). The bills are marked as paid there (`bill-group.tsx`,
+  `bill-row.tsx`; an installment has one small block per installment). The surplus column (`surplus-column.tsx`) has the
+  surplus so far, the sum that gives it, "Sobrou líquido" (after the one-offs; only when there are any), "Como dividir"
+  (one bar per slice, lime for what remains and `single` for what the one-offs used; advice instead when money is
+  missing). The one-offs list says who pays for them in its title (`getSinglesTitle`). Keep it compact: the owner asked for a
+  shorter card. "N de M contas pagas · faltam R$ X até dd/mm" counts all of them.
+  Lists are biggest first: **no sort button, no
   paid/pending filter** (don't bring either back).
 - `forecast-card.tsx` (`forecast`, `forecast-columns.ts`, `forecast-bars.tsx`): 6 or 12 months from the selected one, the
   title saying how much can be saved. Read-only, no drag or hover: each column has the surplus above the month's name and
