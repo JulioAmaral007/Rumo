@@ -59,8 +59,8 @@ export interface ReserveCheck {
   withInstallments: boolean;
 }
 
-/** Em que ponto está a reserva: menos de 1 mês de fixos, de 1 a 6, ou 6 ou mais. */
-export type SurplusStage = "start" | "building" | "ready";
+/** Em que ponto está a reserva: menos de 6 meses de fixos e parcelas, ou 6 ou mais. */
+export type SurplusStage = "building" | "ready";
 
 /** Os destinos da sobra: reserva, folgas e meses fracos, investimento, gastos do ano e dinheiro livre. */
 export type SurplusBucket = "reserve" | "buffer" | "invest" | "free";

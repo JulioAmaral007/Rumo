@@ -32,19 +32,17 @@ const amounts = (plan: ReturnType<typeof planOf>) =>
   Object.fromEntries((plan?.shares ?? []).map((share) => [share.bucket, share.amount]));
 
 describe("getSurplusPlan", () => {
-  it("puts most of it in the reserve while there is less than a month saved", () => {
-    const plan = planOf(1000, reserveOf(0));
+  it("puts 80% in the reserve and leaves the rest free until the reserve is full", () => {
+    const empty = planOf(1000, reserveOf(0));
 
-    expect(plan?.stage).toBe("start");
-    expect(amounts(plan)).toEqual({ reserve: 700, buffer: 200, free: 100 });
-    expect(plan?.monthsToGoal).toBe(5);
+    expect(empty?.stage).toBe("building");
+    expect(amounts(empty)).toEqual({ reserve: 800, free: 200 });
+    expect(empty?.monthsToGoal).toBe(4);
+    expect(amounts(planOf(1000, reserveOf(2000)))).toEqual({ reserve: 800, free: 200 });
   });
 
-  it("starts investing while the reserve is being completed", () => {
-    const plan = planOf(1000, reserveOf(2000));
-
-    expect(plan?.stage).toBe("building");
-    expect(amounts(plan)).toEqual({ reserve: 700, invest: 150, free: 150 });
+  it("uses the same split without fixed expenses to measure the reserve", () => {
+    expect(amounts(planOf(1000, reserveOf(500, 0)))).toEqual({ reserve: 800, free: 200 });
   });
 
   it("stops feeding a full reserve", () => {
@@ -76,7 +74,7 @@ describe("getSurplusPlan", () => {
   it("sends to investments what the reserve doesn't need", () => {
     const plan = planOf(1000, reserveOf(5800));
 
-    expect(amounts(plan)).toEqual({ reserve: 200, invest: 650, free: 150 });
+    expect(amounts(plan)).toEqual({ reserve: 200, invest: 600, free: 200 });
   });
 
   it("adds up to the surplus to the cent", () => {
@@ -91,13 +89,13 @@ describe("getSurplusPlan", () => {
     const plan = planOf(960, reserveOf(2000), [], 40);
 
     expect(plan).toMatchObject({ surplus: 1000, divisible: 1000, missing: 0 });
-    expect(amounts(plan)).toEqual({ reserve: 700, invest: 150, free: 110 });
-    expect(plan?.shares.find((share) => share.bucket === "free")).toMatchObject({ percent: 15, usedBySingles: 40 });
+    expect(amounts(plan)).toEqual({ reserve: 800, free: 160 });
+    expect(plan?.shares.find((share) => share.bucket === "free")).toMatchObject({ percent: 20, usedBySingles: 40 });
   });
 
   it("takes from the other slices, the reserve last, what the free one can't pay", () => {
-    expect(amounts(planOf(850, reserveOf(0), [], 150))).toEqual({ reserve: 700, buffer: 150, free: 0 });
-    expect(amounts(planOf(600, reserveOf(2000), [], 400))).toEqual({ reserve: 600, invest: 0, free: 0 });
+    expect(amounts(planOf(600, reserveOf(2000), [], 400))).toEqual({ reserve: 600, free: 0 });
+    expect(amounts(planOf(400, reserveOf(6000), [], 600))).toEqual({ invest: 400, buffer: 0, free: 0 });
   });
 
   it("splits nothing when the one-off expenses pass the surplus, and says how much is missing", () => {

@@ -32,8 +32,6 @@ export const SURPLUS_LOOKAHEAD_MONTHS = 6;
 export const RESERVE_TARGET_MONTHS = 6;
 /** As metas mostradas, uma de cada vez: os mesmos marcos do card "Reserva". Não mudam a divisão. */
 const RESERVE_GOAL_MONTHS = [3, RESERVE_TARGET_MONTHS, 12];
-/** Abaixo disso a reserva é a urgência: qualquer imprevisto vira dívida. */
-const STARTER_MONTHS = 1;
 
 interface Slice {
   bucket: SurplusBucket;
@@ -42,16 +40,10 @@ interface Slice {
 
 /** Percentuais de cada fase, somando 100. O primeiro de cada lista recebe os centavos que sobram do arredondamento. */
 const SPLITS: Record<SurplusStage, Slice[]> = {
-  start: [
-    { bucket: "reserve", percent: 70 },
-    { bucket: "buffer", percent: 20 },
-    { bucket: "free", percent: 10 },
-  ],
+  // Só reserva e livre até ela ficar cheia, a pedido do dono (2026-12-26): investir começa depois.
   building: [
-    { bucket: "reserve", percent: 70 },
-    // 15 e 15 a pedido do dono (2026-12-24); eram 20 e 10.
-    { bucket: "invest", percent: 15 },
-    { bucket: "free", percent: 15 },
+    { bucket: "reserve", percent: 80 },
+    { bucket: "free", percent: 20 },
   ],
   ready: [
     { bucket: "invest", percent: 50 },
@@ -63,11 +55,9 @@ const SPLITS: Record<SurplusStage, Slice[]> = {
 /** De onde saem os gastos avulsos: da fatia livre e, se ela não bastar, das outras, da menos urgente à reserva. */
 const SINGLES_ORDER: SurplusBucket[] = ["free", "buffer", "invest", "reserve"];
 
-/** Sem gastos fixos nem parcelas não há como medir a reserva: vale o meio do caminho. */
+/** Sem gastos fixos nem parcelas não há como medir a reserva: vale como se ainda não estivesse cheia. */
 function getStage(savedMonths: number | null): SurplusStage {
-  if (savedMonths === null) return "building";
-  if (savedMonths < STARTER_MONTHS) return "start";
-  return savedMonths < RESERVE_TARGET_MONTHS ? "building" : "ready";
+  return savedMonths === null || savedMonths < RESERVE_TARGET_MONTHS ? "building" : "ready";
 }
 
 /**
@@ -114,7 +104,7 @@ function capReserve(shares: SurplusShare[], missing: number, total: number): Sur
     if (share.bucket === "reserve") return withAmount("reserve", missing);
     return share.bucket === "invest" ? withAmount("invest", round2(share.amount + excess)) : share;
   });
-  // Na primeira fase não há fatia de investimento: ela nasce só para receber o excedente.
+  // Enquanto a reserva enche não há fatia de investimento: ela nasce só para receber o excedente.
   return invest ? capped : [...capped, withAmount("invest", excess)];
 }
 

@@ -160,7 +160,7 @@ describe("buildAnalysisPrompt", () => {
           held: 0,
           heldFor: null,
           divisible: 0,
-          stage: "start",
+          stage: "building",
           shares: [],
           singles: 0,
           missing: 200,
