@@ -10,11 +10,10 @@ import { EXAMPLE, EXAMPLE_DAILY, EXAMPLE_LOGGED_DAYS, EXAMPLE_MONTH } from "./la
 import { PANEL, SectionHead, WRAP, formatWhole } from "./landing-ui";
 
 const WORK_DAYS = getWorkDates(EXAMPLE_MONTH).length;
-// A divisão que o app sugere para quem já tem de 1 a 6 meses de reserva, sobre a sobra do exemplo (R$ 2.100).
+// A divisão que o app sugere para quem ainda não tem 6 meses de reserva, sobre a sobra do exemplo (R$ 2.100).
 const SPLIT = [
-  { bucket: "reserve", value: 1470 },
-  { bucket: "invest", value: 315 },
-  { bucket: "free", value: 315 },
+  { bucket: "reserve", value: 1680 },
+  { bucket: "free", value: 420 },
 ] as const;
 
 const DEMO = "flex flex-col gap-2.5 rounded-[22px] bg-sunken p-6 lg:min-h-[332px]";
