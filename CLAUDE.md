@@ -389,9 +389,9 @@ Computed, never stored (`services/overview.service.ts`, types in `types/overview
   the month's fixed expenses and installments, **not** the forecast; with nothing logged yet it is those as a shortfall, "Falta até
   agora"); in a closed cycle, what was actually left, under "Sobrou" / "Faltou". The percentages are **rules of thumb,
   not research findings** (the card says it's not advice), fixed in `SPLITS`, by reserve stage (savings ÷ fixed expenses
-  plus the month's installments, `commitmentMonths`): under 1 month 70 reserve / 20 time off and year's costs / 10 free;
-  1 to 6 months 70 reserve / 15 invest / 15 free (owner's request, 2026-12-24); 6 or more 50 invest / 30 / 20 free. Without fixed expenses or
-  installments the middle one is used. The reserve never gets more than what is missing for 6 months (the rest goes to
+  plus the month's installments, `commitmentMonths`): under 6 months **80 reserve / 20 free**, nothing to invest (owner's request, 2026-12-26);
+  6 or more 50 invest / 30 time off and year's costs / 20 free. Without fixed expenses or
+  installments the first one is used. The reserve never gets more than what is missing for 6 months (the rest goes to
   invest). **One-off expenses are paid by the surplus, so they don't reduce it** (owner's request, 2026-12-24;
   `deductSingles`, tested): the column's surplus is what was logged minus fixed and installments, and the one-offs are taken from "Livre" and, only when it runs out, from
   "Folgas", "Investir" and the reserve, in that order, so the slices add up to the money that is really
@@ -591,7 +591,7 @@ tablet the set card comes before the sheet). Card titles are sentences (`CardTit
   split (owner's request, 2026-12-17; `month-surplus.service.ts`), where it goes (international when its floor is out or
   the reserve would break it, otherwise any destination without a cap, `getContributionPlan`), what it does to each limit
   (`getContributionEffects`, tested), "Anotar aporte", and notes (reserve apart, months at this pace, average
-  contribution). With no invest slice it shows what the limits ask. **"Para estudar: cabe em R$ X"**
+  contribution). With no invest slice (the usual case until the reserve is full) it shows what the limits ask. **"Para estudar: cabe em R$ X"**
   (`study-combos.tsx`, `study-combo.service.ts`, tested; the only thing that folds, **starts folded**): up to four combos
   from the latest research, in whole units within the amount, stocks and FIIs only below their ceiling, with a warning
   when a cap would be passed.
