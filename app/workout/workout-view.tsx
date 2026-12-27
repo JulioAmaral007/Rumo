@@ -132,24 +132,25 @@ export function WorkoutView() {
     [workout, month, isPastMonth]
   );
 
+  // As funções de estado nunca mudam; estão nas dependências porque o compilador do React as exige ali.
   const selectExercise = useCallback((id: string) => {
     setPickedId(id);
     if (window.matchMedia(STACKED_QUERY).matches) scrollTo(document.getElementById("anotar"), "start");
-  }, []);
+  }, [setPickedId]);
   const selectSession = useCallback((id: SessionId) => {
     setPickedSession(id);
     setPickedId(null);
-  }, []);
+  }, [setPickedSession, setPickedId]);
   const pickDay = useCallback(
     (date: string) => {
       setPickedDate(date < today ? date : null);
       setPickedSession(null);
       setPickedId(null);
     },
-    [today]
+    [today, setPickedDate, setPickedSession, setPickedId]
   );
   const backToToday = useCallback(() => pickDay(today), [pickDay, today]);
-  const goToNext = useCallback(() => setPickedId(nextId), [nextId]);
+  const goToNext = useCallback(() => setPickedId(nextId), [nextId, setPickedId]);
   const saveSets = useCallback(
     (exerciseId: string, sets: WorkoutSet[], note: string | null) => {
       // Quem anota fica no exercício: completar as séries não troca o bloco sozinho.
@@ -158,7 +159,7 @@ export function WorkoutView() {
         if (result.error) toast.error(result.error);
       });
     },
-    [logDate]
+    [logDate, setPickedId]
   );
 
   const isReady = stored !== null;

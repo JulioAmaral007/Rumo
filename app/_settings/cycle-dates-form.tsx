@@ -28,8 +28,14 @@ export function CycleDatesForm({ payCycle, month }: CycleDatesFormProps) {
     resolver: zodResolver(cycleDatesInputSchema),
     defaultValues: { month, start: cycle.start, end: cycle.end },
   });
-  const start = useController({ control, name: "start" });
-  const end = useController({ control, name: "end" });
+  const {
+    field: { ref: startRef, ...startField },
+    fieldState: startState,
+  } = useController({ control, name: "start" });
+  const {
+    field: { ref: endRef, ...endField },
+    fieldState: endState,
+  } = useController({ control, name: "end" });
   const values = useWatch({ control });
   const preview = cycleDatesInputSchema.safeParse(values);
   const previous = shiftMonth(month, -1);
@@ -43,28 +49,28 @@ export function CycleDatesForm({ payCycle, month }: CycleDatesFormProps) {
   return (
     <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex w-full flex-col gap-4">
       <div className="grid grid-cols-1 gap-4 @xs:grid-cols-2">
-        <FormField label="Início" htmlFor="cycle-start" error={start.fieldState.error?.message}>
+        <FormField label="Início" htmlFor="cycle-start" error={startState.error?.message}>
           <DatePicker
             id="cycle-start"
-            ref={start.field.ref}
-            value={start.field.value}
-            onChange={start.field.onChange}
-            onBlur={start.field.onBlur}
+            ref={startRef}
+            value={startField.value}
+            onChange={startField.onChange}
+            onBlur={startField.onBlur}
             min={dateInMonth(previous, 2)}
             max={dateInMonth(month, 1)}
-            aria-invalid={start.fieldState.invalid}
+            aria-invalid={startState.invalid}
           />
         </FormField>
-        <FormField label="Fim" htmlFor="cycle-end" error={end.fieldState.error?.message}>
+        <FormField label="Fim" htmlFor="cycle-end" error={endState.error?.message}>
           <DatePicker
             id="cycle-end"
-            ref={end.field.ref}
-            value={end.field.value}
-            onChange={end.field.onChange}
-            onBlur={end.field.onBlur}
+            ref={endRef}
+            value={endField.value}
+            onChange={endField.onChange}
+            onBlur={endField.onBlur}
             min={dateInMonth(month, 1)}
             max={dateInMonth(month, daysInMonth(month))}
-            aria-invalid={end.fieldState.invalid}
+            aria-invalid={endState.invalid}
           />
         </FormField>
       </div>
