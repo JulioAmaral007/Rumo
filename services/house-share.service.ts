@@ -1,0 +1,68 @@
+/**
+ * A parte da casa nos gastos de quem está ligado a ela (`supabase/add-house-link.sql`). A casa mora em outra conta e só
+ * é lida: a linha é calculada a cada leitura, nunca gravada, e por isso não entra no backup.
+ */
+import { dayMonthLabel, monthName, shiftMonth } from "@/lib/month";
+import type { Expense, FixedExpense } from "@/types/expense";
+import type { LinkedHouse } from "@/types/house";
+import type { MonthKey } from "@/types/month";
+
+import { getHouseMonth, getInvoiceCycle, getInvoiceMonth } from "./house-summary.service";
+
+const HOUSE_SHARE_ID = "house-share";
+const HOUSE_SHARE_NAME = "Contas de casa";
+
+export function isHouseShare(expense: Expense): boolean {
+  return expense.id === HOUSE_SHARE_ID;
+}
+
+/**
+ * O mês que serve de base para os que ainda vêm: o último fechado ou, se a casa ainda não tinha nada nele, o atual. O
+ * próprio mês futuro não serve: as compras do cartão dele ainda não existem.
+ */
+function getEstimateBase({ house }: LinkedHouse, today: string): MonthKey {
+  const current = getInvoiceMonth(today);
+  const lastClosed = shiftMonth(current, -1);
+  return getHouseMonth(house, lastClosed).share > 0 ? lastClosed : current;
+}
+
+/** A parte da pessoa como um gasto fixo: o valor real até a fatura aberta e, depois dela, a estimativa. */
+function toExpense(link: LinkedHouse, today: string): FixedExpense {
+  const { house, person, startMonth } = link;
+  const current = getInvoiceMonth(today);
+  const amounts: Record<MonthKey, number> = {};
+  let month = startMonth;
+  for (; month <= current; month = shiftMonth(month, 1)) amounts[month] = getHouseMonth(house, month).share;
+  // O último valor vale para todos os meses seguintes.
+  amounts[month] = getHouseMonth(house, getEstimateBase(link, today)).share;
+
+  return {
+    id: HOUSE_SHARE_ID,
+    kind: "fixed",
+    name: HOUSE_SHARE_NAME,
+    startMonth,
+    endMonth: null,
+    paidMonths: Object.keys(house.settings.paid).filter((key) => house.settings.paid[key]?.includes(person)),
+    amounts,
+    overrides: {},
+    createdAt: "",
+    updatedAt: "",
+    deletedAt: null,
+  };
+}
+
+/** Os gastos da conta mais a parte da casa. Sem vínculo, ou com a casa vazia, devolve os mesmos. */
+export function withHouseShare(expenses: Expense[], link: LinkedHouse | null, today: string): Expense[] {
+  if (!link) return expenses;
+  const share = toExpense(link, today);
+  return Object.values(share.amounts).some((amount) => amount > 0) ? [...expenses, share] : expenses;
+}
+
+/** De onde vem o valor do mês: fatura fechada, ainda aberta ou estimativa. `null` sem vínculo. */
+export function describeHouseShare(link: LinkedHouse | null, month: MonthKey, today: string): string | null {
+  if (!link) return null;
+  const current = getInvoiceMonth(today);
+  if (month < current) return "Fatura da casa fechada";
+  if (month === current) return `Até agora: a fatura da casa fecha em ${dayMonthLabel(getInvoiceCycle(month).end)}`;
+  return `Estimativa, pelo valor de ${monthName(getEstimateBase(link, today))}`;
+}
