@@ -256,6 +256,21 @@ export async function upsertWorkDay(date: string, entry: DayEntry): Promise<void
   );
 }
 
+/** Um dia que já ganhou horas em outro aparelho fica como está: a folga não passa por cima. */
+export async function insertTimeOff(dates: string[]): Promise<void> {
+  const rows = dates.map((date) => fromDayEntry(date, { amount: 0 }));
+  assertSaved(
+    await createClient().from("work_days").upsert(rows, { onConflict: "user_id,day", ignoreDuplicates: true })
+  );
+}
+
+/** Só apaga o que ainda é folga (zero e sem horas), pelo mesmo motivo. */
+export async function deleteTimeOff(dates: string[]): Promise<void> {
+  assertSaved(
+    await createClient().from("work_days").delete().in("day", dates).eq("amount", 0).is("morning_minutes", null)
+  );
+}
+
 export async function deleteWorkDay(date: string): Promise<void> {
   assertSaved(await createClient().from("work_days").delete().eq("day", date));
 }

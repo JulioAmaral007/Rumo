@@ -33,6 +33,21 @@ function withDay(income: Income, date: string, entry: DayEntry | null): Income {
   return { ...income, daily, hours };
 }
 
+/** Folgas planejadas: valor zero, sem horas. */
+export async function saveTimeOff(dates: string[]): Promise<void> {
+  await dataStore.write(
+    (data) => ({ ...data, income: dates.reduce((income, date) => withDay(income, date, { amount: 0 }), data.income) }),
+    () => database.insertTimeOff(dates)
+  );
+}
+
+export async function deleteTimeOff(dates: string[]): Promise<void> {
+  await dataStore.write(
+    (data) => ({ ...data, income: dates.reduce((income, date) => withDay(income, date, null), data.income) }),
+    () => database.deleteTimeOff(dates)
+  );
+}
+
 export async function saveDay(date: string, entry: DayEntry | null): Promise<void> {
   await dataStore.write(
     (data) => ({ ...data, income: withDay(data.income, date, entry) }),

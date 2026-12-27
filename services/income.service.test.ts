@@ -8,9 +8,17 @@ import { getCatchUp, getCoverage, getCycleEarnings, getCycleHours, getRecovery }
 const TODAY = "2026-12-08";
 const WORK = { hourlyRate: 24, hoursPerDay: 8, payCycle: EMPTY_PAY_CYCLE };
 
+/** "Não trabalhei" guarda zero horas; sem elas, o zero seria uma folga planejada. */
+const notWorked = (daily: Income["daily"]): Income["hours"] =>
+  Object.fromEntries(
+    Object.keys(daily)
+      .filter((date) => daily[date] === 0)
+      .map((date) => [date, { morning: 0, afternoon: 0 }])
+  );
+
 // Ciclo de dezembro: começa na quinta, 26/11. Um dia normal vale R$ 192.
 const daysOf = (daily: Income["daily"]) =>
-  getCycleEarnings({ ...WORK, daily, hours: {} }, "2026-12", TODAY).days;
+  getCycleEarnings({ ...WORK, daily, hours: notWorked(daily) }, "2026-12", TODAY).days;
 const recoveryOf = (daily: Income["daily"]) => getRecovery(daysOf(daily));
 const catchUpOf = (daily: Income["daily"], today = TODAY) =>
   getCatchUp(daysOf(daily), recoveryOf(daily), WORK, today);
@@ -95,6 +103,7 @@ describe("horas do ciclo", () => {
         "2026-11-27": { morning: 200, afternoon: 0 },
         // Sábado também conta nas lançadas.
         "2026-11-28": { morning: 120, afternoon: 0 },
+        "2026-12-01": { morning: 0, afternoon: 0 },
       },
     };
     const { days } = getCycleEarnings(income, "2026-12", TODAY);

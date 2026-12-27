@@ -274,7 +274,7 @@ export function InvestmentsView() {
             {hasAny && (
               <WorkMoneyCard
                 work={work}
-                workDays={incomeService.countWorkDays(month, stored.income.payCycle)}
+                workDays={incomeService.countWorkDays(month, stored.income)}
                 income={stored.income}
                 summary={dividendSummary}
                 fixedMonthly={selectedCosts.fixedTotal}

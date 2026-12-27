@@ -14,7 +14,6 @@ import type {
   EarningDay,
   Income,
   MonthBalance,
-  PayCycleRules,
   WorkedHours,
 } from "@/types/income";
 import type { MonthKey } from "@/types/month";
@@ -45,24 +44,38 @@ export function getHoursValue({ morning, afternoon }: WorkedHours, hourlyRate: n
 }
 
 /** Segunda a sexta que não é feriado nacional. */
-function isWorkDay(date: string): boolean {
+export function isWorkDay(date: string): boolean {
   return WORK_WEEKDAYS.includes(weekdayOfDate(date)) && getHolidayName(date) === null;
 }
 
-/** Quantos dias úteis tem o ciclo do mês (sem os feriados nacionais). */
-export function countWorkDays(month: MonthKey, rules: PayCycleRules): number {
-  const { start, end } = getPayCycle(month, rules);
+/**
+ * Folga planejada: valor zero e nenhuma hora guardada. "Não trabalhei" também vale zero, mas guarda zero horas: lá o dia
+ * era de trabalho e foi perdido; aqui ele nunca entrou no plano.
+ */
+export function isTimeOff({ daily, hours }: Pick<Income, "daily" | "hours">, date: string): boolean {
+  return daily[date] === 0 && hours[date] === undefined;
+}
+
+/** Quantos dias úteis tem o ciclo do mês (sem os feriados nacionais e as folgas planejadas). */
+export function countWorkDays(month: MonthKey, income: Pick<Income, "daily" | "hours" | "payCycle">): number {
+  const { start, end } = getPayCycle(month, income.payCycle);
   let count = 0;
   for (let date = start; date <= end; date = addDaysToDate(date, 1)) {
-    if (isWorkDay(date)) count++;
+    if (isWorkDay(date) && !isTimeOff(income, date)) count++;
   }
   return count;
+}
+
+/** O dia tem o que aconteceu nele; uma folga planejada é só plano. */
+function isLogged({ amount, isTimeOff: dayOff }: EarningDay): boolean {
+  return amount !== null && !dayOff;
 }
 
 /**
  * Os ganhos do ciclo e o salário previsto: cada dia lançado vale o que foi lançado; cada dia útil
  * ainda sem lançamento vale a jornada combinada. Assim o previsto sobe quando um dia rende mais e
- * desce quando rende menos. Feriado nacional não é dia útil: como o fim de semana, só conta quando é lançado.
+ * desce quando rende menos. Feriado nacional e folga planejada não são dias úteis: como o fim de semana, só contam
+ * quando são lançados.
  */
 export function getCycleEarnings(income: Income, month: MonthKey, today: string): CycleEarnings {
   const cycle = getPayCycle(month, income.payCycle);
@@ -75,12 +88,23 @@ export function getCycleEarnings(income: Income, month: MonthKey, today: string)
   for (let date = cycle.start; date <= cycle.end; date = addDaysToDate(date, 1)) {
     const amount = income.daily[date] ?? null;
     const holiday = WORK_WEEKDAYS.includes(weekdayOfDate(date)) ? getHolidayName(date) : null;
-    const planned = isWorkDay(date) ? dailyPlan : 0;
+    const dayOff = isTimeOff(income, date);
+    const planned = isWorkDay(date) && !dayOff ? dailyPlan : 0;
     accumulated = round2(accumulated + (amount ?? 0));
     projected = round2(projected + (amount ?? planned));
     plan = round2(plan + planned);
     const hours = income.hours[date] ?? null;
-    days.push({ date, day: Number(date.slice(8, 10)), amount, hours, planned, holiday, accumulated, projected });
+    days.push({
+      date,
+      day: Number(date.slice(8, 10)),
+      amount,
+      hours,
+      planned,
+      isTimeOff: dayOff,
+      holiday,
+      accumulated,
+      projected,
+    });
   }
 
   const workedDays = days.filter((day) => (day.amount ?? 0) > 0).length;
@@ -96,7 +120,7 @@ export function getCycleEarnings(income: Income, month: MonthKey, today: string)
     plan,
     openDays: open.length,
     pendingDays: open.filter((day) => day.date < today).length,
-    isUnknown: month < currentMonthKey(today) && days.every((day) => day.amount === null),
+    isUnknown: month < currentMonthKey(today) && !days.some(isLogged),
   };
 }
 
@@ -110,8 +134,8 @@ export function getCycleHours(days: EarningDay[], hoursPerDay: number): CycleHou
   let planned = 0;
   let withoutHours = 0;
 
-  for (const { date, amount, hours } of days) {
-    if (isWorkDay(date)) planned += dayMinutes;
+  for (const { date, amount, hours, isTimeOff: dayOff } of days) {
+    if (isWorkDay(date) && !dayOff) planned += dayMinutes;
     if (hours) logged += hours.morning + hours.afternoon;
     else if (amount !== null && amount > 0) withoutHours += 1;
   }
@@ -192,7 +216,7 @@ export function getCoverage(earnings: CycleEarnings, expenses: number): Coverage
 export function getBalance(income: Income, summary: MonthSummary, today: string): MonthBalance {
   const { month } = summary;
   const earnings = getCycleEarnings(income, month, today);
-  const hasEntries = earnings.days.some((day) => day.amount !== null);
+  const hasEntries = earnings.days.some(isLogged);
   const value = earnings.isUnknown ? null : earnings.forecast;
 
   return {

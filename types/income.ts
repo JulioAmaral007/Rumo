@@ -24,9 +24,9 @@ export interface DayEntry {
 export interface Income {
   hourlyRate: number;
   hoursPerDay: number;
-  /** Ganho de cada dia, por data "YYYY-MM-DD"; zero = não trabalhou. */
+  /** Ganho de cada dia, por data "YYYY-MM-DD"; zero = não trabalhou (sem horas, folga planejada). */
   daily: Record<string, number>;
-  /** As horas que deram origem ao ganho do dia, pela mesma data. */
+  /** As horas que deram origem ao ganho do dia, pela mesma data. Uma folga planejada não as tem. */
   hours: Record<string, WorkedHours>;
   /** Quando cada ciclo do salário fecha. */
   payCycle: PayCycleRules;
@@ -70,8 +70,10 @@ export interface EarningDay {
   amount: number | null;
   /** `null` sem lançamento ou em lançamento antigo, feito em valor. */
   hours: WorkedHours | null;
-  /** Quanto a jornada combinada prevê para o dia (zero no fim de semana e no feriado). */
+  /** Quanto a jornada combinada prevê para o dia (zero no fim de semana, no feriado e na folga planejada). */
   planned: number;
+  /** Folga planejada: o dia útil sai do plano, como um feriado. */
+  isTimeOff: boolean;
   /** Nome do feriado nacional que cai de segunda a sexta; `null` nos outros dias. */
   holiday: string | null;
   /** Total lançado do início do ciclo até este dia. */

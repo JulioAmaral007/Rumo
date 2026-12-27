@@ -19,6 +19,7 @@ import type { MonthKey } from "@/types/month";
 import type { Workout } from "@/types/workout";
 
 import { getHolding } from "./asset.service";
+import { isTimeOff } from "./income.service";
 import { summarizePortfolio } from "./investment.service";
 import { getPlan } from "./workout-plan.service";
 import { getTrainedDates, getWeekDates } from "./workout.service";
@@ -193,7 +194,7 @@ export function getTrainingLink(workout: Workout, income: Income, today: string)
     const start = addDaysToDate(thisMonday, -7 * back);
     if (start < firstWeek) continue;
     const dates = Array.from({ length: 7 }, (_, index) => addDaysToDate(start, index));
-    if (dates.filter((date) => income.daily[date] !== undefined).length < MIN_LOGGED_DAYS) continue;
+    if (dates.filter((date) => income.daily[date] !== undefined && !isTimeOff(income, date)).length < MIN_LOGGED_DAYS) continue;
     weeks.push({
       start,
       trainings: dates.filter((date) => trained.has(date)).length,
