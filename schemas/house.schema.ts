@@ -112,6 +112,12 @@ export const houseSchema = z.object({
   boxes: z.array(houseBoxSchema),
 });
 
+export const linkedHouseSchema = z.object({
+  house: houseSchema,
+  person: z.union([z.literal(0), z.literal(1)]),
+  startMonth: monthKeySchema,
+});
+
 export const EMPTY_HOUSE: z.infer<typeof houseSchema> = {
   settings: DEFAULT_HOUSE_SETTINGS,
   bills: [],

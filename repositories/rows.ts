@@ -4,7 +4,7 @@
  */
 import { assetsSchema } from "@/schemas/asset.schema";
 import { storedExpensesSchema } from "@/schemas/expense.schema";
-import { DEFAULT_HOUSE_SETTINGS, houseSchema } from "@/schemas/house.schema";
+import { DEFAULT_HOUSE_SETTINGS, houseSchema, linkedHouseSchema } from "@/schemas/house.schema";
 import { EMPTY_INCOME, incomeSchema } from "@/schemas/income.schema";
 import { EMPTY_PAY_CYCLE, payCycleSchema } from "@/schemas/pay-cycle.schema";
 import { EMPTY_PORTFOLIO, portfolioSchema } from "@/schemas/investment.schema";
@@ -12,7 +12,7 @@ import { suggestionsSchema } from "@/schemas/suggestion.schema";
 import { workoutSchema } from "@/schemas/workout.schema";
 import type { Asset } from "@/types/asset";
 import type { Expense } from "@/types/expense";
-import type { House, HouseBill, HouseBox, HousePurchase, HouseReceipt, HouseSettings } from "@/types/house";
+import type { House, HouseBill, HouseBox, HousePurchase, HouseReceipt, HouseSettings, LinkedHouse } from "@/types/house";
 import type { DayEntry, Income, WorkedHours } from "@/types/income";
 import type { Investment, Portfolio } from "@/types/investment";
 import type { MonthKey } from "@/types/month";
@@ -359,6 +359,25 @@ export function toHouse(
       entries: row.entries,
       createdAt: row.created_at,
     })),
+  });
+}
+
+/** O que `get_linked_house` devolve: as linhas da casa da outra conta, sem as notas fiscais. */
+export interface LinkedHouseRow {
+  person: number;
+  start_month: MonthKey;
+  house_settings: HouseSettingsRow | null;
+  house_bills: HouseBillRow[];
+  house_purchases: HousePurchaseRow[];
+  house_boxes: HouseBoxRow[];
+}
+
+export function toLinkedHouse(row: LinkedHouseRow | null): LinkedHouse | null {
+  if (!row) return null;
+  return linkedHouseSchema.parse({
+    house: toHouse(row.house_settings, row.house_bills, row.house_purchases, [], row.house_boxes),
+    person: row.person,
+    startMonth: row.start_month,
   });
 }
 

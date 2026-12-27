@@ -1,6 +1,6 @@
 import type { Asset } from "./asset";
 import type { Expense } from "./expense";
-import type { House } from "./house";
+import type { House, LinkedHouse } from "./house";
 import type { Income } from "./income";
 import type { Portfolio } from "./investment";
 import type { Suggestions } from "./suggestion";
@@ -19,4 +19,6 @@ export interface AppData {
   suggestions: Suggestions;
   /** A casa dividida: contas, cartão e caixinhas. */
   house: House;
+  /** A casa de outra conta ligada a esta (só leitura, fora do backup); `null` sem vínculo. */
+  linkedHouse: LinkedHouse | null;
 }

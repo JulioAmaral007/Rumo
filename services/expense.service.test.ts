@@ -56,6 +56,7 @@ vi.mock("@/repositories/database", () => ({
       workout: workout ?? remote.data?.workout ?? EMPTY_WORKOUT,
       suggestions: suggestions ?? remote.data?.suggestions ?? EMPTY_SUGGESTIONS,
       house: house ?? remote.data?.house ?? EMPTY_HOUSE,
+      linkedHouse: null,
     });
   },
   insertExpense: async () => {},
@@ -78,6 +79,7 @@ async function resetData() {
     workout: EMPTY_WORKOUT,
     suggestions: EMPTY_SUGGESTIONS,
     house: EMPTY_HOUSE,
+    linkedHouse: null,
   });
   await dataStore.refresh();
 }

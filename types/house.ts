@@ -108,3 +108,12 @@ export interface House {
   receipts: HouseReceipt[];
   boxes: HouseBox[];
 }
+
+/** A casa de outra conta, que esta só lê: dela sai a parte da pessoa nos gastos do painel. */
+export interface LinkedHouse {
+  house: House;
+  /** A posição desta pessoa em `people`. */
+  person: 0 | 1;
+  /** O primeiro mês em que a parte da casa conta nos gastos dela. */
+  startMonth: MonthKey;
+}

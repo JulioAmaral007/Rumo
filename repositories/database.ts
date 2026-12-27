@@ -34,6 +34,7 @@ import {
   toExpenses,
   toHouse,
   toIncome,
+  toLinkedHouse,
   toPortfolio,
   toSuggestions,
   toWorkout,
@@ -47,6 +48,7 @@ import {
   type HouseReceiptRow,
   type HouseSettingsRow,
   type InvestmentRow,
+  type LinkedHouseRow,
   type SettingsRow,
   type WorkDayRow,
   type WorkoutLogRow,
@@ -91,9 +93,11 @@ interface AppDataRows {
   house_receipts: HouseReceiptRow[];
   house_boxes: HouseBoxRow[];
   house_settings: HouseSettingsRow | null;
+  /** Ausente numa `get_app_data` de antes do vínculo com a casa. */
+  linked_house?: LinkedHouseRow | null;
 }
 
-type ListTable = Exclude<keyof AppDataRows, "user_settings" | "house_settings">;
+type ListTable = Exclude<keyof AppDataRows, "user_settings" | "house_settings" | "linked_house">;
 
 /**
  * Colunas e ordem de cada lista: só o que `rows.ts` lê (sem `user_id`). Iguais às de `get_app_data`
@@ -157,6 +161,15 @@ async function fetchSingle<Row>(supabase: Client, table: "user_settings" | "hous
   return data as unknown as Row | null;
 }
 
+/** A casa ligada a esta conta. Sem o `add-house-link.sql` a função não existe: é o mesmo que não ter vínculo. */
+async function fetchLinkedHouse(supabase: Client): Promise<LinkedHouseRow | null> {
+  const { data, error } = await supabase.rpc("get_linked_house");
+  if (error?.code === FUNCTION_NOT_FOUND) return null;
+  if (error) throw error;
+  // O formato é conferido pelo zod em `rows.ts`.
+  return data as LinkedHouseRow | null;
+}
+
 /** O caminho antigo, uma requisição por tabela: só enquanto o banco não tem `get_app_data`. */
 async function fetchRowsByTable(supabase: Client): Promise<AppDataRows> {
   const [
@@ -173,6 +186,7 @@ async function fetchRowsByTable(supabase: Client): Promise<AppDataRows> {
     houseReceipts,
     houseBoxes,
     houseSettings,
+    linkedHouse,
   ] = await Promise.all([
     fetchList<ExpenseRow>(supabase, "expenses"),
     fetchList<WorkDayRow>(supabase, "work_days"),
@@ -187,6 +201,7 @@ async function fetchRowsByTable(supabase: Client): Promise<AppDataRows> {
     fetchList<HouseReceiptRow>(supabase, "house_receipts"),
     fetchList<HouseBoxRow>(supabase, "house_boxes"),
     fetchSingle<HouseSettingsRow>(supabase, "house_settings", HOUSE_SETTINGS_COLUMNS),
+    fetchLinkedHouse(supabase),
   ]);
   return {
     expenses,
@@ -202,6 +217,7 @@ async function fetchRowsByTable(supabase: Client): Promise<AppDataRows> {
     house_receipts: houseReceipts,
     house_boxes: houseBoxes,
     house_settings: houseSettings,
+    linked_house: linkedHouse,
   };
 }
 
@@ -232,6 +248,7 @@ export async function fetchAppData(): Promise<AppData> {
     workout: toWorkout(rows.workout_logs, rows.body_measures, rows.user_settings),
     suggestions: toSuggestions(rows.buy_suggestions),
     house: toHouse(rows.house_settings, rows.house_bills, rows.house_purchases, rows.house_receipts, rows.house_boxes),
+    linkedHouse: toLinkedHouse(rows.linked_house ?? null),
   };
 }
 
