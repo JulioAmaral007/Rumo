@@ -160,11 +160,13 @@ Component ("use client")
   months elsewhere. A floating copy of the month (`sticky-month.tsx`, 2026-12-05) was **replaced at the owner's request
   by a floating page menu** (below): don't bring it back. The header's page links (`components/layout/page-nav.tsx`)
   carry `?month` across.
-- **Bills are paid on the 10th of the following month** (credit card due date; `getDueDate`), but the app's "current
-  month" is the **calendar month**: `currentMonthKey(today)` (`lib/month.ts`). It drives the default page, "Mês atual"
-  and which months count as past. (Until 2026-12-04 it stayed on the previous month until the 10th; the owner asked
-  for the calendar month when starting to use the app for real in December.) After the cycle closes (the 25th by default), today belongs to the
-  pay cycle of the month after the current one: the calendar says so, and the user moves the month at the top to log it.
+- **Bills are paid on the 10th of the following month** (credit card due date; `getDueDate`).
+- **"Current month"** (the default page and "Mês atual"): on the **dashboard** it is the month of the **pay cycle today
+  falls in** (`getPayMonth`; owner's request, 2026-12-26): once the cycle closes (the 25th by default) the page opens on
+  the next month, where today is logged, and new expenses start there. Every other page uses the **calendar month**
+  (`currentMonthKey`, `lib/month.ts`): the house follows the card invoice, investments today's savings, the workout the
+  days. `useSelectedMonth(currentMonth)` takes the page's own and keeps it **out of the URL**, so only a month the person
+  chose is carried by the page links. `isUnknown` (a past month without salary) still goes by the calendar.
 
 ## Domain model
 
@@ -195,7 +197,7 @@ types, `rows.ts` and `replace_data` (`supabase/replace-data.sql`). The names bel
     integer **minutes** in `hours[date] = { morning, afternoon }`). `daily[date]` is computed from them with the rate
     at save time and kept, so a rate change never rewrites logged days. Entries from before this have `daily` only;
     keep them readable. Both maps are written together (`saveDay`).
-  - `daily[date]` = what was **actually earned** that day (one value per day, never a future day); **0 = didn't work**.
+  - `daily[date]` = what was **actually earned** that day (one value per day, never a future day, except a planned day off, below); **0 = didn't work**.
   - A month's salary is the **pay cycle that closes in that month**, by default from the 26th of the previous month to
     the 25th (`services/pay-cycle.service.ts`: `getPayCycle`, `getPayMonth`, tested; days after the close belong to the
     next month's salary). **The dates are adjustable** (owner's request, 2026-12-23; Configurações → "Ciclo do salário"):
@@ -213,6 +215,15 @@ types, `rows.ts` and `replace_data` (`supabase/replace-data.sql`). The names bel
     the recovery and the "dias úteis" counts; hours logged on it are extra). The sentence under the day strip names
     the holiday. Fixed dates plus Good Friday; Carnival and Corpus Christi (optional days off), state and
     city holidays are not in the list.
+  - **Planned days off** (owner's request, 2026-12-26; `services/time-off.service.ts`, `isTimeOff` in `income.service.ts`,
+    tested): workdays from today on that won't be worked. **No new SQL:** the day is stored with value 0 and **no hours**
+    (`hours[date]` absent), while "Não trabalhei" stores 0 **with** zero hours; keep that difference. A day off is treated
+    like a holiday (`planned` 0: out of the plan, the forecast, the open days, the recovery and the "dias úteis" counts,
+    also on `/investments`), and it isn't an entry (`earned`, `isUnknown`, the training weeks). Only workdays without an
+    entry are marked, up to a year at a time; logging hours on one makes it a normal day again. The writes never touch a
+    day that got hours on another device. Where: tapping a coming workday in the day strip opens `future-day.tsx` in the
+    lime card ("Marcar folga" / "Desmarcar folga"), and "Planejar folgas", under the strip, opens `time-off-sheet.tsx`:
+    a period, what it does to each month's forecast surplus before saving (`time-off-impact.tsx`) and the ones marked.
   - A past month with no entries has no known salary (`CycleEarnings.isUnknown`): `getBalance` returns `null`, the
     calendar shows no planned values and the salary card says so instead of the big number. Days can still be logged.
   - Once a cycle has closed, unlogged workdays still count as expected; the salary card says how many and how much they
@@ -461,7 +472,7 @@ titles are sentences that answer the card's question, with an icon beside them (
   (`isUnknown`) keeps only the sentence and the strip.
 - `day-strip.tsx`: **the calendar and day picker**, one square per cycle day in one row (weeks on a narrow card). Fill
   height = the day's amount, full from a normal day up (`--cell-full`); dashed = workday without entry, amber when it
-  already passed; today has a thick border; the value is written inside when there is room. Today's square fills with the
+  already passed; a coming workday opens to mark a day off (see "Planned days off"); today has a thick border; the value is written inside when there is room. Today's square fills with the
   timer and with unsaved hours (`live-today-fill.tsx`, `draft-hours.ts`). **Recovered days** (owner's request,
   2026-12-08): what passes a normal day fills the logged days of the same cycle that stayed below it, oldest first, in
   `--cell-recovered`, stacked on the day's own fill with no gap; weekends are all extra; days without an entry aren't
