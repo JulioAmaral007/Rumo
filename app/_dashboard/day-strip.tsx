@@ -40,7 +40,8 @@ function valueTone(earnedShare: number, recoveredShare: number): string {
 }
 
 /**
- * Um quadrado por dia do ciclo, em uma linha só (em card estreito, em semanas): é onde se escolhe o dia a lançar.
+ * Um quadrado por dia do ciclo, em uma linha só (em card estreito, em semanas): é onde se escolhe o dia a lançar
+ * ou, nos que ainda vêm, a folgar.
  * Cheio tem um dia normal ou mais, o de borda grossa é hoje e os tracejados faltam lançar.
  */
 export function DayStrip(props: DayStripProps) {
@@ -67,7 +68,8 @@ export function DayStrip(props: DayStripProps) {
               ? { ...savedDay, amount: incomeService.getHoursValue(draft.hours, hourlyRate) }
               : savedDay;
           const planned = isUnknown ? 0 : day.planned;
-          const disabled = day.date > today;
+          // Um dia que ainda vem só abre se dá para marcar (ou desmarcar) a folga dele.
+          const disabled = day.date > today && day.planned <= 0 && !day.isTimeOff;
           const isToday = day.date === today;
           const isSelected = !disabled && day.date === selectedDate;
           const worked = day.amount !== null && day.amount > 0;
@@ -92,7 +94,7 @@ export function DayStrip(props: DayStripProps) {
               disabled={disabled}
               onClick={() => onSelectDate(day.date)}
               aria-pressed={isSelected}
-              title={day.holiday ?? undefined}
+              title={day.isTimeOff ? "Folga planejada" : (day.holiday ?? undefined)}
               aria-label={`${dayLabel(day.date)}: ${
                 day.amount === null
                   ? planned > 0
@@ -101,7 +103,9 @@ export function DayStrip(props: DayStripProps) {
                       ? `feriado, ${day.holiday}`
                       : "sem lançamento"
                   : day.amount === 0
-                    ? "não trabalhou"
+                    ? day.isTimeOff
+                      ? "folga planejada"
+                      : "não trabalhou"
                     : formatCurrencyBRL(day.amount)
               }${recovered > 0 ? `, ${formatCurrencyBRL(recovered)} recuperado com extra` : ""}`}
               className={cn(

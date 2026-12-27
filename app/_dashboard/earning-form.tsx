@@ -204,6 +204,7 @@ export function EarningForm({ day, today, earnings, hourlyRate, hoursPerDay }: E
         </>
       );
     }
+    if (day.isTimeOff) return "Folga planejada, fora do previsto. Se trabalhou, é só lançar as horas.";
     if (day.amount === 0) return "Marcado como não trabalhado.";
     if (day.amount !== null && !day.hours) {
       return `Lançado em valor: ${formatCurrencyBRL(day.amount)}. Informe as horas para substituir.`;

@@ -30,6 +30,8 @@ interface SalaryHeroProps {
   onSelectDate: (date: string) => void;
   /** Abre o formulário de um dia que ficou sem lançamento. */
   onLogDay: (date: string) => void;
+  /** Abre a janela de folgas. */
+  onPlanTimeOff: () => void;
   className?: string;
 }
 
@@ -82,7 +84,7 @@ const plural = (count: number, one: string, many: string) => `${count} ${count =
  */
 export function SalaryHero(props: SalaryHeroProps) {
   const { earnings, expenses, previousExpenses, coverage, recovery, hours, dailyPlan, hourlyRate, today, className } = props;
-  const { selectedDate, onSelectDate, onLogDay } = props;
+  const { selectedDate, onSelectDate, onLogDay, onPlanTimeOff } = props;
   const { month, days, end, total, forecast, plan, average, workedDays, openDays, pendingDays, isUnknown } = earnings;
   const isClosed = end < today;
   const leftover = round2(forecast - expenses);
@@ -92,6 +94,7 @@ export function SalaryHero(props: SalaryHeroProps) {
   // O dia mais antigo que já passou sem lançamento: é por ele que se começa.
   const firstPending =
     pendingDays > 0 ? days.find((day) => day.amount === null && day.planned > 0 && day.date < today) : undefined;
+  const daysOff = days.filter((day) => day.isTimeOff).length;
   const holidays = days.filter((day) => day.holiday && day.amount === null);
 
   const headline = isClosed
@@ -163,6 +166,19 @@ export function SalaryHero(props: SalaryHeroProps) {
           {recovery.recovered > 0 && " A faixa escura é o que o extra de outros dias recuperou."}
           {holidays.length > 0 &&
             ` Feriado não é dia útil: ${holidays.map((day) => `${dayMonthLabel(day.date)} (${day.holiday})`).join(", ")}.`}
+          {daysOff > 0 && ` ${plural(daysOff, "folga planejada", "folgas planejadas")} fora do previsto.`}
+          {!isClosed && (
+            <>
+              {" "}
+              <button
+                type="button"
+                onClick={onPlanTimeOff}
+                className="relative cursor-pointer font-semibold whitespace-nowrap text-ink underline underline-offset-[3px] after:absolute after:-inset-3 hover:opacity-80"
+              >
+                Planejar folgas
+              </button>
+            </>
+          )}
         </p>
         {!isUnknown && isClosed && firstPending && (
           <div className="flex flex-wrap items-center gap-3 rounded-[18px] bg-bad-soft px-4 py-3.5">

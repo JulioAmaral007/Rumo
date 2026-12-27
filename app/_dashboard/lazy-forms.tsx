@@ -13,6 +13,11 @@ export const ExpenseForm = dynamic(() => import("./expense-form").then((module) 
   loading: FormLoading,
 });
 
+export const TimeOffForm = dynamic(() => import("./time-off-form").then((module) => module.TimeOffForm), {
+  loading: FormLoading,
+});
+
 export function preloadDashboardForms() {
   void import("./expense-form");
+  void import("./time-off-form");
 }

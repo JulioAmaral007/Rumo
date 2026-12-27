@@ -4,6 +4,7 @@ import type { CatchUp, Coverage, CycleEarnings, CycleRecovery } from "@/types/in
 
 import { CoverageBlock } from "./coverage-block";
 import { EarningForm } from "./earning-form";
+import { FutureDay } from "./future-day";
 
 interface TodayCardProps {
   earnings: CycleEarnings;
@@ -19,6 +20,8 @@ interface TodayCardProps {
   coverage: Coverage | null;
   recovery: CycleRecovery;
   catchUp: CatchUp | null;
+  /** Abre a janela de folgas, com o período começando em `date`. */
+  onPlanTimeOff: (date: string) => void;
   className?: string;
 }
 
@@ -28,13 +31,13 @@ interface TodayCardProps {
  * falta para pagar as contas.
  */
 export function TodayCard(props: TodayCardProps) {
-  const { earnings, selectedDate, today, hourlyRate, hoursPerDay, coverage, recovery, catchUp, className } = props;
+  const { earnings, selectedDate, today, hourlyRate, hoursPerDay, coverage, recovery, catchUp, onPlanTimeOff, className } = props;
   const selected = earnings.days.find((day) => day.date === selectedDate);
 
   return (
     <Card
       id="hoje"
-      aria-label={selectedDate === today ? "Lançar hoje" : "Lançar horas do dia"}
+      aria-label={selectedDate === today ? "Lançar hoje" : "Dia escolhido"}
       className={cn("lime-scope flex flex-col gap-4 bg-lime text-ink", className)}
     >
       {selected && selected.date <= today ? (
@@ -47,9 +50,9 @@ export function TodayCard(props: TodayCardProps) {
           hourlyRate={hourlyRate}
           hoursPerDay={hoursPerDay}
         />
-      ) : (
-        <p className="rounded-[20px] bg-raised p-[18px] text-[14px] text-ink">Os dias abrem para lançamento quando chegarem.</p>
-      )}
+      ) : selected ? (
+        <FutureDay key={selected.date} day={selected} today={today} onPlanTimeOff={onPlanTimeOff} />
+      ) : null}
 
       {coverage && (
         <CoverageBlock earnings={earnings} coverage={coverage} recovery={recovery} catchUp={catchUp} today={today} />

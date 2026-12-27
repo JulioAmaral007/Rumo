@@ -26,6 +26,7 @@ import { preloadDashboardForms } from "./lazy-forms";
 import { MonthHeading } from "./month-heading";
 import { ReserveCard } from "./reserve-card";
 import { SalaryHero } from "./salary-hero";
+import { TimeOffSheet } from "./time-off-sheet";
 import { TodayCard } from "./today-card";
 import { TrainingLinkCard } from "./training-link-card";
 import { useAfterFirstPaint } from "./use-after-first-paint";
@@ -51,6 +52,8 @@ export function Dashboard() {
   const currentMonth = payCycleService.getPayMonth(todayDate, stored?.income.payCycle ?? EMPTY_PAY_CYCLE);
   const [month, setMonth] = useSelectedMonth(currentMonth);
   const [isAdding, setIsAdding] = useState(false);
+  /** O dia em que a janela de folgas começa; `null` = fechada. */
+  const [timeOffDate, setTimeOffDate] = useState<string | null>(null);
   const [range, setRange] = useState(12);
   const [pickedDate, setPickedDate] = useState<string | null>(null);
   // Pedido para pôr o cursor nas horas de um dia, assim que o calendário do mês certo estiver na tela.
@@ -131,6 +134,13 @@ export function Dashboard() {
     };
   }, [stored, month, todayDate, range]);
 
+  // Sem um dia escolhido, a folga começa hoje ou, num mês que ainda vem, no primeiro dia do ciclo dele.
+  const cycleStart = data?.earnings.start ?? todayDate;
+  const planTimeOff = useCallback(
+    () => setTimeOffDate(cycleStart > todayDate ? cycleStart : todayDate),
+    [cycleStart, todayDate]
+  );
+
   // O botão "Novo" do cabeçalho (no layout).
   const isReady = data !== null;
   const chrome = useMemo<PageChrome | null>(
@@ -146,7 +156,7 @@ export function Dashboard() {
   // Dia em foco no calendário e no acumulado: o escolhido ou, por padrão, hoje / o último lançado no ciclo.
   const { start, end, days } = data.earnings;
   const inCycle = (date: string) => date >= start && date <= end;
-  const lastEntryDate = days.findLast((day) => day.amount !== null)?.date;
+  const lastEntryDate = days.findLast((day) => day.amount !== null && !day.isTimeOff)?.date;
   const selectedDate = pickedDate !== null && inCycle(pickedDate)
     ? pickedDate
     : inCycle(todayDate)
@@ -184,6 +194,7 @@ export function Dashboard() {
             selectedDate={selectedDate}
             onSelectDate={selectDay}
             onLogDay={logPendingDay}
+            onPlanTimeOff={planTimeOff}
             className={cn("min-w-0 [grid-area:hero]", TOP_CARD_CLASS)}
           />
           {/* O lançamento diário é a ação mais frequente: fica ao lado do salário, e é ele o formulário do dia escolhido. */}
@@ -196,6 +207,7 @@ export function Dashboard() {
             coverage={data.summary.total > 0 && !data.earnings.isUnknown ? data.coverage : null}
             recovery={data.recovery}
             catchUp={data.catchUp}
+            onPlanTimeOff={setTimeOffDate}
             className={cn("min-w-0 [grid-area:today]", TOP_CARD_CLASS)}
           />
 
@@ -232,6 +244,9 @@ export function Dashboard() {
         </div>
       </div>
 
+      {timeOffDate !== null && (
+        <TimeOffSheet today={todayDate} initialDate={timeOffDate} onClose={() => setTimeOffDate(null)} />
+      )}
       {isAdding && <ExpenseSheet month={month} onClose={() => setIsAdding(false)} />}
     </>
   );
