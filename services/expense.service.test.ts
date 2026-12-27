@@ -131,8 +131,9 @@ describe("compra parcelada", () => {
     const base = { kind: "installment", month: "2026-12", amount: 100, installments: 3 } as const;
     await createExpense({ ...base, name: "Acaba", currentNumber: 3 });
     await createExpense({ ...base, name: "Segue", currentNumber: 2 });
+    // A Geladeira (do `beforeEach`) está na parcela 4 de 5 em dezembro: também segue.
     const continuing = getContinuingInstallments(summarizeMonth(readAllExpenses(), "2026-12"));
-    expect(continuing.map((item) => item.expense.name)).toEqual(["Segue"]);
+    expect(continuing.map((item) => item.expense.name)).toEqual(["Geladeira", "Segue"]);
   });
 
   // Cadastrada em andamento: em nov/26 está na parcela 3 de 5.
@@ -389,6 +390,7 @@ describe("salário previsto", () => {
       hoursPerDay: 6,
       daily: { "2026-11-26": 240 },
       hours: { "2026-11-26": { morning: 600, afternoon: 0 } },
+      payCycle: EMPTY_PAY_CYCLE,
     });
   });
 
