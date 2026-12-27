@@ -1,9 +1,10 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useMemo, useSyncExternalStore } from "react";
 
 import { Sheet } from "@/components/ui/sheet";
 import { dataStore } from "@/repositories/data-store";
+import { withHouseShare } from "@/services/house-share.service";
 
 import { TimeOffForm } from "./lazy-forms";
 
@@ -16,6 +17,10 @@ interface TimeOffSheetProps {
 /** A janela das folgas planejadas. Continua aberta depois de marcar: a folga nova aparece na lista. */
 export function TimeOffSheet({ today, initialDate, onClose }: TimeOffSheetProps) {
   const state = useSyncExternalStore(dataStore.subscribe, dataStore.getState, dataStore.getServerState);
+  const expenses = useMemo(
+    () => (state.status === "ready" ? withHouseShare(state.data.expenses, state.data.linkedHouse, today) : []),
+    [state, today]
+  );
   if (state.status !== "ready") return null;
 
   return (
@@ -26,7 +31,7 @@ export function TimeOffSheet({ today, initialDate, onClose }: TimeOffSheetProps)
       subtitleOnPhone
       onClose={onClose}
     >
-      <TimeOffForm income={state.data.income} expenses={state.data.expenses} today={today} initialDate={initialDate} />
+      <TimeOffForm income={state.data.income} expenses={expenses} today={today} initialDate={initialDate} />
     </Sheet>
   );
 }

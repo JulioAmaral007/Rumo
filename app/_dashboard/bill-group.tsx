@@ -1,18 +1,22 @@
 import { cn, formatCurrencyBRL } from "@/lib/utils";
 import { sortByAmount } from "@/services/expense.service";
+import { isHouseShare } from "@/services/house-share.service";
 import type { Occurrence } from "@/types/expense";
 
 import { BillRow } from "./bill-row";
+import { HouseShareRow } from "./house-share-row";
 
 interface BillGroupProps {
   title: string;
   dotClassName: string;
   total: number;
   occurrences: Occurrence[];
+  /** De onde vem o valor da parte da casa, se ela estiver na lista. */
+  houseNote?: string | null;
 }
 
 /** Um tipo de gasto com o subtotal e as contas do mês, da maior para a menor. As linhas seguem a largura da coluna. */
-export function BillGroup({ title, dotClassName, total, occurrences }: BillGroupProps) {
+export function BillGroup({ title, dotClassName, total, occurrences, houseNote = null }: BillGroupProps) {
   if (occurrences.length === 0) return null;
 
   return (
@@ -28,9 +32,13 @@ export function BillGroup({ title, dotClassName, total, occurrences }: BillGroup
         </span>
       </div>
       <ul>
-        {sortByAmount(occurrences, "desc").map((occurrence) => (
-          <BillRow key={occurrence.expense.id} occurrence={occurrence} />
-        ))}
+        {sortByAmount(occurrences, "desc").map((occurrence) =>
+          isHouseShare(occurrence.expense) ? (
+            <HouseShareRow key={occurrence.expense.id} occurrence={occurrence} note={houseNote} />
+          ) : (
+            <BillRow key={occurrence.expense.id} occurrence={occurrence} />
+          )
+        )}
       </ul>
     </div>
   );

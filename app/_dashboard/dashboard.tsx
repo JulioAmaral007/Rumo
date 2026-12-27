@@ -10,6 +10,7 @@ import { EMPTY_PAY_CYCLE } from "@/schemas/pay-cycle.schema";
 import type { MonthKey } from "@/types/month";
 import * as chartService from "@/services/chart.service";
 import * as expenseService from "@/services/expense.service";
+import * as houseShareService from "@/services/house-share.service";
 import * as incomeService from "@/services/income.service";
 import * as payCycleService from "@/services/pay-cycle.service";
 import * as overviewService from "@/services/overview.service";
@@ -91,7 +92,7 @@ export function Dashboard() {
 
   const data = useMemo(() => {
     if (!stored) return null;
-    const { expenses, income, portfolio, assets, workout } = stored;
+    const { expenses, income, portfolio, assets, workout, linkedHouse } = stored;
     const summary = expenseService.summarizeMonth(expenses, month);
     // Todos os cards partem do mês escolhido no topo.
     const forecast = expenseService.getForecast(expenses, month, range);
@@ -110,6 +111,7 @@ export function Dashboard() {
       dailyPlan: incomeService.getDailyPlan(income),
       hours: incomeService.getCycleHours(earnings.days, income.hoursPerDay),
       summary,
+      houseNote: houseShareService.describeHouseShare(linkedHouse, month, todayDate),
       balance,
       earnings,
       recovery,
@@ -215,6 +217,7 @@ export function Dashboard() {
             <>
               <Bills
                 summary={data.summary}
+                houseNote={data.houseNote}
                 balance={data.balance}
                 surplus={data.surplus}
                 onAddExpense={openForm}

@@ -18,6 +18,8 @@ import { SurplusColumn, describeStage, getSinglesTitle } from "./surplus-column"
 
 interface BillsCardProps {
   summary: MonthSummary;
+  /** De onde vem o valor da parte da casa no mês; `null` sem uma casa ligada. */
+  houseNote: string | null;
   /** O salário do mês (o já ganho ou o previsto) contra os gastos; a sobra da barra sai dele. */
   balance: MonthBalance;
   surplus: SurplusPlan | null;
@@ -58,7 +60,7 @@ function describeWeight(summary: MonthSummary, income: number | null): string {
  * "Para onde vai o salário", em três colunas: fixos; parcelas e avulsos; e a sobra, com a sugestão de divisão. As
  * contas se marcam como pagas aqui.
  */
-export function BillsCard({ summary, balance, surplus, onAddExpense, isFirstUse, className }: BillsCardProps) {
+export function BillsCard({ summary, houseNote, balance, surplus, onAddExpense, isFirstUse, className }: BillsCardProps) {
   const occurrences = [...summary.fixed, ...summary.installments, ...summary.singles];
   const isEmpty = occurrences.length === 0;
   const paid = occurrences.filter((occurrence) => occurrence.paid).length;
@@ -114,7 +116,13 @@ export function BillsCard({ summary, balance, surplus, onAddExpense, isFirstUse,
               columns === 3 && "@2xl:grid-cols-2 @2xl:*:last:col-span-2 @4xl:grid-cols-3 @4xl:*:last:col-span-1"
             )}
           >
-            <BillGroup title="Fixos" dotClassName="bg-accent" total={summary.fixedTotal} occurrences={summary.fixed} />
+            <BillGroup
+              title="Fixos"
+              dotClassName="bg-accent"
+              total={summary.fixedTotal}
+              occurrences={summary.fixed}
+              houseNote={houseNote}
+            />
             {hasMiddleColumn && (
               <div className="flex min-w-0 flex-col gap-5">
                 <BillGroup

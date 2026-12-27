@@ -2,7 +2,9 @@
 
 import { useEffect, useMemo, useSyncExternalStore } from "react";
 
+import { todayDateValue } from "@/lib/month";
 import { dataStore } from "@/repositories/data-store";
+import { withHouseShare } from "@/services/house-share.service";
 import type { AppData } from "@/types/app-data";
 
 /** A aba voltou à vista: só busca o que mudou em outro aparelho se a última carga tem mais que isto. */
@@ -12,7 +14,8 @@ type StoredDataState ={ status: "loading" } | { status: "error" } | ({ status: "
 
 /**
  * Salário, gastos e valores guardados da conta: carregados do banco ao abrir, atualizados a cada gravação e
- * buscados de novo quando a aba volta a ficar à vista (o que foi lançado em outro aparelho aparece aí).
+ * buscados de novo quando a aba volta a ficar à vista (o que foi lançado em outro aparelho aparece aí). Os gastos já vêm
+ * com a parte da casa, quando a conta está ligada a uma.
  */
 export function useStoredData(): StoredDataState {
   const state = useSyncExternalStore(dataStore.subscribe, dataStore.getState, dataStore.getServerState);
@@ -38,7 +41,14 @@ export function useStoredData(): StoredDataState {
   }, []);
 
   return useMemo<StoredDataState>(
-    () => (state.status === "ready" ? { status: "ready", ...state.data } : state),
+    () =>
+      state.status === "ready"
+        ? {
+            status: "ready",
+            ...state.data,
+            expenses: withHouseShare(state.data.expenses, state.data.linkedHouse, todayDateValue()),
+          }
+        : state,
     [state]
   );
 }

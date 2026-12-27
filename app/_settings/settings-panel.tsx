@@ -4,7 +4,9 @@ import { useSyncExternalStore } from "react";
 import { CalendarRange, Clock, DatabaseBackup, House, Sparkles, TrendingUp } from "lucide-react";
 import { toast } from "sonner";
 
+import { todayDateValue } from "@/lib/month";
 import { dataStore } from "@/repositories/data-store";
+import { withHouseShare } from "@/services/house-share.service";
 
 import { WorkSettingsForm } from "../_dashboard/work-settings-form";
 import { HouseSettingsForm } from "../house/house-settings-form";
@@ -29,7 +31,8 @@ export function SettingsPanel({ isHouse = false }: { isHouse?: boolean }) {
       </p>
     );
   }
-  const { income, portfolio, assets, expenses, workout } = state.data;
+  const { income, portfolio, assets, workout, linkedHouse } = state.data;
+  const expenses = withHouseShare(state.data.expenses, linkedHouse, todayDateValue());
   // Cada formulário grava sozinho e a janela continua aberta: o aviso diz que foi salvo.
   const saved = () => toast.success("Configuração salva.");
 

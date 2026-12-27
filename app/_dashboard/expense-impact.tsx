@@ -7,6 +7,7 @@ import { monthName, todayDateValue } from "@/lib/month";
 import { cn, formatCurrencyBRL, round2 } from "@/lib/utils";
 import { dataStore } from "@/repositories/data-store";
 import * as expenseService from "@/services/expense.service";
+import { withHouseShare } from "@/services/house-share.service";
 import * as incomeService from "@/services/income.service";
 import type { ExpenseKind } from "@/types/expense";
 import type { MonthKey } from "@/types/month";
@@ -26,8 +27,10 @@ function useMonthBase(month: MonthKey) {
 
   return useMemo(() => {
     if (state.status !== "ready") return null;
-    const summary = expenseService.summarizeMonth(state.data.expenses, month);
-    const balance = incomeService.getBalance(state.data.income, summary, todayDateValue());
+    const { expenses, income, linkedHouse } = state.data;
+    const today = todayDateValue();
+    const summary = expenseService.summarizeMonth(withHouseShare(expenses, linkedHouse, today), month);
+    const balance = incomeService.getBalance(income, summary, today);
     return { summary, balance };
   }, [state, month]);
 }
