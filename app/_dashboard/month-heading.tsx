@@ -11,7 +11,7 @@ interface MonthHeadingProps {
   onMonthChange: (month: MonthKey) => void;
   /** O ciclo de salário do mês na tela: dele vêm as datas e a contagem de dias úteis. */
   earnings: CycleEarnings;
-  /** O mês do calendário em que estamos. */
+  /** O mês do ciclo do salário em que hoje cai. */
   currentMonth: MonthKey;
   /** "YYYY-MM-DD" de hoje. */
   today: string;

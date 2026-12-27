@@ -5,7 +5,8 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePageChrome, type PageChrome } from "@/components/layout/page-chrome";
 import { LATE_TABLET_BOARD_CLASS, getBoardStyle, TOP_CARD_CLASS } from "@/lib/board";
 import { cn } from "@/lib/utils";
-import { currentMonthKey, shiftMonth, todayDateValue } from "@/lib/month";
+import { shiftMonth, todayDateValue } from "@/lib/month";
+import { EMPTY_PAY_CYCLE } from "@/schemas/pay-cycle.schema";
 import type { MonthKey } from "@/types/month";
 import * as chartService from "@/services/chart.service";
 import * as expenseService from "@/services/expense.service";
@@ -42,18 +43,20 @@ const Reserve = memo(ReserveCard);
 const Training = memo(TrainingLinkCard);
 
 export function Dashboard() {
-  const [month, setMonth] = useSelectedMonth();
+  const state = useStoredData();
+  const stored = state.status === "ready" ? state : null;
+  const todayDate = todayDateValue();
+  // O mês do ciclo do salário em que hoje cai (depois do fechamento, já é o seguinte): o padrão da tela e o destino de
+  // "Mês atual". Antes de os dados chegarem vale o ciclo padrão, com o esqueleto na tela.
+  const currentMonth = payCycleService.getPayMonth(todayDate, stored?.income.payCycle ?? EMPTY_PAY_CYCLE);
+  const [month, setMonth] = useSelectedMonth(currentMonth);
   const [isAdding, setIsAdding] = useState(false);
   const [range, setRange] = useState(12);
   const [pickedDate, setPickedDate] = useState<string | null>(null);
   // Pedido para pôr o cursor nas horas de um dia, assim que o calendário do mês certo estiver na tela.
   const [focusRequest, setFocusRequest] = useState<{ month: MonthKey } | null>(null);
   const handledFocus = useRef<{ month: MonthKey } | null>(null);
-  const state = useStoredData();
   const openForm = useCallback(() => setIsAdding(true), []);
-  const todayDate = todayDateValue();
-  // O mês do calendário: o padrão da tela e o destino de "Mês atual".
-  const currentMonth = currentMonthKey(todayDate);
 
   /** Abre o formulário de um dia (indo para o mês do ciclo dele, se preciso) com o cursor nas horas. */
   const openDay = useCallback(
@@ -76,7 +79,6 @@ export function Dashboard() {
     handledFocus.current = focusRequest;
     focusDayForm();
   }, [focusRequest, month]);
-  const stored = state.status === "ready" ? state : null;
   // As colunas de baixo e o rodapé entram depois que o topo já está na tela.
   const showRest = useAfterFirstPaint(stored !== null);
   // Com o resto já na tela, baixa o código dos formulários: o painel abre sem espera.
@@ -126,11 +128,8 @@ export function Dashboard() {
       balances: incomeService.getBalances(income, forecast, todayDate),
       insights: chartService.getInsights(expenses, month),
       training: overviewService.getTrainingLink(workout, income, todayDate),
-      // O ciclo seguinte, quando o do mês na tela já fechou e hoje entra no próximo.
-      todayPayMonth:
-        month === currentMonth && todayDate > earnings.end ? payCycleService.getPayMonth(todayDate, income.payCycle) : null,
     };
-  }, [stored, month, todayDate, currentMonth, range]);
+  }, [stored, month, todayDate, range]);
 
   // O botão "Novo" do cabeçalho (no layout).
   const isReady = data !== null;
@@ -182,7 +181,6 @@ export function Dashboard() {
             dailyPlan={data.dailyPlan}
             hourlyRate={data.work.hourlyRate}
             today={todayDate}
-            todayPayMonth={data.todayPayMonth}
             selectedDate={selectedDate}
             onSelectDate={selectDay}
             onLogDay={logPendingDay}

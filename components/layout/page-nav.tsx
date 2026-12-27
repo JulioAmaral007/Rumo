@@ -7,7 +7,7 @@ import { ChartColumn, Dumbbell, LayoutDashboard } from "lucide-react";
 
 import { PILL_OPTION, PILL_OPTION_IDLE, PILL_OPTION_SELECTED, PILL_THUMB, PILL_TRACK } from "@/components/ui/pill-styles";
 import { placePill } from "@/components/ui/place-pill";
-import { currentMonthKey, isMonthKey, todayDateValue } from "@/lib/month";
+import { isMonthKey } from "@/lib/month";
 import { cn } from "@/lib/utils";
 import type { MonthKey } from "@/types/month";
 
@@ -126,8 +126,8 @@ export function PageNav({ current, month, className, isDock = false }: PageNavPr
     setPendingClick(target === current ? null : { from: current, to: target });
   }
 
-  // O mês atual é o padrão: não precisa ir na URL.
-  const query = month && month !== currentMonthKey(todayDateValue()) ? `?month=${month}` : "";
+  // Só um mês escolhido está na URL: sem ele, cada página abre no seu mês atual.
+  const query = month ? `?month=${month}` : "";
 
   return (
     <nav

@@ -26,8 +26,6 @@ interface SalaryHeroProps {
   hourlyRate: number;
   /** "YYYY-MM-DD" de hoje. */
   today: string;
-  /** O ciclo seguinte, quando hoje já é dele; `null` senão. */
-  todayPayMonth: MonthKey | null;
   selectedDate: string;
   onSelectDate: (date: string) => void;
   /** Abre o formulário de um dia que ficou sem lançamento. */
@@ -84,7 +82,7 @@ const plural = (count: number, one: string, many: string) => `${count} ${count =
  */
 export function SalaryHero(props: SalaryHeroProps) {
   const { earnings, expenses, previousExpenses, coverage, recovery, hours, dailyPlan, hourlyRate, today, className } = props;
-  const { todayPayMonth, selectedDate, onSelectDate, onLogDay } = props;
+  const { selectedDate, onSelectDate, onLogDay } = props;
   const { month, days, end, total, forecast, plan, average, workedDays, openDays, pendingDays, isUnknown } = earnings;
   const isClosed = end < today;
   const leftover = round2(forecast - expenses);
@@ -166,12 +164,6 @@ export function SalaryHero(props: SalaryHeroProps) {
           {holidays.length > 0 &&
             ` Feriado não é dia útil: ${holidays.map((day) => `${dayMonthLabel(day.date)} (${day.holiday})`).join(", ")}.`}
         </p>
-        {todayPayMonth && (
-          <p className="rounded-[18px] bg-sunken px-4 py-3.5 text-[13px] text-ink">
-            Hoje, {dayMonthLabel(today)}, já entra no salário de {monthName(todayPayMonth)}. Para lançar, avance o mês no
-            topo.
-          </p>
-        )}
         {!isUnknown && isClosed && firstPending && (
           <div className="flex flex-wrap items-center gap-3 rounded-[18px] bg-bad-soft px-4 py-3.5">
             <TriangleAlert className="h-5 w-5 flex-none text-bad" aria-hidden />
