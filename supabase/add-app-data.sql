@@ -1,6 +1,6 @@
 -- Rumo: todos os dados da conta numa requisição só.
 -- Cole no SQL Editor e execute; pode rodar de novo. Rode também em projetos novos, depois do `schema.sql` e dos
--- `add-*.sql` (precisa de todas as tabelas). Não guarda nada: só lê.
+-- `add-*.sql` (precisa de todas as tabelas e da função do `add-house-link.sql`). Não guarda nada: só lê.
 --
 -- Sem esta função o app continua funcionando, mas abre com 13 requisições (uma por tabela, cada uma com a sua
 -- contagem de linhas) em vez de uma. As colunas e a ordem de cada lista são as de `repositories/database.ts`
@@ -91,7 +91,8 @@ as $$
         select person_a, person_b, goal_market, goal_meat, goal_fuel, weekly_limit, paid
         from public.house_settings
       ) t
-    )
+    ),
+    'linked_house', public.get_linked_house()
   )
 $$;
 
