@@ -494,7 +494,9 @@ titles are sentences that answer the card's question, with an icon beside them (
   the whole month's salary (forecast), bills (fixed, installments) and, after a wider gap, the surplus (what remains,
   one-offs), then **three columns: Fixos, Parcelas with the one-offs under it, and Sobra** (owner's request; from a card width of `@4xl`; at half
   width the surplus goes below, across both; one column on phones). The bills are marked as paid there (`bill-group.tsx`,
-  `bill-row.tsx`; an installment has one small block per installment). The surplus column (`surplus-column.tsx`) has the
+  `bill-row.tsx`; an installment has one small block per installment). At the foot of Parcelas, **everything still owed
+  in installments** (owner's request, 2026-12-28; `getOpenInstallmentsTotal`, from the selected month to the last
+  installment, without the ones marked paid; earlier months aren't counted). The surplus column (`surplus-column.tsx`) has the
   surplus so far, the sum that gives it, "Sobrou líquido" (after the one-offs; only when there are any), "Como dividir"
   (one bar per slice, lime for what remains and `single` for what the one-offs used; advice instead when money is
   missing). The one-offs list says who pays for them in its title (`getSinglesTitle`). Keep it compact: the owner asked for a
