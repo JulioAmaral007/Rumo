@@ -12,7 +12,7 @@ import * as expenseService from "@/services/expense.service";
 import type { Occurrence } from "@/types/expense";
 
 import { ExpenseSheet } from "./expense-sheet";
-import { RowActions } from "./row-actions";
+import { AMOUNT_COLUMN_CLASS, RowActions } from "./row-actions";
 import { showRemovalToast } from "./removal-toast";
 
 /** Um quadradinho por parcela (as já vencidas apagadas), qual é a deste mês e quando a compra acaba. */
@@ -68,7 +68,7 @@ export function BillRow({ occurrence }: { occurrence: Occurrence }) {
 
   return (
     <li className="group animate-fade border-t border-line">
-      <div className="flex min-h-11 items-center gap-3">
+      <div className="relative flex min-h-11 items-center gap-3">
         <span className="flex w-[26px] flex-none justify-center">
           <ToggleCheck checked={paid} onClick={handleTogglePaid} aria-label={`${expense.name}: pago`} />
         </span>
@@ -78,10 +78,10 @@ export function BillRow({ occurrence }: { occurrence: Occurrence }) {
           title="Editar"
           className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-md py-1.5 text-left"
         >
-          <span className={cn("min-w-0 flex-1 text-[15px] font-medium break-words", paid ? "text-faint" : "text-ink")}>
+          <span className={cn("min-w-0 flex-1 text-[15px] font-medium break-words [@media(hover:hover)]:@md:mr-16", paid ? "text-faint" : "text-ink")}>
             {expense.name}
           </span>
-          <span className={cn("money flex-none text-[15px] font-semibold", paid ? "text-faint" : "text-ink")}>
+          <span className={cn("money text-[15px] font-semibold", AMOUNT_COLUMN_CLASS, paid ? "text-faint" : "text-ink")}>
             {formatCurrencyBRL(amount)}
           </span>
           <span className="sr-only">, editar</span>

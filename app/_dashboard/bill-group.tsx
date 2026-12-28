@@ -5,6 +5,7 @@ import type { Occurrence } from "@/types/expense";
 
 import { BillRow } from "./bill-row";
 import { HouseShareRow } from "./house-share-row";
+import { AMOUNT_COLUMN_CLASS } from "./row-actions";
 
 interface BillGroupProps {
   title: string;
@@ -26,8 +27,7 @@ export function BillGroup({ title, dotClassName, total, occurrences, houseNote =
           <span aria-hidden className={cn("h-2.5 w-2.5 flex-none rounded-[3px]", dotClassName)} />
           {title}
         </h3>
-        {/* O recuo alinha o subtotal com os valores, que têm os botões de editar e remover à direita (`row-actions.tsx`). */}
-        <span className="money text-[14px] font-semibold text-muted [@media(hover:hover)]:@md:mr-19">
+        <span className={cn("money text-[14px] font-semibold text-muted", AMOUNT_COLUMN_CLASS)}>
           {formatCurrencyBRL(total)}
         </span>
       </div>

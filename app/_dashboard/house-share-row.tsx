@@ -3,6 +3,8 @@ import { Check, House } from "lucide-react";
 import { cn, formatCurrencyBRL } from "@/lib/utils";
 import type { Occurrence } from "@/types/expense";
 
+import { AMOUNT_COLUMN_CLASS } from "./row-actions";
+
 interface HouseShareRowProps {
   occurrence: Occurrence;
   /** De onde vem o valor: fatura fechada, aberta ou estimativa. */
@@ -24,10 +26,10 @@ export function HouseShareRow({ occurrence, note }: HouseShareRowProps) {
           <span className={cn("text-[15px] font-medium break-words", paid ? "text-faint" : "text-ink")}>{expense.name}</span>
           <span className="text-[13px] text-muted">{paid ? "Paga, marcada na casa" : note}</span>
         </span>
-        {/* O recuo alinha o valor com os das outras contas, que têm os botões de editar e remover à direita. */}
         <span
           className={cn(
-            "money flex-none text-[15px] font-semibold [@media(hover:hover)]:@md:mr-19",
+            "money text-[15px] font-semibold",
+            AMOUNT_COLUMN_CLASS,
             paid ? "text-faint" : "text-ink"
           )}
         >
