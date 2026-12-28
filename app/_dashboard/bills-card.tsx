@@ -20,6 +20,8 @@ interface BillsCardProps {
   summary: MonthSummary;
   /** De onde vem o valor da parte da casa no mês; `null` sem uma casa ligada. */
   houseNote: string | null;
+  /** Tudo o que falta pagar em parcelas, do mês escolhido até a última, sem as já marcadas como pagas. */
+  installmentsLeft: number;
   /** O salário do mês (o já ganho ou o previsto) contra os gastos; a sobra da barra sai dele. */
   balance: MonthBalance;
   surplus: SurplusPlan | null;
@@ -60,12 +62,17 @@ function describeWeight(summary: MonthSummary, income: number | null): string {
  * "Para onde vai o salário", em três colunas: fixos; parcelas e avulsos; e a sobra, com a sugestão de divisão. As
  * contas se marcam como pagas aqui.
  */
-export function BillsCard({ summary, houseNote, balance, surplus, onAddExpense, isFirstUse, className }: BillsCardProps) {
+export function BillsCard(props: BillsCardProps) {
+  const { summary, houseNote, installmentsLeft, balance, surplus, onAddExpense, isFirstUse, className } = props;
   const occurrences = [...summary.fixed, ...summary.installments, ...summary.singles];
   const isEmpty = occurrences.length === 0;
   const paid = occurrences.filter((occurrence) => occurrence.paid).length;
   // Os avulsos ficam embaixo das parcelas: a coluna da sobra já é a mais comprida.
-  const hasMiddleColumn = summary.installments.length > 0 || summary.singles.length > 0;
+  const hasMiddleColumn = summary.installments.length > 0 || summary.singles.length > 0 || installmentsLeft > 0;
+  const installmentsFooter =
+    installmentsLeft > 0
+      ? { label: `Falta pagar ao todo, de ${monthName(summary.month)} em diante`, value: installmentsLeft }
+      : null;
   const columns = [summary.fixed.length > 0, hasMiddleColumn, surplus !== null].filter(Boolean).length;
 
   return (
@@ -130,6 +137,7 @@ export function BillsCard({ summary, houseNote, balance, surplus, onAddExpense, 
                   dotClassName="bg-parcel"
                   total={summary.installmentTotal}
                   occurrences={summary.installments}
+                  footer={installmentsFooter}
                 />
                 <BillGroup
                   title={getSinglesTitle(surplus)}

@@ -218,6 +218,7 @@ export function Dashboard() {
               <Bills
                 summary={data.summary}
                 houseNote={data.houseNote}
+                installmentsLeft={data.insights.openTotal}
                 balance={data.balance}
                 surplus={data.surplus}
                 onAddExpense={openForm}

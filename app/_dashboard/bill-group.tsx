@@ -14,11 +14,13 @@ interface BillGroupProps {
   occurrences: Occurrence[];
   /** De onde vem o valor da parte da casa, se ela estiver na lista. */
   houseNote?: string | null;
+  /** Uma soma além da do mês, ao pé da lista. Com ela o grupo aparece mesmo sem conta no mês. */
+  footer?: { label: string; value: number } | null;
 }
 
 /** Um tipo de gasto com o subtotal e as contas do mês, da maior para a menor. As linhas seguem a largura da coluna. */
-export function BillGroup({ title, dotClassName, total, occurrences, houseNote = null }: BillGroupProps) {
-  if (occurrences.length === 0) return null;
+export function BillGroup({ title, dotClassName, total, occurrences, houseNote = null, footer = null }: BillGroupProps) {
+  if (occurrences.length === 0 && !footer) return null;
 
   return (
     <div className="@container min-w-0">
@@ -40,6 +42,14 @@ export function BillGroup({ title, dotClassName, total, occurrences, houseNote =
           )
         )}
       </ul>
+      {footer && (
+        <p className="flex items-baseline gap-3 border-t border-line pt-2.5">
+          <span className="min-w-0 flex-1 text-[13px] text-muted">{footer.label}</span>
+          <span className={cn("money text-[15px] font-bold text-ink", AMOUNT_COLUMN_CLASS)}>
+            {formatCurrencyBRL(footer.value)}
+          </span>
+        </p>
+      )}
     </div>
   );
 }
