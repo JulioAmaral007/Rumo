@@ -8,6 +8,7 @@ import { DEFAULT_HOUSE_SETTINGS, houseSchema, linkedHouseSchema } from "@/schema
 import { EMPTY_INCOME, incomeSchema } from "@/schemas/income.schema";
 import { EMPTY_PAY_CYCLE, payCycleSchema } from "@/schemas/pay-cycle.schema";
 import { EMPTY_PORTFOLIO, portfolioSchema } from "@/schemas/investment.schema";
+import { priceHistorySchema } from "@/schemas/price-history.schema";
 import { suggestionsSchema } from "@/schemas/suggestion.schema";
 import { workoutSchema } from "@/schemas/workout.schema";
 import type { Asset } from "@/types/asset";
@@ -16,6 +17,7 @@ import type { House, HouseBill, HouseBox, HousePurchase, HouseReceipt, HouseSett
 import type { DayEntry, Income, WorkedHours } from "@/types/income";
 import type { Investment, Portfolio } from "@/types/investment";
 import type { MonthKey } from "@/types/month";
+import type { DayPrices, PriceHistory } from "@/types/price-history";
 import type { SuggestionBatch, Suggestions } from "@/types/suggestion";
 import type { DayMeasures, Workout, WorkoutLogEntry, WorkoutPlan, WorkoutSet } from "@/types/workout";
 
@@ -242,6 +244,20 @@ export function toSuggestions(rows: BuySuggestionRow[]): Suggestions {
 
 export function fromSuggestionBatch(month: MonthKey, batch: SuggestionBatch): BuySuggestionRow {
   return { month, researched_at: batch.researchedAt, items: batch.items };
+}
+
+export interface PriceHistoryRow {
+  day: string;
+  prices: DayPrices;
+}
+
+/** `null` (a tabela ainda não existe) é diferente de vazio: sem ela não se grava nada. */
+export function toPriceHistory(rows: PriceHistoryRow[] | null): PriceHistory | null {
+  return rows && priceHistorySchema.parse(Object.fromEntries(rows.map((row) => [row.day, row.prices])));
+}
+
+export function fromDayPrices(day: string, prices: DayPrices): PriceHistoryRow {
+  return { day, prices };
 }
 
 export interface HouseSettingsRow {

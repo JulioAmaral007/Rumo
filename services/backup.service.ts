@@ -4,6 +4,7 @@ import * as expenseRepository from "@/repositories/expense.repository";
 import * as houseRepository from "@/repositories/house.repository";
 import * as incomeRepository from "@/repositories/income.repository";
 import * as investmentRepository from "@/repositories/investment.repository";
+import * as priceHistoryRepository from "@/repositories/price-history.repository";
 import * as suggestionRepository from "@/repositories/suggestion.repository";
 import * as workoutRepository from "@/repositories/workout.repository";
 import { backupFileSchema, type BackupFile } from "@/schemas/backup.schema";
@@ -19,6 +20,8 @@ export function createBackup(): BackupFile {
     assets: assetRepository.readAssets(),
     workout: workoutRepository.readWorkout(),
     suggestions: suggestionRepository.readSuggestions(),
+    // Sem a tabela no banco não há o que levar, e o campo fica de fora do arquivo.
+    priceHistory: priceHistoryRepository.readPriceHistory() ?? undefined,
     house: houseRepository.readHouse(),
   };
 }
@@ -37,7 +40,7 @@ export async function restoreBackup(text: string): Promise<{ error?: string }> {
     return { error: "O arquivo não é um backup desta versão do Rumo ou está com dados inválidos." };
   }
 
-  // Sem `investments`, `assets`, `workout`, `suggestions` ou `house` no arquivo, o banco mantém os atuais.
+  // Sem `investments`, `assets`, `workout`, `suggestions`, `priceHistory` ou `house` no arquivo, o banco mantém os atuais.
   await backupRepository.replaceAll(parsed.data);
   return {};
 }

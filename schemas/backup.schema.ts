@@ -5,6 +5,7 @@ import { storedExpensesSchema } from "./expense.schema";
 import { houseSchema } from "./house.schema";
 import { EMPTY_INCOME, incomeSchema } from "./income.schema";
 import { portfolioSchema } from "./investment.schema";
+import { priceHistorySchema } from "./price-history.schema";
 import { suggestionsSchema } from "./suggestion.schema";
 import { workoutSchema } from "./workout.schema";
 
@@ -23,6 +24,8 @@ export const backupFileSchema = z.object({
   workout: workoutSchema.optional(),
   /** A pesquisa mensal de sugestões de compra. Como acima: sem o campo, as atuais ficam. */
   suggestions: suggestionsSchema.optional(),
+  /** O preço de cada ativo por dia. Como acima: sem o campo, o atual fica. */
+  priceHistory: priceHistorySchema.optional(),
   /** A casa dividida. Como acima: sem o campo, a atual fica. */
   house: houseSchema.optional(),
 });
