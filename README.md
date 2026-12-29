@@ -59,10 +59,11 @@ Ficam numa página própria, aberta pelo cabeçalho.
 
 - **Ativos:** ações, fundos imobiliários, ETFs e Tesouro Direto, com cada compra e venda. O app calcula o preço médio,
   o valor de hoje e o ganho ou a perda.
-- **Cotações** de ações, FIIs e ETFs pela [brapi](https://brapi.dev), com a data de referência na tela. O Tesouro tem o
-  preço digitado.
-- **Proventos:** o que cada ativo pagou, pela quantidade que você tinha na data-com. A brapi só inclui proventos em
-  planos pagos (ações no Startup; FIIs e ETFs no Pro); sem isso, anote à mão.
+- **Cotações** de ações, FIIs e ETFs pela [brapi](https://brapi.dev), com a data de referência na tela. Os
+  títulos do Tesouro vêm do Tesouro Direto e as criptos, do Mercado Bitcoin ou da CoinGecko. O exterior tem o preço
+  digitado.
+- **Proventos:** o que cada ativo pagou, pela quantidade que você tinha na data-com. Os valores
+  vêm da B3; o que faltar, dá para anotar à mão.
 - **Limite diário:** as 1.000 requisições mensais do plano são divididas por 30, 33 por dia. A tela mostra
   quantas já saíram; quando acabam, ficam os últimos preços buscados.
 - **Patrimônio:** o total de hoje numa régua com o pedaço de cada tipo e, na mesma escala, o que os ativos custaram
@@ -71,11 +72,10 @@ Ficam numa página própria, aberta pelo cabeçalho.
   sua hora.
 - **Quanto cada ativo andou:** do preço médio ao preço de hoje, todos na mesma escala.
 - **Dinheiro guardado:** anote os valores que você tem guardados e veja quanto rendem no mês escolhido, com um percentual do CDI (o padrão é
-  115% de um CDI de 13,65% ao ano). A taxa é digitada: quando o CDI mudar, ajuste em **Configurações**.
-- Previsão do rendimento da reserva nos próximos 12 meses (com e sem o imposto de renda), na faixa da reserva. São
-  estimativas: 21 dias úteis por mês, tabela regressiva do IR e sem IOF.
-- **Contra o CDI:** a comparação com deixar o mesmo dinheiro no CDI (em reais e, com 6 meses de histórico, ao ano) e
-  o imposto estimado de uma venda total. Só conta os proventos que você anotou.
+  115% de um CDI de 13,65% ao ano). O CDI vem do Banco Central e se atualiza sozinho; em **Configurações** dá para usar outra taxa.
+- Previsão do rendimento da reserva nos próximos 12 meses (com e sem o imposto de renda), na faixa da reserva. A frase diz também quanto
+  fica acima da inflação prevista. São estimativas: 21 dias úteis por mês, tabela regressiva do IR e sem IOF.
+- **Resultado dos ativos:** quanto cada um ganhou ou perdeu, e o imposto estimado de uma venda total.
 - **Limites:** além dos tetos por classe, a reserva de emergência tem um piso de 6 meses de gastos fixos.
 - **Evolução:** quanto se juntou mês a mês (ativos pelo que custaram e reserva estimada).
 - **Exportar para IA:** um arquivo com a carteira de hoje e um prompt para uma IA analisar, ajustar e sugerir

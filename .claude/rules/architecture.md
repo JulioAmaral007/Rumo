@@ -35,7 +35,7 @@ Quem importa quem (o lint barra o que está marcado):
 - Componente e página importam **actions** (escrever), **services** (derivar, de forma síncrona) e `dataStore` (hooks de leitura). ⛔ `repositories/database`, `repositories/rows`, `lib/supabase/*`.
 - Action importa só **schemas, services e types**. ⛔ qualquer repository.
 - Service importa repositories, schemas, types e `lib/`. ⛔ `repositories/database` e `rows` (isso é do repository). Exceção: `auth.service.ts` fala com o Supabase Auth.
-- Só `repositories/database.ts` consulta as tabelas do usuário. `lib/brapi/` e `app/api/**` rodam no servidor.
+- Só `repositories/database.ts` consulta as tabelas do usuário. `lib/brapi/`, `lib/bcb/`, `lib/b3/`, `lib/treasury/`, `lib/crypto/` e `app/api/**` rodam no servidor.
 
 ## Nomes
 

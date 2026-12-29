@@ -47,7 +47,7 @@ them in Vercel as well. In Supabase, run `supabase/schema.sql` and then
 confirmed. A database created before crypto needs `supabase/add-crypto.sql`, and one created before international assets needs
 `supabase/add-international.sql` (each widens the `asset_class` check) **before** the new version is used to add one. A database created before the international kind (stock/ETF/BDR) needs `supabase/add-international-kind.sql` **before** the new version opens (without the column the assets don't load or save), and then `replace-data.sql` again. A database created before the assets needs `supabase/add-assets.sql` and then `replace-data.sql` again:
 without the table the data doesn't load. The same goes for the workout tables: a database created before them needs
-`supabase/add-workout.sql` **before** the new version opens, and then `replace-data.sql` again. A database created before the logged sets, exercise notes and editable workout sheets needs `supabase/add-workout-sets.sql` **before** the new version opens (without the columns **no account loads its data**), and then `replace-data.sql` and `add-app-data.sql` again; it keeps the old records, each one read as a single set. A database created before the buy suggestions needs `supabase/add-suggestions.sql` **before** the new version opens (without the table the data doesn't load), and then `replace-data.sql` again. A database created before the house page needs `supabase/add-house.sql` **before** the new version opens (without the tables no account loads its data), and then `replace-data.sql` again. A database created before the receipts needs `supabase/add-house-receipts.sql` **before** the new version opens (without the table the house data doesn't load), and then `replace-data.sql` again. A database created before the receipt photos needs `supabase/add-receipt-photos.sql` (the access key becomes optional; safe to repeat) before a note without a key is saved. `supabase/add-app-data.sql` (new and existing databases, after every other script; safe to repeat) creates `get_app_data`, which loads the whole account in one request; without it the app still works, with one request per table (13), so run it again whenever a table or a loaded column changes. A database created before the salary cycle settings needs `supabase/add-pay-cycle.sql` **before** the new version opens (without the column the data doesn't load), and then `replace-data.sql` and `add-app-data.sql` again. `supabase/add-house-link.sql` (new and existing databases; safe to repeat; run it **before** `add-app-data.sql`, which calls its `get_linked_house`) lets a personal account read the house account; the link itself is one `insert` with the two emails (template at the end of the file; never commit the real ones). Until both run, the app works as before, without the house line. `supabase/merge-elevlat-history.sql` (run once, safe to repeat) folds the Monday lateral raise history (`cp-elevlat`) into `pu-elevlat`; until it runs, those old records are only hidden, not lost. `supabase/clear-before-december.sql` is a one-off clean-up (hours up to 25/11,
+`supabase/add-workout.sql` **before** the new version opens, and then `replace-data.sql` again. A database created before the logged sets, exercise notes and editable workout sheets needs `supabase/add-workout-sets.sql` **before** the new version opens (without the columns **no account loads its data**), and then `replace-data.sql` and `add-app-data.sql` again; it keeps the old records, each one read as a single set. A database created before the buy suggestions needs `supabase/add-suggestions.sql` **before** the new version opens (without the table the data doesn't load), and then `replace-data.sql` again. A database created before the house page needs `supabase/add-house.sql` **before** the new version opens (without the tables no account loads its data), and then `replace-data.sql` again. A database created before the receipts needs `supabase/add-house-receipts.sql` **before** the new version opens (without the table the house data doesn't load), and then `replace-data.sql` again. A database created before the receipt photos needs `supabase/add-receipt-photos.sql` (the access key becomes optional; safe to repeat) before a note without a key is saved. `supabase/add-app-data.sql` (new and existing databases, after every other script; safe to repeat) creates `get_app_data`, which loads the whole account in one request; without it the app still works, with one request per table (14), so run it again whenever a table or a loaded column changes. A database created before the salary cycle settings needs `supabase/add-pay-cycle.sql` **before** the new version opens (without the column the data doesn't load), and then `replace-data.sql` and `add-app-data.sql` again. `supabase/add-house-link.sql` (new and existing databases; safe to repeat; run it **before** `add-app-data.sql`, which calls its `get_linked_house`) lets a personal account read the house account; the link itself is one `insert` with the two emails (template at the end of the file; never commit the real ones). Until both run, the app works as before, without the house line. `supabase/add-price-history.sql` (existing databases; safe to repeat), then `replace-data.sql` and `add-app-data.sql` again, in that order, turns on saving each day's prices (`priceHistory`); until the three run, the app works as before, without saving them. `supabase/merge-elevlat-history.sql` (run once, safe to repeat) folds the Monday lateral raise history (`cp-elevlat`) into `pu-elevlat`; until it runs, those old records are only hidden, not lost. `supabase/clear-before-december.sql` is a one-off clean-up (hours up to 25/11,
 old expenses) for starting fresh in December 2026; it destroys data, so back up first.
 
 ## Auth
@@ -80,7 +80,7 @@ old expenses) for starting fresh in December 2026; it destroys data, so back up 
   New settings go in `settings-panel.tsx`.
   - **Investment export** (owner's request, 2026-12-08; `investments-export.tsx`, `investment-export.service.ts`,
     `lib/csv.ts`): two CSV files for spreadsheets (`;`, decimal comma, BOM), export only, no import. "Exportar posição":
-    open positions plus the savings of the calendar month (estimated). It asks `/api/quotes` with the same URL as
+    open positions plus the savings of the calendar month (estimated). It asks `/api/quotes` and `/api/prices` with the same URLs as
     `/investments` (`app/investments/market-urls.ts`), so the cache is shared; without a quote the typed or average
     price is used, "Origem do preço" says which, and at average price the result is left empty. "Exportar operações":
     every buy and sell, sold-out assets included. Dividends and the savings' informed values are only in the backup.
@@ -256,8 +256,8 @@ types, `rows.ts` and `replace_data` (`supabase/replace-data.sql`). The names bel
     the next informed value. Editing the value in a month writes that key only if it differs from the estimate, so
     earlier months don't change. Deleting removes the item from every month (with undo).
   - Everything else is **estimated, never stored** (`services/investment.service.ts`): 252 business days a year, 21 a
-    month; the percentage applies to the daily rate. The CDI is typed by hand (rate sheet), not fetched, and a new rate
-    recalculates every month.
+    month; the percentage applies to the daily rate. The CDI comes from the Banco Central (see "Banco Central"
+    below) or is typed by hand, and a new rate recalculates every month.
   - Net values use the regressive income tax table, counted from the item's first month; IOF is ignored. They are not
     part of income, balances or what "Próximos meses" says can be saved.
   - **The savings are the "Reserva de emergência" block of the net worth map** (`wealth-treemap.tsx`, December 2026
@@ -280,18 +280,20 @@ types, `rows.ts` and `replace_data` (`supabase/replace-data.sql`). The names bel
   - `operations` are dated buys and sells. Position, average price (a sale removes cost at the average) and the
     quantity on any date are computed (`services/asset.service.ts`); selling more than held on that date is refused.
     Splits aren't modelled.
-  - Price: brapi quote → `manualPrice` → average price ("sem preço atual", no gain shown). Tesouro, crypto and international are never quoted (`isManualClass`: no brapi call, no dividends; the price is typed).
+  - Price: automatic quote → `manualPrice` → average price ("sem preço atual", no gain shown). Stocks, FIIs and ETFs are
+    quoted by brapi; Tesouro and crypto by open sources (owner's request, 2026-12-28; see "Tesouro, crypto and B3" below);
+    only `international` is never quoted (`isManualClass`: the price is typed). `Quote.source` says where it came from.
     The panel shows the manual price field only when there is no quote.
-  - Dividends are **never stored** when they come from brapi: rate × quantity held on the record date (data-com),
-    gross; amortisation is left out. `manualDividends[month]` is the asset's typed total, and replaces brapi's for
-    that asset and month only.
+  - Dividends (`hasFetchedDividends`: stock, FII, ETF) come from B3 and are computed, not part of the user's data or the
+    backup: rate × quantity held on the record date (data-com), gross; amortisation and capital refunds are left out.
+    `manualDividends[month]` is the asset's typed total, and replaces B3's for that asset and month only.
   - The net worth card (`investments-hero.tsx`, assets + savings of the **calendar** month), its map and "Ativos" show
-    **today**, whatever month is selected (no price history is fetched). The dividends of "Seu dinheiro trabalhando"
+    **today**, whatever month is selected (no price history is fetched from brapi). The dividends of "Seu dinheiro trabalhando"
     follow the selected month.
   - The footnote of "Seu dinheiro trabalhando" says how much of the selected month's **fixed** expenses the dividends
     cover (`getPassiveCoverage` in `overview.service.ts`, computed, never stored): the average received per month
     (gross, only what was already paid) from the first month with a dividend within the 12 before, not a fixed ÷12, so a
-    recent start isn't diluted. It needs dividends: on the free brapi plan they exist only if typed by hand.
+    recent start isn't diluted. It needs dividends: B3's (since 2026-12-28) or typed by hand.
 - `workout` — `{ logs, measures, plan }` (`types/workout.ts`; tables `workout_logs` and `body_measures`, the plan in
   `user_settings.workout_plan`).
   - `logs[exerciseId][date] = { sets: [{ kg, reps }], note }` (`sets` up to 20; a day may have only a note, which is not
@@ -340,6 +342,14 @@ types, `rows.ts` and `replace_data` (`supabase/replace-data.sql`). The names bel
   order, which is Claude's ranking. Every item has `reason`, `risks`, optional `facts` (label/value pairs) and `sources`:
   the numbers must come from sources that can be checked, and a figure that wasn't found is left `null`, never guessed.
   Importing a month again replaces it. Part of the backup (`suggestions`, optional like `workout`).
+- `priceHistory` — `Record<date, Record<ticker, price>>` (`types/price-history.ts`, table `price_history`, one row per day;
+  owner's request, 2026-12-28; `services/price-history.service.ts`, tested). `use-price-history.ts` saves today's prices
+  when `/investments` opens and the quotes arrive (brapi's or the typed one, never the average price), so a day without a
+  visit has no row; a later visit on the same day updates it. **Prices are stored, never the total**: correcting or adding
+  an old operation also corrects the past days. A failed save is silent (nobody asked for it). `null` in `AppData` means
+  the table doesn't exist yet (different from empty): nothing is saved then. Optional in the backup, like `workout`.
+  **No screen reads it** since the chart against the CDI was removed (2026-12-29); it is still saved because a past day's
+  price can't be fetched later (`getGainHistory` turns it into the result of each day).
 - `house` — `House` (`types/house.ts`, tables `house_settings`, `house_bills`, `house_purchases`, `house_boxes`; writes
   in `house.service.ts`, every number computed in `house-summary.service.ts`, tested).
   - **Card invoice closes on the last day of the month** (owner's request, 2026-12-19; `getClosingDate` in `house-summary.service.ts`, tested): from January 2027 month M is the calendar month (1 to the last day). Up to November 2026 it closed on the 26th (M covered 27 of M−1 to 26 of M), and those invoices stay as they were; **December 2026 is the transition, 27/11 to 31/12**, so purchases of 27–30/11 already in December stay there (owner's request). Variable-length cycles are fine everywhere (weeks, pace, weekly limit) because they all read `getInvoiceCycle`. A purchase is `{ date,
@@ -368,7 +378,7 @@ types, `rows.ts` and `replace_data` (`supabase/replace-data.sql`). The names bel
     note says closed, "até agora" or estimate, and paid follows `settings.paid`, marked on `/house`.
   - **Receipts (notas fiscais)** (owner's request, 2026-12-19; table `house_receipts`, `HouseReceipt` in `types/house.ts`, one row per note, **items in a `jsonb`** array): **the owner photographs the receipt and an AI reads it** (owner's request, 2026-12-19, replacing the NFC-e QR reader of the same day, which was **removed**: Santa Catarina's site ends the QR path in a captcha; don't bring back `qr-reader.tsx`, jsQR, `receipt-parser.service.ts` or the Fazenda fetch). "Escanear nota" (button in "Lançar compra", `receipt-sheet.tsx`) has "Tirar foto" (a hidden `<input type="file" capture="environment">`, which opens the phone's camera) and "Escolher da galeria" (the same input without `capture`). The browser shrinks the photo to JPEG, longest side 2400 px, under 3.5 MB (`shrink-photo.ts`), and POSTs it as `multipart/form-data` (`photo`) to `app/api/receipts/route.ts`, which **goes the same way as "Análise com IA"**: checks the session, needs `OPENAI_API_KEY` (503), accepts only JPEG/PNG/WebP up to 4 MB, counts the request in the **same daily limit** (`consume_ai_request`, per account, so the house account has its own; nothing goes out if it can't be counted; 429 when it's over) and calls `lib/openai/receipt.ts` (`server-only`, Responses API with the image as a data URL, `detail: "high"`, structured output from `receiptReadingSchema` in `schemas/receipt-photo.schema.ts` via `zodTextFormat`, model `gpt-6.1-terra` by default (`OPENAI_RECEIPT_MODEL` changes it; owner asked for a cheaper model that still reads well, 2026-12-19: half the price of the analysis model, US$ 1 / 5 per million tokens, and better at images than the cheapest, `gpt-6-luna`), reasoning effort `low`, `store: false`; the photo is not kept anywhere). The AI returns store, CNPJ, access key, date, total ("Valor a pagar") and each item (code, name, quantity, unit, unit price, line total, plus `unsure` when the line is crumpled or faded); `isReceipt: false` or no items answer 422. `services/receipt-photo.service.ts` (pure, tested) turns that into a **draft**: texts trimmed to the stored limits, discounts (negative lines) and nameless lines dropped, a missing total becomes the items' sum, a missing or future date becomes today and is flagged, the **access key is checked by its mod-11 check digit** (`isValidAccessKey`) and the **CNPJ is taken from inside the key** (digits 7–20, `cnpjFromAccessKey`) when it is valid, else the CNPJ the AI read. **Before saving, a review screen** (`receipt-review.tsx` + `receipt-fields.tsx` + `receipt-item-editor.tsx`) lets the person fix everything: store, date, total, the key (optional, grouped in fours, says whether it checks out), and each item (a tap opens name, quantity and line total; the unit price is recomputed by `resolveUnitPrice` when the numbers stop matching; "Pronto" clears the amber "Confira esta linha"; add and remove lines); it says how much the items add up to against the total. `finishReceipt` builds the stored note and refuses, in words, a key that doesn't check out, a future date, a zero total or an empty list. **The access key is optional** (owner's answer, 2026-12-19; `supabase/add-receipt-photos.sql`): without it the note is saved the same way, only without the guard against the same note twice. Saving a note **creates a `market` (or `meat`) purchase** with the note's date and total (`note` = store name, one invoice, no installments) and ties the note to it (`purchaseId`); **before that it offers the similar purchases already typed by hand** (`findLinkCandidates`, tested: market or meat, one invoice, no note yet, up to 2 days apart, amount within the larger of R$ 5 and 5%, never more than 20% of the note (a R$ 3,99 purchase was offered for an R$ 8,76 note); at most 3, closest first) in "Essa compra já está na fatura?" (`receipt-link-choice.tsx`) with "Não, é outra compra": an identical one (same day and amount) comes chosen, with none the note is a new purchase, otherwise **the person has to choose** before "Lançar nota" (a double purchase makes each person pay more). Linking sets the purchase's amount and date to the note's (what the card charged); the service only accepts a purchase that is one of the candidates. The photo part is `receipt-sheet.tsx`, the review part `receipt-review.tsx`. **In the purchase's edit window** (`purchase-receipt.tsx`, under the form) the linked note shows its items and "Desligar nota" (asks first): only the note is deleted (`deleteReceipt`), the purchase stays as it is; to get the items back, scan the note again. A wrong category is fixed by editing the purchase. For a new purchase the sheet also asks **"De quem é o cartão?"** (the two people with their colours; optional, a second tap undoes): choosing writes the same state a tap on the check would (`checkedMonths` with the note's invoice month, plus the `[0]` prefix for the first person), so the purchase enters already checked in that card's colour; without a choice the check stays empty. **The manual purchase forms ask the same** (owner's request, 2026-12-19): the quick card and the "Nova compra" window show `card-choice.tsx` (shared with the receipt sheet) for a new purchase only; `addPurchase` writes it the same way (`card` in `addPurchaseSchema`, not stored apart); editing a purchase doesn't show it (the check in the list does that). The 44-digit access key, when there is one, is unique, so the same note can't be saved twice; when the other phone saved it first, the database's unique error (`isUniqueViolation`, `lib/data/errors.ts`) becomes `ReceiptRuleError` and the sheet says the note was already saved instead of the generic "Confira a internet". Deleting the purchase deletes its notes (database cascade and in memory). The two writes go through one queued `persist` (`saveReceipt`); if the note fails, the purchase goes back to what it was (a new one is deleted, an adjusted one restored). A store is the **CNPJ root** (first 8 digits, `storeKey`): branches of a chain count as one store (their codes are usually shared), and "Onde comprou" says how many branches appeared. A product is **store key + the store's own code** (codes mean nothing across chains), so prices are only compared within a chain. **Metrics** (`receipt-metrics.service.ts`, tested, computed, never stored; follow the "Mês a mês" 3/6/12 control, by invoice month): `receipts-card.tsx` ("Notas do mercado": total, per visit, items read, what weighs most (with the store's name when the same product appears twice), where the owner bought) and `prices-card.tsx` ("Preços que mudaram": unit price of the first vs the last note of the period). Both are **rendered only with at least one note** (`notes`, `prices` areas at the end of the board): a card whose `grid-area` is not in the `present` set makes the grid add implicit columns and squeezes the whole board to half the width, so never render a card without adding its name to `present`. It is part of the backup (`house.receipts`, defaults to `[]` in older files).
   **Product metrics** (owner's request, 2026-12-19; `product-group.service.ts` and `receipt-products.service.ts`, tested, computed, never stored, no new SQL; they follow the same 3/6/12 control and are rendered only with at least one note, areas `types` and `compare`): (1) `product-types-card.tsx` ("Por tipo de produto"): the notes' spending by type (Carnes e ovos, Laticínios, Hortifrúti, Mercearia e padaria, Bebidas, Limpeza e higiene, Outros) and the item count of each (the heaviest product per type was dropped on 2026-12-20, owner's request: "O que mais pesa" in "Notas do mercado" already lists it; `GroupStat.top` stays in the service). **The type is deduced from the printed name** (`classifyProduct`: accent-free word prefixes, first matching rule wins, cleaning before dairy so "creme dental" isn't a dairy), because the note carries no category; it is an estimate and the card says so; a wrong or missing type is fixed by adding a term to `RULES`, not by storing anything. (2) "Preços que mudaram" (`prices-card.tsx`) got a top box, **"Subiu desde a última compra"** (`getPriceAlerts`: last note against the one before it, same store, same unit, at least `PRICE_ALERT_THRESHOLD` = 5%, up to 5), beside the first-to-last list. (3) `store-compare-card.tsx` ("Mercado a mercado", `getStoreComparison`): the same product in 2+ stores, **united by the printed name** (accent and case ignored) and unit, since codes only mean something inside a chain; so it is conservative (the same item named differently isn't compared); the price is each store's last note; it says who was cheapest in how many products and the biggest differences. (4) "Comida da semana" (`food-week-card.tsx`): under each week's bar, a thin bar split by product type from that week's notes (`getWeekMixes`, `group-bar.tsx`) plus a "Sem nota" slice for what the week spent without a note; weeks with no note show none. The type colours are `--slice-*` (`product-group-meta.ts`), always beside the name and the value. "O que mais pesa" was already in "Notas do mercado".
-- **Backup** (`schemas/backup.schema.ts`): `{ app: "rumo", version: 3, expenses, income, investments, assets, workout, suggestions }`; import
+- **Backup** (`schemas/backup.schema.ts`): `{ app: "rumo", version: 3, expenses, income, investments, assets, workout, suggestions, priceHistory, house }`; import
   calls the `replace_data` database function, which replaces everything **in one transaction**, except that a file
   without `investments`, `assets` or `workout` (older v3) keeps the current ones. Never replace data with separate requests. Versions 1/2 (old app)
   are rejected. Any new stored data must be added to the backup and to that function. Backup files and SQL made from
@@ -443,6 +453,8 @@ Computed, never stored (`services/overview.service.ts`, types in `types/overview
   quotes `quoteCacheSeconds` (at least 30 min; grows with the number of tickers so the day's quota lasts all day: 5
   tickers → about 3.6 h), dividends 24 h, refusals (400/403/404) 24 h. When it can't fetch (day's limit, 429, failure) the last
   good answer is shown with a warning. `brapi_usage` and `brapi_cache` are not in the backup.
+- **brapi's dividends are only the fallback** (2026-12-28): B3 answers first (below), and brapi is asked only for a ticker
+  that B3 didn't answer and that has nothing stored. The rule below still protects the trial in that case.
 - **Dividends only on the 5th and the 26th** (owner's request, 2026-12-15): the account is on brapi's **Pro trial**
   (100 requests that don't renew; each answer with Pro data — dividends, FIIs, balance sheets, full history — uses one;
   35 were left that day). Quotes are the free plan and don't use it. So every dividends endpoint (`/stocks`, `/fii`,
@@ -457,6 +469,56 @@ Computed, never stored (`services/overview.service.ts`, types in `types/overview
 - Any data field may be `null` (`schemas/brapi.schema.ts` is lenient on purpose, unlike the database rows). Always show
   the quote's reference date (`regularMarketTime`, shown in Brasília time).
 - To check without a key, use the test assets (PETR4, VALE3; MXRF11 for FII dividends).
+
+## Tesouro, crypto and B3
+
+Open sources without a key (owner's request, 2026-12-28), server only, each route checking the session. Requests say
+`investment-tracker/1.0` as the client; don't disguise them as a browser. Public sites sometimes leave a connection
+hanging and answer the next one, so use short timeouts with `withRetry` (`lib/retry.ts`), not long waits.
+
+- **Prices**: `app/api/prices?treasury=<name>&treasury=…&crypto=BTC,ETH` (`pricesUrl`), read together with the brapi quotes
+  by `app/investments/use-quotes.ts`. `missing` (not found) and `failed` (no answer) are told apart on the screen.
+  - **Tesouro** (`lib/treasury/bonds.ts`): the redemption price (what the position is worth), from the Tesouro Direto site's
+    list (`/o/rentabilidade/resgatar`, the day's price, undocumented), and, if it fails, the open data file of Tesouro
+    Transparente (15 MB, newest day first: only the first 32 KB are read; one or two business days late; unstable). Cached
+    1 h with `unstable_cache`, because `fetch`'s cache would store the whole file; anything older than 15 days is refused.
+    The bond's name is free text, so `findBond` (`services/treasury.service.ts`, tested) looks for type + year, and "com juros
+    semestrais" apart; on Renda+ and Educa+ the year in the name is when the income starts, 19 and 4 years before maturity.
+    In doubt it returns nothing: never guess a price.
+  - **Crypto** (`lib/crypto/prices.ts`): Mercado Bitcoin and, for coins it doesn't trade or when it fails, CoinGecko (a
+    shared limit per IP, without a key). Next's `fetch` cache, 10 min. Binance is left out: it blocks some cloud servers.
+- **Dividends** (`lib/b3/dividends.ts`, `services/exchange-dividends.service.ts`, tested): the B3 site's own endpoints
+  (undocumented; parameters as base64 JSON in the URL; the JSON may come inside a string). One answer has every paper of
+  the company or fund, so the **ISIN** picks the ticker's (`ACNOR` = 3, `ACNPR` = 4…, `CDAM`/`UNT` = units, `CTF` = fund
+  shares; subscription receipts pay another amount). Payment date 31/12/9999 means none yet.
+  - **B3 seems to list only what is paid from January 1st of the current year on** (checked with CMIG4 and ABEV3), so each ticker's events are
+    kept in `brapi_cache` under `b3:<ticker>` (no new SQL): 12 h cache, last answer when B3 fails, and the history of past
+    years (`mergeDividends`: the current year is always what B3 says now, earlier years are kept). **Don't clear those rows**: what
+    B3 dropped can't be fetched again.
+  - Tickers go **one at a time** (~0.1 s each; bursts seem to make the site hang), and after the first failure the others use what
+    is stored until the next visit.
+
+## Banco Central
+
+- Public APIs, no key and no quota (owner's request, 2026-12-28), server only (`lib/bcb/`); each route checks the session.
+  Every call goes through `fetchBcb` (Next's `fetch` cache, not `brapi_cache`), which **tries twice**: now and then the
+  Banco Central answers 304 or an empty body to a good request.
+- **CDI**: SGS series 12, the CDI of each business day (`app/api/cdi?from=<year>`, cached 6 h). A daily series takes **10 years at most per request**. The annual rate is
+  computed from the daily one (`toAnnualRate`; equal to the official series 4389 on every day since 2017).
+- **The saved rate updates by itself** (`app/investments/use-cdi.ts`, on `/investments` and in Configurações), with no
+  extra column: a saved rate that the Banco Central published in the loaded history is just old and is replaced; one it
+  never published was typed by the person and stays (`getRateUpdate`), with "Usar a do Banco Central" beside the field.
+  Without an answer the saved rate is used and nothing is written.
+- **The assets against the CDI** (`getPerformance`, only in the analysis prompt) uses each day's real rate from the date of each operation (`getCdiFactor` in `cdi.service.ts`,
+  tested): the day of the purchase earns, today doesn't; business days not published yet repeat the last rate; days before
+  the history, or everything when there is none, use the saved rate. The savings estimate still uses one rate for all months.
+- **Inflation** (`app/api/inflation?from=<year>`): the median 12-month IPCA forecast of the Focus survey (Olinda API; the
+  past 12 months, series 13522, if it fails) and the IPCA of each month (series 433, not shown anywhere since the chart was removed). The forecast is in the reserve block
+  of the net worth map ("R$ X acima da inflação prevista", `getGainOverInflation`) and, as a reference, in "Ajustar" of
+  "Viver de renda" (`getRealReturn`).
+- **Dollar** (`app/api/dollar?date=`, series 1, PTAX sell; the last business day when there is none): `dollar-converter.tsx`,
+  in the purchase, sale and typed price forms of international assets except BDRs (`isPricedInDollars`). It uses the rate
+  **of the operation's date** and only fills the price field with a tap; what is stored is still in BRL.
 
 ## Charts
 
@@ -602,7 +664,7 @@ tablet the set card comes before the sheet). Card titles are sentences (`CardTit
   calculator): don't bring them back. The imported research only feeds the study combos of "Próximo aporte".
   `price-ceiling.service.ts` stays because it ranks the suggestions.
 - `investments-header.tsx` (`head`): the month selector (the only one on the page), "Mês atual" when away and the
-  newest quote's time with "N de M consultas hoje" (brapi usage). Warnings and "Tentar de novo" stay
+  newest B3 quote's time with "N de M consultas hoje" (brapi usage; Tesouro and crypto are in the footnote of "Ativos"). Warnings and "Tentar de novo" stay
   inside "Ativos".
 - `investments-hero.tsx` + `wealth-treemap.tsx` (`hero`): "Patrimônio hoje" with the share in the reserve and in assets; a
   map where the size of each block is its value (the reserve on one side, one block per asset coloured by class,
@@ -636,14 +698,16 @@ tablet the set card comes before the sheet). Card titles are sentences (`CardTit
   would sustain, here): don't word them alike.
 - `wealth-card.tsx` (`WealthSection`, `services/wealth-history.service.ts`, `mini-bars.tsx`) only shows inside "Viver de
   renda" when there are no expenses to measure: 12 months of assets **at cost** plus the estimated CDI savings. The app
-  **doesn't keep past quotes**; real value over time would need a monthly snapshot table, which was not built.
+  keeps each day's prices only since 2026-12-28 (`priceHistory`), so this chart still shows cost.
 - `assets-card.tsx` + `asset-table.tsx` ("Ativos"): the title says what matters most in the result
-  (`asset-result.service.ts`, tested) and beside it **"Contra o CDI"** (`getPerformance`, rules above). **Separated by class**
+  (`asset-result.service.ts`, tested). **Separated by class**
   (owner's request, 2026-12-23: class heading with icon, share of the net worth and total, each class foldable, not
   stored), biggest value first inside each, no sort button: a **table** from a card width of `@4xl` (asset, quantity ×
   average price, value, result, %, a −50% / 0 / +50% bar) and a compact row below that, then the total with what was
   paid, the sold assets as buttons and a footnote (what the result leaves out, the result after the estimated tax of
-  selling everything, quote dates, typed prices). Positions without a current price count at cost.
+  selling everything, quote dates and sources, typed prices). Positions without a current price count at cost.
+- **There is no chart against the CDI and the IPCA** (`benchmark-card.tsx`, "Contra o CDI", removed at the owner's request,
+  2026-12-29): don't bring it back.
 - **"Limites" layout** (`limits-card.tsx` + `limits-ruler.tsx`): the title says how many are out; one ruler per limit
   outside, **centred on its own limit** (0 to 2×, allowed band shaded, signed deviation in pp or months), farthest first;
   the met ones and the excluded gold in one sentence at the foot. It doesn't fold.
@@ -794,9 +858,9 @@ Copy about features must match what the app does, even where the design says oth
     purchase as a hatched slice of its class (`.hatch-new`, surface stripes over the slice colour) and the class's new
     weight. The view passes `wealth` (class values + savings of the calendar month).
   - **Anotar provento** (`dividend-form.tsx`): assets as wrapping chips (`asset-chips.tsx`, a check where the month
-    already has a typed value), the amount big on phones, and "A brapi previa 30 × R$ 0,095 = R$ 2,85" with a "Usar esse
-    valor" button (`getFetchedDividend`: brapi's figure **ignoring** what was typed, so it is still shown after typing).
-    Below, the month's total with the typed value hatched; it needs the month's payments and the brapi events from the card.
+    already has a typed value), the amount big on phones, and "A B3 previa 30 × R$ 0,095 = R$ 2,85" with a "Usar esse
+    valor" button (`getFetchedDividend`: B3's figure **ignoring** what was typed, so it is still shown after typing).
+    Below, the month's total with the typed value hatched; it needs the month's payments and the B3 events from the card.
   - **Ativo** (`asset-details.tsx` + `position-summary.tsx`, `operation-history.tsx`, `new-operation-form.tsx`,
     `manual-price-form.tsx`): the title is the ticker with the class badge (`class-badge.tsx`) and the quote's name under
     it. Four figures on phones, six from `sm`. "Compras e vendas" is a closed `<details>`. `operation-type-picker.tsx`
