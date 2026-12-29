@@ -702,7 +702,8 @@ tablet the set card comes before the sheet). Card titles are sentences (`CardTit
 - `assets-card.tsx` + `asset-table.tsx` ("Ativos"): the title says what matters most in the result
   (`asset-result.service.ts`, tested). **Separated by class**
   (owner's request, 2026-12-23: class heading with icon, share of the net worth and total, each class foldable, not
-  stored), biggest value first inside each, no sort button: a **table** from a card width of `@4xl` (asset, quantity ×
+  stored), biggest value first inside each, no sort button; under an ETF's ticker, what it follows (`ETF_DESCRIPTIONS`, a short
+  list by ticker: add a new ETF there). It is a **table** from a card width of `@4xl` (asset, quantity ×
   average price, value, result, %, a −50% / 0 / +50% bar) and a compact row below that, then the total with what was
   paid, the sold assets as buttons and a footnote (what the result leaves out, the result after the estimated tax of
   selling everything, quote dates and sources, typed prices). Positions without a current price count at cost.
