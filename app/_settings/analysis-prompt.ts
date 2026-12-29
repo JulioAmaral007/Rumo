@@ -14,10 +14,10 @@ import type { Asset } from "@/types/asset";
 import type { Expense } from "@/types/expense";
 import type { Income } from "@/types/income";
 import type { Portfolio } from "@/types/investment";
-import type { DividendsResult, Quote, QuotesResult } from "@/types/market";
+import type { DividendsResult, PricesResult, Quote, QuotesResult } from "@/types/market";
 
 import { describeAssetClass, latestQuoteReference } from "../investments/asset-format";
-import { dividendsUrl, quotesUrl } from "../investments/market-urls";
+import { dividendsUrl, pricesUrl, quotesUrl } from "../investments/market-urls";
 
 /** Sem resposta, segue assim mesmo: o preço digitado ou o médio, dito na origem do preço. */
 async function fetchJson<T>(url: string | null): Promise<T | null> {
@@ -33,7 +33,11 @@ async function fetchJson<T>(url: string | null): Promise<T | null> {
 }
 
 export async function fetchQuotes(assets: Asset[]): Promise<Quote[]> {
-  return (await fetchJson<QuotesResult>(quotesUrl(assets)))?.quotes ?? [];
+  const [exchange, prices] = await Promise.all([
+    fetchJson<QuotesResult>(quotesUrl(assets)),
+    fetchJson<PricesResult>(pricesUrl(assets)),
+  ]);
+  return [...(exchange?.quotes ?? []), ...(prices?.quotes ?? [])];
 }
 
 async function fetchMarket(assets: Asset[]) {

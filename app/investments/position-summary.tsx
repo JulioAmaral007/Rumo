@@ -2,19 +2,28 @@ import { dayMonthLabel } from "@/lib/month";
 import { cn, formatCurrencyBRL } from "@/lib/utils";
 import * as assetService from "@/services/asset.service";
 import type { AssetPosition } from "@/types/asset";
+import type { QuoteSource } from "@/types/market";
 
 import { formatChange, formatQuantity, formatReference, formatSigned } from "./asset-format";
 
 /** "03/11/26". */
 export const shortDate = (date: string) => `${dayMonthLabel(date)}/${date.slice(2, 4)}`;
 
+const SOURCE_NAMES: Record<QuoteSource, string> = {
+  brapi: "brapi",
+  treasury: "resgate no Tesouro Direto",
+  "mercado-bitcoin": "Mercado Bitcoin",
+  coingecko: "CoinGecko",
+};
+
 function describePrice({ asset, priceSource, quote }: AssetPosition): string {
   if (priceSource === "manual" && asset.manualPrice) return `digitado em ${shortDate(asset.manualPrice.date)}`;
   if (priceSource === "cost") return "sem preço atual: vale o preço médio";
   const reference = formatReference(quote?.time ?? null);
+  const source = SOURCE_NAMES[quote?.source ?? "brapi"];
   const change = quote?.changePercent ?? null;
   return [
-    reference ? `brapi, referência ${reference}` : "brapi, sem data de referência",
+    reference ? `${source}, referência ${reference}` : `${source}, sem data de referência`,
     change === null ? null : `${formatChange(change / 100)} no dia`,
   ]
     .filter(Boolean)

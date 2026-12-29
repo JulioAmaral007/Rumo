@@ -10,28 +10,18 @@ import { cn, formatCurrencyBRL } from "@/lib/utils";
 import { CONCENTRATION_SHARE, getConcentration } from "@/services/asset.service";
 import { getAssetResultInsight } from "@/services/asset-result.service";
 import type { AssetSummary } from "@/types/asset";
-import type { QuotesResult } from "@/types/market";
 import type { TaxEstimate } from "@/types/portfolio-analysis";
 
-import { describeQuoteProblem, formatReference, formatShare, formatShareExact, formatSigned } from "./asset-format";
+import { describeQuoteProblem, formatReference, listQuotes, formatShare, formatShareExact, formatSigned } from "./asset-format";
 import { AssetTable } from "./asset-table";
 import { describeAssetResult } from "./assets-headline";
+import type { QuotesStatus } from "./use-quotes";
 
 const listFormat = new Intl.ListFormat("pt-BR", { type: "conjunction" });
 
-export interface QuotesStatus {
-  result: QuotesResult | null;
-  isLoading: boolean;
-  /** A rota do app não respondeu. */
-  failed: boolean;
-  onReload: () => void;
-}
-
-/** A data de referência das cotações na tela: uma só, ou da mais antiga à mais nova. */
+/** A data de referência das cotações da B3 na tela: uma só, ou da mais antiga à mais nova. */
 function describeReference(summary: AssetSummary): string | null {
-  const times = summary.groups
-    .flatMap((group) => group.positions)
-    .flatMap((position) => (position.quote ? [position.quote.time] : []));
+  const times = listQuotes(summary, ["brapi"]).map((quote) => quote.time);
   if (times.length === 0) return null;
   const dated = times.filter((time): time is string => formatReference(time) !== null).sort();
   const first = formatReference(dated[0] ?? null);
@@ -42,14 +32,34 @@ function describeReference(summary: AssetSummary): string | null {
   return `Cotações da brapi ${range} (horário de Brasília).${undated}`;
 }
 
+/** De onde vêm os preços que não são da B3. */
+function describeOpenPrices(summary: AssetSummary): string[] {
+  const bonds = listQuotes(summary, ["treasury"]);
+  const coins = listQuotes(summary, ["mercado-bitcoin", "coingecko"]);
+  const day = formatReference(bonds[0]?.time ?? null);
+  const names = [...new Set(coins.map((coin) => (coin.source === "coingecko" ? "CoinGecko" : "Mercado Bitcoin")))];
+  return [
+    bonds.length > 0 ? `Títulos pelo preço de resgate no Tesouro Direto${day ? `, de ${day}` : ""}.` : null,
+    coins.length > 0 ? `Cripto pelo preço atual em reais (${listFormat.format(names)}).` : null,
+  ].filter((sentence): sentence is string => sentence !== null);
+}
+
 /** Os avisos das cotações: só aparece quando algo deu errado. */
 function QuoteNotice({ quotes }: { quotes: QuotesStatus }) {
-  const { result, isLoading, failed, onReload } = quotes;
-  const missing = result?.missing ?? [];
+  const { exchange, prices, isLoading, failed, onReload } = quotes;
+  const missing = exchange?.missing ?? [];
+  const missingBonds = prices?.missing.treasury ?? [];
+  const missingCoins = prices?.missing.crypto ?? [];
   const warnings = [
     failed ? "Não foi possível buscar as cotações. Confira a internet." : null,
-    !failed && result?.problem ? describeQuoteProblem(result.problem) : null,
+    !failed && exchange?.problem ? describeQuoteProblem(exchange.problem) : null,
     missing.length > 0 ? `Sem cotação na brapi: ${missing.join(", ")}. Confira o código.` : null,
+    prices?.failed.treasury ? "O Tesouro Direto não respondeu: os títulos estão pelo preço digitado ou pelo médio." : null,
+    prices?.failed.crypto ? "Não foi possível buscar o preço de alguma cripto: vale o digitado ou o médio." : null,
+    missingBonds.length > 0
+      ? `Título não encontrado no Tesouro: ${missingBonds.join(", ")}. O nome precisa do tipo e do ano, como “Tesouro IPCA+ 2035”; sem isso, digite o preço no ativo.`
+      : null,
+    missingCoins.length > 0 ? `Cripto sem preço: ${missingCoins.join(", ")}. Confira a sigla ou digite o preço no ativo.` : null,
   ].filter((warning): warning is string => warning !== null);
 
   if (isLoading || warnings.length === 0) return null;
@@ -97,6 +107,7 @@ function describeFootnote(summary: AssetSummary, tax: TaxEstimate): string {
       ? `Vendendo tudo hoje, o resultado depois do IR seria de ${formatSigned(summary.gain - tax.total)} (IR estimado de ${formatCurrencyBRL(tax.total)}).`
       : null,
     describeReference(summary),
+    ...describeOpenPrices(summary),
     typed.length > 0 ? `${listFormat.format(typed)} com preço digitado por você.` : null,
   ]
     .filter(Boolean)

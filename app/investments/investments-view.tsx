@@ -19,7 +19,7 @@ import * as wealthService from "@/services/wealth-history.service";
 import type { Asset } from "@/types/asset";
 import type { Expense, Occurrence } from "@/types/expense";
 import type { FreedomBill } from "@/services/financial-freedom.service";
-import type { DividendsResult, QuotesResult } from "@/types/market";
+import type { DividendsResult } from "@/types/market";
 
 import { DataError } from "../_dashboard/data-status";
 import { useAfterFirstPaint } from "../_dashboard/use-after-first-paint";
@@ -35,11 +35,12 @@ import { InvestmentsHero } from "./investments-hero";
 import { InvestmentsSkeleton } from "./investments-skeleton";
 import { AssetForm, preloadInvestmentForms } from "./lazy-forms";
 import { LimitsCard } from "./limits-card";
-import { dividendsUrl, quotesUrl } from "./market-urls";
+import { dividendsUrl } from "./market-urls";
 import { NextContributionCard } from "./next-contribution-card";
 import type { WealthSnapshot } from "./purchase-preview";
 import { ReserveSheet } from "./reserve-sheet";
 import { useMarketData } from "./use-market-data";
+import { useQuotes } from "./use-quotes";
 import { WorkMoneyCard } from "./work-money-card";
 
 /** Quantos meses a reserva e a evolução olham. */
@@ -65,7 +66,7 @@ export function InvestmentsView() {
   const currentMonth = currentMonthKey(today);
   const stored = state.status === "ready" ? state : null;
   const assets = stored?.assets ?? NO_ASSETS;
-  const quotes = useMarketData<QuotesResult>(quotesUrl(assets));
+  const quotes = useQuotes(assets);
   const dividends = useMarketData<DividendsResult>(dividendsUrl(assets));
   // As colunas de baixo entram depois que o topo já está na tela.
   const showRest = useAfterFirstPaint(stored !== null);
@@ -88,14 +89,7 @@ export function InvestmentsView() {
     };
   }, [portfolio, month, currentMonth]);
 
-  const market = useMemo(
-    () =>
-      assetService.summarizeAssets(
-        assets,
-        new Map((quotes.data?.quotes ?? []).map((quote) => [quote.symbol, quote]))
-      ),
-    [assets, quotes.data]
-  );
+  const market = useMemo(() => assetService.summarizeAssets(assets, quotes.bySymbol), [assets, quotes.bySymbol]);
   const payments = useMemo(
     () => assetService.getDividendPayments(assets, dividends.data?.events ?? [], today),
     [assets, dividends.data, today]
@@ -175,10 +169,6 @@ export function InvestmentsView() {
         : null,
     [income, invested, dividendSummary]
   );
-  const quotesStatus = useMemo(
-    () => ({ result: quotes.data, isLoading: quotes.isLoading, failed: quotes.failed, onReload: quotes.reload }),
-    [quotes.data, quotes.isLoading, quotes.failed, quotes.reload]
-  );
   const dividendsStatus = useMemo(
     () => ({ result: dividends.data, isLoading: dividends.isLoading, failed: dividends.failed, onReload: dividends.reload }),
     [dividends.data, dividends.isLoading, dividends.failed, dividends.reload]
@@ -201,7 +191,7 @@ export function InvestmentsView() {
     return state.status === "error" ? <DataError /> : <InvestmentsSkeleton />;
   }
 
-  const isLoadingQuotes = quotes.isLoading && !quotes.data;
+  const isLoadingQuotes = quotes.isFirstLoad;
   const showNext = hasAny && (limits.length > 0 || (investBudget ?? 0) > 0);
   // Os cards que existem agora: a disposição de cada tamanho de tela se refaz sem os que faltam. O topo (patrimônio,
   // próximo aporte) entra no primeiro desenho; o que vem depois, só depois dele.
@@ -224,7 +214,7 @@ export function InvestmentsView() {
           currentMonth={currentMonth}
           onMonthChange={setMonth}
           reference={latestQuoteReference(market)}
-          usage={quotes.data?.usage ?? null}
+          usage={quotes.status.exchange?.usage ?? null}
           isLoadingQuotes={isLoadingQuotes}
           className="min-w-0 [grid-area:head]"
         />
@@ -284,7 +274,7 @@ export function InvestmentsView() {
                 summary={market}
                 savings={savingsToday}
                 tax={tax}
-                quotes={quotesStatus}
+                quotes={quotes.status}
                 onOpen={setOpenAssetId}
                 onAdd={openAssetForm}
                 className="min-w-0 [grid-area:assets]"

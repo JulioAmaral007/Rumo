@@ -1,7 +1,8 @@
 /** Nomes, cores e textos que os cards de ativos dividem. */
+import { dayMonthLabel, isDateValue } from "@/lib/month";
 import { formatCurrencyBRL } from "@/lib/utils";
 import type { Asset, AssetClass, AssetSummary, InternationalKind } from "@/types/asset";
-import type { DividendProblem, MarketProblem } from "@/types/market";
+import type { DividendProblem, MarketProblem, Quote, QuoteSource } from "@/types/market";
 
 interface ClassInfo {
   /** Para a classe toda (legendas). */
@@ -119,19 +120,27 @@ const referenceFormat = new Intl.DateTimeFormat("pt-BR", {
   minute: "2-digit",
 });
 
-/** A cotação mais recente da carteira, como "07/12, 18:00" (a data de referência mais nova); `null` sem nenhuma datada. */
-export function latestQuoteReference(summary: AssetSummary): string | null {
-  const times = summary.groups
+/** Os preços automáticos da carteira que vieram de uma das fontes. */
+export function listQuotes(summary: AssetSummary, sources: readonly QuoteSource[]): Quote[] {
+  return summary.groups
     .flatMap((group) => group.positions)
-    .flatMap((position) => (position.quote?.time ? [position.quote.time] : []))
+    .flatMap(({ quote }) => (quote && sources.includes(quote.source) ? [quote] : []));
+}
+
+/** A cotação mais recente da B3, como "07/12, 18:00" (a data de referência mais nova); `null` sem nenhuma datada. */
+export function latestQuoteReference(summary: AssetSummary): string | null {
+  const times = listQuotes(summary, ["brapi"])
+    .flatMap(({ time }) => (time ? [time] : []))
     .filter((time) => formatReference(time) !== null)
     .sort();
   return formatReference(times.at(-1) ?? null);
 }
 
-/** Data de referência de uma cotação: "29/11, 03:59". `null` se a brapi não informou uma data válida. */
+/** Data de referência de um preço: "29/11, 03:59" ou, no Tesouro, só o dia. `null` se a fonte não deu uma data válida. */
 export function formatReference(time: string | null): string | null {
   if (!time) return null;
+  // Um dia sem hora lido como instante cairia na véspera, no horário de Brasília.
+  if (isDateValue(time)) return dayMonthLabel(time);
   const date = new Date(time);
   return Number.isNaN(date.getTime()) ? null : referenceFormat.format(date);
 }

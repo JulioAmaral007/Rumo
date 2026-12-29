@@ -50,7 +50,7 @@ export function AssetDetails({ asset, position, onDelete }: AssetDetailsProps) {
       )}
       <OperationHistory asset={asset} />
       {/* Quando há cotação, o preço digitado não é usado: o campo só aparece se fizer diferença. */}
-      {position && (position.priceSource !== "quote" || asset.manualPrice) && <ManualPriceForm asset={asset} />}
+      {position && position.priceSource !== "quote" && <ManualPriceForm asset={asset} />}
       <NewOperationForm
         asset={asset}
         currentPrice={position?.price ?? getFallbackPrice(asset)}

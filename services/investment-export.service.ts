@@ -1,6 +1,6 @@
 /** Os investimentos em planilha: a posição de hoje e o histórico de compras e vendas. */
 import { toCsv, type CsvCell } from "@/lib/csv";
-import { toDateInputValue } from "@/lib/month";
+import { isDateValue, toDateInputValue } from "@/lib/month";
 import { round2 } from "@/lib/utils";
 import type { Asset, AssetPosition, AssetSummary, PriceSource } from "@/types/asset";
 import type { PortfolioSummary } from "@/types/investment";
@@ -48,6 +48,8 @@ const formatDate = (date: string) => date.split("-").reverse().join("/");
 function getPriceDate({ priceSource, quote, asset }: AssetPosition): string | null {
   if (priceSource === "manual") return asset.manualPrice ? formatDate(asset.manualPrice.date) : null;
   if (!quote?.time) return null;
+  // O Tesouro informa só o dia: lido como instante, cairia na véspera.
+  if (isDateValue(quote.time)) return formatDate(quote.time);
   const date = new Date(quote.time);
   return Number.isNaN(date.getTime()) ? null : formatDate(toDateInputValue(date));
 }

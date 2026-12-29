@@ -22,6 +22,17 @@ export function quotesUrl(assets: Asset[]): string | null {
   return symbols.length > 0 ? `/api/quotes?symbols=${symbols.join(",")}` : null;
 }
 
+/** Tesouro e cripto em carteira, que a brapi gratuita não cota. O nome do título é livre: vai um parâmetro para cada. */
+export function pricesUrl(assets: Asset[]): string | null {
+  const held = assets.filter((asset) => assetService.getHolding(asset.operations).quantity > 0);
+  const namesOf = (assetClass: "treasury" | "crypto") =>
+    [...new Set(held.filter((asset) => asset.assetClass === assetClass).map((asset) => asset.ticker))].sort();
+  const params = new URLSearchParams(namesOf("treasury").map((name) => ["treasury", name]));
+  const coins = namesOf("crypto");
+  if (coins.length > 0) params.set("crypto", coins.join(","));
+  return params.size > 0 ? `/api/prices?${params}` : null;
+}
+
 /** O vendido também entra: pode ter proventos de quando estava na carteira. */
 export function dividendsUrl(assets: Asset[]): string | null {
   const params = (["stock", "fii", "etf"] as const).flatMap((item) => {

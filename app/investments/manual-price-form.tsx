@@ -11,7 +11,7 @@ import { todayDateValue } from "@/lib/month";
 import { parseCurrencyInput } from "@/lib/utils";
 import type { Asset } from "@/types/asset";
 
-/** O preço digitado, para o que a brapi não cota (ou não traz): só aparece quando faz diferença. */
+/** O preço digitado, para o que não tem preço automático (ou quando ele não vem): só aparece quando faz diferença. */
 export function ManualPriceForm({ asset }: { asset: Asset }) {
   const [value, setValue] = useState(asset.manualPrice ? String(Math.round(asset.manualPrice.price * 100)) : "");
   const [error, setError] = useState<string | undefined>();
@@ -45,9 +45,9 @@ export function ManualPriceForm({ asset }: { asset: Asset }) {
       </FormField>
       <p className="text-[12.5px] text-muted">
         {isTreasury
-          ? "O preço de venda de um título, como aparece no Tesouro Direto ou na corretora."
+          ? "O preço de venda de um título, como aparece no Tesouro Direto. Só vale quando o app não acha o título no Tesouro."
           : isCrypto
-            ? "Quanto vale uma unidade (1 BTC, por exemplo) em reais, como aparece na corretora."
+            ? "Quanto vale uma unidade (1 BTC, por exemplo) em reais. Só vale quando não há preço automático."
             : isInternational
               ? "Quanto vale uma unidade em reais, já convertida do dólar, como aparece na corretora."
               : "Só vale quando a brapi não traz a cotação deste código."}
