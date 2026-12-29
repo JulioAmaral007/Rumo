@@ -43,6 +43,10 @@ export function cdiUrl(assets: Asset[], today: string): string {
   return `/api/cdi?from=${firstYear(assets, today)}`;
 }
 
+export function inflationUrl(assets: Asset[], today: string): string {
+  return `/api/inflation?from=${firstYear(assets, today)}`;
+}
+
 /** O vendido também entra: pode ter proventos de quando estava na carteira. */
 export function dividendsUrl(assets: Asset[]): string | null {
   const params = (["stock", "fii", "etf"] as const).flatMap((item) => {

@@ -26,6 +26,7 @@ import {
 import type { MonthKey } from "@/types/month";
 import type { WealthPoint } from "@/types/portfolio-analysis";
 
+import { formatShareExact } from "./asset-format";
 import { describeLadder } from "./freedom-headline";
 import { FreedomLadder } from "./freedom-ladder";
 import { formatDays, YearGrid } from "./freedom-year";
@@ -76,6 +77,8 @@ interface FreedomCardProps {
   monthlyContribution: number;
   /** Os últimos 12 meses do patrimônio, para quando não há gastos a medir. */
   history: WealthPoint[];
+  /** O CDI de hoje sem a inflação (0,077 = 7,7%), para comparar com o retorno escolhido; `null` sem o IPCA. */
+  cdiRealReturn: number | null;
   className?: string;
 }
 
@@ -85,7 +88,7 @@ interface FreedomCardProps {
  */
 export const FreedomCard = memo(function FreedomCard(props: FreedomCardProps) {
   const { month, fixedMonthly, installmentMonthly, fixedBills, installmentBills, singleAverage } = props;
-  const { netWorth, monthlyContribution, history, className } = props;
+  const { netWorth, monthlyContribution, history, cdiRealReturn, className } = props;
   const [scope, setScope] = useState<Scope>("fixed");
   const [rate, setRate] = useState<WithdrawalRate>(DEFAULT_WITHDRAWAL_RATE);
   const [realReturn, setRealReturn] = useState<RealReturn>(DEFAULT_REAL_RETURN);
@@ -190,7 +193,11 @@ export const FreedomCard = memo(function FreedomCard(props: FreedomCardProps) {
               </div>
               <div className="flex flex-col gap-2">
                 <SegmentedControl options={RETURN_OPTIONS} value={realReturn} onChange={setRealReturn} aria-label="Retorno real esperado por ano" />
-                <p className="text-[12.5px] text-muted">{RETURN_TEXT[realReturn]}</p>
+                <p className="text-[12.5px] text-muted">
+                  {RETURN_TEXT[realReturn]}
+                  {cdiRealReturn !== null &&
+                    ` Hoje o CDI está ${formatShareExact(cdiRealReturn)} acima da inflação, antes do imposto.`}
+                </p>
               </div>
             </div>
           )}

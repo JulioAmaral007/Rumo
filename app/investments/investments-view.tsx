@@ -9,6 +9,7 @@ import { currentMonthKey, todayDateValue } from "@/lib/month";
 import { cn, round2 } from "@/lib/utils";
 import * as assetService from "@/services/asset.service";
 import * as performanceService from "@/services/asset-performance.service";
+import { getRealReturn } from "@/services/economy.service";
 import * as expenseService from "@/services/expense.service";
 import * as incomeService from "@/services/income.service";
 import * as investmentService from "@/services/investment.service";
@@ -17,6 +18,7 @@ import * as overviewService from "@/services/overview.service";
 import * as suggestionService from "@/services/suggestion.service";
 import * as wealthService from "@/services/wealth-history.service";
 import type { Asset } from "@/types/asset";
+import type { InflationReport } from "@/types/economy";
 import type { Expense, Occurrence } from "@/types/expense";
 import type { FreedomBill } from "@/services/financial-freedom.service";
 import type { DividendsResult } from "@/types/market";
@@ -35,7 +37,7 @@ import { InvestmentsHero } from "./investments-hero";
 import { InvestmentsSkeleton } from "./investments-skeleton";
 import { AssetForm, preloadInvestmentForms } from "./lazy-forms";
 import { LimitsCard } from "./limits-card";
-import { dividendsUrl } from "./market-urls";
+import { dividendsUrl, inflationUrl } from "./market-urls";
 import { NextContributionCard } from "./next-contribution-card";
 import type { WealthSnapshot } from "./purchase-preview";
 import { ReserveSheet } from "./reserve-sheet";
@@ -79,6 +81,8 @@ export function InvestmentsView() {
   const portfolio = stored?.portfolio ?? null;
   // Mantém a taxa salva em dia com a do Banco Central.
   useCdi(assets, portfolio);
+  const inflationReport = useMarketData<InflationReport>(portfolio ? inflationUrl(assets, today) : null);
+  const inflation = inflationReport.data?.annual ?? null;
   const data = useMemo(() => {
     if (!portfolio) return null;
     return {
@@ -227,6 +231,7 @@ export function InvestmentsView() {
           assets={market}
           reserve={data.reserveToday}
           reserveProjection={data.reserveProjection}
+          inflation={inflation}
           contributions={contributions}
           onOpenAsset={setOpenAssetId}
           onOpenReserve={openReserve}
@@ -293,6 +298,7 @@ export function InvestmentsView() {
               singleAverage={singleAverage}
               monthlyContribution={monthlyContribution}
               history={wealthHistory}
+              cdiRealReturn={inflation ? getRealReturn(data.rates.cdiRate, inflation.annualRate) : null}
               netWorth={netWorth}
               className="min-w-0 [grid-area:freedom]"
             />

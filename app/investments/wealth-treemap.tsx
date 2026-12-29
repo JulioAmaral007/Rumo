@@ -1,5 +1,7 @@
 import { cn, formatCurrencyBRL, round2 } from "@/lib/utils";
 import type { AssetSummary } from "@/types/asset";
+import { getGainOverInflation } from "@/services/economy.service";
+import type { Inflation } from "@/types/economy";
 import type { PortfolioSummary, YieldPoint } from "@/types/investment";
 
 import { monthName } from "@/lib/month";
@@ -92,15 +94,24 @@ function AssetTile({ tile, isShort, onOpen }: { tile: Tile; isShort: boolean; on
   );
 }
 
+/** ": R$ 700,00 acima da inflação prevista de 5,5%": quanto do rendimento é ganho de verdade. */
+function describeRealGain(saved: number, netYield: number, inflation: Inflation | null): string {
+  if (!inflation) return "";
+  const gain = getGainOverInflation(saved, netYield, inflation.annualRate);
+  const name = inflation.source === "forecast" ? "da inflação prevista" : "da inflação dos últimos 12 meses,";
+  return `: ${formatCurrencyBRL(Math.abs(gain))} ${gain < 0 ? "abaixo" : "acima"} ${name} de ${formatShareExact(inflation.annualRate / 100)}`;
+}
+
 interface ReserveBlockProps {
   reserve: PortfolioSummary;
   /** Os próximos 12 meses, no último: o rendimento somado. */
   projection: YieldPoint | null;
+  inflation: Inflation | null;
   share: number;
   onOpen: () => void;
 }
 
-function ReserveBlock({ reserve, projection, share, onOpen }: ReserveBlockProps) {
+function ReserveBlock({ reserve, projection, inflation, share, onOpen }: ReserveBlockProps) {
   return (
     <button
       type="button"
@@ -119,7 +130,7 @@ function ReserveBlock({ reserve, projection, share, onOpen }: ReserveBlockProps)
         <span className="money text-[14px]">
           Rende {formatCurrencyBRL(reserve.monthYield)} brutos em {monthName(reserve.month)}, pelo CDI.
           {projection && projection.netAccumulatedYield > 0 &&
-            ` Em 12 meses, sem novos depósitos, ${formatCurrencyBRL(projection.netAccumulatedYield)} já sem IR.`}
+            ` Em 12 meses, sem novos depósitos, ${formatCurrencyBRL(projection.netAccumulatedYield)} já sem IR${describeRealGain(reserve.total, projection.netAccumulatedYield, inflation)}.`}
         </span>
       </span>
       <span className="sr-only">, ver e editar</span>
@@ -131,12 +142,15 @@ interface WealthTreemapProps {
   assets: AssetSummary;
   reserve: PortfolioSummary;
   projection: YieldPoint | null;
+  /** O IPCA de 12 meses; `null` sem resposta do Banco Central. */
+  inflation: Inflation | null;
   onOpenAsset: (id: string) => void;
   onOpenReserve: () => void;
 }
 
 /** O mapa do patrimônio: o tamanho de cada bloco é o valor. A reserva de um lado, um bloco por ativo do outro. */
-export function WealthTreemap({ assets, reserve, projection, onOpenAsset, onOpenReserve }: WealthTreemapProps) {
+export function WealthTreemap(props: WealthTreemapProps) {
+  const { assets, reserve, projection, inflation, onOpenAsset, onOpenReserve } = props;
   const total = round2(assets.value + reserve.total);
   const rows = getRows(getTiles(assets));
   if (total <= 0) return null;
@@ -144,7 +158,13 @@ export function WealthTreemap({ assets, reserve, projection, onOpenAsset, onOpen
   return (
     <div className="flex flex-col gap-1 overflow-hidden rounded-[20px] text-on-asset sm:h-96 sm:flex-row">
       {reserve.total > 0 && (
-        <ReserveBlock reserve={reserve} projection={projection} share={reserve.total / total} onOpen={onOpenReserve} />
+        <ReserveBlock
+          reserve={reserve}
+          projection={projection}
+          inflation={inflation}
+          share={reserve.total / total}
+          onOpen={onOpenReserve}
+        />
       )}
       {rows.length > 0 && (
         <div className="flex h-[300px] min-w-0 flex-col gap-1 sm:h-auto sm:min-w-[220px] sm:basis-0" style={{ flexGrow: assets.value }}>

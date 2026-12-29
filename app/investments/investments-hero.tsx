@@ -9,6 +9,7 @@ import { Card } from "@/components/ui/card";
 import { monthName } from "@/lib/month";
 import { cn, formatCurrencyBRL, round2 } from "@/lib/utils";
 import type { AssetSummary, ContributionSummary } from "@/types/asset";
+import type { Inflation } from "@/types/economy";
 import type { PortfolioSummary, YieldPoint } from "@/types/investment";
 import type { MonthKey } from "@/types/month";
 
@@ -24,6 +25,8 @@ interface InvestmentsHeroProps {
   reserve: PortfolioSummary;
   /** Os próximos 12 meses da reserva, no último. */
   reserveProjection: YieldPoint | null;
+  /** O IPCA de 12 meses, do Banco Central. */
+  inflation: Inflation | null;
   /** As compras e vendas de ativos nos 12 meses até o mês escolhido (o último é ele). */
   contributions: ContributionSummary;
   onOpenAsset: (id: string) => void;
@@ -58,7 +61,7 @@ function ShareFigure({ label, share }: { label: string; share: number }) {
 
 /** Tudo o que há investido hoje e onde está: a reserva e cada ativo, com o tamanho do que vale. */
 export const InvestmentsHero = memo(function InvestmentsHero(props: InvestmentsHeroProps) {
-  const { month, currentMonth, assets, reserve, reserveProjection, contributions, className } = props;
+  const { month, currentMonth, assets, reserve, reserveProjection, inflation, contributions, className } = props;
   const { onOpenAsset, onOpenReserve, onAdd } = props;
   const total = round2(assets.value + reserve.total);
   const legend = [
@@ -99,6 +102,7 @@ export const InvestmentsHero = memo(function InvestmentsHero(props: InvestmentsH
             assets={assets}
             reserve={reserve}
             projection={reserveProjection}
+            inflation={inflation}
             onOpenAsset={onOpenAsset}
             onOpenReserve={onOpenReserve}
           />
