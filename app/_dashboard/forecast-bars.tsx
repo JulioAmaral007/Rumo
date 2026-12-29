@@ -12,7 +12,7 @@ interface ForecastBarsProps {
 }
 
 /** Altura, em px, do maior valor da janela. */
-const SCALE = 200;
+const SCALE = 160;
 const whole = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 0 });
 const shortName = (column: ForecastColumn) => monthName(column.month).slice(0, 3);
 
@@ -42,7 +42,7 @@ function Columns({ columns }: { columns: ForecastColumn[] }) {
     <div className={cn("hidden flex-1 gap-1 @xl:flex", isDense ? "@3xl:gap-2" : "gap-2")}>
       {columns.map((column, index) => (
         <div key={column.month} role="img" aria-label={column.description} className="flex min-w-0 flex-1 flex-col">
-          <div className="flex min-h-[236px] flex-1 flex-col items-center justify-end gap-1.5">
+          <div className="flex min-h-[196px] flex-1 flex-col items-center justify-end gap-1.5">
             <Value column={column} className={cn("whitespace-nowrap", isDense ? "text-[12px] @3xl:text-[14px]" : "text-[14px]")} />
             <span
               className={cn("motion-size min-h-[3px] w-full rounded-t-[10px] rounded-b-[4px]", barClass(column, index))}

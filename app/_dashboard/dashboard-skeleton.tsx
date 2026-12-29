@@ -3,7 +3,7 @@ import { LATE_TABLET_BOARD_CLASS, getBoardStyle } from "@/lib/board";
 
 import { DASHBOARD_BOARD } from "./board-layout";
 
-const PRESENT = new Set(["hero", "today", "bills", "forecast", "reserve", "training", "year"]);
+const PRESENT = new Set(["hero", "today", "bills", "forecast", "reserve", "training"]);
 
 /** O contorno do painel enquanto os dados não chegam. */
 export function DashboardSkeleton() {
@@ -46,6 +46,8 @@ export function DashboardSkeleton() {
           <SkeletonCard className="[grid-area:forecast]">
             <SkeletonHeading action />
             <SkeletonColumns count={12} className="h-52" />
+            <Bone className="h-5 w-64 max-w-full" />
+            <SkeletonColumns count={12} className="h-24" />
           </SkeletonCard>
 
           <SkeletonCard className="[grid-area:reserve]">
@@ -61,11 +63,6 @@ export function DashboardSkeleton() {
           <SkeletonCard className="[grid-area:training]">
             <Bone className="h-4 w-40" />
             <Bone className="h-3.5 w-56 max-w-full" />
-          </SkeletonCard>
-
-          <SkeletonCard className="[grid-area:year]">
-            <SkeletonHeading />
-            <SkeletonColumns count={12} className="h-36" />
           </SkeletonCard>
         </div>
       </div>
