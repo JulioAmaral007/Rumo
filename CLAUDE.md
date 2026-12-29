@@ -261,8 +261,8 @@ types, `rows.ts` and `replace_data` (`supabase/replace-data.sql`). The names bel
   - Net values use the regressive income tax table, counted from the item's first month; IOF is ignored. They are not
     part of income, balances or what "Próximos meses" says can be saved.
   - **The savings are the "Reserva de emergência" block of the net worth map** (`wealth-treemap.tsx`, December 2026
-    design; they were a band of "Ativos"): the total, what it yields in the **calendar month** and, without new deposits,
-    in 12 months after income tax (`getProjection`). A tap opens `reserve-sheet.tsx` (the edit form, or the list when
+    design; they were a band of "Ativos") and a slice of the donut (`mix-card.tsx`): the total, what it yields in the
+    **calendar month** and, without new deposits, in 12 months after income tax (`getProjection`). A tap on either opens `reserve-sheet.tsx` (the edit form, or the list when
     there is more than one item). A new value is added from "Novo ativo", category **Reserva** (`asset-form.tsx` swaps
     its fields for `investment-form.tsx`, starting in the calendar month). It is still `rumo:investments`, not a row in
     `assets`: no ticker, no operations, no quote. The "Reserva em 12 meses" card was **removed** (owner's request,
@@ -287,7 +287,7 @@ types, `rows.ts` and `replace_data` (`supabase/replace-data.sql`). The names bel
   - Dividends (`hasFetchedDividends`: stock, FII, ETF) come from B3 and are computed, not part of the user's data or the
     backup: rate × quantity held on the record date (data-com), gross; amortisation and capital refunds are left out.
     `manualDividends[month]` is the asset's typed total, and replaces B3's for that asset and month only.
-  - The net worth card (`investments-hero.tsx`, assets + savings of the **calendar** month), its map and "Ativos" show
+  - The net worth card (`investments-hero.tsx`, assets + savings of the **calendar** month), its map, the donut and "Ativos" show
     **today**, whatever month is selected (no price history is fetched from brapi). The dividends of "Seu dinheiro trabalhando"
     follow the selected month.
   - The footnote of "Seu dinheiro trabalhando" says how much of the selected month's **fixed** expenses the dividends
@@ -509,7 +509,7 @@ hanging and answer the next one, so use short timeouts with `withRetry` (`lib/re
   extra column: a saved rate that the Banco Central published in the loaded history is just old and is replaced; one it
   never published was typed by the person and stays (`getRateUpdate`), with "Usar a do Banco Central" beside the field.
   Without an answer the saved rate is used and nothing is written.
-- **The assets against the CDI** (`getPerformance`, only in the analysis prompt) uses each day's real rate from the date of each operation (`getCdiFactor` in `cdi.service.ts`,
+- **The assets against the CDI** (`getPerformance`; the comparison is only in the analysis prompt, the net worth card uses its gain and return) uses each day's real rate from the date of each operation (`getCdiFactor` in `cdi.service.ts`,
   tested): the day of the purchase earns, today doesn't; business days not published yet repeat the last rate; days before
   the history, or everything when there is none, use the saved rate. The savings estimate still uses one rate for all months.
 - **Inflation** (`app/api/inflation?from=<year>`): the median 12-month IPCA forecast of the Focus survey (Olinda API; the
@@ -529,7 +529,7 @@ Hand-built with HTML/CSS/SVG (no chart library). Designed **for the phone first*
   scrolls. The monthly charts are read-only: neither tap nor click changes the page's month. In the day strip a tap
   selects the day. Never put horizontal scrolling on a chart: all columns fit.
 **Dashboard** (redrawn in December 2026 from the owner's designs "Painel · claro" and "Painel · escuro"; board
-`hero today bills forecast reserve training year`, no card for the calendar, "Onde pesa", installments or month-close). Card
+`hero today bills forecast reserve training`, no card for the calendar, "Onde pesa", installments or month-close). Card
 titles are sentences that answer the card's question, with an icon beside them (`components/ui/card-title.tsx`).
 
 - `salary-hero.tsx` (`hero`): the big number is the **forecast surplus** ("Deve sobrar em <mês>"; "Sobra de" in a closed
@@ -571,12 +571,14 @@ titles are sentences that answer the card's question, with an icon beside them (
   installments and one-offs below, with a flag where a purchase ends or the person is free of installments; a narrow card
   draws one month per row. No y-axis and no list view. A radar was **rejected by the user**.
 - `reserve-card.tsx` and `training-link-card.tsx`: see "Cross-area readings".
-- `year-card.tsx` (`year`, owner's request, 2026-12-29; `services/year.service.ts`, tested, computed, never stored): the
-  calendar year of the selected month, by pay cycle: the total earned in the title and what was left (no hours: owner's request), with one read-only
-  bar per month (rows on a narrow card). Months without entries are left out, with their bills. Earned includes
-  the open cycle; **what was left counts only closed cycles from December 2026 on** (`LEFT_START`, owner's request: the
-  earlier months' pay came from invoices and their bills aren't in the app).
-  Hidden when the year has no entries.
+- `year-section.tsx` (the foot of the forecast card since 2026-12-29, owner's request: it was its own card;
+  `services/year.service.ts`, tested, computed, never stored): the calendar year of the selected month, by pay cycle: the
+  total earned as its heading, a sentence with what was left (no hours: owner's request) and one read-only bar per month
+  (rows on a narrow card), apart from the forecast's bars because earned and surplus are different measures. It doesn't
+  follow the forecast's 6 / 12 months (tried and undone at the owner's request, 2026-12-29). Months
+  without entries are left out, with their bills. Earned includes the open cycle; **what was left counts only closed
+  cycles from December 2026 on** (`LEFT_START`, owner's request: the earlier months' pay came from invoices and their
+  bills aren't in the app). Hidden when the year has no entries; without expenses the card shows only this part.
 
 `/house` (owner's request, 2026-12-16; redrawn in December 2026 from the owner's designs "Casa · claro" and "Casa ·
 escuro"; `app/house/board-layout.ts`). **Two tabs**, "Este mês" and "Notas fiscais" (`HouseTab`, state in
@@ -662,14 +664,18 @@ tablet the set card comes before the sheet). Card titles are sentences (`CardTit
 `/investments` (owner's request, 2026-12-08: redone from their design file `Rumo — Investimentos.html`, drawn for the laptop; other sizes are ours):
 
 - **Layout** (redrawn in December 2026 from the owner's designs "Investimentos · claro" and "Investimentos · escuro";
-  `app/investments/board-layout.ts`: `head hero next limits work growth assets freedom`): the month,
-  the net worth map beside the lime "Próximo aporte" card, "Limites" beside the dark "Seu dinheiro trabalhando", then
-  the net worth month by month, "Ativos" and "Viver de renda" across the whole width. Phone and tablet are one column. No card scrolls inside itself
-  and none folds. Without assets there is no "Limites"; without assets or savings, no "Seu dinheiro trabalhando". The
-  head, the net worth and "Próximo aporte" are in the first paint. Card titles are `card-title.tsx` sentences.
+  `app/investments/board-layout.ts`: `head hero mix limits work growth assets freedom`): the month,
+  the net worth map beside the lime **donut**, then "Limites" (white) and the dark "Seu dinheiro
+  trabalhando" sharing a row, and the net worth month by month, "Ativos" and "Viver de renda" across the whole width
+  (owner's request, 2026-12-29: the donut took the place and the lime colour of "Limites"). The owner sent a picture of another app
+  (number cards, the net worth over time, a donut) as the **base for the content, not for the layout**: the drawing stays Rumo's. Phone and tablet are one column. No card scrolls inside itself
+  and no card folds (class lists, the sold list and "Proventos por ano" do). Without assets there is no "Limites"; without assets or savings, no "Seu dinheiro trabalhando". The
+  head, the net worth and the donut are in the first paint. Card titles are `card-title.tsx` sentences.
 - **There is no "Estudar" tab** (removed at the owner's request, 2026-12-23, with "Para estudar" and the "Preço teto"
-  calculator): don't bring them back. The imported research only feeds the study combos of "Próximo aporte".
-  `price-ceiling.service.ts` stays because it ranks the suggestions.
+  calculator): don't bring them back. **There is no "Próximo aporte" card either** (removed at the owner's
+  request, 2026-12-29, with its study combos): don't bring it back. Since then **no screen shows the imported research**; the import,
+  the table and the ranking (`suggestion.service.ts`, `price-ceiling.service.ts`) are kept. `month-surplus.service.ts`
+  stays for the analysis prompt.
 - `investments-header.tsx` (`head`): the month selector (the only one on the page), "Mês atual" when away and the
   newest B3 quote's time with "N de M consultas hoje" (brapi usage; Tesouro and crypto are in the footnote of "Ativos"). Warnings and "Tentar de novo" stay
   inside "Ativos".
@@ -677,19 +683,36 @@ tablet the set card comes before the sheet). Card titles are sentences (`CardTit
   map where the size of each block is its value (the reserve on one side, one block per asset coloured by class,
   `--asset-*`, at most 12 blocks then "Outros N"); a tap opens the asset (`asset-sheet.tsx`) or the reserve; legend with
   the share per class; and the month's **contribution** sentence (owner's request, 2026-12-20; savings deposits aren't
-  operations, so they don't count).
-- `next-contribution-card.tsx` (`next`): the **amount is the calendar month's "Investir para longe" slice** of the surplus
-  split (owner's request, 2026-12-17; `month-surplus.service.ts`), where it goes (international when its floor is out or
-  the reserve would break it, otherwise any destination without a cap, `getContributionPlan`), what it does to each limit
-  (`getContributionEffects`, tested), "Anotar aporte", and notes (reserve apart, months at this pace, average
-  contribution). With no invest slice (the usual case until the reserve is full) it shows what the limits ask. **"Para estudar: cabe em R$ X"**
-  (`study-combos.tsx`, `study-combo.service.ts`, tested; the only thing that folds, **starts folded**): up to four combos
-  from the latest research, in whole units within the amount, stocks and FIIs only below their ceiling, with a warning
-  when a cap would be passed.
+  operations, so they don't count). The evolution chart and the result figures were tried inside this card and taken out
+  the same day (owner's request, 2026-12-29): don't put them back.
+- `mix-card.tsx` + `mix-donut.tsx` (`mix`, lime; owner's request, 2026-12-29; `services/portfolio-mix.service.ts`, tested):
+  where today's net worth is, by type (reserve included) or, with a type picked in the select or tapped in the list, by
+  asset; at most 8 slices, then "Outros N". The list is the legend and the way in: an asset opens its panel, the reserve
+  its form. On `lg` the ring sits beside the list, which hides the amounts when narrow (the ring's centre has them). The
+  class colours are too pale on lime, so `.lime-scope` redefines `--asset-*` with darker ones of the same families, chosen
+  to stay apart with colour blindness too. Inside a type the slices are shades of its colour, in the list's order. Names
+  shared with the evolution's filter are in `wealth-kinds.ts`.
+  - At its foot, six figures (`result-figures.tsx`, owner's request; `services/portfolio-figures.service.ts`, tested,
+    computed): invested, profit, capital gain, dividends in 12 months, return and what the reserve yields this month.
+    They are **today's**, whatever month or type is selected; while quotes or dividends load they show "–". "Valor
+    investido" counts the reserve **at today's balance** (deposits aren't recorded); "Lucro total" is the capital gain, sales
+    included, plus the dividends received, and the return is that over everything bought (and a year, once there are 6
+    months). There is no return "of the last 12 months": it needs the prices of a year ago, which the app doesn't have.
+- `growth-card.tsx` + `growth-chart.tsx` (`growth`, owner's request, 2026-12-29; `services/wealth-history.service.ts`, tested,
+  computed): the net worth month by month up to the selected one (never past today's), drag to read, with **two filters**
+  (6, 12 months or everything, `countWealthMonths`; all types, the reserve or a class, `filterWealth`), not stored. Two
+  stacked **areas**, not bars (owner's request: most charts here are bars), with the assets at the bottom so their line
+  isn't pushed up when the savings come in; the dots and the cursor glide between months (owner's request). Assets are
+  **at cost** and the savings are the CDI estimate: each day's prices are kept only since 2026-12-28 (`priceHistory`), so
+  the last point differs from "Patrimônio hoje" and the card says why. When the first savings balance falls inside the
+  period, the growth in the title is counted from that month (`getWealthGrowth`), because that money wasn't saved at once.
 - `work-money-card.tsx` (`work`): the selected month's yield (net, estimated) plus dividends (gross) measured in the
   user's work (`getWorkEquivalent`): one block per workday of the pay cycle, filled bottom-up with no gap between the two;
   under it `dividend-list.tsx` (the month's payments and "Anotar provento") and the footnote with the coverage of the
-  fixed expenses. There is no 12-month dividends chart any more.
+  fixed expenses. Between them, "Proventos por ano" (`dividend-years.tsx`, owner's request, 2026-12-29; `getDividendYears` in
+  `dividend-history.service.ts`, tested): what was received in each year up to today's, whatever month is selected, at most 8 years, only
+  with two or more. It **starts folded** (owner's request; not stored) and, folded, keeps the sentence against the year before. There is
+  no 12-month dividends chart any more.
 - `freedom-card.tsx` (`freedom`, "Viver de renda", owner's request, 2026-12-15; `services/financial-freedom.service.ts`,
   tested): how many **days of the year** the return on today's net worth already pays (`freedom-year.tsx`, 364 squares,
   `getCoveredDays`), and on the right the target as a ladder of bills, smallest first, each adding to the ones above
@@ -703,20 +726,20 @@ tablet the set card comes before the sheet). Card titles are sentences (`CardTit
   no level pill, no Coast FIRE and no "Próximos passos" (removed: don't bring them back). The two coverage numbers
   answer different questions (cash received against fixed expenses, in "Seu dinheiro trabalhando"; what the net worth
   would sustain, here): don't word them alike.
-- `growth-card.tsx` (`growth`, owner's request, 2026-12-29; `services/wealth-history.service.ts`, tested, computed): the
-  net worth of the 12 months up to the selected one (never past today's), savings and assets stacked, drag to read. Assets
-  are **at cost** and the savings are the CDI estimate: the app keeps each day's prices only since 2026-12-28
-  (`priceHistory`), so the last bar differs from "Patrimônio hoje" and the card says why. When the first savings balance
-  falls inside the period, the growth in the title is counted from that month (`getWealthGrowth`), because that money
-  wasn't saved at once. It replaced the small chart that "Viver de renda" showed without expenses.
 - `assets-card.tsx` + `asset-table.tsx` ("Ativos"): the title says what matters most in the result
-  (`asset-result.service.ts`, tested). **Separated by class**
+  (`asset-result.service.ts`, tested). **Each asset's result counts everything** (owner's request, 2026-12-29;
+  `getAssetResults`): "No preço" (today's value plus sales minus purchases), "Proventos" (received) and "Resultado", the two
+  added up, over everything bought. So the open and sold assets together give the "Lucro total" of the donut card (there is a
+  test for it). While dividends load, the result shows "—". **Separated by class**
   (owner's request, 2026-12-23: class heading with icon, share of the net worth and total, each class foldable, not
   stored), biggest value first inside each, no sort button; under an ETF's ticker, what it follows (`ETF_DESCRIPTIONS`, a short
-  list by ticker: add a new ETF there). It is a **table** from a card width of `@4xl` (asset, quantity ×
-  average price, value, result, %, a −50% / 0 / +50% bar) and a compact row below that, then the total with what was
-  paid, the sold assets as buttons and a footnote (what the result leaves out, the result after the estimated tax of
-  selling everything, quote dates and sources, typed prices). Positions without a current price count at cost.
+  list by ticker: add a new ETF there). It is a **table** from a card width of `@4xl` (the −50% / 0 / +50% bar only from `@6xl`;
+  columns and cells in `asset-result-cells.tsx`) and a compact row below that, then the total with what was paid, the **sold
+  assets** (`sold-assets.tsx`: one foldable list, starts folded, best result first, with what each one left) and a footnote
+  (what the result is, the estimated tax of selling everything, quote dates and sources, typed prices). Positions without a
+  current price count at cost. The asset's panel says the same result in one sentence.
+- `FoldPanel` (`fold.tsx`) must stay `relative`: without it the `sr-only` texts of a folded list escape the clipping and
+  stretch the page, leaving a big empty space at its end.
 - **There is no chart against the CDI and the IPCA** (`benchmark-card.tsx`, "Contra o CDI", removed at the owner's request,
   2026-12-29): don't bring it back.
 - **"Limites" layout** (`limits-card.tsx` + `limits-ruler.tsx`): the title says how many are out; one ruler per limit
