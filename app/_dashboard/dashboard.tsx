@@ -15,6 +15,7 @@ import * as incomeService from "@/services/income.service";
 import * as payCycleService from "@/services/pay-cycle.service";
 import * as overviewService from "@/services/overview.service";
 import * as surplusService from "@/services/surplus.service";
+import * as yearService from "@/services/year.service";
 
 import { BillsCard } from "./bills-card";
 import { DASHBOARD_BOARD } from "./board-layout";
@@ -33,6 +34,7 @@ import { TrainingLinkCard } from "./training-link-card";
 import { useAfterFirstPaint } from "./use-after-first-paint";
 import { useSelectedMonth } from "./use-selected-month";
 import { useStoredData } from "./use-stored-data";
+import { YearCard } from "./year-card";
 
 // Escolher um dia ou abrir o painel muda o estado daqui: com `memo`, só redesenha o card cujas props mudaram.
 // Por isso os cards recebem tudo por props, e o que vai para eles precisa ser estável (`data`, `useCallback`).
@@ -43,6 +45,7 @@ const Bills = memo(BillsCard);
 const Forecast = memo(ForecastCard);
 const Reserve = memo(ReserveCard);
 const Training = memo(TrainingLinkCard);
+const Year = memo(YearCard);
 
 export function Dashboard() {
   const state = useStoredData();
@@ -133,6 +136,7 @@ export function Dashboard() {
       balances: incomeService.getBalances(income, forecast, todayDate),
       insights: chartService.getInsights(expenses, month),
       training: overviewService.getTrainingLink(workout, income, todayDate),
+      year: yearService.getYearSummary(income, expenses, month, todayDate),
     };
   }, [stored, month, todayDate, range]);
 
@@ -166,6 +170,7 @@ export function Dashboard() {
       : (lastEntryDate ?? (end < todayDate ? end : start));
 
   const { hasExpenses } = data;
+  const hasYear = data.year.loggedMonths > 0;
   // Os cards que existem agora: a disposição de cada tamanho de tela se refaz sem os que faltam (e sem os que só
   // entram depois da primeira pintura).
   const present = new Set(["hero", "today"]);
@@ -174,6 +179,7 @@ export function Dashboard() {
     present.add("reserve");
     present.add("training");
     if (hasExpenses) present.add("forecast");
+    if (hasYear) present.add("year");
   }
 
   return (
@@ -243,6 +249,7 @@ export function Dashboard() {
                 className="min-w-0 [grid-area:reserve]"
               />
               <Training link={data.training} className="min-w-0 [grid-area:training]" />
+              {hasYear && <Year summary={data.year} month={month} className="min-w-0 [grid-area:year]" />}
             </>
           )}
         </div>
