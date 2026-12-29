@@ -132,7 +132,7 @@ export function summarizeAssets(assets: Asset[], quotes: ReadonlyMap<string, Quo
 
 /**
  * O que cada ativo pagou (ou vai pagar): o valor por unidade vezes a quantidade que se tinha na data-com. O que foi
- * anotado à mão num mês substitui, naquele mês, o que a brapi informa do mesmo ativo.
+ * anotado à mão num mês substitui, naquele mês, o que a B3 informa do mesmo ativo.
  */
 export function getDividendPayments(assets: Asset[], events: DividendEvent[], today: string): DividendPayment[] {
   return assets.flatMap((asset) => {
@@ -174,7 +174,7 @@ export function getDividendPayments(assets: Asset[], events: DividendEvent[], to
 }
 
 /**
- * O que a brapi diz que `asset` paga em `month` (pela quantidade na data-com), sem olhar o que foi anotado à mão:
+ * O que a B3 diz que `asset` paga em `month` (pela quantidade na data-com), sem olhar o que foi anotado à mão:
  * serve de referência para quem vai anotar. `null` se não há pagamento informado para o mês.
  */
 export function getFetchedDividend(asset: Asset, events: DividendEvent[], month: MonthKey): FetchedDividend | null {

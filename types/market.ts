@@ -43,6 +43,8 @@ type MarketProblemReason =
   | "scheduled"
   /** Não deu para contar a requisição no banco, então ela não saiu. */
   | "no_budget"
+  /** A B3 não respondeu pelos proventos: vale o que já estava guardado. */
+  | "exchange_unavailable"
   /** Rede, 5xx ou resposta que o app não entende. */
   | "unavailable";
 
@@ -87,6 +89,4 @@ export interface DividendProblem extends MarketProblem {
 export interface DividendsResult {
   events: DividendEvent[];
   problems: DividendProblem[];
-  /** "YYYY-MM-DD": desde quando os pagamentos foram buscados. */
-  since: string;
 }

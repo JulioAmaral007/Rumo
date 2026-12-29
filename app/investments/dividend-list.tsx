@@ -20,7 +20,7 @@ export interface DividendsStatus {
   onReload: () => void;
 }
 
-/** Estável: sem resposta da brapi o formulário não deve ver uma lista nova a cada desenho. */
+/** Estável: sem resposta da B3 o formulário não deve ver uma lista nova a cada desenho. */
 const NO_EVENTS: DividendEvent[] = [];
 
 const LABELS: Record<string, string> = { DIVIDENDO: "Dividendo", JCP: "JCP", RENDIMENTO: "Rendimento" };
@@ -63,7 +63,7 @@ function Notice({ status }: { status: DividendsStatus }) {
   if (isLoading) {
     return (
       <p role="status" className="flex items-center gap-2 text-[12.5px] text-on-deep-muted">
-        <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> Buscando proventos na brapi…
+        <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> Buscando proventos na B3…
       </p>
     );
   }
@@ -149,7 +149,7 @@ export function DividendList({ summary, assets, status }: DividendListProps) {
         <Sheet
           variant="modal"
           title="Anotar provento"
-          subtitle={`${capitalize(monthLabel(month))} · para o que a brapi não informa ou informa diferente`}
+          subtitle={`${capitalize(monthLabel(month))} · para o que a B3 não informa ou informa diferente`}
           onClose={() => setIsAdding(false)}
         >
           <DividendForm

@@ -23,14 +23,14 @@ const toDigits = (amount: number | undefined) => (amount ? String(Math.round(amo
 interface DividendFormProps {
   month: MonthKey;
   assets: Asset[];
-  /** Os pagamentos do mês (da brapi e anotados): é o que o mês já tem antes desta anotação. */
+  /** Os pagamentos do mês (da B3 e anotados): é o que o mês já tem antes desta anotação. */
   payments: DividendPayment[];
-  /** O que a brapi trouxe, para mostrar o que ela previa para o ativo escolhido. */
+  /** O que a B3 informou, para mostrar o que ela previa para o ativo escolhido. */
   events: DividendEvent[];
   onClose: () => void;
 }
 
-/** "30 × R$ 0,095 = R$ 2,85": o que a brapi prevê para o ativo, com a conta à vista. */
+/** "30 × R$ 0,095 = R$ 2,85": o que a B3 prevê para o ativo, com a conta à vista. */
 function describeFetched({ amount, parts }: NonNullable<ReturnType<typeof assetService.getFetchedDividend>>): string {
   const [only] = parts;
   if (only && parts.length === 1) {
@@ -83,7 +83,7 @@ function MonthBar({ ticker, others, typed, before }: MonthBarProps) {
   );
 }
 
-/** Anota quanto um ativo pagou no mês: para quando a brapi não informa (ou o plano não inclui). */
+/** Anota quanto um ativo pagou no mês: para quando a B3 não informa ou informa diferente. */
 export function DividendForm({ month, assets, payments, events, onClose }: DividendFormProps) {
   const sorted = useMemo(() => [...assets].sort((a, b) => a.ticker.localeCompare(b.ticker)), [assets]);
   const [assetId, setAssetId] = useState(sorted[0]?.id ?? "");
@@ -157,7 +157,7 @@ export function DividendForm({ month, assets, payments, events, onClose }: Divid
         </FormField>
         {fetched && (
           <p className="mt-1.5 flex flex-wrap items-center gap-x-2 text-[12.5px] text-muted max-sm:justify-center">
-            <span>A brapi previa {describeFetched(fetched)}</span>
+            <span>A B3 previa {describeFetched(fetched)}</span>
             {toDigits(fetched.amount) !== value && (
               <Button variant="ghost" size="sm" onClick={() => setValue(toDigits(fetched.amount))} className="h-8 px-2.5">
                 Usar esse valor
@@ -168,7 +168,7 @@ export function DividendForm({ month, assets, payments, events, onClose }: Divid
       </div>
 
       <p className="text-[12.5px] text-muted">
-        É o total que o ativo pagou em {monthLabel(month)}. Ele substitui, só neste mês, o que a brapi informar para o
+        É o total que o ativo pagou em {monthLabel(month)}. Ele substitui, só neste mês, o que a B3 informar para o
         mesmo ativo.
       </p>
 

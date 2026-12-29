@@ -71,7 +71,7 @@ export const assetSchema = z.object({
   operations: z.array(operationSchema).min(1, "Ativo sem operações"),
   /** Preço digitado, para o que não tem preço automático (exterior) ou enquanto ele não vem. */
   manualPrice: z.object({ price: priceSchema, date: dateSchema }).nullable(),
-  /** Proventos anotados à mão: o total do ativo no mês, no lugar do que a brapi informar. */
+  /** Proventos anotados à mão: o total do ativo no mês, no lugar do que a B3 informar. */
   manualDividends: z.record(monthKeySchema, z.number().positive()),
 });
 
