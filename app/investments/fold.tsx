@@ -46,7 +46,8 @@ interface FoldPanelProps {
  * O que é recolhido. A altura vai de 0fr a 1fr (grid): anima até "auto" sem medir nada, em todo navegador atual
  * (`interpolate-size` só existe no Chrome). `inert` tira o conteúdo recolhido do Tab e do leitor de tela;
  * `prefers-reduced-motion` já zera a transição em globals.css. O conteúdo precisa de `min-h-0 overflow-hidden`,
- * que este componente põe.
+ * que este componente põe, com `relative`: sem ele, os textos `sr-only` (absolutos) da lista recolhida escapam do recorte e
+ * esticam a página, deixando um vazio no fim dela.
  */
 export function FoldPanel({ isCollapsed, children, className, innerClassName }: FoldPanelProps) {
   return (
@@ -58,7 +59,7 @@ export function FoldPanel({ isCollapsed, children, className, innerClassName }: 
         className
       )}
     >
-      <div className={cn("min-h-0 overflow-hidden", innerClassName)}>{children}</div>
+      <div className={cn("relative min-h-0 overflow-hidden", innerClassName)}>{children}</div>
     </div>
   );
 }
