@@ -529,16 +529,17 @@ Hand-built with HTML/CSS/SVG (no chart library). Designed **for the phone first*
   scrolls. The monthly charts are read-only: neither tap nor click changes the page's month. In the day strip a tap
   selects the day. Never put horizontal scrolling on a chart: all columns fit.
 **Dashboard** (redrawn in December 2026 from the owner's designs "Painel · claro" and "Painel · escuro"; board
-`hero today bills forecast reserve training`, no card for the calendar, "Onde pesa", installments or month-close). Card
+`hero today bills forecast reserve training year`, no card for the calendar, "Onde pesa", installments or month-close). Card
 titles are sentences that answer the card's question, with an icon beside them (`components/ui/card-title.tsx`).
 
 - `salary-hero.tsx` (`hero`): the big number is the **forecast surplus** ("Deve sobrar em <mês>"; "Sobra de" in a closed
   cycle; "faltar" in amber), with "Vai receber" and "Vai pagar" beside it (the design reverses the 2026-12-21 hero that
   showed what was already earned; that number is now the "Já ganhou" tile). Below, `salary-chart.tsx`: the salary
   climbing over the cycle (solid up to the last logged day, dotted forecast), the month's bills as an amber line, a mark
-  on the day they are covered, drag to read; then the **day strip**, four tiles ("Já ganhou" with days and hours, "Média
+  on the day they are covered, drag to read; then the **day strip**, five tiles ("Já ganhou" with days and hours, "Média
   por dia" against the plan, "Falta lançar" with the amber "N já passaram · lançar" link to the oldest unlogged day, and
-  above / below the plan). Beside the chart's title, a pill with the change in bills against the previous month. On `lg`
+  above / below the plan, in money and in **hours** (`CycleHours.difference`: logged hours against the plan, never the
+  money divided by the rate; a day without an entry counts as planned)). Beside the chart's title, a pill with the change in bills against the previous month. On `lg`
   the chart takes whatever height is left in the card. A past month with no entries
   (`isUnknown`) keeps only the sentence and the strip.
 - `day-strip.tsx`: **the calendar and day picker**, one square per cycle day in one row (weeks on a narrow card). Fill
@@ -570,6 +571,12 @@ titles are sentences that answer the card's question, with an icon beside them (
   installments and one-offs below, with a flag where a purchase ends or the person is free of installments; a narrow card
   draws one month per row. No y-axis and no list view. A radar was **rejected by the user**.
 - `reserve-card.tsx` and `training-link-card.tsx`: see "Cross-area readings".
+- `year-card.tsx` (`year`, owner's request, 2026-12-29; `services/year.service.ts`, tested, computed, never stored): the
+  calendar year of the selected month, by pay cycle: the total earned in the title and what was left (no hours: owner's request), with one read-only
+  bar per month (rows on a narrow card). Months without entries are left out, with their bills. Earned includes
+  the open cycle; **what was left counts only closed cycles from December 2026 on** (`LEFT_START`, owner's request: the
+  earlier months' pay came from invoices and their bills aren't in the app).
+  Hidden when the year has no entries.
 
 `/house` (owner's request, 2026-12-16; redrawn in December 2026 from the owner's designs "Casa · claro" and "Casa ·
 escuro"; `app/house/board-layout.ts`). **Two tabs**, "Este mês" and "Notas fiscais" (`HouseTab`, state in
@@ -655,9 +662,9 @@ tablet the set card comes before the sheet). Card titles are sentences (`CardTit
 `/investments` (owner's request, 2026-12-08: redone from their design file `Rumo — Investimentos.html`, drawn for the laptop; other sizes are ours):
 
 - **Layout** (redrawn in December 2026 from the owner's designs "Investimentos · claro" and "Investimentos · escuro";
-  `app/investments/board-layout.ts`: `head hero next limits work assets freedom`): the month,
+  `app/investments/board-layout.ts`: `head hero next limits work growth assets freedom`): the month,
   the net worth map beside the lime "Próximo aporte" card, "Limites" beside the dark "Seu dinheiro trabalhando", then
-  "Ativos" and "Viver de renda" across the whole width. Phone and tablet are one column. No card scrolls inside itself
+  the net worth month by month, "Ativos" and "Viver de renda" across the whole width. Phone and tablet are one column. No card scrolls inside itself
   and none folds. Without assets there is no "Limites"; without assets or savings, no "Seu dinheiro trabalhando". The
   head, the net worth and "Próximo aporte" are in the first paint. Card titles are `card-title.tsx` sentences.
 - **There is no "Estudar" tab** (removed at the owner's request, 2026-12-23, with "Para estudar" and the "Preço teto"
@@ -696,9 +703,12 @@ tablet the set card comes before the sheet). Card titles are sentences (`CardTit
   no level pill, no Coast FIRE and no "Próximos passos" (removed: don't bring them back). The two coverage numbers
   answer different questions (cash received against fixed expenses, in "Seu dinheiro trabalhando"; what the net worth
   would sustain, here): don't word them alike.
-- `wealth-card.tsx` (`WealthSection`, `services/wealth-history.service.ts`, `mini-bars.tsx`) only shows inside "Viver de
-  renda" when there are no expenses to measure: 12 months of assets **at cost** plus the estimated CDI savings. The app
-  keeps each day's prices only since 2026-12-28 (`priceHistory`), so this chart still shows cost.
+- `growth-card.tsx` (`growth`, owner's request, 2026-12-29; `services/wealth-history.service.ts`, tested, computed): the
+  net worth of the 12 months up to the selected one (never past today's), savings and assets stacked, drag to read. Assets
+  are **at cost** and the savings are the CDI estimate: the app keeps each day's prices only since 2026-12-28
+  (`priceHistory`), so the last bar differs from "Patrimônio hoje" and the card says why. When the first savings balance
+  falls inside the period, the growth in the title is counted from that month (`getWealthGrowth`), because that money
+  wasn't saved at once. It replaced the small chart that "Viver de renda" showed without expenses.
 - `assets-card.tsx` + `asset-table.tsx` ("Ativos"): the title says what matters most in the result
   (`asset-result.service.ts`, tested). **Separated by class**
   (owner's request, 2026-12-23: class heading with icon, share of the net worth and total, each class foldable, not
