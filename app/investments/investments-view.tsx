@@ -42,6 +42,7 @@ import { NextContributionCard } from "./next-contribution-card";
 import type { WealthSnapshot } from "./purchase-preview";
 import { ReserveSheet } from "./reserve-sheet";
 import { useCdi } from "./use-cdi";
+import { useRecordPrices } from "./use-price-history";
 import { useMarketData } from "./use-market-data";
 import { useQuotes } from "./use-quotes";
 import { WorkMoneyCard } from "./work-money-card";
@@ -159,6 +160,9 @@ export function InvestmentsView() {
     return { groups, researchedAt: picked.batch.researchedAt };
   }, [suggestions, currentMonth, assets]);
   const outdatedPrices = useMemo(() => assetService.getOutdatedPrices(market, today), [market, today]);
+  const priceHistory = stored?.priceHistory ?? null;
+  // Sem ativo a cotar (só exterior), os preços digitados já bastam.
+  useRecordPrices(priceHistory, market, today, quotes.isSettled);
   const tax = useMemo(() => performanceService.estimateSaleTax(market, today), [market, today]);
   const wealthHistory = useMemo(
     () => (portfolio ? wealthService.getWealthHistory(assets, portfolio, month, PROJECTION_MONTHS) : []),
