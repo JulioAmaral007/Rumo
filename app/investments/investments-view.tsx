@@ -9,6 +9,7 @@ import { currentMonthKey, todayDateValue } from "@/lib/month";
 import { cn, round2 } from "@/lib/utils";
 import * as assetService from "@/services/asset.service";
 import * as performanceService from "@/services/asset-performance.service";
+import { getAssetResults } from "@/services/asset-result.service";
 import { getRealReturn } from "@/services/economy.service";
 import * as expenseService from "@/services/expense.service";
 import * as incomeService from "@/services/income.service";
@@ -102,6 +103,7 @@ export function InvestmentsView() {
     () => assetService.getDividendPayments(assets, dividends.data?.events ?? [], today),
     [assets, dividends.data, today]
   );
+  const results = useMemo(() => getAssetResults(market, payments), [market, payments]);
   const dividendSummary = useMemo(() => assetService.summarizeDividends(payments, month), [payments, month]);
   const expenses = stored?.expenses ?? NO_EXPENSES;
   // Os limites medem o patrimônio todo: os ativos de hoje mais o guardado a CDI do mês do calendário.
@@ -278,9 +280,11 @@ export function InvestmentsView() {
             {(hasAny || market.closed.length > 0) && (
               <AssetsCard
                 summary={market}
+                results={results}
                 savings={savingsToday}
                 tax={tax}
                 quotes={quotes.status}
+                isLoadingDividends={isLoadingDividends}
                 onOpen={setOpenAssetId}
                 onAdd={openAssetForm}
                 className="min-w-0 [grid-area:assets]"
@@ -304,7 +308,7 @@ export function InvestmentsView() {
       </div>
 
       {openAssetId && (
-        <AssetSheet assetId={openAssetId} summary={market} onClose={() => setOpenAssetId(null)} />
+        <AssetSheet assetId={openAssetId} summary={market} results={isLoadingDividends ? null : results} onClose={() => setOpenAssetId(null)} />
       )}
       {isReserveOpen && <ReserveSheet reserve={data.reserveToday} onClose={() => setIsReserveOpen(false)} />}
 

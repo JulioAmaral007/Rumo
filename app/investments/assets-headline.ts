@@ -7,7 +7,7 @@ import { spellCount } from "./asset-format";
 function describeTitle({ direction, dominant }: AssetResultInsight): string {
   if (direction === "even") return "Seus ativos";
   const isDown = direction === "down";
-  if (!dominant) return `Seus ativos estão ${isDown ? "abaixo" : "acima"} do que você pagou`;
+  if (!dominant) return `Seus ativos estão no ${isDown ? "prejuízo" : "lucro"}, contando os proventos`;
   const who = dominant.assetClass === "fii" ? "um fundo só" : "um ativo só";
   return `Mais da metade ${isDown ? "da queda" : "do ganho"} vem de ${who}`;
 }
@@ -17,23 +17,23 @@ function describeDominant({ direction, dominant, total }: AssetResultInsight): s
   if (!dominant) return null;
   const amount = formatCurrencyBRL(Math.abs(dominant.gain));
   const whole = formatCurrencyBRL(Math.abs(total));
-  return `O ${dominant.ticker} ${direction === "down" ? "perdeu" : "ganhou"} ${amount} dos ${whole}.`;
+  return `O ${dominant.ticker} ${direction === "down" ? "perdeu" : "ganhou"} ${amount} dos ${whole}, contando os proventos.`;
 }
 
-/** "Dos oito ativos, só o Tesouro está acima do que você pagou." */
+/** "Dos oito ativos, só o Tesouro está no lucro." */
 function describeSides(insight: AssetResultInsight): string {
   const { direction, priced, above, below, onlyAbove, onlyBelow } = insight;
-  // Numa carteira em queda interessa quem está acima; em alta, quem está abaixo.
-  const side = direction === "up" ? "abaixo" : "acima";
+  // Numa carteira em queda interessa quem está no lucro; em alta, quem está no prejuízo.
+  const side = direction === "up" ? "no prejuízo" : "no lucro";
   const count = direction === "up" ? below : above;
   const only = direction === "up" ? onlyBelow : onlyAbove;
   if (priced === 1) return "";
-  if (count === 0) return `Nenhum dos ${spellCount(priced)} ativos está ${side} do que você pagou.`;
+  if (count === 0) return `Nenhum dos ${spellCount(priced)} ativos está ${side}.`;
   if (only) {
     const name = only.assetClass === "treasury" ? "Tesouro" : only.ticker;
-    return `Dos ${spellCount(priced)} ativos, só o ${name} está ${side} do que você pagou.`;
+    return `Dos ${spellCount(priced)} ativos, só o ${name} está ${side}.`;
   }
-  return `Dos ${spellCount(priced)} ativos, ${spellCount(count)} estão ${side} do que você pagou.`;
+  return `Dos ${spellCount(priced)} ativos, ${spellCount(count)} estão ${side}.`;
 }
 
 export function describeAssetResult(insight: AssetResultInsight): { title: string; text: string } {

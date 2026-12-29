@@ -10,9 +10,9 @@ import { cn, formatCurrencyBRL } from "@/lib/utils";
 import { CONCENTRATION_SHARE, getConcentration } from "@/services/asset.service";
 import { getAssetResultInsight } from "@/services/asset-result.service";
 import type { AssetSummary } from "@/types/asset";
-import type { TaxEstimate } from "@/types/portfolio-analysis";
+import type { AssetResults, TaxEstimate } from "@/types/portfolio-analysis";
 
-import { describeQuoteProblem, formatReference, listQuotes, formatShare, formatShareExact, formatSigned } from "./asset-format";
+import { describeQuoteProblem, formatReference, listQuotes, formatShare, } from "./asset-format";
 import { AssetTable } from "./asset-table";
 import { describeAssetResult } from "./assets-headline";
 import type { QuotesStatus } from "./use-quotes";
@@ -102,10 +102,8 @@ function describeFootnote(summary: AssetSummary, tax: TaxEstimate): string {
     .filter((position) => position.priceSource === "manual")
     .map((position) => position.asset.ticker);
   return [
-    "Não conta proventos nem o que já foi vendido.",
-    tax.total > 0
-      ? `Vendendo tudo hoje, o resultado depois do IR seria de ${formatSigned(summary.gain - tax.total)} (IR estimado de ${formatCurrencyBRL(tax.total)}).`
-      : null,
+    "Resultado é o ganho no preço, com as vendas, mais os proventos recebidos. Em %, é sobre tudo o que você comprou do ativo.",
+    tax.total > 0 ? `Vendendo tudo hoje, o IR estimado seria de ${formatCurrencyBRL(tax.total)}.` : null,
     describeReference(summary),
     ...describeOpenPrices(summary),
     typed.length > 0 ? `${listFormat.format(typed)} com preço digitado por você.` : null,
@@ -116,10 +114,14 @@ function describeFootnote(summary: AssetSummary, tax: TaxEstimate): string {
 
 interface AssetsCardProps {
   summary: AssetSummary;
+  /** O resultado de cada ativo, com as vendas e os proventos. */
+  results: AssetResults;
   /** A reserva de hoje: entra no patrimônio de que cada classe é uma fatia. */
   savings: number;
   tax: TaxEstimate;
   quotes: QuotesStatus;
+  /** Primeira busca dos proventos. */
+  isLoadingDividends: boolean;
   /** Abre o painel de um ativo, que é da página. */
   onOpen: (id: string) => void;
   /** Abre o formulário de ativo novo, que é da página. */
@@ -127,14 +129,16 @@ interface AssetsCardProps {
   className?: string;
 }
 
-/** Cada ativo com o que custou e o que vale hoje; no título, o que o resultado tem de mais importante. */
+/** Cada ativo com o que custou, o que vale hoje e o que já deu; no título, o que o resultado tem de mais importante. */
 export const AssetsCard = memo(function AssetsCard(props: AssetsCardProps) {
-  const { summary, savings, tax, quotes, onOpen, onAdd, className } = props;
+  const { summary, results, savings, tax, quotes, isLoadingDividends, onOpen, onAdd, className } = props;
   const { groups, closed } = summary;
   const hasPositions = groups.length > 0;
-  const headline = hasPositions
-    ? describeAssetResult(getAssetResultInsight(summary))
-    : { title: "Seus ativos", text: "" };
+  // Sem os proventos, o título diria um resultado que muda logo depois.
+  const headline =
+    hasPositions && !isLoadingDividends
+      ? describeAssetResult(getAssetResultInsight(summary, results))
+      : { title: "Seus ativos", text: "" };
 
   return (
     <Card id="ativos" className={cn("@container flex flex-col gap-5", className)}>
@@ -145,9 +149,7 @@ export const AssetsCard = memo(function AssetsCard(props: AssetsCardProps) {
       />
       <QuoteNotice quotes={quotes} />
 
-      {hasPositions ? (
-        <AssetTable summary={summary} netWorth={summary.value + savings} onOpen={onOpen} />
-      ) : (
+      {!hasPositions && (
         <div className="flex flex-col items-center justify-center gap-3.5 rounded-[20px] border border-dashed border-ink/20 px-4 py-10 text-center">
           <p className="max-w-sm text-[13px] text-muted">
             Cadastre suas ações, fundos imobiliários, ETFs e títulos do Tesouro para ver quanto valem hoje e quanto
@@ -158,18 +160,11 @@ export const AssetsCard = memo(function AssetsCard(props: AssetsCardProps) {
           </Button>
         </div>
       )}
+      {(hasPositions || closed.length > 0) && (
+        <AssetTable summary={summary} netWorth={summary.value + savings} results={results} isLoading={isLoadingDividends} onOpen={onOpen} />
+      )}
 
       <ConcentrationNote summary={summary} />
-      {closed.length > 0 && (
-        <section className="flex flex-wrap items-center gap-2">
-          <h3 className="mr-1 text-[13px] font-medium text-muted">Vendidos</h3>
-          {closed.map((asset) => (
-            <Button key={asset.id} variant="outline" size="sm" onClick={() => onOpen(asset.id)}>
-              {asset.ticker}
-            </Button>
-          ))}
-        </section>
-      )}
       {hasPositions && <p className="money text-[13px] leading-relaxed text-faint">{describeFootnote(summary, tax)}</p>}
     </Card>
   );

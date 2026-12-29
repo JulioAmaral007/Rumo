@@ -4,9 +4,12 @@ import { toast } from "sonner";
 
 import { deleteAssetAction, restoreAssetAction } from "@/actions/asset.actions";
 import * as assetService from "@/services/asset.service";
+import { cn, formatCurrencyBRL } from "@/lib/utils";
 import type { Asset, AssetPosition } from "@/types/asset";
+import type { ResultTotal } from "@/types/portfolio-analysis";
 
 import { showRemovalToast } from "../_dashboard/removal-toast";
+import { formatChange, formatSigned } from "./asset-format";
 import { ManualPriceForm } from "./manual-price-form";
 import { NewOperationForm } from "./new-operation-form";
 import { OperationHistory } from "./operation-history";
@@ -16,6 +19,8 @@ interface AssetDetailsProps {
   asset: Asset;
   /** `null` num ativo já vendido por inteiro. */
   position: AssetPosition | null;
+  /** `null` enquanto os proventos não chegam. */
+  result: ResultTotal | null;
   /** Fecha o painel: sem isso, o "Desfazer" o reabriria sozinho. */
   onDelete: () => void;
 }
@@ -25,8 +30,22 @@ function getFallbackPrice(asset: Asset): number {
   return asset.manualPrice?.price ?? assetService.sortOperations(asset.operations).at(-1)?.price ?? 0;
 }
 
+/** De onde vem o resultado desde a primeira compra: o preço (com as vendas) e os proventos. */
+function ResultSentence({ result }: { result: ResultTotal }) {
+  const { capitalGain, dividends, total, share } = result;
+  return (
+    <p className="money text-[14px] text-muted">
+      Desde a primeira compra:{" "}
+      <strong className={cn("font-semibold", total < 0 ? "text-bad" : "text-good")}>
+        {formatSigned(total)} ({formatChange(share)})
+      </strong>
+      , com {formatSigned(capitalGain)} no preço, contando as vendas, e {formatCurrencyBRL(dividends)} em proventos.
+    </p>
+  );
+}
+
 /** O modal de um ativo: a posição, o histórico, o preço digitado e o formulário de compra e venda (com a exclusão). */
-export function AssetDetails({ asset, position, onDelete }: AssetDetailsProps) {
+export function AssetDetails({ asset, position, result, onDelete }: AssetDetailsProps) {
   async function handleDelete() {
     const deleting = deleteAssetAction(asset.id);
     onDelete();
@@ -48,6 +67,7 @@ export function AssetDetails({ asset, position, onDelete }: AssetDetailsProps) {
           Vendido por inteiro: não conta mais na carteira. Os proventos de quando você o tinha continuam.
         </p>
       )}
+      {result && <ResultSentence result={result} />}
       <OperationHistory asset={asset} />
       {/* Quando há cotação, o preço digitado não é usado: o campo só aparece se fizer diferença. */}
       {position && position.priceSource !== "quote" && <ManualPriceForm asset={asset} />}

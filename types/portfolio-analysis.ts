@@ -97,15 +97,38 @@ export interface AssetResultRef {
 
 export interface AssetResultInsight {
   direction: "up" | "down" | "even";
-  /** O ganho de preço somado, só das posições com preço atual. */
+  /** O resultado somado (preço e proventos), só das posições com preço atual. */
   total: number;
-  /** Quantas posições têm preço atual, e quantas estão acima e abaixo do que custaram. */
+  /** Quantas posições têm preço atual, e quantas estão no lucro e no prejuízo. */
   priced: number;
   above: number;
   below: number;
   /** Quem sozinho responde por mais da metade do resultado; `null` sem um destaque. */
   dominant: AssetResultRef | null;
-  /** O único ativo acima (ou abaixo), quando há um só. */
+  /** O único ativo no lucro (ou no prejuízo), quando há um só. */
   onlyAbove: AssetResultRef | null;
   onlyBelow: AssetResultRef | null;
+}
+
+/** O resultado de um ativo, ou de vários somados, desde a primeira compra. */
+export interface ResultTotal {
+  /** Tudo o que foi comprado. */
+  bought: number;
+  /** Valor de hoje mais as vendas, menos as compras. */
+  capitalGain: number;
+  /** Os proventos já recebidos. */
+  dividends: number;
+  /** `capitalGain` mais `dividends`. */
+  total: number;
+  /** `total` sobre `bought`; 0 sem compras. */
+  share: number;
+}
+
+export interface AssetResults {
+  /** Por `asset.id`, dos vendidos também. */
+  byId: ReadonlyMap<string, ResultTotal>;
+  /** Os ativos que ainda se tem. */
+  open: ResultTotal;
+  /** Os vendidos por inteiro. */
+  closed: ResultTotal;
 }

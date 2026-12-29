@@ -3,19 +3,13 @@ import { useState } from "react";
 import { cn, formatCurrencyBRL } from "@/lib/utils";
 import { GOLD_TICKERS } from "@/services/asset.service";
 import type { AssetGroup, AssetPosition, AssetSummary } from "@/types/asset";
+import type { AssetResults, ResultTotal } from "@/types/portfolio-analysis";
 
-import { CLASS_INFO, formatChange, formatQuantity, formatShareExact, formatSigned, INTERNATIONAL_KIND_INFO } from "./asset-format";
+import { CLASS_INFO, formatQuantity, formatShareExact, INTERNATIONAL_KIND_INFO } from "./asset-format";
 import { CLASS_ICONS } from "./asset-icons";
+import { NarrowDividends, NarrowResult, ResultCells, ROW_GRID } from "./asset-result-cells";
 import { FoldButton, FoldPanel } from "./fold";
-
-/**
- * As colunas. Estreita, cada linha tem o nome à esquerda e o valor à direita; a partir de um card largo (`@4xl`,
- * container query do card) vira tabela: ativo, quantidade e preço médio, valor, resultado, em % e a barrinha.
- */
-const ROW_GRID =
-  "grid items-center gap-x-4 grid-cols-[minmax(0,1fr)_auto] @4xl:grid-cols-[minmax(0,26fr)_minmax(0,20fr)_minmax(0,12fr)_minmax(0,13fr)_minmax(0,9fr)_minmax(0,20fr)]";
-
-const toneOf = (value: number) => (value < 0 ? "text-bad" : value > 0 ? "text-good" : "text-muted");
+import { SoldAssets } from "./sold-assets";
 
 /** O que cada ETF segue, por código: o ticker sozinho não diz. Um ETF novo na carteira entra aqui; o ouro vem de `GOLD_TICKERS`. */
 const ETF_DESCRIPTIONS: Partial<Record<string, string>> = {
@@ -37,25 +31,15 @@ function describeAsset({ asset, priceSource }: AssetPosition): string | null {
   return parts.length > 0 ? parts.join(", ") : null;
 }
 
-/** A barrinha do resultado: o zero no meio, de −50% a +50%; o que passa disso encosta na ponta. */
-function ResultBar({ gainShare, hasPrice }: { gainShare: number; hasPrice: boolean }) {
-  const span = Math.min(Math.max(Math.abs(gainShare) * 100, 1.5), 50);
-  const isDown = gainShare < 0;
-  return (
-    <span aria-hidden className="relative hidden h-2.5 rounded-full bg-track @4xl:block">
-      {hasPrice && gainShare !== 0 && (
-        <span
-          className={cn("absolute inset-y-0 rounded-full motion-size", isDown ? "bg-bad" : "bg-good")}
-          style={{ left: `${isDown ? 50 - span : 50}%`, width: `${span}%` }}
-        />
-      )}
-      <span className="absolute -inset-y-1 left-[calc(50%-1px)] w-0.5 bg-faint" />
-    </span>
-  );
+interface RowProps {
+  position: AssetPosition;
+  result: ResultTotal;
+  isLoading: boolean;
+  onOpen: (id: string) => void;
 }
 
-function PositionRow({ position, onOpen }: { position: AssetPosition; onOpen: (id: string) => void }) {
-  const { asset, quantity, averagePrice, value, gain, gainShare, priceSource } = position;
+function PositionRow({ position, result, isLoading, onOpen }: RowProps) {
+  const { asset, quantity, averagePrice, value, priceSource } = position;
   const hasPrice = priceSource !== "cost";
   const paid = `${formatQuantity(quantity)} × ${formatCurrencyBRL(averagePrice)}`;
   const detail = describeAsset(position);
@@ -73,6 +57,7 @@ function PositionRow({ position, onOpen }: { position: AssetPosition; onOpen: (i
             <span className="truncate text-[15px] font-bold text-ink">{asset.ticker}</span>
             {detail && <span className="text-[13px] leading-tight text-muted">{detail}</span>}
             <span className="money text-[12.5px] text-muted @4xl:hidden">{paid}</span>
+            <NarrowDividends result={result} isLoading={isLoading} />
           </span>
         </span>
 
@@ -80,19 +65,11 @@ function PositionRow({ position, onOpen }: { position: AssetPosition; onOpen: (i
 
         <span className="text-right">
           <span className="money block text-[15px] font-bold text-ink">{formatCurrencyBRL(value)}</span>
-          {/* Estreito, o resultado fica embaixo do valor; na tabela larga ele tem coluna própria. */}
-          <span className={cn("money block text-[12.5px] font-semibold @4xl:hidden", hasPrice ? toneOf(gain) : "text-faint")}>
-            {hasPrice ? `${formatSigned(gain)} · ${formatChange(gainShare)}` : "sem preço atual"}
-          </span>
+          {/* Estreito, o resultado fica embaixo do valor; na tabela larga ele tem colunas próprias. */}
+          <NarrowResult result={result} hasPrice={hasPrice} isLoading={isLoading} />
         </span>
 
-        <span className={cn("money hidden text-right text-[15px] font-semibold @4xl:block", hasPrice ? toneOf(gain) : "text-faint")}>
-          {hasPrice ? formatSigned(gain) : "—"}
-        </span>
-        <span className={cn("money hidden text-right text-[15px] font-bold @4xl:block", hasPrice ? toneOf(gain) : "text-faint")}>
-          {hasPrice ? formatChange(gainShare) : "—"}
-        </span>
-        <ResultBar gainShare={gainShare} hasPrice={hasPrice} />
+        <ResultCells result={result} hasPrice={hasPrice} isLoading={isLoading} />
         <span className="sr-only">, ver e editar</span>
       </button>
     </li>
@@ -103,13 +80,15 @@ interface GroupProps {
   group: AssetGroup;
   /** O patrimônio todo (ativos e reserva), para a fatia da classe. */
   netWorth: number;
+  results: AssetResults;
+  isLoading: boolean;
   isCollapsed: boolean;
   onToggle: () => void;
   onOpen: (id: string) => void;
 }
 
 /** Uma classe: ícone, nome, botão de recolher, fatia do patrimônio e quanto vale; embaixo, os ativos dela. */
-function Group({ group, netWorth, isCollapsed, onToggle, onOpen }: GroupProps) {
+function Group({ group, netWorth, results, isLoading, isCollapsed, onToggle, onOpen }: GroupProps) {
   const name = CLASS_INFO[group.assetClass].label;
   const Icon = CLASS_ICONS[group.assetClass];
   return (
@@ -127,9 +106,12 @@ function Group({ group, netWorth, isCollapsed, onToggle, onOpen }: GroupProps) {
         <ul>
           {[...group.positions]
             .sort((a, b) => b.value - a.value)
-            .map((position) => (
-              <PositionRow key={position.asset.id} position={position} onOpen={onOpen} />
-            ))}
+            .map((position) => {
+              const result = results.byId.get(position.asset.id);
+              return result ? (
+                <PositionRow key={position.asset.id} position={position} result={result} isLoading={isLoading} onOpen={onOpen} />
+              ) : null;
+            })}
         </ul>
       </FoldPanel>
     </section>
@@ -139,11 +121,17 @@ function Group({ group, netWorth, isCollapsed, onToggle, onOpen }: GroupProps) {
 interface AssetTableProps {
   summary: AssetSummary;
   netWorth: number;
+  results: AssetResults;
+  /** Os proventos ainda não chegaram: sem eles o resultado ficaria pela metade. */
+  isLoading: boolean;
   onOpen: (id: string) => void;
 }
 
-/** Os ativos com posição separados por classe (em cada uma, do que mais vale para o que menos vale) e o total. */
-export function AssetTable({ summary, netWorth, onOpen }: AssetTableProps) {
+/**
+ * Os ativos com posição separados por classe (em cada uma, do que mais vale para o que menos vale), o total e os vendidos.
+ * O resultado de cada um soma o preço, as vendas e os proventos: todos juntos dão o "Lucro total" da carteira.
+ */
+export function AssetTable({ summary, netWorth, results, isLoading, onOpen }: AssetTableProps) {
   // Classes recolhidas: só da tela, não é guardado (volta tudo aberto ao recarregar).
   const [collapsed, setCollapsed] = useState<ReadonlySet<AssetGroup["assetClass"]>>(new Set());
   const toggle = (assetClass: AssetGroup["assetClass"]) =>
@@ -152,43 +140,47 @@ export function AssetTable({ summary, netWorth, onOpen }: AssetTableProps) {
       if (!next.delete(assetClass)) next.add(assetClass);
       return next;
     });
-  const { invested, value, gain } = summary;
-  const gainShare = invested > 0 ? gain / invested : 0;
+  const { groups, closed, invested, value } = summary;
   return (
     <div>
       <div aria-hidden className={cn(ROW_GRID, "hidden pb-2.5 text-[13px] text-muted @4xl:grid")}>
         <span>Ativo</span>
         <span>Quantidade e preço médio</span>
         <span className="text-right">Vale hoje</span>
+        <span className="text-right">No preço</span>
+        <span className="text-right">Proventos</span>
         <span className="text-right">Resultado</span>
         <span className="text-right">Em %</span>
-        <span className="text-center">−50% a +50%</span>
+        <span className="hidden text-center @6xl:block">−50% a +50%</span>
       </div>
-      {summary.groups.map((group) => (
+      {groups.map((group) => (
         <Group
           key={group.assetClass}
           group={group}
           netWorth={netWorth}
+          results={results}
+          isLoading={isLoading}
           isCollapsed={collapsed.has(group.assetClass)}
           onToggle={() => toggle(group.assetClass)}
           onOpen={onOpen}
         />
       ))}
-      <div className={cn(ROW_GRID, "border-t-2 border-ink pt-4 text-[15px] font-bold text-ink")}>
-        <span className="flex flex-col">
-          Total em ativos
-          <span className="money text-[12.5px] font-medium text-muted @4xl:hidden">Pagou {formatCurrencyBRL(invested)}</span>
-        </span>
-        <span className="money hidden @4xl:block">Pagou {formatCurrencyBRL(invested)}</span>
-        <span className="text-right">
-          <span className="money block">{formatCurrencyBRL(value)}</span>
-          <span className={cn("money block text-[12.5px] @4xl:hidden", toneOf(gain))}>
-            {formatSigned(gain)} · {formatChange(gainShare)}
+      {groups.length > 0 && (
+        <div className={cn(ROW_GRID, "border-t-2 border-ink pt-4 text-[15px] font-bold text-ink", closed.length > 0 && "pb-5")}>
+          <span className="flex flex-col">
+            Total em ativos
+            <span className="money text-[12.5px] font-medium text-muted @4xl:hidden">Pagou {formatCurrencyBRL(invested)}</span>
+            <NarrowDividends result={results.open} isLoading={isLoading} />
           </span>
-        </span>
-        <span className={cn("money hidden text-right @4xl:block", toneOf(gain))}>{formatSigned(gain)}</span>
-        <span className={cn("money hidden text-right @4xl:block", toneOf(gain))}>{formatChange(gainShare)}</span>
-      </div>
+          <span className="money hidden @4xl:block">Pagou {formatCurrencyBRL(invested)}</span>
+          <span className="text-right">
+            <span className="money block">{formatCurrencyBRL(value)}</span>
+            <NarrowResult result={results.open} isLoading={isLoading} />
+          </span>
+          <ResultCells result={results.open} isLoading={isLoading} hasBar={false} />
+        </div>
+      )}
+      {closed.length > 0 && <SoldAssets assets={closed} results={results} isLoading={isLoading} onOpen={onOpen} />}
     </div>
   );
 }
