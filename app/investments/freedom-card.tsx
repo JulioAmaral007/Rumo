@@ -24,13 +24,11 @@ import {
   type WithdrawalRate,
 } from "@/services/financial-freedom.service";
 import type { MonthKey } from "@/types/month";
-import type { WealthPoint } from "@/types/portfolio-analysis";
 
 import { formatShareExact } from "./asset-format";
 import { describeLadder } from "./freedom-headline";
 import { FreedomLadder } from "./freedom-ladder";
 import { formatDays, YearGrid } from "./freedom-year";
-import { WealthSection } from "./wealth-card";
 
 const percentFormat = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 0 });
 const toPercent = (value: number) => `${percentFormat.format(value * 100)}%`;
@@ -75,8 +73,6 @@ interface FreedomCardProps {
   netWorth: number;
   /** Quanto se compra de ativos por mês, em média (o ritmo de aporte). */
   monthlyContribution: number;
-  /** Os últimos 12 meses do patrimônio, para quando não há gastos a medir. */
-  history: WealthPoint[];
   /** O CDI de hoje sem a inflação (0,077 = 7,7%), para comparar com o retorno escolhido; `null` sem o IPCA. */
   cdiRealReturn: number | null;
   className?: string;
@@ -88,7 +84,7 @@ interface FreedomCardProps {
  */
 export const FreedomCard = memo(function FreedomCard(props: FreedomCardProps) {
   const { month, fixedMonthly, installmentMonthly, fixedBills, installmentBills, singleAverage } = props;
-  const { netWorth, monthlyContribution, history, cdiRealReturn, className } = props;
+  const { netWorth, monthlyContribution, cdiRealReturn, className } = props;
   const [scope, setScope] = useState<Scope>("fixed");
   const [rate, setRate] = useState<WithdrawalRate>(DEFAULT_WITHDRAWAL_RATE);
   const [realReturn, setRealReturn] = useState<RealReturn>(DEFAULT_REAL_RETURN);
@@ -123,7 +119,6 @@ export const FreedomCard = memo(function FreedomCard(props: FreedomCardProps) {
           </Link>{" "}
           para ver quanto é preciso ter investido.
         </p>
-        {history.some((point) => point.total > 0) && <WealthSection history={history} />}
       </Card>
     );
   }

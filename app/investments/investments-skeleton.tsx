@@ -12,7 +12,7 @@ import { BOARD_CLASS, getBoardStyle } from "@/lib/board";
 
 import { INVESTMENTS_BOARD } from "./board-layout";
 
-const PRESENT = new Set(["head", "hero", "next", "limits", "work", "assets", "freedom"]);
+const PRESENT = new Set(["head", "hero", "next", "limits", "work", "growth", "assets", "freedom"]);
 
 /** O contorno da página de investimentos enquanto os dados não chegam. */
 export function InvestmentsSkeleton() {
@@ -41,6 +41,12 @@ export function InvestmentsSkeleton() {
           <DeepBone className="h-4 w-full" />
           <DeepBone className="h-4 w-full" />
           <DeepBone className="h-4 w-full" />
+        </SkeletonCard>
+
+        <SkeletonCard className="[grid-area:growth]">
+          <SkeletonHeading />
+          <Bone className="h-11 w-full rounded-[12px]" />
+          <Bone className="h-[220px] w-full rounded-[16px]" />
         </SkeletonCard>
 
         <SkeletonCard className="[grid-area:assets]">

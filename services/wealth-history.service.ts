@@ -8,7 +8,7 @@ import { round2 } from "@/lib/utils";
 import type { Asset } from "@/types/asset";
 import type { Portfolio } from "@/types/investment";
 import type { MonthKey } from "@/types/month";
-import type { WealthPoint } from "@/types/portfolio-analysis";
+import type { WealthGrowth, WealthPoint } from "@/types/portfolio-analysis";
 
 import { getHolding } from "./asset.service";
 import { summarizePortfolio } from "./investment.service";
@@ -23,4 +23,27 @@ export function getWealthHistory(assets: Asset[], portfolio: Portfolio, month: M
     const reserve = summarizePortfolio(portfolio, key).total;
     return { month: key, assetsAtCost, reserve, total: round2(assetsAtCost + reserve) };
   });
+}
+
+/** Pelo menos tantos meses no gráfico, mesmo para quem começou há pouco: poucas barras soltas parecem vazias. */
+const MIN_MONTHS = 6;
+
+/** Sem os meses de antes do primeiro valor. Vazio quando não há nada em nenhum. */
+export function trimWealthHistory(history: WealthPoint[]): WealthPoint[] {
+  const first = history.findIndex(({ total }) => total > 0);
+  return first === -1 ? [] : history.slice(Math.max(0, Math.min(first, history.length - MIN_MONTHS)));
+}
+
+/**
+ * Quanto se juntou no período. A reserva só existe a partir do primeiro saldo informado: se ele cai no meio do período,
+ * a conta começa nesse mês, porque o saldo que já havia não foi juntado de uma vez.
+ */
+export function getWealthGrowth(history: WealthPoint[]): WealthGrowth {
+  const firstValue = history.findIndex(({ total }) => total > 0);
+  const firstReserve = history.findIndex(({ reserve }) => reserve > 0);
+  const reserveStart = firstReserve > 0 ? history[firstReserve].month : null;
+  const from = history[Math.max(firstValue, firstReserve)];
+  const last = history.at(-1);
+  if (!from || !last || from === last) return { from: null, amount: 0, reserveStart };
+  return { from: from.month, amount: round2(last.total - from.total), reserveStart };
 }

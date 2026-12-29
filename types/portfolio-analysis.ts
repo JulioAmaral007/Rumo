@@ -44,6 +44,15 @@ export interface WealthPoint {
   total: number;
 }
 
+/** Quanto o patrimônio mudou no período do gráfico. */
+export interface WealthGrowth {
+  /** O mês de onde se conta; `null` quando só há um mês para olhar. */
+  from: MonthKey | null;
+  amount: number;
+  /** O mês em que a reserva aparece no meio do período; `null` se já vinha de antes ou não existe. */
+  reserveStart: MonthKey | null;
+}
+
 /** Um ativo citado numa frase sobre o resultado. */
 export interface AssetResultRef {
   ticker: string;

@@ -32,6 +32,7 @@ import { latestQuoteReference } from "./asset-format";
 import { AssetsCard } from "./assets-card";
 import { INVESTMENTS_BOARD } from "./board-layout";
 import { FreedomCard } from "./freedom-card";
+import { GrowthCard } from "./growth-card";
 import { InvestmentsHeader } from "./investments-header";
 import { InvestmentsHero } from "./investments-hero";
 import { InvestmentsSkeleton } from "./investments-skeleton";
@@ -164,10 +165,16 @@ export function InvestmentsView() {
   // Sem ativo a cotar (só exterior), os preços digitados já bastam.
   useRecordPrices(priceHistory, market, today, quotes.isSettled);
   const tax = useMemo(() => performanceService.estimateSaleTax(market, today), [market, today]);
+  // Até o mês escolhido, mas nunca além do de hoje: o futuro seria só a reserva rendendo.
+  const wealthEnd = month < currentMonth ? month : currentMonth;
   const wealthHistory = useMemo(
-    () => (portfolio ? wealthService.getWealthHistory(assets, portfolio, month, PROJECTION_MONTHS) : []),
-    [assets, portfolio, month]
+    () =>
+      portfolio
+        ? wealthService.trimWealthHistory(wealthService.getWealthHistory(assets, portfolio, wealthEnd, PROJECTION_MONTHS))
+        : [],
+    [assets, portfolio, wealthEnd]
   );
+  const wealthGrowth = useMemo(() => wealthService.getWealthGrowth(wealthHistory), [wealthHistory]);
 
   const invested = data?.invested ?? null;
   const work = useMemo(
@@ -210,6 +217,7 @@ export function InvestmentsView() {
   if (showNext) present.add("next");
   if (showRest) {
     if (hasAny) present.add("work");
+    if (wealthHistory.length > 0) present.add("growth");
     if (hasAny || market.closed.length > 0) present.add("assets");
     if (hasAssets && limits.length > 0) present.add("limits");
     present.add("freedom");
@@ -281,6 +289,9 @@ export function InvestmentsView() {
                 className="min-w-0 [grid-area:work]"
               />
             )}
+            {wealthHistory.length > 0 && (
+              <GrowthCard history={wealthHistory} growth={wealthGrowth} className="min-w-0 [grid-area:growth]" />
+            )}
             {(hasAny || market.closed.length > 0) && (
               <AssetsCard
                 summary={market}
@@ -301,7 +312,6 @@ export function InvestmentsView() {
               installmentBills={installmentBills}
               singleAverage={singleAverage}
               monthlyContribution={monthlyContribution}
-              history={wealthHistory}
               cdiRealReturn={inflation ? getRealReturn(data.rates.cdiRate, inflation.annualRate) : null}
               netWorth={netWorth}
               className="min-w-0 [grid-area:freedom]"

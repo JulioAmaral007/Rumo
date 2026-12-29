@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import type { Asset } from "@/types/asset";
+import type { WealthPoint } from "@/types/portfolio-analysis";
 
 import { getReserveCheck } from "./overview.service";
-import { getWealthHistory } from "./wealth-history.service";
+import { getWealthGrowth, getWealthHistory, trimWealthHistory } from "./wealth-history.service";
 
 const stock: Asset = {
   id: "a",
@@ -35,6 +36,48 @@ describe("getWealthHistory", () => {
     expect(history[1]).toMatchObject({ assetsAtCost: 300, reserve: 700, total: 1000 });
     expect(history[2].assetsAtCost).toBe(150);
     expect(history[2].reserve).toBeGreaterThan(700);
+  });
+});
+
+/** Meses seguidos a partir de janeiro, cada um com [ativos, reserva]. */
+const pointsOf = (...values: [number, number][]): WealthPoint[] =>
+  values.map(([assetsAtCost, reserve], index) => ({
+    month: `2026-${String(index + 1).padStart(2, "0")}`,
+    assetsAtCost,
+    reserve,
+    total: assetsAtCost + reserve,
+  }));
+
+describe("trimWealthHistory", () => {
+  it("tira os meses vazios do começo, mas deixa ao menos seis", () => {
+    const empty: [number, number][] = [[0, 0], [0, 0], [0, 0]];
+    expect(trimWealthHistory(pointsOf(...empty, [1, 0], [2, 0], [3, 0], [4, 0], [5, 0], [6, 0]))).toHaveLength(6);
+    expect(trimWealthHistory(pointsOf(...empty, ...empty, [1, 0], [2, 0]))).toHaveLength(6);
+    expect(trimWealthHistory(pointsOf([0, 0], [1, 0]))).toHaveLength(2);
+  });
+
+  it("sem nenhum valor não há o que mostrar", () => {
+    expect(trimWealthHistory(pointsOf([0, 0], [0, 0]))).toEqual([]);
+  });
+});
+
+describe("getWealthGrowth", () => {
+  it("conta do primeiro mês com valor até o último", () => {
+    expect(getWealthGrowth(pointsOf([0, 0], [100, 0], [250, 0]))).toEqual({ from: "2026-02", amount: 150, reserveStart: null });
+    expect(getWealthGrowth(pointsOf([100, 900], [50, 900]))).toEqual({ from: "2026-01", amount: -50, reserveStart: null });
+  });
+
+  it("a reserva informada no meio do período não conta como dinheiro juntado", () => {
+    expect(getWealthGrowth(pointsOf([100, 0], [200, 5000], [300, 5050]))).toEqual({
+      from: "2026-02",
+      amount: 150,
+      reserveStart: "2026-02",
+    });
+  });
+
+  it("com um mês só para olhar não há comparação", () => {
+    expect(getWealthGrowth(pointsOf([100, 0], [200, 5000]))).toEqual({ from: null, amount: 0, reserveStart: "2026-02" });
+    expect(getWealthGrowth([])).toEqual({ from: null, amount: 0, reserveStart: null });
   });
 });
 
