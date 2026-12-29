@@ -10,6 +10,7 @@ import { cn, round2 } from "@/lib/utils";
 import * as assetService from "@/services/asset.service";
 import * as performanceService from "@/services/asset-performance.service";
 import { getAssetResults } from "@/services/asset-result.service";
+import { getDividendYears } from "@/services/dividend-history.service";
 import { getRealReturn } from "@/services/economy.service";
 import * as expenseService from "@/services/expense.service";
 import * as incomeService from "@/services/income.service";
@@ -104,6 +105,7 @@ export function InvestmentsView() {
     [assets, dividends.data, today]
   );
   const results = useMemo(() => getAssetResults(market, payments), [market, payments]);
+  const dividendYears = useMemo(() => getDividendYears(payments, today), [payments, today]);
   const dividendSummary = useMemo(() => assetService.summarizeDividends(payments, month), [payments, month]);
   const expenses = stored?.expenses ?? NO_EXPENSES;
   // Os limites medem o patrimônio todo: os ativos de hoje mais o guardado a CDI do mês do calendário.
@@ -268,6 +270,7 @@ export function InvestmentsView() {
                 workDays={incomeService.countWorkDays(month, stored.income)}
                 income={stored.income}
                 summary={dividendSummary}
+                dividendYears={dividendYears}
                 fixedMonthly={selectedCosts.fixedTotal}
                 assets={assets}
                 status={dividendsStatus}

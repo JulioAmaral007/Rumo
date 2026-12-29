@@ -132,3 +132,9 @@ export interface AssetResults {
   /** Os vendidos por inteiro. */
   closed: ResultTotal;
 }
+
+/** Os proventos recebidos num ano. */
+export interface DividendYear {
+  year: number;
+  amount: number;
+}

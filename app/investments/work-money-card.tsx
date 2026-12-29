@@ -11,9 +11,11 @@ import { getPassiveCoverage } from "@/services/overview.service";
 import type { Asset, DividendSummary } from "@/types/asset";
 import type { Income } from "@/types/income";
 import type { WorkEquivalent } from "@/types/investment";
+import type { DividendYear } from "@/types/portfolio-analysis";
 
 import { formatShareExact } from "./asset-format";
 import { DividendList, sharedRecordDate, type DividendsStatus } from "./dividend-list";
+import { DividendYears } from "./dividend-years";
 
 const formatDuration = (minutes: number) => (minutes < 60 ? `${minutes} min` : formatHours(minutes));
 const daysFormat = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1 });
@@ -78,6 +80,8 @@ interface WorkMoneyCardProps {
   work: WorkEquivalent;
   income: Pick<Income, "hourlyRate" | "hoursPerDay">;
   summary: DividendSummary;
+  /** O recebido em cada ano até hoje, seja qual for o mês escolhido. */
+  dividendYears: DividendYear[];
   /** Os gastos fixos do mês escolhido, para dizer quanto os proventos cobrem. */
   fixedMonthly: number;
   assets: Asset[];
@@ -87,10 +91,10 @@ interface WorkMoneyCardProps {
 
 /**
  * O que o dinheiro rende no mês medido no trabalho de quem ganha por hora: cada bloco é um dia de jornada, e o
- * rendimento da reserva e os proventos vão enchendo um por um. Embaixo, os proventos do mês.
+ * rendimento da reserva e os proventos vão enchendo um por um. Embaixo, os proventos do mês e os de cada ano.
  */
 export const WorkMoneyCard = memo(function WorkMoneyCard(props: WorkMoneyCardProps) {
-  const { workDays, work, income, summary, fixedMonthly, assets, status, className } = props;
+  const { workDays, work, income, summary, dividendYears, fixedMonthly, assets, status, className } = props;
   const coverage = useMemo(() => getPassiveCoverage(summary, fixedMonthly), [summary, fixedMonthly]);
   const hoursPerDay = income.hoursPerDay.toLocaleString("pt-BR");
   // Passando do mês inteiro, os blocos mostram só a proporção entre as origens.
@@ -144,6 +148,8 @@ export const WorkMoneyCard = memo(function WorkMoneyCard(props: WorkMoneyCardPro
       </div>
 
       {assets.length > 0 && <DividendList summary={summary} assets={assets} status={status} />}
+      {/* Sem a resposta da B3, o ano de hoje pareceria uma queda. */}
+      {!(status.isLoading && status.result === null) && <DividendYears years={dividendYears} />}
 
       <p className="money mt-auto text-[13px] text-on-deep-muted">{footnote}</p>
     </Card>
