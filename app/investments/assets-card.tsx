@@ -11,7 +11,7 @@ import { CONCENTRATION_SHARE, getConcentration } from "@/services/asset.service"
 import { getAssetResultInsight } from "@/services/asset-result.service";
 import type { AssetSummary } from "@/types/asset";
 import type { QuotesResult } from "@/types/market";
-import type { AssetPerformance, TaxEstimate } from "@/types/portfolio-analysis";
+import type { TaxEstimate } from "@/types/portfolio-analysis";
 
 import { describeQuoteProblem, formatReference, formatShare, formatShareExact, formatSigned } from "./asset-format";
 import { AssetTable } from "./asset-table";
@@ -85,47 +85,14 @@ function ConcentrationNote({ summary }: { summary: AssetSummary }) {
   );
 }
 
-/** "3 meses" ou "45 dias": o prazo que o número cobre. */
-function describeSpan(days: number): string {
-  if (days < 60) return `${days} ${days === 1 ? "dia" : "dias"}`;
-  return `${Math.round(days / 30)} meses`;
-}
-
-/** Como o dinheiro foi contra deixá-lo no CDI, nas mesmas datas. */
-function AgainstCdi({ performance, isLoading }: { performance: AssetPerformance; isLoading: boolean }) {
-  const { difference, cdiGain, annualReturn, annualCdi, days, firstDate } = performance;
-  if (firstDate === null) return null;
-  return (
-    <div className="flex flex-col gap-0.5 sm:text-right">
-      <span className="text-[13px] text-muted">Contra o CDI, em {describeSpan(days)}</span>
-      {isLoading ? (
-        <span className="text-[13px] text-muted">Buscando cotações…</span>
-      ) : (
-        <>
-          <span className={cn("money text-[19px] font-bold tracking-[-0.02em]", difference < 0 ? "text-bad" : "text-good")}>
-            {formatSigned(difference)}
-          </span>
-          <span className="money text-[13px] text-muted">
-            {annualReturn !== null
-              ? `${formatShareExact(annualReturn)} ao ano; o CDI, ${formatShareExact(annualCdi)}`
-              : `o CDI daria ${formatSigned(cdiGain)}`}
-          </span>
-        </>
-      )}
-    </div>
-  );
-}
-
 /** O rodapé: o que o resultado não conta, o IR de uma venda, e de quando são os preços. */
-function describeFootnote(summary: AssetSummary, tax: TaxEstimate, performance: AssetPerformance): string {
+function describeFootnote(summary: AssetSummary, tax: TaxEstimate): string {
   const typed = summary.groups
     .flatMap((group) => group.positions)
     .filter((position) => position.priceSource === "manual")
     .map((position) => position.asset.ticker);
   return [
     "Não conta proventos nem o que já foi vendido.",
-    performance.firstDate !== null ? "A comparação com o CDI conta as vendas e os proventos anotados." : null,
-    performance.days < 180 ? "É pouco tempo para tirar conclusão de renda variável." : null,
     tax.total > 0
       ? `Vendendo tudo hoje, o resultado depois do IR seria de ${formatSigned(summary.gain - tax.total)} (IR estimado de ${formatCurrencyBRL(tax.total)}).`
       : null,
@@ -140,7 +107,6 @@ interface AssetsCardProps {
   summary: AssetSummary;
   /** A reserva de hoje: entra no patrimônio de que cada classe é uma fatia. */
   savings: number;
-  performance: AssetPerformance;
   tax: TaxEstimate;
   quotes: QuotesStatus;
   /** Abre o painel de um ativo, que é da página. */
@@ -152,7 +118,7 @@ interface AssetsCardProps {
 
 /** Cada ativo com o que custou e o que vale hoje; no título, o que o resultado tem de mais importante. */
 export const AssetsCard = memo(function AssetsCard(props: AssetsCardProps) {
-  const { summary, savings, performance, tax, quotes, onOpen, onAdd, className } = props;
+  const { summary, savings, tax, quotes, onOpen, onAdd, className } = props;
   const { groups, closed } = summary;
   const hasPositions = groups.length > 0;
   const headline = hasPositions
@@ -165,7 +131,6 @@ export const AssetsCard = memo(function AssetsCard(props: AssetsCardProps) {
         icon={Briefcase}
         title={headline.title}
         subtitle={headline.text || undefined}
-        aside={hasPositions ? <AgainstCdi performance={performance} isLoading={quotes.isLoading && !quotes.result} /> : undefined}
       />
       <QuoteNotice quotes={quotes} />
 
@@ -194,7 +159,7 @@ export const AssetsCard = memo(function AssetsCard(props: AssetsCardProps) {
           ))}
         </section>
       )}
-      {hasPositions && <p className="money text-[13px] leading-relaxed text-faint">{describeFootnote(summary, tax, performance)}</p>}
+      {hasPositions && <p className="money text-[13px] leading-relaxed text-faint">{describeFootnote(summary, tax)}</p>}
     </Card>
   );
 });

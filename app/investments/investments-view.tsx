@@ -158,10 +158,6 @@ export function InvestmentsView() {
     return { groups, researchedAt: picked.batch.researchedAt };
   }, [suggestions, currentMonth, assets]);
   const outdatedPrices = useMemo(() => assetService.getOutdatedPrices(market, today), [market, today]);
-  const performance = useMemo(
-    () => performanceService.getPerformance(assets, market, payments, portfolio?.cdiRate ?? 0, today),
-    [assets, market, payments, portfolio?.cdiRate, today]
-  );
   const tax = useMemo(() => performanceService.estimateSaleTax(market, today), [market, today]);
   const wealthHistory = useMemo(
     () => (portfolio ? wealthService.getWealthHistory(assets, portfolio, month, PROJECTION_MONTHS) : []),
@@ -287,7 +283,6 @@ export function InvestmentsView() {
               <AssetsCard
                 summary={market}
                 savings={savingsToday}
-                performance={performance}
                 tax={tax}
                 quotes={quotesStatus}
                 onOpen={setOpenAssetId}

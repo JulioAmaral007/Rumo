@@ -3,7 +3,7 @@ import type { BoardLayouts } from "@/lib/board";
 /**
  * A disposição em cada tamanho de tela (ver `lib/board.ts`). Segue o design: o título e o mês; o mapa do patrimônio ao
  * lado do próximo aporte; os limites ao lado do card escuro do dinheiro trabalhando; a tabela de ativos e o "Viver de
- * renda" de largura inteira.
+ * renda", de largura inteira.
  * - celular e tablet: uma coluna, na ordem de uso.
  * Sem um card (sem ativos, sem dinheiro guardado), a disposição se refaz sem ele.
  */
