@@ -104,6 +104,7 @@ export function WorkTimer({ today, period, carriedMinutes, goalMinutes, hourlyRa
   const carried = dayComplete && startMinute === null ? 0 : carriedMinutes;
   const totalMs = workTimerService.getDayElapsedMs(carried, elapsedMs);
   const progress = workTimerService.getGoalProgress(totalMs, goalMinutes);
+  const goalMinute = workTimerService.getGoalMinuteOfDay(startMinute, carried, goalMinutes);
   const earned = workTimerService.getElapsedValue(totalMs, hourlyRate);
   const periodLabel = PERIOD_LABEL[period];
   const startText = startDraft ?? (startMinute === null ? "" : formatHours(startMinute));
@@ -188,6 +189,13 @@ export function WorkTimer({ today, period, carriedMinutes, goalMinutes, hourlyRa
       >
         <div className="motion-size h-full rounded-full bg-ink" style={{ width: `${progress.ratio * 100}%` }} />
       </div>
+
+      {goalMinute !== null && (
+        <p className="text-[13px] text-muted">
+          {progress.reached ? "Completou" : "Completa"} {formatHours(goalMinutes)} às{" "}
+          <span className="money font-bold text-ink">{formatHours(goalMinute)}</span>
+        </p>
+      )}
 
       <div className="flex gap-2.5">
         <TimeField

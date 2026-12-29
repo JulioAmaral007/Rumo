@@ -1,4 +1,5 @@
 import type { WorkTimerState } from "@/schemas/work-timer.schema";
+import { MAX_DAY_MINUTES } from "@/lib/hours";
 import { round2 } from "@/lib/utils";
 
 const MS_PER_MINUTE = 60_000;
@@ -36,6 +37,23 @@ export function getElapsedValue(elapsedMs: number, hourlyRate: number): number {
 /** Minutos trabalhados entre o início e a parada; `null` se a parada não é depois do início. */
 export function getWorkedMinutes(startMinute: number, stopMinute: number): number | null {
   return stopMinute > startMinute ? stopMinute - startMinute : null;
+}
+
+/**
+ * A hora do relógio (minutos desde a meia-noite) em que o tempo contado chega à meta: o início mais o que falta dela
+ * além do que o dia já tinha (à tarde, a manhã). `null` sem início, quando a manhã sozinha já passou da meta ou quando
+ * cairia depois da meia-noite (não há turno virando o dia).
+ */
+export function getGoalMinuteOfDay(
+  startMinute: number | null,
+  carriedMinutes: number,
+  goalMinutes: number
+): number | null {
+  if (startMinute === null) return null;
+  const missing = goalMinutes - carriedMinutes;
+  if (missing <= 0) return null;
+  const goalMinute = startMinute + missing;
+  return goalMinute < MAX_DAY_MINUTES ? goalMinute : null;
 }
 
 export interface GoalProgress {

@@ -2,7 +2,15 @@ import { describe, expect, it } from "vitest";
 
 import { formatClock } from "@/lib/hours";
 
-import { getDayElapsedMs, getElapsedMs, getElapsedValue, getGoalProgress, getSecondsOfDay, getWorkedMinutes } from "./work-timer.service";
+import {
+  getDayElapsedMs,
+  getElapsedMs,
+  getElapsedValue,
+  getGoalMinuteOfDay,
+  getGoalProgress,
+  getSecondsOfDay,
+  getWorkedMinutes,
+} from "./work-timer.service";
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
@@ -63,6 +71,23 @@ describe("meta do período", () => {
 
   it("sem meta não há progresso nem meta batida", () => {
     expect(getGoalProgress(HOUR, 0)).toMatchObject({ ratio: 0, reached: false });
+  });
+});
+
+describe("hora em que a meta fecha", () => {
+  it("de manhã, é o início mais a meta do período", () => {
+    expect(getGoalMinuteOfDay(8 * 60 + 15, 0, GOAL)).toBe(12 * 60 + 15);
+  });
+
+  it("à tarde, desconta o que a manhã já fez da jornada", () => {
+    expect(getGoalMinuteOfDay(13 * 60, 3 * 60 + 30, 8 * 60)).toBe(17 * 60 + 30);
+    expect(getGoalMinuteOfDay(13 * 60, 5 * 60, 8 * 60)).toBe(16 * 60);
+  });
+
+  it("não há hora sem início, com a jornada já feita de manhã ou depois da meia-noite", () => {
+    expect(getGoalMinuteOfDay(null, 0, GOAL)).toBeNull();
+    expect(getGoalMinuteOfDay(18 * 60, 8 * 60, 8 * 60)).toBeNull();
+    expect(getGoalMinuteOfDay(20 * 60, 0, GOAL)).toBeNull();
   });
 });
 
