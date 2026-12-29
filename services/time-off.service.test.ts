@@ -34,7 +34,7 @@ describe("folga planejada no salário", () => {
     const income = withDaily({ "2026-12-14": 0, "2026-12-15": 0 });
     const earnings = getCycleEarnings(income, "2026-12", TODAY);
     expect(earnings).toMatchObject({ forecast: 19 * 192, plan: 19 * 192, openDays: 19 });
-    expect(getCycleHours(earnings.days, 8).planned).toBe(19 * 480);
+    expect(getCycleHours(earnings.days, 8)).toMatchObject({ planned: 19 * 480, difference: 0 });
     expect(countWorkDays("2026-12", income)).toBe(19);
   });
 

@@ -109,7 +109,9 @@ export interface CycleHours {
   logged: number;
   /** Cada dia útil do ciclo na jornada combinada. */
   planned: number;
-  /** Dias trabalhados lançados só em valor (antes das horas): ficam fora de `logged`. */
+  /** Lançado contra o plano, só nos dias com horas (o dia ainda sem lançamento conta como o plano): negativo está abaixo. */
+  difference: number;
+  /** Dias trabalhados lançados só em valor (antes das horas): ficam fora de `logged` e de `difference`. */
   withoutHours: number;
 }
 

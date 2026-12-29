@@ -20,9 +20,9 @@ export function DashboardSkeleton() {
             <Bone className="h-20 w-72 max-w-full rounded-[14px]" />
             <Bone className="h-56 w-full rounded-[16px]" />
             <SkeletonColumns count={30} className="h-14" />
-            <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-              {Array.from({ length: 4 }, (_, index) => (
-                <Bone key={index} className="h-14 rounded-[12px]" />
+            <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
+              {Array.from({ length: 5 }, (_, index) => (
+                <Bone key={index} className="h-14 rounded-[12px] first:col-span-2 lg:first:col-span-1" />
               ))}
             </div>
           </SkeletonCard>

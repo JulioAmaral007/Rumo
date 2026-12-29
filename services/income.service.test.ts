@@ -107,7 +107,13 @@ describe("horas do ciclo", () => {
       },
     };
     const { days } = getCycleEarnings(income, "2026-12", TODAY);
-    expect(getCycleHours(days, WORK.hoursPerDay)).toEqual({ logged: 800, planned: 21 * 480, withoutHours: 1 });
+    expect(getCycleHours(days, WORK.hoursPerDay)).toEqual({
+      logged: 800,
+      planned: 21 * 480,
+      // Faltaram 4h40 na sexta e 8h na terça; o sábado rendeu 2h. O dia só em valor e os sem lançamento não contam.
+      difference: -640,
+      withoutHours: 1,
+    });
   });
 });
 

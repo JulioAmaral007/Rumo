@@ -62,12 +62,13 @@ interface StatProps {
   value: string;
   detail: string;
   detailClassName?: string;
+  className?: string;
   children?: React.ReactNode;
 }
 
-function Stat({ label, value, detail, detailClassName, children }: StatProps) {
+function Stat({ label, value, detail, detailClassName, className, children }: StatProps) {
   return (
-    <div className="flex min-w-0 flex-col gap-0.5">
+    <div className={cn("flex min-w-0 flex-col gap-0.5", className)}>
       <dt className="text-[13px] text-muted">{label}</dt>
       <dd className="money text-[17px] font-bold text-ink sm:text-[19px]">{value}</dd>
       <dd className={cn("text-[12.5px]", detailClassName ?? "text-faint")}>{detail}</dd>
@@ -80,7 +81,7 @@ const plural = (count: number, one: string, many: string) => `${count} ${count =
 
 /**
  * O card principal: quanto deve sobrar, o salário subindo dia a dia contra as contas, um quadrado por dia (onde se
- * escolhe o dia a lançar) e os quatro números do ciclo.
+ * escolhe o dia a lançar) e os números do ciclo.
  */
 export function SalaryHero(props: SalaryHeroProps) {
   const { earnings, expenses, previousExpenses, coverage, recovery, hours, dailyPlan, hourlyRate, today, className } = props;
@@ -195,8 +196,10 @@ export function SalaryHero(props: SalaryHeroProps) {
       </div>
 
       {!isUnknown && (
-        <dl className="grid grid-cols-2 gap-x-6 gap-y-4 border-t border-line pt-4 lg:grid-cols-4">
+        <dl className="grid grid-cols-2 gap-x-6 gap-y-4 border-t border-line pt-4 lg:grid-cols-[repeat(5,auto)] lg:justify-between lg:gap-x-4">
+          {/* No celular são duas colunas: o primeiro ocupa a linha, e os outros quatro formam pares. */}
           <Stat
+            className="col-span-2 lg:col-span-1"
             label="Já ganhou"
             value={formatCurrencyBRL(total)}
             detail={`em ${plural(workedDays, "dia lançado", "dias lançados")}${hours.logged > 0 ? `, ${formatHours(hours.logged)}` : ""}`}
@@ -219,6 +222,12 @@ export function SalaryHero(props: SalaryHeroProps) {
             value={formatCurrencyBRL(Math.abs(planGap))}
             detail={`plano de ${formatCurrencyBRL(plan)}`}
             detailClassName={planGap < 0 ? "text-bad" : undefined}
+          />
+          <Stat
+            label={hours.difference > 0 ? "Horas acima" : hours.difference < 0 ? "Horas abaixo" : "Horas no plano"}
+            value={formatHours(Math.abs(hours.difference))}
+            detail={`plano de ${formatHours(hours.planned)}${hours.withoutHours > 0 ? `, sem contar ${plural(hours.withoutHours, "dia", "dias")} sem horas` : ""}`}
+            detailClassName={hours.difference < 0 ? "text-bad" : undefined}
           />
         </dl>
       )}

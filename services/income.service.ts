@@ -132,15 +132,20 @@ export function getCycleHours(days: EarningDay[], hoursPerDay: number): CycleHou
   const dayMinutes = Math.round(hoursPerDay * 60);
   let logged = 0;
   let planned = 0;
+  let difference = 0;
   let withoutHours = 0;
 
   for (const { date, amount, hours, isTimeOff: dayOff } of days) {
-    if (isWorkDay(date) && !dayOff) planned += dayMinutes;
-    if (hours) logged += hours.morning + hours.afternoon;
-    else if (amount !== null && amount > 0) withoutHours += 1;
+    const plannedMinutes = isWorkDay(date) && !dayOff ? dayMinutes : 0;
+    planned += plannedMinutes;
+    if (hours) {
+      const minutes = hours.morning + hours.afternoon;
+      logged += minutes;
+      difference += minutes - plannedMinutes;
+    } else if (amount !== null && amount > 0) withoutHours += 1;
   }
 
-  return { logged, planned, withoutHours };
+  return { logged, planned, difference, withoutHours };
 }
 
 /**
