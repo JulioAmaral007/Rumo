@@ -8,6 +8,7 @@
 --   rumo:assets      → assets (ações, FIIs, ETFs, Tesouro Direto, criptoativos e internacionais)
 --   treino           → workout_logs (cargas) + body_measures (medidas do corpo)
 --   sugestões        → buy_suggestions (a pesquisa mensal de ações, FIIs, ETFs e renda fixa)
+--   preços           → price_history (o preço de cada ativo por dia)
 --
 -- Meses são "YYYY-MM", como no app. Dinheiro é numeric com 2 casas.
 
@@ -314,6 +315,30 @@ create policy "own rows" on public.buy_suggestions for all to authenticated
   with check ((select auth.uid()) = user_id);
 
 -- ---------------------------------------------------------------------------------------------------------------
+-- Histórico de preços dos ativos.
+-- Uma linha por dia em que a página de investimentos foi aberta: `prices` é { "PETR4": 38.5 }, o preço usado no dia.
+create table public.price_history (
+  user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  day date not null,
+  prices jsonb not null check (jsonb_typeof(prices) = 'object'),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  primary key (user_id, day)
+);
+
+create trigger set_updated_at before update on public.price_history
+  for each row execute function public.set_updated_at();
+
+alter table public.price_history enable row level security;
+
+revoke all on public.price_history from anon, authenticated;
+grant select, insert, update, delete on public.price_history to authenticated;
+
+create policy "own rows" on public.price_history for all to authenticated
+  using ((select auth.uid()) = user_id)
+  with check ((select auth.uid()) = user_id);
+
+-- ---------------------------------------------------------------------------------------------------------------
 -- A casa dividida (a conta própria da casa).
 
 -- Uma linha por conta. `paid`: { "YYYY-MM": [0, 1] }, quem já pagou a parte do mês.
@@ -558,6 +583,10 @@ as $$
     'buy_suggestions', (
       select coalesce(jsonb_agg(to_jsonb(t) order by t.month), '[]'::jsonb)
       from (select month, researched_at, items from public.buy_suggestions) t
+    ),
+    'price_history', (
+      select coalesce(jsonb_agg(to_jsonb(t) order by t.day), '[]'::jsonb)
+      from (select day, prices from public.price_history) t
     ),
     'user_settings', (
       select to_jsonb(t)

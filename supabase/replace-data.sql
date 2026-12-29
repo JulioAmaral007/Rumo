@@ -16,6 +16,7 @@ declare
   assets jsonb := backup -> 'assets';
   workout jsonb := backup -> 'workout';
   picks jsonb := backup -> 'suggestions';
+  price_days jsonb := backup -> 'priceHistory';
   house jsonb := backup -> 'house';
 begin
   if owner is null then
@@ -155,6 +156,15 @@ begin
       (entry.value ->> 'researchedAt')::date,
       coalesce(entry.value -> 'items', '[]'::jsonb)
     from jsonb_each(picks) as entry;
+  end if;
+
+  -- E o histórico de preços (`add-price-history.sql`): sem ele no arquivo, fica o atual.
+  if jsonb_typeof(price_days) = 'object' then
+    delete from public.price_history where user_id = owner;
+
+    insert into public.price_history (user_id, day, prices)
+    select owner, entry.key::date, entry.value
+    from jsonb_each(price_days) as entry;
   end if;
 
   -- E a casa (`add-house.sql`): sem ela no arquivo, fica a atual.

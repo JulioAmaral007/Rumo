@@ -2,7 +2,7 @@
 -- Cole no SQL Editor e execute; pode rodar de novo. Rode também em projetos novos, depois do `schema.sql` e dos
 -- `add-*.sql` (precisa de todas as tabelas e da função do `add-house-link.sql`). Não guarda nada: só lê.
 --
--- Sem esta função o app continua funcionando, mas abre com 13 requisições (uma por tabela, cada uma com a sua
+-- Sem esta função o app continua funcionando, mas abre com 14 requisições (uma por tabela, cada uma com a sua
 -- contagem de linhas) em vez de uma. As colunas e a ordem de cada lista são as de `repositories/database.ts`
 -- (`TABLE_QUERIES`): mudando uma, mude a outra.
 
@@ -50,6 +50,10 @@ as $$
     'buy_suggestions', (
       select coalesce(jsonb_agg(to_jsonb(t) order by t.month), '[]'::jsonb)
       from (select month, researched_at, items from public.buy_suggestions) t
+    ),
+    'price_history', (
+      select coalesce(jsonb_agg(to_jsonb(t) order by t.day), '[]'::jsonb)
+      from (select day, prices from public.price_history) t
     ),
     'user_settings', (
       select to_jsonb(t)
