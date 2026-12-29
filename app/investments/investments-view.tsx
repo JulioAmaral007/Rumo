@@ -39,6 +39,7 @@ import { dividendsUrl } from "./market-urls";
 import { NextContributionCard } from "./next-contribution-card";
 import type { WealthSnapshot } from "./purchase-preview";
 import { ReserveSheet } from "./reserve-sheet";
+import { useCdi } from "./use-cdi";
 import { useMarketData } from "./use-market-data";
 import { useQuotes } from "./use-quotes";
 import { WorkMoneyCard } from "./work-money-card";
@@ -76,6 +77,8 @@ export function InvestmentsView() {
   }, [showRest]);
 
   const portfolio = stored?.portfolio ?? null;
+  // Mantém a taxa salva em dia com a do Banco Central.
+  useCdi(assets, portfolio);
   const data = useMemo(() => {
     if (!portfolio) return null;
     return {

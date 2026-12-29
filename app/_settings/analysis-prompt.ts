@@ -11,13 +11,14 @@ import * as investmentService from "@/services/investment.service";
 import { getMonthSurplusPlan } from "@/services/month-surplus.service";
 import * as overviewService from "@/services/overview.service";
 import type { Asset } from "@/types/asset";
+import type { CdiHistory } from "@/types/cdi";
 import type { Expense } from "@/types/expense";
 import type { Income } from "@/types/income";
 import type { Portfolio } from "@/types/investment";
 import type { DividendsResult, PricesResult, Quote, QuotesResult } from "@/types/market";
 
 import { describeAssetClass, latestQuoteReference } from "../investments/asset-format";
-import { dividendsUrl, pricesUrl, quotesUrl } from "../investments/market-urls";
+import { cdiUrl, dividendsUrl, pricesUrl, quotesUrl } from "../investments/market-urls";
 
 /** Sem resposta, segue assim mesmo: o preço digitado ou o médio, dito na origem do preço. */
 async function fetchJson<T>(url: string | null): Promise<T | null> {
@@ -40,9 +41,13 @@ export async function fetchQuotes(assets: Asset[]): Promise<Quote[]> {
   return [...(exchange?.quotes ?? []), ...(prices?.quotes ?? [])];
 }
 
-async function fetchMarket(assets: Asset[]) {
-  const [quotes, dividends] = await Promise.all([fetchQuotes(assets), fetchJson<DividendsResult>(dividendsUrl(assets))]);
-  return { quotes, events: dividends?.events ?? [] };
+async function fetchMarket(assets: Asset[], today: string) {
+  const [quotes, dividends, cdi] = await Promise.all([
+    fetchQuotes(assets),
+    fetchJson<DividendsResult>(dividendsUrl(assets)),
+    fetchJson<CdiHistory>(cdiUrl(assets, today)),
+  ]);
+  return { quotes, events: dividends?.events ?? [], cdiDays: cdi?.days ?? [] };
 }
 
 export interface PromptData {
@@ -58,7 +63,7 @@ export interface PromptData {
 export async function buildPrompt({ assets, portfolio, expenses, income, horizon }: PromptData): Promise<string> {
   const today = todayDateValue();
   const month = currentMonthKey(today);
-  const { quotes, events } = await fetchMarket(assets);
+  const { quotes, events, cdiDays } = await fetchMarket(assets, today);
   const summary = assetService.summarizeAssets(assets, new Map(quotes.map((quote) => [quote.symbol, quote])));
   const reserve = investmentService.summarizePortfolio(portfolio, month);
   const payments = assetService.getDividendPayments(assets, events, today);
@@ -75,7 +80,7 @@ export async function buildPrompt({ assets, portfolio, expenses, income, horizon
     contributions: assetService.summarizeContributions(assets, month),
     coverage,
     reserveCheck: overviewService.getReserveCheck(coverage),
-    performance: performanceService.getPerformance(assets, summary, payments, portfolio.cdiRate, today),
+    performance: performanceService.getPerformance(assets, summary, payments, portfolio.cdiRate, today, cdiDays),
     tax: performanceService.estimateSaleTax(summary, today),
     quotesReference: latestQuoteReference(summary),
     describeClass: describeAssetClass,

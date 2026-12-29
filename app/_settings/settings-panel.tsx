@@ -7,9 +7,11 @@ import { toast } from "sonner";
 import { todayDateValue } from "@/lib/month";
 import { dataStore } from "@/repositories/data-store";
 import { withHouseShare } from "@/services/house-share.service";
+import type { Asset } from "@/types/asset";
 
 import { WorkSettingsForm } from "../_dashboard/work-settings-form";
 import { HouseSettingsForm } from "../house/house-settings-form";
+import { useCdi } from "../investments/use-cdi";
 import { YieldSettingsForm } from "../investments/yield-settings-form";
 import { AiAnalysis } from "./ai-analysis";
 import { BackupBlock } from "./backup-block";
@@ -17,12 +19,16 @@ import { DataSection } from "./data-section";
 import { PayCycleSettings } from "./pay-cycle-settings";
 import { SettingsSection } from "./settings-section";
 
+const NO_ASSETS: Asset[] = [];
+
 /**
  * Tudo o que se ajusta no app, num lugar só: o que cada página pedia em botões próprios (valor da hora no painel, taxa
  * do CDI nos investimentos, backup no rodapé, importação do treino) vive aqui e em mais nenhum outro.
  */
 export function SettingsPanel({ isHouse = false }: { isHouse?: boolean }) {
   const state = useSyncExternalStore(dataStore.subscribe, dataStore.getState, dataStore.getServerState);
+  const ready = state.status === "ready" ? state.data : null;
+  const { official } = useCdi(ready?.assets ?? NO_ASSETS, isHouse ? null : (ready?.portfolio ?? null));
 
   if (state.status !== "ready") {
     return (
@@ -70,12 +76,13 @@ export function SettingsPanel({ isHouse = false }: { isHouse?: boolean }) {
       <SettingsSection
         icon={TrendingUp}
         title="Investimentos"
-        description="Vale para todos os valores guardados. O CDI não é atualizado sozinho: quando a Selic mudar, ajuste aqui."
+        description="Vale para todos os valores guardados. O CDI vem do Banco Central e se atualiza sozinho; se você digitar outra taxa, vale a sua."
       >
         <YieldSettingsForm
           key={`${portfolio.cdiRate}:${portfolio.cdiPercent}`}
           cdiRate={portfolio.cdiRate}
           cdiPercent={portfolio.cdiPercent}
+          official={official}
           onDone={saved}
           embedded
         />

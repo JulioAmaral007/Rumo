@@ -67,6 +67,20 @@ describe("getPerformance", () => {
     expect(short.totalGain).toBe(30);
   });
 
+  it("com o histórico do Banco Central, cada dia rende a taxa que valeu nele", () => {
+    const recent: Asset = { ...stock, operations: [{ id: "1", date: "2026-12-07", type: "buy", quantity: 10, price: 100 }] };
+    const summary = summarizeAssets([recent], quoted(100));
+    const days = [
+      { date: "2026-12-07", rate: 0.05 },
+      { date: "2026-12-08", rate: 0.1 },
+    ];
+    const performance = getPerformance([recent], summary, [], 13.65, TODAY, days);
+    // R$ 1.000 rendendo 0,05% e 0,1%.
+    expect(performance.cdiGain).toBe(1.5);
+    expect(performance.usesOfficialCdi).toBe(true);
+    expect(getPerformance([recent], summary, [], 13.65, TODAY).usesOfficialCdi).toBe(false);
+  });
+
   it("não inventa nada sem operações", () => {
     const performance = getPerformance([], summarizeAssets([], new Map()), [], 13.65, TODAY);
     expect(performance).toMatchObject({ bought: 0, totalGain: 0, difference: 0, firstDate: null, annualReturn: null });

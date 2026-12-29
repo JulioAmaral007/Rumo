@@ -9,7 +9,9 @@ import { setYieldSettingsAction } from "@/actions/investment.actions";
 import { FormField } from "@/components/forms/form-field";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { dayMonthLabel } from "@/lib/month";
 import * as investmentService from "@/services/investment.service";
+import type { OfficialCdi } from "@/types/cdi";
 
 import { SettingsPreview } from "../_settings/settings-section";
 
@@ -36,15 +38,17 @@ type FormValues = z.infer<typeof formSchema>;
 interface YieldSettingsFormProps {
   cdiRate: number;
   cdiPercent: number;
+  /** A taxa do Banco Central; `null` enquanto não chega ou quando ele não responde. */
+  official: OfficialCdi | null;
   onDone: () => void;
   /** Dentro das configurações: sem foco automático e sem "Cancelar" (não há o que fechar). */
   embedded?: boolean;
 }
 
-/** O CDI muda junto com a Selic e o app não o busca sozinho: é aqui que ele é atualizado. */
-export function YieldSettingsForm({ cdiRate, cdiPercent, onDone, embedded = false }: YieldSettingsFormProps) {
+/** O CDI vem do Banco Central (`use-cdi.ts`); aqui se corrige a taxa à mão e se diz quanto dela o dinheiro rende. */
+export function YieldSettingsForm({ cdiRate, cdiPercent, official, onDone, embedded = false }: YieldSettingsFormProps) {
   const [error, setError] = useState<string | undefined>();
-  const { register, control, handleSubmit, formState } = useForm<FormValues>({
+  const { register, control, handleSubmit, setValue, formState } = useForm<FormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
       cdiRate: String(cdiRate).replace(".", ","),
@@ -56,6 +60,8 @@ export function YieldSettingsForm({ cdiRate, cdiPercent, onDone, embedded = fals
     cdiRate: parseRate(values.cdiRate ?? ""),
     cdiPercent: parseRate(values.cdiPercent ?? ""),
   });
+
+  const isOfficial = official !== null && parseRate(values.cdiRate ?? "") === official.annualRate;
 
   async function onSubmit(data: FormValues) {
     const result = await setYieldSettingsAction({
@@ -79,6 +85,27 @@ export function YieldSettingsForm({ cdiRate, cdiPercent, onDone, embedded = fals
           <Input id="cdi-percent" inputMode="decimal" autoComplete="off" {...register("cdiPercent")} />
         </FormField>
       </div>
+      {official && (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-[13px] leading-snug text-muted">
+          <p className="money">
+            {isOfficial
+              ? `É a taxa do Banco Central em ${dayMonthLabel(official.date)}. Muda sozinha quando ele mudar.`
+              : `O Banco Central mostra ${percentFormat.format(official.annualRate)}% em ${dayMonthLabel(official.date)}. A sua fica até você trocar.`}
+          </p>
+          {!isOfficial && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() =>
+                setValue("cdiRate", String(official.annualRate).replace(".", ","), { shouldDirty: true, shouldValidate: true })
+              }
+            >
+              Usar a do Banco Central
+            </Button>
+          )}
+        </div>
+      )}
       <SettingsPreview>
         {monthlyRate > 0 ? (
           <>

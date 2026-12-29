@@ -1,5 +1,5 @@
 /**
- * O endereço das cotações, usado pela página de investimentos e pela exportação: o mesmo pedido aproveita o mesmo cache
+ * Os endereços das cotações, dos proventos e do CDI, usados pela página de investimentos e pela exportação: o mesmo pedido aproveita o mesmo cache
  * e não gasta outra consulta à brapi.
  */
 import * as assetService from "@/services/asset.service";
@@ -31,6 +31,16 @@ export function pricesUrl(assets: Asset[]): string | null {
   const coins = namesOf("crypto");
   if (coins.length > 0) params.set("crypto", coins.join(","));
   return params.size > 0 ? `/api/prices?${params}` : null;
+}
+
+/** O ano da primeira operação e, no mínimo, o passado: o histórico em que uma taxa salva é reconhecida como oficial. */
+function firstYear(assets: Asset[], today: string): number {
+  const years = assets.flatMap((asset) => asset.operations.map((operation) => Number(operation.date.slice(0, 4))));
+  return Math.min(Number(today.slice(0, 4)) - 1, ...years);
+}
+
+export function cdiUrl(assets: Asset[], today: string): string {
+  return `/api/cdi?from=${firstYear(assets, today)}`;
 }
 
 /** O vendido também entra: pode ter proventos de quando estava na carteira. */

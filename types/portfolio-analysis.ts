@@ -20,10 +20,13 @@ export interface AssetPerformance {
   days: number;
   /** Retorno anualizado do dinheiro (XIRR). `null` com prazo curto, que deixaria o número sem sentido. */
   annualReturn: number | null;
-  /** O CDI a 100%, ao ano (0,1365 = 13,65%). */
+  /** O CDI a 100%, ao ano (0,1365 = 13,65%): o do período, ou a taxa salva com prazo curto. */
   annualCdi: number;
+  /** A comparação usou a taxa de cada dia, do Banco Central; senão, a taxa salva no período todo. */
+  usesOfficialCdi: boolean;
 }
 
+/** O resultado dos ativos até um dia, e o que o mesmo dinheiro teria rendido em outro lugar. */
 /** O imposto de uma venda de tudo hoje, estimado: só sobre posições com preço e com lucro. */
 export interface TaxEstimate {
   total: number;

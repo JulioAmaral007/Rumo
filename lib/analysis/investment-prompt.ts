@@ -42,9 +42,9 @@ export const IN_APP_INSTRUCTIONS = `A mensagem a seguir é um pedido completo de
 /** O que o app não sabe ou simplifica: quem lê precisa disso para não tratar o número como exato. */
 export const DATA_LIMITS = [
   "Os resultados são brutos: sem corretagem, taxas e imposto de renda (só a reserva a CDI é estimada líquida de IR).",
-  "A reserva é uma estimativa: saldo informado por mim, rendendo o percentual do CDI acima (taxa digitada à mão), sem IOF.",
-  "Tesouro, cripto e internacionais não têm cotação automática: o preço é o que digitei (a data está na tabela) ou, sem ele, o preço médio.",
-  "Proventos só aparecem se vieram da cotação (brapi) ou se eu os digitei; sem eles, o yield é desconhecido, não zero. Valores brutos.",
+  "A reserva é uma estimativa: saldo informado por mim, rendendo o percentual do CDI acima (taxa do Banco Central, ou a que eu digitei), sem IOF.",
+  "O preço do Tesouro é o de resgate antecipado, do último dia publicado. Internacionais não têm preço automático: vale o que digitei (a data está na tabela) ou, sem ele, o preço médio.",
+  "Proventos só aparecem se a B3 os informou ou se eu os digitei; sem eles, o yield é desconhecido, não zero. Valores brutos.",
   "Desdobramentos e grupamentos não são tratados: o preço médio pode estar errado nos ativos que tiveram um.",
   "O aporte considera só compras de ativos; o que foi para a reserva não entra.",
 ] as const;
