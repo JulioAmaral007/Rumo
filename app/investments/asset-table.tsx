@@ -17,10 +17,20 @@ const ROW_GRID =
 
 const toneOf = (value: number) => (value < 0 ? "text-bad" : value > 0 ? "text-good" : "text-muted");
 
-/** O que o nome da classe não diz: o ouro, o tipo do exterior e o preço que não vem de cotação. */
+/** O que cada ETF segue, por código: o ticker sozinho não diz. Um ETF novo na carteira entra aqui; o ouro vem de `GOLD_TICKERS`. */
+const ETF_DESCRIPTIONS: Partial<Record<string, string>> = {
+  IVVB11: "ETF do S&P 500",
+};
+
+function describeEtf(ticker: string): string | null {
+  const code = ticker.toLocaleUpperCase();
+  return GOLD_TICKERS.includes(code) ? "ETF de ouro" : (ETF_DESCRIPTIONS[code] ?? null);
+}
+
+/** O que o nome da classe não diz: o que o ETF segue, o tipo do exterior e o preço que não vem de cotação. */
 function describeAsset({ asset, priceSource }: AssetPosition): string | null {
   const parts = [
-    GOLD_TICKERS.includes(asset.ticker.toLocaleUpperCase()) ? "ETF de ouro" : null,
+    describeEtf(asset.ticker),
     asset.internationalKind ? INTERNATIONAL_KIND_INFO[asset.internationalKind].label : null,
     priceSource === "manual" ? "preço digitado" : priceSource === "cost" ? "sem preço atual" : null,
   ].filter(Boolean);
