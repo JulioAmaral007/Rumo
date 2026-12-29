@@ -55,6 +55,25 @@ export interface WealthGrowth {
 /** Um tipo de investimento num filtro: a reserva, uma classe de ativo ou todos. */
 export type WealthFilter = AssetClass | "reserve" | "all";
 
+/** Os números do topo de Investimentos. */
+export interface PortfolioFigures {
+  /** Ativos pelo preço de hoje mais a reserva. */
+  netWorth: number;
+  /** O que se pagou pelo que ainda se tem, mais a reserva. */
+  invested: number;
+  /** Ganho de capital mais proventos, dos ativos vendidos também. */
+  profit: number;
+  capitalGain: number;
+  /** Tudo o que já foi recebido (bruto). */
+  dividends: number;
+  /** O recebido nos 12 meses até hoje. */
+  yearDividends: number;
+  /** O lucro sobre tudo o que foi comprado. */
+  returnShare: number;
+  /** `null` com menos de seis meses de carteira. */
+  annualReturn: number | null;
+}
+
 /** Uma fatia da carteira. */
 export interface MixSlice {
   id: string;

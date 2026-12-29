@@ -11,7 +11,7 @@ interface ClassInfo {
   one: string;
   /** Num botão. */
   short: string;
-  /** Cor do bloco no mapa do patrimônio e do ponto na tabela. Sempre com o nome escrito junto. */
+  /** Cor da classe na tabela e nas prévias. Sempre com o nome escrito junto. */
   color: string;
 }
 

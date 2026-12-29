@@ -21,13 +21,13 @@ export function InvestSection() {
       <SectionHead
         id="investir"
         title="Quando sobrar, invista dentro dos seus limites."
-        lead="O Rumo compara sua carteira com um limite para cada tipo, mostra o que saiu do lugar e o que o próximo aporte resolve."
+        lead="O Rumo compara sua carteira com um limite para cada tipo, mostra o que saiu do lugar e por quanto."
       />
       <div className="grid gap-5 lg:grid-cols-2">
         <div className={cn(PANEL, "flex flex-col gap-[22px]")}>
           <div className="flex flex-col gap-1.5">
-            <h3 className={PANEL_TITLE}>R$ 1.654 em internacionais resolvem dois limites</h3>
-            <span className="text-[15px] text-muted">Sem vender nada. A reserva vem à parte.</span>
+            <h3 className={PANEL_TITLE}>Três limites fora do lugar</h3>
+            <span className="text-[15px] text-muted">Um máximo ou um mínimo para cada tipo.</span>
           </div>
           <ul className="m-0 mt-auto flex list-none flex-col p-0">
             {LIMITS.map((limit) => (

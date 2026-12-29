@@ -13,9 +13,8 @@ import { getRealReturn } from "@/services/economy.service";
 import * as expenseService from "@/services/expense.service";
 import * as incomeService from "@/services/income.service";
 import * as investmentService from "@/services/investment.service";
-import { getMonthSurplusPlan } from "@/services/month-surplus.service";
 import * as overviewService from "@/services/overview.service";
-import * as suggestionService from "@/services/suggestion.service";
+import { getPortfolioFigures } from "@/services/portfolio-figures.service";
 import { countWealthMonths } from "@/services/wealth-history.service";
 import type { Asset } from "@/types/asset";
 import type { InflationReport } from "@/types/economy";
@@ -39,7 +38,7 @@ import { InvestmentsSkeleton } from "./investments-skeleton";
 import { AssetForm, preloadInvestmentForms } from "./lazy-forms";
 import { LimitsCard } from "./limits-card";
 import { dividendsUrl, inflationUrl } from "./market-urls";
-import { NextContributionCard } from "./next-contribution-card";
+import { MixCard } from "./mix-card";
 import type { WealthSnapshot } from "./purchase-preview";
 import { ReserveSheet } from "./reserve-sheet";
 import { useCdi } from "./use-cdi";
@@ -63,7 +62,7 @@ const NO_EXPENSES: Expense[] = [];
 export function InvestmentsView() {
   const [month, setMonth] = useSelectedMonth();
   const [isAddingAsset, setIsAddingAsset] = useState(false);
-  // O painel de um ativo e o da reserva abrem do mapa do patrimônio (e o do ativo, também da tabela).
+  // O painel de um ativo e o da reserva abrem do mapa do patrimônio e da rosca (e o do ativo, também da tabela).
   const [openAssetId, setOpenAssetId] = useState<string | null>(null);
   const [isReserveOpen, setIsReserveOpen] = useState(false);
   const state = useStoredData();
@@ -92,7 +91,7 @@ export function InvestmentsView() {
       invested: investmentService.summarizePortfolio(portfolio, month),
       // A reserva na lista de ativos e no patrimônio é a de hoje: vale o mês do calendário, não o que está na tela.
       reserveToday: investmentService.summarizePortfolio(portfolio, currentMonth),
-      // O que a reserva rende nos próximos 12 meses, a partir de hoje (a faixa da reserva em "Ativos").
+      // O que a reserva rende nos próximos 12 meses, a partir de hoje (o bloco da reserva no mapa).
       reserveProjection:
         investmentService.getProjection(portfolio, currentMonth, PROJECTION_MONTHS).at(-1) ?? null,
     };
@@ -116,7 +115,7 @@ export function InvestmentsView() {
     }),
     [market, savingsToday]
   );
-  // A cobertura da reserva de hoje: o piso do card "Limites" e a fase da divisão da sobra.
+  // A cobertura da reserva de hoje: o piso do card "Limites".
   const coverage = useMemo(
     () =>
       portfolio
@@ -125,13 +124,6 @@ export function InvestmentsView() {
     [portfolio, assets, expenses, currentMonth]
   );
   const reserveCheck = useMemo(() => (coverage ? overviewService.getReserveCheck(coverage) : null), [coverage]);
-  // A fatia de investir da sobra deste mês: o valor do próximo aporte nos limites.
-  const income = stored?.income;
-  const investBudget = useMemo(() => {
-    if (!income || !coverage) return null;
-    const plan = getMonthSurplusPlan({ income, expenses, reserve: coverage, month: currentMonth, today });
-    return plan ? (plan.shares.find((share) => share.bucket === "invest")?.amount ?? 0) : null;
-  }, [income, expenses, coverage, currentMonth, today]);
   // Os gastos de hoje (mês do calendário) contra o patrimônio de hoje: o card "Viver de renda".
   const currentCosts = useMemo(() => expenseService.summarizeMonth(expenses, currentMonth), [expenses, currentMonth]);
   // Os fixos do mês escolhido: o que os proventos cobrem em "Proventos".
@@ -149,17 +141,8 @@ export function InvestmentsView() {
     () => assetService.summarizeContributions(assets, currentMonth).average,
     [assets, currentMonth]
   );
-  // O aporte do mês escolhido, para a frase do patrimônio (o rendimento do mês fica no card escuro ao lado).
+  // O aporte do mês escolhido, para a frase do patrimônio (o rendimento do mês fica no card escuro).
   const contributions = useMemo(() => assetService.summarizeContributions(assets, month), [assets, month]);
-  // A pesquisa mensal de sugestões, importada em Configurações.
-  const suggestions = stored?.suggestions;
-  // Os combos do card "Próximo aporte" são sobre o aporte de agora: a pesquisa do mês do calendário, não a do mês na tela.
-  const studyToday = useMemo(() => {
-    const picked = suggestions ? suggestionService.pickBatch(suggestions, currentMonth) : null;
-    if (!picked) return null;
-    const groups = suggestionService.rankSuggestions(picked.batch, suggestionService.getOwnedTickers(assets));
-    return { groups, researchedAt: picked.batch.researchedAt };
-  }, [suggestions, currentMonth, assets]);
   const outdatedPrices = useMemo(() => assetService.getOutdatedPrices(market, today), [market, today]);
   const priceHistory = stored?.priceHistory ?? null;
   // Sem ativo a cotar (só exterior), os preços digitados já bastam.
@@ -171,7 +154,13 @@ export function InvestmentsView() {
     () => portfolio !== null && countWealthMonths(assets, portfolio, wealthEnd) > 0,
     [assets, portfolio, wealthEnd]
   );
+  const cdiRate = portfolio?.cdiRate ?? 0;
+  const figures = useMemo(
+    () => getPortfolioFigures({ assets, summary: market, savings: savingsToday, payments, cdiRate, today }),
+    [assets, market, savingsToday, payments, cdiRate, today]
+  );
 
+  const income = stored?.income;
   const invested = data?.invested ?? null;
   const work = useMemo(
     () =>
@@ -206,19 +195,19 @@ export function InvestmentsView() {
   }
 
   const isLoadingQuotes = quotes.isFirstLoad;
-  const showNext = hasAny && (limits.length > 0 || (investBudget ?? 0) > 0);
+  const isLoadingDividends = dividends.isLoading && dividends.data === null;
+  const showLimits = hasAssets && limits.length > 0;
   // Os cards que existem agora: a disposição de cada tamanho de tela se refaz sem os que faltam. O topo (patrimônio,
-  // próximo aporte) entra no primeiro desenho; o que vem depois, só depois dele.
+  // rosca) entra no primeiro desenho; o que vem depois, só depois dele.
   const present = new Set(["head", "hero"]);
-  if (showNext) present.add("next");
+  if (figures.netWorth > 0) present.add("mix");
   if (showRest) {
-    if (hasAny) present.add("work");
+    if (showLimits) present.add("limits");
     if (hasHistory) present.add("growth");
+    if (hasAny) present.add("work");
     if (hasAny || market.closed.length > 0) present.add("assets");
-    if (hasAssets && limits.length > 0) present.add("limits");
     present.add("freedom");
   }
-  const netWorth = round2(market.value + savingsToday);
 
   return (
     <>
@@ -246,25 +235,23 @@ export function InvestmentsView() {
           onAdd={openAssetForm}
           className={cn("min-w-0 [grid-area:hero]", TOP_CARD_CLASS)}
         />
-        {showNext && (
-          <NextContributionCard
-            checks={limits}
-            reserveCheck={reserveCheck}
-            budget={investBudget}
-            month={currentMonth}
-            netWorth={netWorth}
-            averageContribution={monthlyContribution}
-            study={studyToday}
-            summary={market}
+        {figures.netWorth > 0 && (
+          <MixCard
+            assets={market}
             savings={savingsToday}
-            onAdd={openAssetForm}
-            className={cn("min-w-0 [grid-area:next]", TOP_CARD_CLASS)}
+            figures={figures}
+            reserveYield={data.reserveToday.monthYield}
+            isLoadingPrices={isLoadingQuotes}
+            isLoadingDividends={isLoadingDividends}
+            onOpenAsset={setOpenAssetId}
+            onOpenReserve={openReserve}
+            className={cn("min-w-0 [grid-area:mix]", TOP_CARD_CLASS)}
           />
         )}
 
         {showRest && (
           <>
-            {hasAssets && limits.length > 0 && (
+            {showLimits && (
               <LimitsCard
                 checks={limits}
                 reserveCheck={reserveCheck}
@@ -309,14 +296,16 @@ export function InvestmentsView() {
               singleAverage={singleAverage}
               monthlyContribution={monthlyContribution}
               cdiRealReturn={inflation ? getRealReturn(data.rates.cdiRate, inflation.annualRate) : null}
-              netWorth={netWorth}
+              netWorth={figures.netWorth}
               className="min-w-0 [grid-area:freedom]"
             />
           </>
         )}
       </div>
 
-      {openAssetId && <AssetSheet assetId={openAssetId} summary={market} onClose={() => setOpenAssetId(null)} />}
+      {openAssetId && (
+        <AssetSheet assetId={openAssetId} summary={market} onClose={() => setOpenAssetId(null)} />
+      )}
       {isReserveOpen && <ReserveSheet reserve={data.reserveToday} onClose={() => setIsReserveOpen(false)} />}
 
       {isAddingAsset && (

@@ -466,7 +466,7 @@
     --single: #8c9bf0;
   }
 
-  /* O card lima de cada página ("Lançar hoje", a compra da casa, o próximo aporte): o mesmo nos dois temas, então os
+  /* O card lima de cada página ("Lançar hoje", a compra da casa, a rosca da carteira): o mesmo nos dois temas, então os
      campos e textos dentro dele passam a usar tons de verde escuro sobre o lima. */
   .lime-scope {
     --ink: #12352a;
@@ -485,6 +485,16 @@
     --single: #12352a;
     --slice-5: #12352a;
     --slice-6: #12352a;
+    /* As classes de ativo na rosca: os tons dos temas são claros demais sobre o lima. Mesmas famílias de cor, com
+       a claridade alternada para nenhuma dupla se confundir (conferido também para daltonismo). */
+    --asset-stock: #194733;
+    --asset-fii: #177e7c;
+    --asset-etf: #989001;
+    --asset-treasury: #52237e;
+    --asset-crypto: #a64922;
+    --asset-international: #2288f6;
+    --asset-reserve: #ffffff;
+    --slice-rest: #5f7a55;
     background: var(--lime);
     color: var(--ink);
   }

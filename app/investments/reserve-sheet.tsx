@@ -9,7 +9,7 @@ import type { PortfolioSummary } from "@/types/investment";
 
 import { InvestmentForm } from "./lazy-forms";
 
-/** Editar a reserva, a partir do bloco dela no mapa: um valor só abre direto; havendo mais, escolhe-se qual. */
+/** Editar a reserva, a partir da lista da rosca: um valor só abre direto; havendo mais, escolhe-se qual. */
 export function ReserveSheet({ reserve, onClose }: { reserve: PortfolioSummary; onClose: () => void }) {
   const { month, positions } = reserve;
   const [editingId, setEditingId] = useState<string | null>(positions.length === 1 ? positions[0].investment.id : null);
