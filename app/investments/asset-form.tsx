@@ -17,9 +17,10 @@ import * as assetService from "@/services/asset.service";
 import type { AssetClass, InternationalKind } from "@/types/asset";
 import type { MonthKey } from "@/types/month";
 
-import { CLASS_INFO, INTERNATIONAL_KIND_INFO } from "./asset-format";
+import { CLASS_INFO, INTERNATIONAL_KIND_INFO, isPricedInDollars } from "./asset-format";
 import { CLASS_ICONS, RESERVE_ICON } from "./asset-icons";
 import { AssetTypePicker } from "./asset-type-picker";
+import { DollarConverter } from "./dollar-converter";
 import { FormActions } from "./form-actions";
 import { InvestmentForm } from "./investment-form";
 import { OperationFields, operationFieldsSchema, readOperationAmounts, toOperationInput } from "./operation-fields";
@@ -177,6 +178,10 @@ function AssetFields({ assetClass, wealth, onClose }: AssetFieldsProps) {
           errors={formState.errors}
         />
       </div>
+
+      {isPricedInDollars({ assetClass, internationalKind }) && (
+        <DollarConverter idPrefix="asset" date={typed.date ?? ""} onConvert={price.field.onChange} />
+      )}
 
       <p className="text-[12.5px] text-muted">
         {isTreasury

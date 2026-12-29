@@ -9,11 +9,13 @@ interface CurrencyInputProps
   extends Omit<React.ComponentProps<typeof Input>, "value" | "onChange" | "type" | "inputMode"> {
   value: string;
   onValueChange: (value: string) => void;
+  /** Como mostrar o valor; em reais, se não for dito. */
+  format?: (value: number) => string;
 }
 
 const CurrencyInput = React.forwardRef<HTMLInputElement, CurrencyInputProps>(
-  ({ value, onValueChange, ...props }, ref) => {
-    const displayValue = value ? formatCurrencyBRL(Number(value) / 100) : "";
+  ({ value, onValueChange, format = formatCurrencyBRL, ...props }, ref) => {
+    const displayValue = value ? format(Number(value) / 100) : "";
 
     function handleChange(event: React.ChangeEvent<HTMLInputElement>) {
       onValueChange(normalizeCurrencyDigits(event.target.value));

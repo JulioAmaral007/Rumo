@@ -11,6 +11,9 @@ import { todayDateValue } from "@/lib/month";
 import { parseCurrencyInput } from "@/lib/utils";
 import type { Asset } from "@/types/asset";
 
+import { isPricedInDollars } from "./asset-format";
+import { DollarConverter } from "./dollar-converter";
+
 /** O preço digitado, para o que não tem preço automático (ou quando ele não vem): só aparece quando faz diferença. */
 export function ManualPriceForm({ asset }: { asset: Asset }) {
   const [value, setValue] = useState(asset.manualPrice ? String(Math.round(asset.manualPrice.price * 100)) : "");
@@ -52,6 +55,7 @@ export function ManualPriceForm({ asset }: { asset: Asset }) {
               ? "Quanto vale uma unidade em reais, já convertida do dólar, como aparece na corretora."
               : "Só vale quando a brapi não traz a cotação deste código."}
       </p>
+      {isPricedInDollars(asset) && <DollarConverter idPrefix="manual-price" date={todayDateValue()} onConvert={setValue} />}
       <div className="flex flex-wrap gap-2.5">
         <Button type="submit" variant="outline" disabled={parseCurrencyInput(value) === 0}>
           Atualizar preço

@@ -45,6 +45,11 @@ export function describeAssetClass(asset: Pick<Asset, "assetClass" | "internatio
   return asset.internationalKind ? `${label} · ${INTERNATIONAL_KIND_INFO[asset.internationalKind].label}` : label;
 }
 
+/** O preço de fora vem em dólar; o de um BDR, negociado na B3, já é em reais. */
+export function isPricedInDollars({ assetClass, internationalKind }: Pick<Asset, "assetClass" | "internationalKind">): boolean {
+  return assetClass === "international" && internationalKind !== "bdr";
+}
+
 const quantityFormat =new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 6 });
 export const formatQuantity = (quantity: number) => quantityFormat.format(quantity);
 

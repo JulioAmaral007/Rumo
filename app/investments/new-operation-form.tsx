@@ -12,6 +12,8 @@ import { isDateValue, todayDateValue } from "@/lib/month";
 import * as assetService from "@/services/asset.service";
 import type { Asset } from "@/types/asset";
 
+import { isPricedInDollars } from "./asset-format";
+import { DollarConverter } from "./dollar-converter";
 import { FormActions } from "./form-actions";
 import { OperationFields, operationFieldsSchema, readOperationAmounts, toOperationInput, type OperationFieldValues } from "./operation-fields";
 import { OperationPreview } from "./operation-preview";
@@ -74,6 +76,10 @@ export function NewOperationForm({ asset, currentPrice, hasMarketPrice, onClose,
           dateClassName="col-span-2 sm:col-span-1"
         />
       </div>
+
+      {isPricedInDollars(asset) && (
+        <DollarConverter idPrefix="operation" date={typedDate} onConvert={price.field.onChange} />
+      )}
 
       <OperationPreview type={type} assetClass={asset.assetClass} preview={preview} hasMarketPrice={hasMarketPrice} />
 
