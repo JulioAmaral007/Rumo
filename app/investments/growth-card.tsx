@@ -1,36 +1,48 @@
 "use client";
 
-import { memo } from "react";
+import { memo, useMemo, useState } from "react";
 import { TrendingUp } from "lucide-react";
-
 import { Card } from "@/components/ui/card";
 import { CardTitle } from "@/components/ui/card-title";
+import { Select } from "@/components/ui/select";
 import { monthLabel, monthName } from "@/lib/month";
 import { capitalize, cn, formatCurrencyBRL, round2 } from "@/lib/utils";
-import type { WealthGrowth, WealthPoint } from "@/types/portfolio-analysis";
+import * as wealthService from "@/services/wealth-history.service";
+import { ASSET_CLASSES } from "@/schemas/asset.schema";
+import type { Asset } from "@/types/asset";
+import type { Portfolio } from "@/types/investment";
+import type { MonthKey } from "@/types/month";
+import type { WealthFilter, WealthGrowth } from "@/types/portfolio-analysis";
 
-import { monthColumns } from "../_dashboard/chart-parts";
 import { useScrub } from "../_dashboard/use-scrub";
 import { formatSigned } from "./asset-format";
+import { GrowthChart } from "./growth-chart";
+import { getKindOptions, KIND_PLACES } from "./wealth-kinds";
 
-interface GrowthCardProps {
-  /** Os meses do gráfico, do mais antigo para o escolhido no topo. */
-  history: WealthPoint[];
-  growth: WealthGrowth;
-  className?: string;
+const YEAR = 12;
+/** Quantos meses olhar; `all` vai até a primeira compra ou o primeiro saldo. */
+const PERIODS = [
+  { value: "6", label: "6 meses" },
+  { value: "12", label: "12 meses" },
+] as const;
+const ALL_PERIOD = { value: "all", label: "Tudo" } as const;
+type Period = (typeof PERIODS)[number]["value"] | typeof ALL_PERIOD.value;
+
+function describeGrowth({ from, amount }: WealthGrowth, filter: WealthFilter): string {
+  const place = filter === "all" ? "" : ` ${KIND_PLACES[filter]}`;
+  if (from === null) return `Quanto você juntou${place}, mês a mês`;
+  const name = monthLabel(from);
+  if (amount === 0) return `Você tem${place} o mesmo que em ${name}`;
+  return amount > 0
+    ? `Você juntou mais ${formatCurrencyBRL(amount)}${place} desde ${name}`
+    : `Você tem${place} ${formatCurrencyBRL(-amount)} a menos que em ${name}`;
 }
 
-/** Altura, em px, do maior mês: o total escrito em cima cabe no que sobra da coluna. */
-const SCALE = 168;
-const whole = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 0 });
-
-function describeGrowth({ from, amount }: WealthGrowth): string {
-  if (from === null) return "Quanto você juntou, mês a mês";
-  const name = monthName(from);
-  if (amount === 0) return `Você tem o mesmo que em ${name}`;
-  return amount > 0
-    ? `Você juntou mais ${formatCurrencyBRL(amount)} desde ${name}`
-    : `Você tem ${formatCurrencyBRL(-amount)} a menos que em ${name}`;
+/** Pelo que cada parte conta, só das que estão no gráfico. */
+function describeBasis(filter: WealthFilter): string {
+  if (filter === "reserve") return "A reserva entra pela estimativa do CDI.";
+  if (filter !== "all") return "Os ativos entram pelo preço que você pagou.";
+  return "Os ativos entram pelo preço que você pagou, e a reserva, pela estimativa do CDI.";
 }
 
 function Figure({ label, value, dot }: { label: string; value: string; dot?: string }) {
@@ -45,74 +57,97 @@ function Figure({ label, value, dot }: { label: string; value: string; dot?: str
   );
 }
 
+interface GrowthCardProps {
+  assets: Asset[];
+  portfolio: Portfolio;
+  /** O último mês do gráfico: o escolhido no topo, sem passar do de hoje. */
+  end: MonthKey;
+  className?: string;
+}
+
 /**
- * O patrimônio mês a mês: a reserva embaixo e os ativos em cima, pelo que custaram. A leitura fica num lugar fixo acima
- * das barras, no mês apontado ou no último, e serve de legenda.
+ * O patrimônio mês a mês, por período e por tipo: os ativos, pelo que custaram, e a reserva por cima. A leitura fica num
+ * lugar fixo acima do gráfico, no mês apontado ou no último, e serve de legenda.
  */
-export const GrowthCard = memo(function GrowthCard({ history, growth, className }: GrowthCardProps) {
+export const GrowthCard = memo(function GrowthCard(props: GrowthCardProps) {
+  const { assets, portfolio, end, className } = props;
+  const [pickedPeriod, setPickedPeriod] = useState<Period>("12");
+  const [pickedFilter, setPickedFilter] = useState<WealthFilter>("all");
+
+  const monthCount = useMemo(() => wealthService.countWealthMonths(assets, portfolio, end), [assets, portfolio, end]);
+  const periods = monthCount > YEAR ? [...PERIODS, ALL_PERIOD] : PERIODS;
+  const period = periods.some((option) => option.value === pickedPeriod) ? pickedPeriod : "12";
+  const kinds = useMemo(() => {
+    const owned = new Set(assets.filter((asset) => asset.operations.length > 0).map((asset) => asset.assetClass));
+    return getKindOptions([
+      ...(portfolio.items.length > 0 ? (["reserve"] as const) : []),
+      ...ASSET_CLASSES.filter((assetClass) => owned.has(assetClass)),
+    ]);
+  }, [assets, portfolio]);
+  const filter = kinds.some((option) => option.value === pickedFilter) ? pickedFilter : "all";
+
+  const history = useMemo(() => {
+    const shown = wealthService.filterWealth(assets, portfolio, filter);
+    const count = period === "all" ? monthCount : Number(period);
+    return wealthService.trimWealthHistory(wealthService.getWealthHistory(shown.assets, shown.portfolio, end, count));
+  }, [assets, portfolio, filter, period, monthCount, end]);
+  const growth = useMemo(() => wealthService.getWealthGrowth(history), [history]);
+
   const scrub = useScrub(history.length);
-  const max = Math.max(1, ...history.map((point) => point.total));
   const activeIndex = scrub.index ?? history.length - 1;
   const active = history[activeIndex];
-  if (!active) return null;
-
   const previous = history[activeIndex - 1];
   // No mês em que a reserva entra, a diferença seria o saldo inteiro, e não o que se juntou nele.
   const change =
-    active.month === growth.reserveStart ? "reserva entrou" : previous ? formatSigned(round2(active.total - previous.total)) : "–";
+    active?.month === growth.reserveStart
+      ? "reserva entrou"
+      : active && previous
+        ? formatSigned(round2(active.total - previous.total))
+        : "–";
 
   return (
     <Card id="patrimonio-mes-a-mes" className={cn("@container flex flex-col gap-6", className)}>
       <CardTitle
         icon={TrendingUp}
-        title={describeGrowth(growth)}
-        subtitle="Os ativos entram pelo preço que você pagou, e a reserva, pela estimativa do CDI."
+        title={describeGrowth(growth, filter)}
+        subtitle={describeBasis(filter)}
+        aside={
+          <div className="grid w-full grid-cols-[1fr_1.35fr] gap-2 @xl:w-auto @xl:grid-cols-[8rem_11.5rem]">
+            <Select
+              aria-label="Período da evolução"
+              value={period}
+              options={periods}
+              onChange={(value) => setPickedPeriod(periods.find((option) => option.value === value)?.value ?? "12")}
+            />
+            <Select
+              aria-label="Tipo de investimento na evolução"
+              value={filter}
+              options={kinds}
+              onChange={(value) => setPickedFilter(kinds.find((option) => option.value === value)?.value ?? "all")}
+            />
+          </div>
+        }
       />
 
-      <dl className="grid grid-cols-2 gap-x-6 gap-y-3 @2xl:grid-cols-4">
-        <Figure label={capitalize(monthLabel(active.month))} value={formatCurrencyBRL(active.total)} />
-        <Figure label="No mês" value={change} />
-        <Figure label="Ativos" value={formatCurrencyBRL(active.assetsAtCost)} dot="bg-slice-2" />
-        <Figure label="Reserva" value={formatCurrencyBRL(active.reserve)} dot="bg-asset-reserve" />
-      </dl>
-
-      <div className="grid touch-pan-y select-none" style={monthColumns(history.length)} {...scrub.handlers}>
-        {history.map((point, index) => (
-          <button
-            key={point.month}
-            type="button"
-            aria-label={`${monthLabel(point.month)}: ${formatCurrencyBRL(point.total)}, ativos ${formatCurrencyBRL(point.assetsAtCost)}, reserva ${formatCurrencyBRL(point.reserve)}`}
-            onFocus={(event) => event.target.matches(":focus-visible") && scrub.setIndex(index)}
-            className={cn(
-              "flex min-w-0 cursor-default flex-col items-center gap-2 rounded-[10px] px-0.5 pt-1 pb-1.5 @3xl:px-1",
-              scrub.index === index && "bg-ink/[0.06]"
+      {active ? (
+        <>
+          <dl className="grid grid-cols-2 gap-x-6 gap-y-3 @2xl:grid-cols-4">
+            <Figure label={capitalize(monthLabel(active.month))} value={formatCurrencyBRL(active.total)} />
+            <Figure label="No mês" value={change} />
+            {filter === "all" && (
+              <>
+                <Figure label="Ativos" value={formatCurrencyBRL(active.assetsAtCost)} dot="bg-slice-2" />
+                <Figure label="Reserva" value={formatCurrencyBRL(active.reserve)} dot="bg-asset-reserve" />
+              </>
             )}
-          >
-            <span aria-hidden className="flex h-[168px] w-full flex-col items-center justify-end gap-1.5 @3xl:h-[196px]">
-              {point.total > 0 && (
-                <span className="money hidden text-[14px] font-bold text-ink @3xl:block">{whole.format(point.total)}</span>
-              )}
-              <span
-                className={cn(
-                  "motion-size flex w-full flex-none flex-col-reverse gap-0.5 overflow-hidden rounded-t-[8px] rounded-b-[4px]",
-                  point.total === 0 && "bg-track"
-                )}
-                // Um mês sem nada ainda mostra um traço no chão; com valor, a barra nunca some por ser pequena.
-                style={{ height: `${Math.max(3, (point.total / max) * SCALE)}px` }}
-              >
-                {point.reserve > 0 && <span className="min-h-0 basis-0 bg-asset-reserve" style={{ flexGrow: point.reserve }} />}
-                {point.assetsAtCost > 0 && <span className="min-h-0 basis-0 bg-slice-2" style={{ flexGrow: point.assetsAtCost }} />}
-              </span>
-            </span>
-            <span
-              aria-hidden
-              className={cn("text-[11px] @md:text-[12px] @3xl:text-[14px]", index === history.length - 1 ? "font-bold text-ink" : "text-muted")}
-            >
-              {monthName(point.month).slice(0, 3)}
-            </span>
-          </button>
-        ))}
-      </div>
+          </dl>
+          <GrowthChart history={history} activeIndex={activeIndex} scrub={scrub} />
+        </>
+      ) : (
+        <p className="rounded-[20px] bg-sunken px-5 py-14 text-center text-[14px] text-muted">
+          Você não tinha nada {filter === "all" ? "guardado" : KIND_PLACES[filter]} nesse período.
+        </p>
+      )}
 
       {growth.reserveStart && (
         <p className="text-[13px] text-muted">

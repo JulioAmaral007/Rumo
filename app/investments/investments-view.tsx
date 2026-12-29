@@ -16,7 +16,7 @@ import * as investmentService from "@/services/investment.service";
 import { getMonthSurplusPlan } from "@/services/month-surplus.service";
 import * as overviewService from "@/services/overview.service";
 import * as suggestionService from "@/services/suggestion.service";
-import * as wealthService from "@/services/wealth-history.service";
+import { countWealthMonths } from "@/services/wealth-history.service";
 import type { Asset } from "@/types/asset";
 import type { InflationReport } from "@/types/economy";
 import type { Expense, Occurrence } from "@/types/expense";
@@ -48,7 +48,7 @@ import { useMarketData } from "./use-market-data";
 import { useQuotes } from "./use-quotes";
 import { WorkMoneyCard } from "./work-money-card";
 
-/** Quantos meses a reserva e a evolução olham. */
+/** Quantos meses à frente a reserva é estimada. */
 const PROJECTION_MONTHS = 12;
 
 /** As contas do mês como degraus do "Viver de renda": nome e quanto custam por mês. */
@@ -167,14 +167,10 @@ export function InvestmentsView() {
   const tax = useMemo(() => performanceService.estimateSaleTax(market, today), [market, today]);
   // Até o mês escolhido, mas nunca além do de hoje: o futuro seria só a reserva rendendo.
   const wealthEnd = month < currentMonth ? month : currentMonth;
-  const wealthHistory = useMemo(
-    () =>
-      portfolio
-        ? wealthService.trimWealthHistory(wealthService.getWealthHistory(assets, portfolio, wealthEnd, PROJECTION_MONTHS))
-        : [],
+  const hasHistory = useMemo(
+    () => portfolio !== null && countWealthMonths(assets, portfolio, wealthEnd) > 0,
     [assets, portfolio, wealthEnd]
   );
-  const wealthGrowth = useMemo(() => wealthService.getWealthGrowth(wealthHistory), [wealthHistory]);
 
   const invested = data?.invested ?? null;
   const work = useMemo(
@@ -217,7 +213,7 @@ export function InvestmentsView() {
   if (showNext) present.add("next");
   if (showRest) {
     if (hasAny) present.add("work");
-    if (wealthHistory.length > 0) present.add("growth");
+    if (hasHistory) present.add("growth");
     if (hasAny || market.closed.length > 0) present.add("assets");
     if (hasAssets && limits.length > 0) present.add("limits");
     present.add("freedom");
@@ -289,8 +285,8 @@ export function InvestmentsView() {
                 className="min-w-0 [grid-area:work]"
               />
             )}
-            {wealthHistory.length > 0 && (
-              <GrowthCard history={wealthHistory} growth={wealthGrowth} className="min-w-0 [grid-area:growth]" />
+            {hasHistory && (
+              <GrowthCard assets={assets} portfolio={stored.portfolio} end={wealthEnd} className="min-w-0 [grid-area:growth]" />
             )}
             {(hasAny || market.closed.length > 0) && (
               <AssetsCard

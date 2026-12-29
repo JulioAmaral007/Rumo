@@ -26,7 +26,6 @@ export interface AssetPerformance {
   usesOfficialCdi: boolean;
 }
 
-/** O resultado dos ativos até um dia, e o que o mesmo dinheiro teria rendido em outro lugar. */
 /** O imposto de uma venda de tudo hoje, estimado: só sobre posições com preço e com lucro. */
 export interface TaxEstimate {
   total: number;
@@ -51,6 +50,23 @@ export interface WealthGrowth {
   amount: number;
   /** O mês em que a reserva aparece no meio do período; `null` se já vinha de antes ou não existe. */
   reserveStart: MonthKey | null;
+}
+
+/** Um tipo de investimento num filtro: a reserva, uma classe de ativo ou todos. */
+export type WealthFilter = AssetClass | "reserve" | "all";
+
+/** Uma fatia da carteira. */
+export interface MixSlice {
+  id: string;
+  /** De que tipo é; `rest` junta as menores. */
+  kind: AssetClass | "reserve" | "rest";
+  /** O código, quando a fatia é um ativo só. */
+  ticker: string | null;
+  /** Quantos ativos (ou fatias juntadas) há nela. */
+  count: number;
+  value: number;
+  /** Sobre o que está na rosca (0,3 = 30%). */
+  share: number;
 }
 
 /** Um ativo citado numa frase sobre o resultado. */

@@ -3,12 +3,12 @@
  * operações são datadas, a cotação de antes não é guardada) e a reserva estimada pelo CDI. Mostra quanto se juntou, não
  * quanto valia.
  */
-import { shiftMonth } from "@/lib/month";
+import { monthsBetween, shiftMonth } from "@/lib/month";
 import { round2 } from "@/lib/utils";
 import type { Asset } from "@/types/asset";
 import type { Portfolio } from "@/types/investment";
 import type { MonthKey } from "@/types/month";
-import type { WealthGrowth, WealthPoint } from "@/types/portfolio-analysis";
+import type { WealthFilter, WealthGrowth, WealthPoint } from "@/types/portfolio-analysis";
 
 import { getHolding } from "./asset.service";
 import { summarizePortfolio } from "./investment.service";
@@ -23,6 +23,30 @@ export function getWealthHistory(assets: Asset[], portfolio: Portfolio, month: M
     const reserve = summarizePortfolio(portfolio, key).total;
     return { month: key, assetsAtCost, reserve, total: round2(assetsAtCost + reserve) };
   });
+}
+
+/** Só o que é do tipo escolhido, para a mesma conta valer para uma classe ou para a reserva. */
+export function filterWealth(
+  assets: Asset[],
+  portfolio: Portfolio,
+  filter: WealthFilter
+): { assets: Asset[]; portfolio: Portfolio } {
+  if (filter === "all") return { assets, portfolio };
+  if (filter === "reserve") return { assets: [], portfolio };
+  return { assets: assets.filter((asset) => asset.assetClass === filter), portfolio: { ...portfolio, items: [] } };
+}
+
+/** Além disto os meses ficam finos demais para ler. */
+const MAX_MONTHS = 60;
+
+/** Quantos meses há da primeira compra ou do primeiro saldo até `month`, os dois contados; 0 sem nada até ali. */
+export function countWealthMonths(assets: Asset[], portfolio: Portfolio, month: MonthKey): number {
+  const first = [
+    ...assets.flatMap((asset) => asset.operations.map((operation) => operation.date.slice(0, 7))),
+    ...portfolio.items.flatMap((item) => Object.keys(item.balances)),
+  ].sort()[0];
+  if (!first || first > month) return 0;
+  return Math.min(monthsBetween(first, month) + 1, MAX_MONTHS);
 }
 
 /** Pelo menos tantos meses no gráfico, mesmo para quem começou há pouco: poucas barras soltas parecem vazias. */

@@ -4,7 +4,7 @@ import type { Asset } from "@/types/asset";
 import type { WealthPoint } from "@/types/portfolio-analysis";
 
 import { getReserveCheck } from "./overview.service";
-import { getWealthGrowth, getWealthHistory, trimWealthHistory } from "./wealth-history.service";
+import { countWealthMonths, filterWealth, getWealthGrowth, getWealthHistory, trimWealthHistory } from "./wealth-history.service";
 
 const stock: Asset = {
   id: "a",
@@ -36,6 +36,30 @@ describe("getWealthHistory", () => {
     expect(history[1]).toMatchObject({ assetsAtCost: 300, reserve: 700, total: 1000 });
     expect(history[2].assetsAtCost).toBe(150);
     expect(history[2].reserve).toBeGreaterThan(700);
+  });
+});
+
+describe("filterWealth", () => {
+  const totalOf = (filter: "all" | "reserve" | "stock" | "fii") => {
+    const picked = filterWealth([stock], portfolio, filter);
+    return getWealthHistory(picked.assets, picked.portfolio, "2026-11", 1)[0].total;
+  };
+
+  it("deixa só o tipo escolhido, e as partes somam o todo", () => {
+    expect(totalOf("stock")).toBe(300);
+    expect(totalOf("reserve")).toBe(700);
+    expect(totalOf("fii")).toBe(0);
+    expect(totalOf("all")).toBe(1000);
+  });
+});
+
+describe("countWealthMonths", () => {
+  it("conta da primeira compra ou saldo até o mês, com os dois dentro", () => {
+    expect(countWealthMonths([stock], portfolio, "2026-12")).toBe(2);
+    expect(countWealthMonths([stock], portfolio, "2026-11")).toBe(1);
+    expect(countWealthMonths([stock], portfolio, "2026-10")).toBe(0);
+    expect(countWealthMonths([], { ...portfolio, items: [] }, "2026-12")).toBe(0);
+    expect(countWealthMonths([stock], portfolio, "2040-12")).toBe(60);
   });
 });
 

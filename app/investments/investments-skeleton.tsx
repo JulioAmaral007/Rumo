@@ -43,10 +43,10 @@ export function InvestmentsSkeleton() {
           <DeepBone className="h-4 w-full" />
         </SkeletonCard>
 
-        <SkeletonCard className="[grid-area:growth]">
-          <SkeletonHeading />
+        <SkeletonCard className="gap-6 [grid-area:growth]">
+          <SkeletonHeading action />
           <Bone className="h-11 w-full rounded-[12px]" />
-          <Bone className="h-[220px] w-full rounded-[16px]" />
+          <Bone className="h-[250px] w-full rounded-[16px]" />
         </SkeletonCard>
 
         <SkeletonCard className="[grid-area:assets]">
