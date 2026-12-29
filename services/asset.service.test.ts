@@ -128,15 +128,23 @@ describe("concentração", () => {
 });
 
 describe("criptoativos", () => {
-  const quote: Quote = { symbol: "BTC", name: null, price: 1, changePercent: null, time: null };
+  const quote: Quote = { symbol: "BTC", name: null, price: 540_000, changePercent: null, time: null, source: "mercado-bitcoin" };
 
-  it("valem o preço digitado, sem usar cotação de ação com o mesmo código", () => {
+  it("valem o preço automático, e o digitado só quando ele não vem", () => {
     const bitcoin = { ...asset("BTC", "crypto", [buy("2026-12-01", 0.0025, 500_000)]), manualPrice: { price: 520_000, date: "2026-12-07" } };
-    const summary = summarizeAssets([bitcoin], new Map([["BTC", quote]]));
+    const quoted = summarizeAssets([bitcoin], new Map([["BTC", quote]]));
+    expect(quoted.value).toBe(1350);
+    expect(quoted.groups[0]?.positions[0]?.priceSource).toBe("quote");
+    const summary = summarizeAssets([bitcoin], new Map());
     expect(summary.value).toBe(1300);
     expect(summary.invested).toBe(1250);
     expect(summary.groups[0]?.assetClass).toBe("crypto");
     expect(summary.groups[0]?.positions[0]?.priceSource).toBe("manual");
+  });
+
+  it("o exterior continua pelo preço digitado, mesmo com o código de uma cripto", () => {
+    const abroad = { ...asset("BTC", "international", [buy("2026-12-01", 1, 100)]), manualPrice: { price: 120, date: "2026-12-07" } };
+    expect(summarizeAssets([abroad], new Map([["BTC", quote]])).value).toBe(120);
   });
 
   it("sem preço digitado, fica ao custo", () => {

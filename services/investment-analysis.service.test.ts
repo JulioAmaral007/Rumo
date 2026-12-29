@@ -25,7 +25,7 @@ const asset: Asset = {
 };
 
 function makeInput(overrides: Partial<AnalysisInput> = {}): AnalysisInput {
-  const summary = summarizeAssets([asset], new Map([["PETR4", { symbol: "PETR4", name: null, price: 33, changePercent: null, time: null }]]));
+  const summary = summarizeAssets([asset], new Map([["PETR4", { symbol: "PETR4", name: null, price: 33, changePercent: null, time: null, source: "brapi" }]]));
   const reserve = summarizePortfolio(
     { cdiRate: 13.65, cdiPercent: 115, items: [{ id: "r", name: "Caixinha", balances: { "2026-12": 700 } }] },
     "2026-12"

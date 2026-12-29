@@ -21,7 +21,7 @@ const stock: Asset = {
 };
 
 const quoted = (price: number) =>
-  new Map([["PETR4", { symbol: "PETR4", name: null, price, changePercent: null, time: null }]]);
+  new Map([["PETR4", { symbol: "PETR4", name: null, price, changePercent: null, time: null, source: "brapi" as const }]]);
 
 const dividend: DividendPayment = {
   assetId: "a",

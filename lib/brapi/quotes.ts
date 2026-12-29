@@ -29,6 +29,7 @@ function readQuotes(body: unknown): Quote[] {
     price: data?.regularMarketPrice || null,
     changePercent: data?.regularMarketChangePercent ?? null,
     time: data?.regularMarketTime || null,
+    source: "brapi",
   }));
 }
 

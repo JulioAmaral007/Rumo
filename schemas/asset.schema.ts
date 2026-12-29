@@ -35,15 +35,20 @@ export function getTickerRule(assetClass: (typeof ASSET_CLASSES)[number]): Ticke
   return assetClass === "treasury" ? null : TICKER_RULES[assetClass];
 }
 
-/** O que não é da B3 (nem Tesouro, que é do governo) não tem cotação no app: o preço é digitado. */
-export const isManualClass = (assetClass: (typeof ASSET_CLASSES)[number]) =>
-  assetClass === "treasury" || assetClass === "crypto" || assetClass === "international";
+/** O exterior não tem preço automático: ele é digitado, já em reais. */
+export const isManualClass = (assetClass: (typeof ASSET_CLASSES)[number]) => assetClass === "international";
+
+/** Só o que é da B3 tem proventos buscados. */
+export const hasFetchedDividends = (assetClass: (typeof ASSET_CLASSES)[number]) =>
+  assetClass === "stock" || assetClass === "fii" || assetClass === "etf";
+
+export const MAX_NAME_LENGTH = 60;
 
 const assetClassSchema = z.enum(ASSET_CLASSES);
 const internationalKindSchema = z.enum(INTERNATIONAL_KINDS);
 const monthKeySchema = z.string().refine(isMonthKey, "Mês inválido");
 const dateSchema = z.string().refine(isDateValue, "Data inválida");
-const nameSchema = z.string().trim().min(1, "Informe o código ou o nome").max(60, "Use no máximo 60 caracteres");
+const nameSchema = z.string().trim().min(1, "Informe o código ou o nome").max(MAX_NAME_LENGTH, `Use no máximo ${MAX_NAME_LENGTH} caracteres`);
 const quantitySchema = z.number().positive("Informe a quantidade").max(1e9, "Quantidade alta demais");
 const priceSchema = z.number().positive("Informe o preço").max(1e9, "Preço alto demais");
 
@@ -64,7 +69,7 @@ export const assetSchema = z.object({
   /** Só nos internacionais; `null` nos demais e nos cadastrados antes de existir. O default deixa o backup antigo valer. */
   internationalKind: internationalKindSchema.nullable().default(null),
   operations: z.array(operationSchema).min(1, "Ativo sem operações"),
-  /** Preço digitado, para o que não tem cotação (Tesouro, cripto, exterior) ou enquanto ela não vem. */
+  /** Preço digitado, para o que não tem preço automático (exterior) ou enquanto ele não vem. */
   manualPrice: z.object({ price: priceSchema, date: dateSchema }).nullable(),
   /** Proventos anotados à mão: o total do ativo no mês, no lugar do que a brapi informar. */
   manualDividends: z.record(monthKeySchema, z.number().positive()),

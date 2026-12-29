@@ -1,14 +1,18 @@
-/** O que as rotas `/api/quotes` e `/api/dividends` devolvem: dados da brapi já conferidos. */
+/** O que as rotas `/api/quotes`, `/api/prices` e `/api/dividends` devolvem: dados já conferidos. */
+
+/** De onde veio um preço: a tela diz o nome, e só o da brapi é uma cotação da B3. */
+export type QuoteSource = "brapi" | "treasury" | "mercado-bitcoin" | "coingecko";
 
 export interface Quote {
-  /** O ticker pedido (a brapi pode responder com o código atual de um ticker renomeado). */
+  /** O ticker pedido (a brapi pode responder com o código atual de um renomeado); no Tesouro, o nome na carteira. */
   symbol: string;
   name: string | null;
   price: number | null;
   /** Variação no dia, em %. */
   changePercent: number | null;
-  /** Data de referência do preço (ISO). `null` quando a brapi não informa. */
+  /** Data de referência do preço (ISO); no Tesouro, só o dia ("YYYY-MM-DD"). `null` quando a fonte não informa. */
   time: string | null;
+  source: QuoteSource;
 }
 
 /** Um provento anunciado, por ação ou cota. */
@@ -61,6 +65,17 @@ export interface QuotesResult {
   /** Tickers sem cotação na brapi (404 ou fora de `results`). */
   missing: string[];
   problem: MarketProblem | null;
+}
+
+type PriceClass = "treasury" | "crypto";
+
+/** Os preços de Tesouro e cripto. */
+export interface PricesResult {
+  quotes: Quote[];
+  /** O que a fonte não reconheceu: um título sem o ano no nome, uma moeda que não existe. */
+  missing: Record<PriceClass, string[]>;
+  /** A fonte não respondeu. */
+  failed: Record<PriceClass, boolean>;
 }
 
 export type DividendClass = "stock" | "fii" | "etf";

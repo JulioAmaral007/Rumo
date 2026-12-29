@@ -4,6 +4,7 @@ import { ceilCents, round2 } from "@/lib/utils";
 import * as assetRepository from "@/repositories/asset.repository";
 import {
   ASSET_CLASSES,
+  hasFetchedDividends,
   isManualClass,
   type AssetInput,
   type ManualDividendInput,
@@ -137,7 +138,7 @@ export function getDividendPayments(assets: Asset[], events: DividendEvent[], to
   return assets.flatMap((asset) => {
     const fetched = events.flatMap((event): DividendPayment[] => {
       const { symbol, label, rate, recordDate, paymentDate } = event;
-      if (isManualClass(asset.assetClass) || symbol !== asset.ticker || recordDate === null) return [];
+      if (!hasFetchedDividends(asset.assetClass) || symbol !== asset.ticker || recordDate === null) return [];
       const { quantity } = getHolding(asset.operations, recordDate);
       const month = paymentDate?.slice(0, 7) ?? null;
       if (quantity === 0 || (month !== null && asset.manualDividends[month] !== undefined)) return [];
@@ -177,7 +178,7 @@ export function getDividendPayments(assets: Asset[], events: DividendEvent[], to
  * serve de referência para quem vai anotar. `null` se não há pagamento informado para o mês.
  */
 export function getFetchedDividend(asset: Asset, events: DividendEvent[], month: MonthKey): FetchedDividend | null {
-  if (isManualClass(asset.assetClass)) return null;
+  if (!hasFetchedDividends(asset.assetClass)) return null;
   const parts = events.flatMap(({ symbol, rate, recordDate, paymentDate }) => {
     if (symbol !== asset.ticker || recordDate === null || paymentDate?.slice(0, 7) !== month) return [];
     const { quantity } = getHolding(asset.operations, recordDate);
