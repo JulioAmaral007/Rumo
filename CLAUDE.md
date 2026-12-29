@@ -239,7 +239,10 @@ types, `rows.ts` and `replace_data` (`supabase/replace-data.sql`). The names bel
     to the wall clock) and "Parei às". Confirming the stop time (blur or Enter, which doesn't submit the day) moves
     stop − start to Manhã, clears the start and zeroes the clock; the next round goes to Tarde. Under the clock a **money counter** (owner's
     request, 2026-12-15; `getElapsedValue`: elapsed time × today's hourly rate, in ink) shows what the counted time has
-    earned so far; it keeps going past the goal like the clock. With both filled it
+    earned so far; it keeps going past the goal like the clock. While it counts, a line under the bar says **what time the
+    goal is reached** (owner's request, 2026-12-29; `getGoalMinuteOfDay`, tested): "Completa 4h às 12h15" in the morning
+    and, in the afternoon, the whole day ("Completa 8h às 17h30", discounting the morning's hours); "Completou" once
+    reached. With both filled it
     would replace the afternoon, so it asks first. A stop not after the start is refused. **The afternoon continues from the morning** (owner's
     request, 2026-12-17; `getDayElapsedMs`): in the afternoon round the clock, the money counter and the tab title start
     at the morning's hours and the bar's goal is the whole day; a complete day with the clock stopped shows zero; what goes
