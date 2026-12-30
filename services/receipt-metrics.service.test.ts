@@ -111,6 +111,25 @@ describe("métricas das notas", () => {
     expect(getReceiptStats(same, "2026-11", 1).priceChanges).toEqual([]);
   });
 
+  it("não mistura o preço do quilo com o da unidade", () => {
+    const cheese = {
+      ...EMPTY_HOUSE,
+      receipts: [
+        receipt("k", "2026-12-01", [item("7", "QUEIJO", 1, 18, "UN")]),
+        receipt("l", "2026-12-08", [item("7", "QUEIJO", 0.5, 40, "KG")]),
+        receipt("m", "2026-12-15", [item("7", "QUEIJO", 0.5, 44, "KG")]),
+      ],
+    };
+    const { priceChanges, topItems } = getReceiptStats(cheese, "2026-12", 1);
+    expect(priceChanges).toHaveLength(1);
+    expect(priceChanges[0]).toMatchObject({ unit: "KG", from: { price: 40 }, to: { price: 44 } });
+    // Os dois são do mesmo mercado: a unidade já os separa, sem o nome da loja.
+    expect(topItems.map((line) => [line.unit, line.averagePrice, line.storeName])).toEqual([
+      ["KG", 42, null],
+      ["UN", 18, null],
+    ]);
+  });
+
   it("devolve zeros sem notas", () => {
     expect(getReceiptStats(EMPTY_HOUSE, "2026-12", 3)).toMatchObject({ receipts: 0, spent: 0, averageTicket: 0, topItems: [] });
   });

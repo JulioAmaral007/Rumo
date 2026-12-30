@@ -168,12 +168,13 @@ export function getReceiptStats(house: House, month: MonthKey, count: number): R
     store.cnpjs.add(receipt.storeCnpj || receipt.storeName);
     stores.set(key, store);
 
-    // Duas linhas do mesmo produto na mesma nota contam como uma ida.
+    // Duas linhas do mesmo produto na mesma nota contam como uma ida. Vendido por quilo e por unidade são dois produtos: o
+    // preço de um não se compara com o do outro.
     const thisReceipt = new Map<string, { name: string; unit: string; quantity: number; spent: number }>();
     for (const item of receipt.items) {
       itemLines += 1;
       itemsSpent += item.total;
-      const key = productKey(receipt, item);
+      const key = `${productKey(receipt, item)}|${item.unit}`;
       const line = thisReceipt.get(key) ?? { name: item.name, unit: item.unit, quantity: 0, spent: 0 };
       line.quantity += item.quantity;
       line.spent += item.total;
@@ -181,7 +182,7 @@ export function getReceiptStats(house: House, month: MonthKey, count: number): R
     }
     for (const [key, line] of thisReceipt) {
       const product = products.get(key) ?? { quantity: 0, spent: 0, visits: [] };
-      // Vale o nome e a unidade da nota mais recente.
+      // Vale o nome da nota mais recente.
       products.set(key, {
         name: line.name,
         storeName: receipt.storeName,
@@ -209,7 +210,7 @@ export function getReceiptStats(house: House, month: MonthKey, count: number): R
     .slice(0, TOP_ITEMS);
   const topItems = heaviest.map((item): ItemStat => ({
     ...item,
-    storeName: heaviest.some((other) => other.key !== item.key && other.name === item.name) ? item.storeName : null,
+    storeName: heaviest.some((other) => other.storeName !== item.storeName && other.name === item.name) ? item.storeName : null,
   }));
 
   const priceChanges = [...products.entries()]
