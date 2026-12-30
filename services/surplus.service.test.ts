@@ -142,6 +142,21 @@ describe("getSurplusPlan", () => {
     expect(plan?.divisible).toBe(500);
   });
 
+  it("measures the months to the goal by the forecast surplus, so they don't change along the cycle", () => {
+    // 2000 de gastos; o previsto do mês é 3000, então a reserva recebe 80% de 1000. A meta de 3 meses pede 3000.
+    const monthsWith = (earned: number | null) =>
+      getSurplusPlan({
+        balance: { ...balanceOf(1000), earned },
+        close: null,
+        reserve: reserveOf(0),
+        singles: 0,
+        upcoming: [],
+        hourlyRate: 24,
+      })?.monthsToGoal;
+
+    expect([null, 500, 2010, 2500, 3000].map(monthsWith)).toEqual([4, 4, 4, 4, 4]);
+  });
+
   it("counts nothing as earned when no day was logged yet, but the salary is projected", () => {
     const balance: MonthBalance = { ...balanceOf(1000), earned: null };
     const plan = getSurplusPlan({ balance, close: null, reserve: reserveOf(0), singles: 0, upcoming: [], hourlyRate: 24 });

@@ -147,41 +147,41 @@ interface SurplusInput {
   hourlyRate: number;
 }
 
+/** A divisão de uma sobra, dado o que fica depois de todos os gastos do mês (`afterSingles`). */
+function shareOut(afterSingles: number, { reserve, singles, upcoming }: Pick<SurplusInput, "reserve" | "singles" | "upcoming">) {
+  // O avulso é pago pela sobra, então não a diminui (pedido do dono, 2026-12-24).
+  const surplus = round2(afterSingles + singles);
+  // Só dá para separar o que resta depois dos avulsos, que já foram gastos.
+  const held = Math.min(Math.max(0, afterSingles), getUpcomingNeed(upcoming));
+  const divisible = Math.max(0, round2(surplus - held));
+  // A mesma base do card "Reserva": fixos mais as parcelas do mês (pedido do dono, 2026-12-23).
+  const stage = getStage(reserve.commitmentMonths);
+
+  let shares = divisible > singles ? split(divisible, SPLITS[stage]) : [];
+  // Quanto a reserva ainda aceita até ficar cheia; sem gasto para medir, não há limite.
+  if (reserve.commitmentMonthly > 0) {
+    const reserveMissing = round2(Math.max(0, reserve.commitmentMonthly * RESERVE_TARGET_MONTHS - reserve.saved));
+    shares = capReserve(shares, reserveMissing, divisible);
+  }
+  return { surplus, held, divisible, stage, shares: deductSingles(shares, singles) };
+}
+
+const getReserveShare = (shares: SurplusShare[]) => shares.find((share) => share.bucket === "reserve")?.amount ?? 0;
+
 /** `null` quando não se sabe o salário do mês (mês passado sem lançamentos). */
-export function getSurplusPlan({
-  balance,
-  close,
-  reserve,
-  singles,
-  upcoming,
-  hourlyRate,
-}: SurplusInput): SurplusPlan | null {
+export function getSurplusPlan(input: SurplusInput): SurplusPlan | null {
+  const { balance, close, reserve, singles, upcoming, hourlyRate } = input;
   // Sem salário conhecido não há o que dividir; com ele, vale o que já se tem (o ganho lançado menos as contas), e não
   // a sobra prevista (pedido do dono, 2026-12-21): o que ainda não entrou só aparece quando entrar.
   if (balance.balance === null) return null;
   const afterSingles = close ? close.left : round2((balance.earned ?? 0) - balance.expenses);
-  // O avulso é pago pela sobra, então não a diminui (pedido do dono, 2026-12-24).
-  const surplus = round2(afterSingles + singles);
   const missing = Math.max(0, round2(-afterSingles));
+  const { surplus, held, divisible, stage, shares } = shareOut(afterSingles, input);
 
-  // Só dá para separar o que resta depois dos avulsos, que já foram gastos.
-  const available = Math.max(0, afterSingles);
-  const held = Math.min(available, getUpcomingNeed(upcoming));
-  const divisible = Math.max(0, round2(surplus - held));
-  // A mesma base do card "Reserva": fixos mais as parcelas do mês (pedido do dono, 2026-12-23).
-  const stage = getStage(reserve.commitmentMonths);
-  // Quanto a reserva ainda aceita até ficar cheia; `null` sem gasto para medir.
-  const reserveMissing =
-    reserve.commitmentMonthly > 0
-      ? round2(Math.max(0, reserve.commitmentMonthly * RESERVE_TARGET_MONTHS - reserve.saved))
-      : null;
+  // O prazo é por mês inteiro: no meio do ciclo vale a sobra prevista. Com a de agora, o dia em que o salário acaba de
+  // cobrir as contas diria "faltam 125 meses".
+  const monthlyReserve = getReserveShare(close ? shares : shareOut(balance.balance, input).shares);
   const reserveGoal = getReserveGoal(reserve);
-
-  let shares = divisible > singles ? split(divisible, SPLITS[stage]) : [];
-  if (reserveMissing !== null) shares = capReserve(shares, reserveMissing, divisible);
-  shares = deductSingles(shares, singles);
-  const toReserve = shares.find((share) => share.bucket === "reserve")?.amount ?? 0;
-
   const goalMissing = reserveGoal ? round2(Math.max(0, reserveGoal.amount - reserve.saved)) : 0;
 
   return {
@@ -197,7 +197,7 @@ export function getSurplusPlan({
     missing,
     saved: reserve.saved,
     reserveGoal,
-    monthsToGoal: toReserve > 0 && goalMissing > 0 ? Math.ceil(goalMissing / toReserve) : null,
+    monthsToGoal: monthlyReserve > 0 && goalMissing > 0 ? Math.ceil(goalMissing / monthlyReserve) : null,
     hoursToCover: !close && missing > 0 && hourlyRate > 0 ? Math.ceil(missing / hourlyRate) : null,
   };
 }

@@ -111,7 +111,7 @@ export interface SurplusPlan {
   saved: number;
   /** `null` sem gastos fixos nem parcelas. */
   reserveGoal: ReserveGoal | null;
-  /** Meses para chegar à meta guardando o sugerido, sem contar o rendimento. */
+  /** Meses para chegar à meta guardando o sugerido da sobra prevista do mês inteiro, sem contar o rendimento. */
   monthsToGoal: number | null;
   /** Horas de trabalho que cobrem o que falta; só num ciclo aberto no vermelho. */
   hoursToCover: number | null;
