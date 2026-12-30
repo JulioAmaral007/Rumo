@@ -11,7 +11,7 @@ import type { Workout } from "@/types/workout";
 
 import { getCycleEarnings } from "./income.service";
 import { summarizeMonth } from "./expense.service";
-import { getMonthClose, getPassiveCoverage, getReserve, getTrainingLink } from "./overview.service";
+import { getMonthClose, getPassiveCoverage, getReserve, getSavingsMonth, getTrainingLink } from "./overview.service";
 
 const TODAY = "2026-12-05";
 
@@ -120,6 +120,16 @@ describe("getReserve", () => {
     // Um valor já redondo não sobe mais uma centena.
     const round = getReserve(portfolio, [], summarizeMonth([fixed("Aluguel", 3000)], "2026-12"), "2026-12");
     expect(round.commitmentMonthly).toBe(3000);
+  });
+
+  it("compares the pay cycle's month with today's savings, so both pages show the same number after the cycle closes", () => {
+    const rules = EMPTY_INCOME.payCycle;
+    // Em 30/12 o painel já está em janeiro, mas o dinheiro guardado é o de dezembro.
+    expect(getSavingsMonth("2027-01", rules, "2026-12-30")).toBe("2026-12");
+    expect(getSavingsMonth("2026-12", rules, "2026-12-10")).toBe("2026-12");
+    // Outro mês escolhido no topo segue com a estimativa dele.
+    expect(getSavingsMonth("2027-03", rules, "2026-12-30")).toBe("2027-03");
+    expect(getSavingsMonth("2026-11", rules, "2026-12-30")).toBe("2026-11");
   });
 
   it("has no months without fixed expenses", () => {

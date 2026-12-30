@@ -10,12 +10,14 @@ import * as analysisService from "@/services/investment-analysis.service";
 import * as investmentService from "@/services/investment.service";
 import { getMonthSurplusPlan } from "@/services/month-surplus.service";
 import * as overviewService from "@/services/overview.service";
+import { getPayMonth } from "@/services/pay-cycle.service";
 import type { Asset } from "@/types/asset";
 import type { CdiHistory } from "@/types/cdi";
 import type { Expense } from "@/types/expense";
 import type { Income } from "@/types/income";
 import type { Portfolio } from "@/types/investment";
 import type { DividendsResult, PricesResult, Quote, QuotesResult } from "@/types/market";
+import type { MonthKey } from "@/types/month";
 
 import { describeAssetClass, latestQuoteReference } from "../investments/asset-format";
 import { cdiUrl, dividendsUrl, pricesUrl, quotesUrl } from "../investments/market-urls";
@@ -67,7 +69,10 @@ export async function buildPrompt({ assets, portfolio, expenses, income, horizon
   const summary = assetService.summarizeAssets(assets, new Map(quotes.map((quote) => [quote.symbol, quote])));
   const reserve = investmentService.summarizePortfolio(portfolio, month);
   const payments = assetService.getDividendPayments(assets, events, today);
-  const coverage = overviewService.getReserve(portfolio, assets, expenseService.summarizeMonth(expenses, month), month);
+  const reserveFor = (costsMonth: MonthKey) =>
+    overviewService.getReserve(portfolio, assets, expenseService.summarizeMonth(expenses, costsMonth), month);
+  // A cobertura é a do card "Limites" (gastos do ciclo de hoje); a sobra é a do mês do calendário, com os gastos dele.
+  const coverage = reserveFor(getPayMonth(today, income.payCycle));
 
   return analysisService.buildAnalysisPrompt({
     today,
@@ -84,7 +89,7 @@ export async function buildPrompt({ assets, portfolio, expenses, income, horizon
     tax: performanceService.estimateSaleTax(summary, today),
     quotesReference: latestQuoteReference(summary),
     describeClass: describeAssetClass,
-    surplus: getMonthSurplusPlan({ income, expenses, reserve: coverage, month, today }),
+    surplus: getMonthSurplusPlan({ income, expenses, reserve: reserveFor(month), month, today }),
     horizon,
   });
 }

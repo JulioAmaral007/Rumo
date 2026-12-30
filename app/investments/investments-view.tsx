@@ -16,6 +16,7 @@ import * as expenseService from "@/services/expense.service";
 import * as incomeService from "@/services/income.service";
 import * as investmentService from "@/services/investment.service";
 import * as overviewService from "@/services/overview.service";
+import { getPayMonth } from "@/services/pay-cycle.service";
 import { getPortfolioFigures } from "@/services/portfolio-figures.service";
 import { countWealthMonths } from "@/services/wealth-history.service";
 import type { Asset } from "@/types/asset";
@@ -119,13 +120,20 @@ export function InvestmentsView() {
     }),
     [market, savingsToday]
   );
-  // A cobertura da reserva de hoje: o piso do card "Limites".
+  // A cobertura da reserva de hoje: o piso do card "Limites". Os gastos são os do ciclo do salário em que hoje cai, o mês
+  // em que o painel abre: assim as duas páginas dizem o mesmo número.
+  const payCycle = stored?.income.payCycle ?? null;
   const coverage = useMemo(
     () =>
-      portfolio
-        ? overviewService.getReserve(portfolio, assets, expenseService.summarizeMonth(expenses, currentMonth), currentMonth)
+      portfolio && payCycle
+        ? overviewService.getReserve(
+            portfolio,
+            assets,
+            expenseService.summarizeMonth(expenses, getPayMonth(today, payCycle)),
+            currentMonth
+          )
         : null,
-    [portfolio, assets, expenses, currentMonth]
+    [portfolio, payCycle, assets, expenses, today, currentMonth]
   );
   const reserveCheck = useMemo(() => (coverage ? overviewService.getReserveCheck(coverage) : null), [coverage]);
   // Os gastos de hoje (mês do calendário) contra o patrimônio de hoje: o card "Viver de renda".

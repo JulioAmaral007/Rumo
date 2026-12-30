@@ -101,7 +101,8 @@ export function Dashboard() {
     const balance = incomeService.getBalance(income, summary, todayDate);
     // Só existe num ciclo já fechado: aí a sugestão da sobra usa o que de fato sobrou.
     const close = overviewService.getMonthClose(earnings, summary, todayDate);
-    const reserve = overviewService.getReserve(portfolio, assets, summary, month);
+    const savingsMonth = overviewService.getSavingsMonth(month, income.payCycle, todayDate);
+    const reserve = overviewService.getReserve(portfolio, assets, summary, savingsMonth);
     // A sugestão da sobra olha os meses seguintes por conta própria: não muda com o alcance escolhido na previsão.
     const upcoming = expenseService.getForecast(expenses, shiftMonth(month, 1), surplusService.SURPLUS_LOOKAHEAD_MONTHS);
     const hasExpenses = expenses.some((expense) => !expense.deletedAt);

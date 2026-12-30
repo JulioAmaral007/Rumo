@@ -1,9 +1,9 @@
 /** Leituras que cruzam as áreas do app (renda, gastos, guardado, treino). Tudo é calculado, nada é gravado. */
-import { addDaysToDate } from "@/lib/month";
+import { addDaysToDate, currentMonthKey } from "@/lib/month";
 import { ceilToHundred, round2 } from "@/lib/utils";
 import type { Asset, DividendSummary } from "@/types/asset";
 import type { MonthSummary } from "@/types/expense";
-import type { CycleEarnings, Income } from "@/types/income";
+import type { CycleEarnings, Income, PayCycleRules } from "@/types/income";
 import type { Portfolio } from "@/types/investment";
 import type {
   MonthClose,
@@ -21,6 +21,7 @@ import type { Workout } from "@/types/workout";
 import { getHolding } from "./asset.service";
 import { isTimeOff } from "./income.service";
 import { summarizePortfolio } from "./investment.service";
+import { getPayMonth } from "./pay-cycle.service";
 import { getPlan } from "./workout-plan.service";
 import { getTrainedDates, getWeekDates } from "./workout.service";
 
@@ -59,14 +60,23 @@ export function getMonthClose(earnings: CycleEarnings, summary: MonthSummary, to
 // ---------------------------------------------------------------------------------------------------------------
 // Reserva de emergência
 
+/**
+ * De que mês é o guardado que se compara com os gastos de `month`. No mês do ciclo de hoje é o do calendário: depois do
+ * fechamento do salário o painel já está no mês seguinte, mas o dinheiro que existe é o de agora.
+ */
+export function getSavingsMonth(month: MonthKey, rules: PayCycleRules, today: string): MonthKey {
+  return month === getPayMonth(today, rules) ? currentMonthKey(today) : month;
+}
+
 const monthsOf = (amount: number, monthly: number) => (monthly > 0 ? amount / monthly : null);
 
 /**
  * Quantos meses de gastos fixos o patrimônio sustenta. O "guardado" é o que rende o CDI (o que dá para sacar sem
  * perder); as ações e fundos entram pelo que custaram, porque a cotação é buscada só na tela de investimentos.
+ * `savingsMonth` é o mês do guardado (`getSavingsMonth`); os gastos são os de `summary`.
  */
-export function getReserve(portfolio: Portfolio, assets: Asset[], summary: MonthSummary, month: MonthKey): Reserve {
-  const saved = summarizePortfolio(portfolio, month).total;
+export function getReserve(portfolio: Portfolio, assets: Asset[], summary: MonthSummary, savingsMonth: MonthKey): Reserve {
+  const saved = summarizePortfolio(portfolio, savingsMonth).total;
   const assetsAtCost = round2(assets.reduce((sum, asset) => sum + getHolding(asset.operations).cost, 0));
   const fixedMonthly = summary.fixedTotal;
   // Nas contas da reserva o gasto do mês sobe para a centena seguinte (2914,97 vira 3000; pedido do dono, 2026-12-21).
