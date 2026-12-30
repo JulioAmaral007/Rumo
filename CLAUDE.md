@@ -633,15 +633,23 @@ tablet the set card comes before the sheet). Card titles are sentences (`CardTit
 - `set-card.tsx` + `set-form.tsx` (`now`, lime, `id="anotar"`): one set at a time with − / + steppers, what to do today,
   the warm-up, the logged sets ("Apagar última"), the note, "Como fazer" and the physio flag. `rest-countdown.tsx`
   counts the rest inside the card by the clock and vibrates when it ends. Finishing the sets doesn't change the
-  exercise by itself ("próximo" does).
-- `load-chart-card.tsx` (`chart`): the load of the last 8 sessions of the picked exercise as steps (reps for body
-  weight), today's suggestion as a hollow dot, and "Última vez", "Carga levantada", "Para subir".
+  exercise by itself ("próximo" does). Its scrollbar is hidden (owner's request, 2026-12-30); the card still scrolls.
+- `load-chart-card.tsx` + `load-columns.tsx` (`chart`; owner's request, 2026-12-30, replacing the step line): one rounded
+  column per session of the picked exercise (last 8), like the day strip. Height = the load (only the order, not to
+  scale), fill = how close the reps are to raising it (`getGoalShare`, tested; full = lime with an arrow), today's
+  suggestion as a dashed column. Read-only. Below, "Última vez", "Carga levantada", "Para subir".
 - `week-card.tsx` (`week`, dark): the seven days with their sheet and what was done (tapping today or a past day makes
   it the day logged), and "Treino e trabalho" (see "Cross-area readings").
-- `measures-card.tsx` + `body-figure.tsx` (`measures`): where to measure on a figure, and a table with the last two
+- `measures-card.tsx` + `body-figure.tsx` (`measures`): where to measure on a figure drawn **from the
+  measures themselves** (owner's request, 2026-12-30; `getBodyWidths` in `body-shape.service.ts`, tested: typed value, then
+  the last ones, then an average; to scale for the owner's 1.78 m, `HEIGHT_CM` in `lib/workout/body.ts` since the app has no height field, so 1 cm barely shows), and a table with the last two
   tape days, today's fields typed in place, the change and "Salvar medidas"; the title and the line under it say the
   change in the picked measure and the weight pace. The header's add button ("Anotar medidas", "Medidas" on phones)
   focuses today's weight field: **there is no measures modal any more**.
+  **Goals for the height and wrist** (owner's request, 2026-12-30; `body-goals.service.ts`, tested, computed, never stored): under
+  each measure's name ("meta 39 · faltam 4,1") and as a dashed outline on the figure. Waist = 45% of the height (NICE's
+  health limit is 50%), weight = top of the healthy BMI band, shoulders = 1.618 × the formula's own waist (70% of the chest), the others by McCallum's
+  formula from the wrist (`WRIST_CM`, the owner's 16.5 cm, fixed beside `HEIGHT_CM`): an aesthetic reference, and the card says so.
 - `plans-card.tsx` + `plan-column.tsx` (`plans`, "Suas fichas e a semana"): a select per weekday and the four sheets;
   "Editar fichas" changes the sets (1 to 8), removes (with undo, never the last one) and adds exercises.
 - `muscles-card.tsx` (`muscles`): one bar per muscle from the week's sheets, a mark at 10; the two lowest under it are
