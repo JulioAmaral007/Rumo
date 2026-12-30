@@ -375,7 +375,8 @@ types, `rows.ts` and `replace_data` (`supabase/replace-data.sql`). The names bel
     and no grant**, so links are made only in the SQL Editor. `get_linked_house` (`security definer`, read-only, without
     receipts) returns the linked house, loaded as `AppData.linkedHouse` (`null` without a link). `withHouseShare` adds a
     computed fixed expense, "Contas de casa", with the same `share` as "Cada um paga": the real value up to the open
-    invoice and, for the months to come, the last closed month's (their card purchases don't exist yet). It is **never
+    invoice and, for the months to come, the larger of the last closed month's and the open invoice's (owner's request,
+    2026-12-30; their own card purchases don't exist yet). It is **never
     stored** and not in the backup. Every screen that sums expenses must read them through `useStoredData` or
     `withHouseShare`; the repository's list doesn't have it. On the dashboard it is `house-share-row.tsx`, read-only: the
     note says closed, "até agora" or estimate, and paid follows `settings.paid`, marked on `/house`.
