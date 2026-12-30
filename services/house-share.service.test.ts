@@ -34,10 +34,17 @@ describe("parte da casa nos gastos", () => {
     expect(shareIn(LINK, "2026-12")?.amount).toBe(300);
   });
 
-  it("estima os meses seguintes pelo último mês fechado", () => {
+  it("estima os meses seguintes pelo último mês fechado enquanto a fatura aberta não passa dele", () => {
     expect(shareIn(LINK, "2027-01")?.amount).toBe(500);
     expect(shareIn(LINK, "2027-10")?.amount).toBe(500);
     expect(describeHouseShare(LINK, "2027-01", TODAY)).toBe("Estimativa, pelo valor de novembro");
+  });
+
+  it("estima pela fatura aberta quando ela já passou do último mês fechado", () => {
+    const link = linkOf([purchase("nov", "2026-11-10", 1000), purchase("dez", "2026-12-10", 1400)]);
+    expect(shareIn(link, "2027-01")?.amount).toBe(700);
+    expect(shareIn(link, "2027-10")?.amount).toBe(700);
+    expect(describeHouseShare(link, "2027-01", TODAY)).toBe("Estimativa, pelo valor de dezembro");
   });
 
   it("estima pela fatura aberta quando a casa ainda não tinha nada no mês fechado", () => {

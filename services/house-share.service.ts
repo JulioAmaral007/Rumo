@@ -17,13 +17,14 @@ export function isHouseShare(expense: Expense): boolean {
 }
 
 /**
- * O mês que serve de base para os que ainda vêm: o último fechado ou, se a casa ainda não tinha nada nele, o atual. O
- * próprio mês futuro não serve: as compras do cartão dele ainda não existem.
+ * O mês que serve de base para os que ainda vêm: o de maior valor entre o último fechado e o atual (pedido do dono). A
+ * fatura aberta começa quase vazia, então só vale quando já passou da fechada. O próprio mês futuro não serve: as
+ * compras do cartão dele ainda não existem.
  */
 function getEstimateBase({ house }: LinkedHouse, today: string): MonthKey {
   const current = getInvoiceMonth(today);
   const lastClosed = shiftMonth(current, -1);
-  return getHouseMonth(house, lastClosed).share > 0 ? lastClosed : current;
+  return getHouseMonth(house, current).share > getHouseMonth(house, lastClosed).share ? current : lastClosed;
 }
 
 /** A parte da pessoa como um gasto fixo: o valor real até a fatura aberta e, depois dela, a estimativa. */
