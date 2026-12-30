@@ -748,7 +748,8 @@ tablet the set card comes before the sheet). Card titles are sentences (`CardTit
   (owner's request, 2026-12-23: class heading with icon, share of the net worth and total, each class foldable, not
   stored), biggest value first inside each, no sort button; under an ETF's ticker, what it follows (`ETF_DESCRIPTIONS`, a short
   list by ticker: add a new ETF there). It is a **table** from a card width of `@4xl` (the −50% / 0 / +50% bar only from `@6xl`;
-  columns and cells in `asset-result-cells.tsx`) and a compact row below that, then the total with what was paid, the **sold
+  columns and cells in `asset-result-cells.tsx`; "Preço atual", the price of one share or unit, is a column from `@5xl` and a
+  line under what was paid below that, owner's request, 2026-12-30) and a compact row below that, then the total with what was paid, the **sold
   assets** (`sold-assets.tsx`: one foldable list, starts folded, best result first, with what each one left) and a footnote
   (what the result is, the estimated tax of selling everything, quote dates and sources, typed prices). Positions without a
   current price count at cost. The asset's panel says the same result in one sentence.
