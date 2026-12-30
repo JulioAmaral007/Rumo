@@ -71,7 +71,7 @@ interface FreedomCardProps {
   /** O gasto médio com avulsos nos últimos 6 meses. */
   singleAverage: number;
   netWorth: number;
-  /** Quanto se compra de ativos por mês, em média (o ritmo de aporte). */
+  /** O dinheiro novo posto em ativos por mês, em média: as compras menos as vendas. */
   monthlyContribution: number;
   /** O CDI de hoje sem a inflação (0,077 = 7,7%), para comparar com o retorno escolhido; `null` sem o IPCA. */
   cdiRealReturn: number | null;
@@ -169,8 +169,9 @@ export const FreedomCard = memo(function FreedomCard(props: FreedomCardProps) {
             </>
           )}
           <p className="money mt-auto text-[13px] text-faint">
-            Conta aporte de {formatCurrencyBRL(monthlyContribution)} por mês e retorno de {toPercent(realReturn)} acima da
-            inflação, em reais de hoje, sem imposto sobre vendas. É uma simulação, não uma recomendação.{" "}
+            Conta aporte de {formatCurrencyBRL(monthlyContribution)} por mês (compras menos vendas) e retorno de{" "}
+            {toPercent(realReturn)} acima da inflação, em reais de hoje, sem imposto sobre vendas. É uma simulação, não uma
+            recomendação.{" "}
             <button
               type="button"
               onClick={() => setIsAdjusting((value) => !value)}

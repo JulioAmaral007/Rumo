@@ -98,7 +98,7 @@ function profileSection({ coverage, contributions, horizon }: AnalysisInput): st
     "- Renda: variável, paga por hora trabalhada (sem salário fixo). Isso pede mais reserva e liquidez do que a de quem tem salário.",
     `- Gastos fixos por mês: ${money(coverage.fixedMonthly)}; com as parcelas em andamento, ${money(coverage.commitmentMonthly)}.`,
     `- A reserva a CDI cobre ${months(coverage.savedMonths)} de gastos fixos; com os ativos pelo que custaram, ${months(coverage.withAssetsMonths)}.`,
-    `- Aporte em ativos: ${money(contributions.average)} por mês em média, em ${contributions.buyingMonths} de ${contributions.activeMonths} meses com compra (últimos 12).`,
+    `- Aporte em ativos: ${money(contributions.average)} por mês em média (compras menos vendas), com compra em ${contributions.buyingMonths} de ${contributions.activeMonths} meses (últimos 12).`,
     `- Objetivo: ${INVESTOR_GOAL}. A carteira deve servir a isso: crescer no longo prazo e, um dia, pagar as contas sozinha.`,
     typedHorizon
       ? `- Horizonte e tolerância a perdas: ${typedHorizon}`

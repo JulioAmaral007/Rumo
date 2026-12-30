@@ -138,7 +138,10 @@ export interface ContributionSummary {
   history: ContributionMonth[];
   /** Comprado nesses 12 meses. */
   total: number;
-  /** Média por mês, contando só os meses desde a primeira operação (quem começou há 3 meses não divide por 12). */
+  /**
+   * Dinheiro novo por mês, em média: as compras menos as vendas (nunca abaixo de zero), contando só os meses desde a
+   * primeira operação (quem começou há 3 meses não divide por 12).
+   */
   average: number;
   /** Quantos meses entram na média. */
   activeMonths: number;

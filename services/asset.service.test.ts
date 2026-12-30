@@ -62,6 +62,17 @@ describe("aportes por mês", () => {
     expect(summarizeContributions([sold], "2026-11").history.at(-1)).toMatchObject({ bought: 500, sold: 240 });
   });
 
+  it("comprar com o dinheiro de uma venda não é dinheiro novo: a média desconta as vendas", () => {
+    const sale = { id: "s", date: "2026-11-10", type: "sell" as const, quantity: 10, price: 78 };
+    const sold = asset("VALE3", "stock", [buy("2026-10-05", 10, 100), sale]);
+    const rebought = asset("ITUB4", "stock", [buy("2026-11-11", 10, 78)]);
+    // 1000 de fora em outubro; os 780 de novembro vieram da venda.
+    expect(summarizeContributions([sold, rebought], "2026-11")).toMatchObject({ total: 1780, average: 500 });
+    // Vender mais do que comprou no período não vira aporte negativo.
+    const old = asset("PETR4", "stock", [buy("2025-01-05", 10, 100), { ...sale, price: 200 }]);
+    expect(summarizeContributions([old], "2026-11").average).toBe(0);
+  });
+
   it("antes da primeira operação não há média", () => {
     expect(summarizeContributions(assets, "2026-08")).toMatchObject({ activeMonths: 0, average: 0, total: 0 });
   });

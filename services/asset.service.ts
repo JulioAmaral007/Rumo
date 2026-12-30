@@ -283,7 +283,8 @@ const CONTRIBUTION_MONTHS = 12;
 
 /**
  * Quanto se comprou por mês nos 12 meses até `month`, de todas as operações de todos os ativos. É o ritmo de
- * aporte: o que o dinheiro guardado recebeu não entra, porque ali só se anota o saldo.
+ * aporte: o que o dinheiro guardado recebeu não entra, porque ali só se anota o saldo. A média desconta as vendas:
+ * comprar um ativo com o dinheiro da venda de outro não é dinheiro novo.
  */
 export function summarizeContributions(assets: Asset[], month: MonthKey): ContributionSummary {
   const bought = new Map<MonthKey, number>();
@@ -304,6 +305,7 @@ export function summarizeContributions(assets: Asset[], month: MonthKey): Contri
     return { month: key, bought: round2(bought.get(key) ?? 0), sold: round2(sold.get(key) ?? 0) };
   });
   const total = sum(history, (item) => item.bought);
+  const newMoney = Math.max(0, total - sum(history, (item) => item.sold));
 
   // Antes da primeira operação não havia o que aportar: esses meses não puxam a média para baixo.
   const windowStart = history[0].month;
@@ -317,7 +319,7 @@ export function summarizeContributions(assets: Asset[], month: MonthKey): Contri
     month,
     history,
     total,
-    average: activeMonths > 0 ? round2(total / activeMonths) : 0,
+    average: activeMonths > 0 ? round2(newMoney / activeMonths) : 0,
     activeMonths,
     buyingMonths: history.filter((item) => item.bought > 0).length,
     streak,
