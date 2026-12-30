@@ -484,6 +484,16 @@ describe("averageSingleTotal", () => {
     expect(averageSingleTotal(expenses, "2026-12")).toBe(150);
   });
 
+  it("não conta os meses de antes do primeiro gasto no app", () => {
+    expect(averageSingleTotal([single("a", "2026-12", 600)], "2026-12")).toBe(600);
+    expect(averageSingleTotal([single("a", "2026-12", 600)], "2027-01")).toBe(300);
+    // Uma parcela de antes de usar o app não prova que os avulsos daqueles meses estavam sendo anotados.
+    const phone: Expense = { ...single("p", "2026-08", 100), kind: "installment", amount: 100, installments: 10 };
+    expect(averageSingleTotal([single("a", "2026-12", 600), phone], "2026-12")).toBe(600);
+    // Um avulso só no mês que vem ainda não entra.
+    expect(averageSingleTotal([single("a", "2027-01", 600)], "2026-12")).toBe(0);
+  });
+
   it("sem avulsos a média é zero", () => {
     expect(averageSingleTotal([], "2026-12")).toBe(0);
   });

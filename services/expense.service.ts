@@ -261,11 +261,31 @@ export async function undoRemoval({ id, endMonth, deletedAt }: RemovalSnapshot):
 /** Quantos meses entram na média dos avulsos: o suficiente para um mês atípico não mandar, sem olhar longe demais. */
 const SINGLE_AVERAGE_MONTHS = 6;
 
-/** O gasto médio com avulsos nos meses até `month` (inclusive), contando os meses sem avulso como zero. */
+/**
+ * O primeiro mês com gastos no app. Os parcelados não contam: uma compra já em andamento é cadastrada com o mês da
+ * primeira parcela, que pode ser de antes de a pessoa usar o app.
+ */
+function getFirstTrackedMonth(expenses: Expense[]): MonthKey | null {
+  return (
+    expenses
+      .filter((expense) => !expense.deletedAt && expense.kind !== "installment")
+      .map((expense) => expense.startMonth)
+      .sort()[0] ?? null
+  );
+}
+
+/**
+ * O gasto médio com avulsos nos até 6 meses que terminam em `month` (inclusive). Um mês sem avulso conta como zero, mas
+ * só desde o primeiro com gastos no app: os anteriores não são meses sem gasto, são meses sem registro.
+ */
 export function averageSingleTotal(expenses: Expense[], month: MonthKey): number {
+  const first = getFirstTrackedMonth(expenses);
+  if (first === null || first > month) return 0;
+
+  const months = Math.min(SINGLE_AVERAGE_MONTHS, monthsBetween(first, month) + 1);
   let total = 0;
-  for (let offset = 0; offset < SINGLE_AVERAGE_MONTHS; offset++) {
+  for (let offset = 0; offset < months; offset++) {
     total += summarizeMonth(expenses, shiftMonth(month, -offset)).singleTotal;
   }
-  return round2(total / SINGLE_AVERAGE_MONTHS);
+  return round2(total / months);
 }

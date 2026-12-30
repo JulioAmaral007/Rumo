@@ -68,7 +68,7 @@ interface FreedomCardProps {
   /** Cada gasto fixo e cada parcela que segue depois do mês: as linhas da escada. */
   fixedBills: FreedomBill[];
   installmentBills: FreedomBill[];
-  /** O gasto médio com avulsos nos últimos 6 meses. */
+  /** O gasto médio com avulsos por mês (até 6 meses, desde o primeiro com gastos). */
   singleAverage: number;
   netWorth: number;
   /** O dinheiro novo posto em ativos por mês, em média: as compras menos as vendas. */
@@ -92,7 +92,7 @@ export const FreedomCard = memo(function FreedomCard(props: FreedomCardProps) {
   const isAll = scope === "all";
   const monthly = isAll ? getCurrentStandard({ fixedMonthly, installmentMonthly, singleAverage }) : fixedMonthly;
   const freedom = useMemo(() => getFinancialFreedom({ monthly, netWorth, rate }), [monthly, netWorth, rate]);
-  // As contas: os avulsos entram como uma só, a média dos últimos 6 meses.
+  // As contas: os avulsos entram como uma só, a média por mês.
   const bills = useMemo<FreedomBill[]>(() => {
     if (scope === "fixed") return fixedBills;
     const list = [...fixedBills, ...installmentBills];
@@ -151,7 +151,8 @@ export const FreedomCard = memo(function FreedomCard(props: FreedomCardProps) {
             <SegmentedControl options={SCOPE_OPTIONS} value={scope} onChange={setScope} aria-label="Quais gastos contar" />
             {isAll && (
               <p className="text-[12.5px] text-muted">
-                Fixos, parcelas que seguem depois de {monthName(month)} e a média de avulsos dos últimos 6 meses.
+                Fixos, parcelas que seguem depois de {monthName(month)} e a média mensal de avulsos (até 6 meses,
+                desde o primeiro com gastos no app).
               </p>
             )}
           </div>
