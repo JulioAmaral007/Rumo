@@ -7,7 +7,7 @@ import type { AssetResults, ResultTotal } from "@/types/portfolio-analysis";
 
 import { CLASS_INFO, formatQuantity, formatShareExact, INTERNATIONAL_KIND_INFO } from "./asset-format";
 import { CLASS_ICONS } from "./asset-icons";
-import { NarrowDividends, NarrowResult, ResultCells, ROW_GRID } from "./asset-result-cells";
+import { NarrowDividends, NarrowResult, PriceCell, ResultCells, ROW_GRID } from "./asset-result-cells";
 import { FoldButton, FoldPanel } from "./fold";
 import { SoldAssets } from "./sold-assets";
 
@@ -39,10 +39,12 @@ interface RowProps {
 }
 
 function PositionRow({ position, result, isLoading, onOpen }: RowProps) {
-  const { asset, quantity, averagePrice, value, priceSource } = position;
+  const { asset, quantity, averagePrice, price, value, priceSource } = position;
   const hasPrice = priceSource !== "cost";
   const paid = `${formatQuantity(quantity)} × ${formatCurrencyBRL(averagePrice)}`;
   const detail = describeAsset(position);
+  // Sem preço atual o aviso já está na linha: repetir o preço médio como se fosse o de hoje enganaria.
+  const currentPrice = hasPrice ? `Preço atual ${formatCurrencyBRL(price)}` : null;
   return (
     <li className="border-t border-line">
       <button
@@ -57,11 +59,16 @@ function PositionRow({ position, result, isLoading, onOpen }: RowProps) {
             <span className="truncate text-[15px] font-bold text-ink">{asset.ticker}</span>
             {detail && <span className="text-[13px] leading-tight text-muted">{detail}</span>}
             <span className="money text-[12.5px] text-muted @4xl:hidden">{paid}</span>
+            {currentPrice && <span className="money text-[12.5px] text-muted @4xl:hidden">{currentPrice}</span>}
             <NarrowDividends result={result} isLoading={isLoading} />
           </span>
         </span>
 
-        <span className="money hidden text-[15px] text-ink @4xl:block">{paid}</span>
+        <span className="money hidden text-[15px] text-ink @4xl:block">
+          {paid}
+          {currentPrice && <span className="block text-[12.5px] text-muted @5xl:hidden">{currentPrice}</span>}
+        </span>
+        <PriceCell price={price} hasPrice={hasPrice} />
 
         <span className="text-right">
           <span className="money block text-[15px] font-bold text-ink">{formatCurrencyBRL(value)}</span>
@@ -146,6 +153,7 @@ export function AssetTable({ summary, netWorth, results, isLoading, onOpen }: As
       <div aria-hidden className={cn(ROW_GRID, "hidden pb-2.5 text-[13px] text-muted @4xl:grid")}>
         <span>Ativo</span>
         <span>Quantidade e preço médio</span>
+        <span className="hidden text-right @5xl:block">Preço atual</span>
         <span className="text-right">Vale hoje</span>
         <span className="text-right">No preço</span>
         <span className="text-right">Proventos</span>
@@ -173,6 +181,7 @@ export function AssetTable({ summary, netWorth, results, isLoading, onOpen }: As
             <NarrowDividends result={results.open} isLoading={isLoading} />
           </span>
           <span className="money hidden @4xl:block">Pagou {formatCurrencyBRL(invested)}</span>
+          <PriceCell />
           <span className="text-right">
             <span className="money block">{formatCurrencyBRL(value)}</span>
             <NarrowResult result={results.open} isLoading={isLoading} />

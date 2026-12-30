@@ -6,7 +6,7 @@ import type { Asset } from "@/types/asset";
 import type { AssetResults, ResultTotal } from "@/types/portfolio-analysis";
 
 import { CLASS_INFO, formatSigned } from "./asset-format";
-import { NarrowDividends, NarrowResult, ResultCells, ROW_GRID } from "./asset-result-cells";
+import { NarrowDividends, NarrowResult, PriceCell, ResultCells, ROW_GRID } from "./asset-result-cells";
 import { FoldButton, FoldPanel } from "./fold";
 
 function SoldRow({ asset, result, isLoading, onOpen }: { asset: Asset; result: ResultTotal; isLoading: boolean; onOpen: (id: string) => void }) {
@@ -28,6 +28,7 @@ function SoldRow({ asset, result, isLoading, onOpen }: { asset: Asset; result: R
           </span>
         </span>
         <span className="money hidden text-[15px] text-muted @4xl:block">{bought}</span>
+        <PriceCell />
         {/* Não vale mais nada: a coluna do valor fica vazia. */}
         <span className="text-right">
           <NarrowResult result={result} isLoading={isLoading} />

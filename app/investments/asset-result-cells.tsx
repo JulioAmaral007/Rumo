@@ -6,10 +6,11 @@ import { formatChange, formatSigned } from "./asset-format";
 /**
  * As colunas da tabela de "Ativos". Estreita, cada linha tem o nome à esquerda e os valores à direita; a partir de um card
  * largo (`@4xl`, container query do card) vira tabela: ativo, quantidade e preço médio, valor, ganho no preço, proventos,
- * resultado e em %. A barrinha entra quando ainda sobra largura (`@6xl`).
+ * resultado e em %. O preço atual ganha coluna própria a partir de `@5xl` (antes dela é uma linha sob o que se pagou), e a
+ * barrinha entra quando ainda sobra largura (`@6xl`).
  */
 export const ROW_GRID =
-  "grid items-center gap-x-4 grid-cols-[minmax(0,1fr)_auto] @4xl:grid-cols-[minmax(0,22fr)_minmax(0,17fr)_minmax(0,12fr)_minmax(0,12fr)_minmax(0,11fr)_minmax(0,12fr)_minmax(0,8fr)] @6xl:grid-cols-[minmax(0,22fr)_minmax(0,17fr)_minmax(0,12fr)_minmax(0,12fr)_minmax(0,11fr)_minmax(0,12fr)_minmax(0,8fr)_minmax(0,14fr)]";
+  "grid items-center gap-x-4 grid-cols-[minmax(0,1fr)_auto] @4xl:grid-cols-[minmax(0,22fr)_minmax(0,17fr)_minmax(0,12fr)_minmax(0,12fr)_minmax(0,11fr)_minmax(0,12fr)_minmax(0,8fr)] @5xl:grid-cols-[minmax(0,20fr)_minmax(0,16fr)_minmax(0,11fr)_minmax(0,11fr)_minmax(0,11fr)_minmax(0,10fr)_minmax(0,11fr)_minmax(0,7fr)] @6xl:grid-cols-[minmax(0,20fr)_minmax(0,16fr)_minmax(0,11fr)_minmax(0,11fr)_minmax(0,11fr)_minmax(0,10fr)_minmax(0,11fr)_minmax(0,7fr)_minmax(0,12fr)]";
 
 /** O que ainda não chegou ou não dá para saber: zero pareceria um resultado. */
 const UNKNOWN = "—";
@@ -29,6 +30,15 @@ function ResultBar({ share }: { share: number | null }) {
         />
       )}
       <span className="absolute -inset-y-1 left-[calc(50%-1px)] w-0.5 bg-faint" />
+    </span>
+  );
+}
+
+/** O preço atual de uma cota ou unidade, na coluna própria. Sem `price` (total e vendidos) só guarda o lugar dela. */
+export function PriceCell({ price, hasPrice = true }: { price?: number; hasPrice?: boolean }) {
+  return (
+    <span className={cn("money hidden text-right text-[15px] @5xl:block", hasPrice ? "text-ink" : "text-faint")}>
+      {price !== undefined && (hasPrice ? formatCurrencyBRL(price) : UNKNOWN)}
     </span>
   );
 }
