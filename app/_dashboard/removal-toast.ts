@@ -1,6 +1,6 @@
 import { toast } from "sonner";
 
-/** Aviso de remoção/encerramento com "Desfazer". */
+/** Aviso com "Desfazer": remoção, encerramento ou várias contas marcadas de uma vez. */
 export function showRemovalToast<T>(
   message: string,
   snapshot: T,

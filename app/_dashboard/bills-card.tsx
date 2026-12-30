@@ -13,6 +13,7 @@ import type { MonthBalance } from "@/types/income";
 import type { SurplusPlan } from "@/types/overview";
 
 import { BillGroup } from "./bill-group";
+import { MarkAllPaid } from "./mark-all-paid";
 import { SalaryBar } from "./salary-bar";
 import { SurplusColumn, describeStage, getSinglesTitle } from "./surplus-column";
 
@@ -89,15 +90,18 @@ export function BillsCard(props: BillsCardProps) {
         }
         aside={
           !isEmpty && (
-            <div className="flex flex-col sm:items-end sm:text-right">
-              <span className="text-[15px] font-bold text-ink">
-                {paid} de {occurrences.length} contas pagas
-              </span>
-              <span className="text-[14px] text-muted">
-                {summary.remainingTotal > 0
-                  ? `Faltam ${formatCurrencyBRL(summary.remainingTotal)} até ${dayMonthLabel(getDueDate(summary.month))}`
-                  : "Tudo pago"}
-              </span>
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+              <div className="flex flex-col sm:items-end sm:text-right">
+                <span className="text-[15px] font-bold text-ink">
+                  {paid} de {occurrences.length} contas pagas
+                </span>
+                <span className="text-[14px] text-muted">
+                  {summary.remainingTotal > 0
+                    ? `Faltam ${formatCurrencyBRL(summary.remainingTotal)} até ${dayMonthLabel(getDueDate(summary.month))}`
+                    : "Tudo pago"}
+                </span>
+              </div>
+              <MarkAllPaid month={summary.month} occurrences={occurrences} />
             </div>
           )
         }
