@@ -6,7 +6,7 @@
 /** `null` vira célula vazia. */
 export type CsvCell = string | number | null;
 
-const numberFormat = new Intl.NumberFormat("pt-BR", { useGrouping: false, maximumFractionDigits: 6 });
+const numberFormat = new Intl.NumberFormat("pt-BR", { useGrouping: false, maximumFractionDigits: 8 });
 
 /** Um texto que começa assim seria lido como fórmula pela planilha. */
 const FORMULA_START = /^[=+\-@\t\r]/;

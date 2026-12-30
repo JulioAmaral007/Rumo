@@ -7,10 +7,9 @@ import { FormField } from "@/components/forms/form-field";
 import { CurrencyInput } from "@/components/ui/currency-input";
 import { DatePicker } from "@/components/ui/date-picker";
 import { Input } from "@/components/ui/input";
+import { parseQuantity } from "@/lib/decimal";
 import { isDateValue, todayDateValue } from "@/lib/month";
 import { parseCurrencyInput } from "@/lib/utils";
-
-import { parseQuantity } from "./asset-format";
 
 /** Os campos de uma compra ou venda, ainda como texto. */
 export const operationFieldsSchema = z.object({

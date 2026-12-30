@@ -32,7 +32,9 @@ import type { DividendEvent, Quote } from "@/types/market";
 import type { MonthKey } from "@/types/month";
 
 /** Frações do Tesouro têm duas casas; o resto da soma de decimais é lixo de ponto flutuante. */
-const roundQuantity = (quantity: number) => Math.round(quantity * 1e6) / 1e6;
+/** Oito casas, como as corretoras de cripto: com menos, uma fração pequena de Bitcoin perdia valor na conta. */
+const QUANTITY_SCALE = 1e8;
+const roundQuantity = (quantity: number) => Math.round(quantity * QUANTITY_SCALE) / QUANTITY_SCALE;
 
 /** Por data; no mesmo dia, a compra vem antes da venda. */
 export function sortOperations(operations: Operation[]): Operation[] {

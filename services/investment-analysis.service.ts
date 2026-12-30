@@ -68,7 +68,7 @@ const changeFormat = new Intl.NumberFormat("pt-BR", {
   maximumFractionDigits: 1,
   signDisplay: "exceptZero",
 });
-const quantityFormat = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 6 });
+const quantityFormat = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 8 });
 const numberFormat = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 2 });
 
 const money = (value: number) => plain(moneyFormat.format(value));

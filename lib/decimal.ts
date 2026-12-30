@@ -7,6 +7,16 @@ export function parseDecimal(text: string): number | null {
   return decimalInput.test(normalized) ? Number(normalized) : Number.NaN;
 }
 
+/**
+ * Uma quantidade de ativo: aceita "1.000", "0,35", "0.35" e "0.350". O ponto antes de três algarismos separa milhares,
+ * menos quando o número começa com zero: "0.350" é uma fração, não 350.
+ */
+export function parseQuantity(text: string): number {
+  const trimmed = text.trim();
+  const isGrouped = /^[1-9]\d{0,2}(\.\d{3})+(,\d+)?$/.test(trimmed);
+  return Number((isGrouped ? trimmed.replaceAll(".", "") : trimmed).replace(",", "."));
+}
+
 const plain = [1, 2].map(
   (digits) => new Intl.NumberFormat("pt-BR", { maximumFractionDigits: digits, useGrouping: false })
 );

@@ -50,7 +50,8 @@ export function isPricedInDollars({ assetClass, internationalKind }: Pick<Asset,
   return assetClass === "international" && internationalKind !== "bdr";
 }
 
-const quantityFormat =new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 6 });
+/** Oito casas: a menor fração de um Bitcoin. */
+const quantityFormat = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 8 });
 export const formatQuantity = (quantity: number) => quantityFormat.format(quantity);
 
 /** Como cada classe chama o que se compra: uma ação, uma cota de fundo, um título. */
@@ -67,13 +68,6 @@ const UNIT_NAMES: Record<AssetClass, { one: string; many: string }> = {
 export function formatUnits(assetClass: AssetClass, quantity: number): string {
   const { one, many } = UNIT_NAMES[assetClass];
   return `${formatQuantity(quantity)} ${quantity === 1 ? one : many}`;
-}
-
-/** Aceita "1.000", "0,35" e "0.35". */
-export function parseQuantity(value: string): number {
-  const text = value.trim();
-  const isGrouped = /^\d{1,3}(\.\d{3})+(,\d+)?$/.test(text);
-  return Number((isGrouped ? text.replaceAll(".", "") : text).replace(",", "."));
 }
 
 const rateFormat = new Intl.NumberFormat("pt-BR", {

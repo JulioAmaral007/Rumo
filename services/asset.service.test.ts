@@ -8,6 +8,7 @@ import {
   previewOperation,
   previewWealth,
   summarizeAssets,
+  getHolding,
   summarizeContributions,
 } from "@/services/asset.service";
 import type { AllocationCheck, Asset, AssetClass, AssetPosition, AssetSummary } from "@/types/asset";
@@ -62,6 +63,14 @@ describe("aportes por mês", () => {
 
   it("antes da primeira operação não há média", () => {
     expect(summarizeContributions(assets, "2026-08")).toMatchObject({ activeMonths: 0, average: 0, total: 0 });
+  });
+});
+
+describe("posição", () => {
+  it("guarda as oito casas de uma fração de cripto", () => {
+    const { quantity, cost } = getHolding([buy("2026-12-01", 0.00012345, 500_000)]);
+    expect(quantity).toBe(0.00012345);
+    expect(quantity * 500_000).toBeCloseTo(cost, 6);
   });
 });
 
