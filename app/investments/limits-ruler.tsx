@@ -1,3 +1,6 @@
+import { Check } from "lucide-react";
+
+import { cn } from "@/lib/utils";
 import { STALE_PRICE_DAYS } from "@/services/asset.service";
 import type { AllocationCheck, OutdatedPrices } from "@/types/asset";
 import type { ReserveCheck } from "@/types/overview";
@@ -20,11 +23,17 @@ export interface RulerRow {
   position: number;
   /** Num piso a faixa permitida fica à direita do limite; num teto, à esquerda. */
   isMin: boolean;
+  isOk: boolean;
 }
 
-/** O desvio sempre com sinal, arredondado para longe do limite: nunca "+0,0 pp" fora dele. */
-function formatDeviation(amount: number, unit: string): string {
-  const rounded = Math.ceil(Math.abs(amount) * 10 - 1e-6) / 10;
+/**
+ * A distância até o limite, sempre com sinal. Fora dele, arredonda para longe (nunca "+0,0 pp"); dentro, para o mais
+ * próximo, como a fatia escrita ao lado do nome.
+ */
+function formatDeviation(amount: number, unit: string, isOk: boolean): string {
+  const tenths = Math.abs(amount) * 10;
+  const rounded = (isOk ? Math.round(tenths) : Math.ceil(tenths - 1e-6)) / 10;
+  if (rounded === 0) return "no limite";
   return `${amount > 0 ? "+" : "−"}${oneDecimal.format(rounded)} ${unit}`;
 }
 
@@ -39,51 +48,47 @@ function formatMonths(months: number): string {
 }
 
 function toRow(check: AllocationCheck): RulerRow {
-  const { id, label, kind, limit, share, offenders } = check;
+  const { id, label, kind, limit, share, isOk, offenders } = check;
+  // Nos limites por ativo, a fatia é a do maior deles: sem dizer isso, pareceria a soma.
+  const isBiggest = (id === "single-stock" || id === "single-fii") && isOk && share > 0;
   return {
     id,
     name: offenders.length > 0 ? listFormat.format(offenders.map((offender) => offender.ticker)) : label,
-    detail: `${formatLimitShare(share, kind, false)}, ${limitWord(kind)} ${formatShareExact(limit)}`,
-    delta: formatDeviation((share - limit) * 100, "pp"),
+    detail: `${isBiggest ? "maior " : ""}${formatLimitShare(share, kind, isOk)}, ${limitWord(kind)} ${formatShareExact(limit)}`,
+    delta: formatDeviation((share - limit) * 100, "pp", isOk),
     position: clampPosition(share / limit),
     isMin: kind === "min",
+    isOk,
   };
 }
 
-function toReserveRow({ months, floorMonths }: ReserveCheck): RulerRow {
+function toReserveRow({ months, floorMonths, isOk }: ReserveCheck): RulerRow {
   return {
     id: "reserve",
     name: "Reserva",
     detail: `${formatMonths(months)}, mínimo ${floorMonths}`,
-    delta: formatDeviation(months - floorMonths, "meses"),
+    delta: formatDeviation(months - floorMonths, "meses", isOk),
     position: clampPosition(months / floorMonths),
     isMin: true,
+    isOk,
   };
 }
 
-/** Só o que está fora, do mais longe do limite ao mais perto. */
+/** Todos os limites: os que estão fora, do mais longe ao mais perto, e depois os cumpridos, do mais perto de estourar. */
 export function getRulerRows(checks: AllocationCheck[], reserveCheck: ReserveCheck | null): RulerRow[] {
-  const rows = checks.filter((check) => !check.isOk).map(toRow);
-  if (reserveCheck && !reserveCheck.isOk) rows.push(toReserveRow(reserveCheck));
-  return rows.sort((a, b) => Math.abs(b.position - CENTER) - Math.abs(a.position - CENTER));
+  const rows = checks.map(toRow);
+  if (reserveCheck) rows.push(toReserveRow(reserveCheck));
+  const distance = (row: RulerRow) => Math.abs(row.position - CENTER);
+  return rows.sort((a, b) => {
+    if (a.isOk !== b.isOk) return a.isOk ? 1 : -1;
+    return a.isOk ? distance(a) - distance(b) : distance(b) - distance(a);
+  });
 }
 
-/** Os limites cumpridos e o ouro que fica de fora, num parágrafo. `null` sem nada a dizer. */
-export function describeInside(checks: AllocationCheck[], reserveCheck: ReserveCheck | null): string | null {
-  const inside = checks
-    .filter((check) => check.isOk)
-    .map(
-      ({ label, kind, limit, share }) =>
-        `${label.charAt(0).toLowerCase()}${label.slice(1)} (${formatLimitShare(share, kind, true)}, ${limitWord(kind)} ${formatShareExact(limit)})`
-    );
-  if (reserveCheck?.isOk) inside.unshift(`reserva (${formatMonths(reserveCheck.months)}, mínimo ${reserveCheck.floorMonths})`);
+/** O ouro que fica fora do piso dos internacionais, com a fatia de cada. `null` sem ouro. */
+export function describeGold(checks: AllocationCheck[]): string | null {
   const gold = checks.flatMap((check) => check.excluded).map((item) => `${item.ticker}, ${formatShareExact(item.share)} do patrimônio`);
-
-  const sentences = [
-    inside.length > 0 ? `Dentro do limite: ${listFormat.format(inside)}.` : null,
-    gold.length > 0 ? `O ouro fica fora da conta: ${listFormat.format(gold)}.` : null,
-  ].filter((sentence): sentence is string => sentence !== null);
-  return sentences.length > 0 ? sentences.join(" ") : null;
+  return gold.length > 0 ? `O ouro fica fora da conta dos internacionais: ${listFormat.format(gold)}.` : null;
 }
 
 /** Os limites são tão bons quanto os preços: o que não está atualizado é dito, com o nome. */
@@ -96,12 +101,12 @@ export function describeOutdated(outdated: OutdatedPrices, isLoading: boolean): 
   ].filter((warning): warning is string => warning !== null);
 }
 
-/** Uma régua por limite fora, todas centradas no próprio limite: a parte verde é onde o ponto deveria estar. */
+/** Uma régua por limite, todas centradas no próprio limite: a parte verde é onde o ponto deve estar. */
 export function RulerLine({ row }: { row: RulerRow }) {
   const low = Math.min(row.position, CENTER);
   const width = Math.abs(row.position - CENTER);
   return (
-    <li className="grid min-h-16 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-[18px] border-t border-line py-2.5 @md:grid-cols-[minmax(0,150px)_minmax(0,1fr)_92px] @md:py-0">
+    <li className="relative grid min-h-16 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-[18px] border-t border-line py-2.5 @md:grid-cols-[minmax(0,150px)_minmax(0,1fr)_104px] @md:py-0">
       <span className="flex min-w-0 flex-col">
         <span className="text-[15px] font-semibold text-ink">{row.name}</span>
         <span className="text-[13px] text-muted">{row.detail}</span>
@@ -109,14 +114,28 @@ export function RulerLine({ row }: { row: RulerRow }) {
       <div aria-hidden className="relative order-last col-span-2 h-7 @md:order-none @md:col-span-1">
         <div className="absolute inset-x-0 top-2.5 h-2 rounded-full bg-track" />
         <div className={`absolute top-2.5 h-2 w-1/2 rounded-full bg-chart-soft/60 ${row.isMin ? "left-1/2" : "left-0"}`} />
-        <div className="absolute top-3 h-1 bg-bad motion-size" style={{ left: `${low}%`, width: `${width}%` }} />
+        {!row.isOk && (
+          <div className="absolute top-3 h-1 bg-bad motion-size" style={{ left: `${low}%`, width: `${width}%` }} />
+        )}
         <div className="absolute inset-y-px left-[calc(50%-1.5px)] w-[3px] rounded-sm bg-ink" />
         <div
-          className="absolute top-[5px] box-border size-[18px] rounded-full border-[3px] border-surface bg-bad motion-size"
+          className={cn(
+            "absolute top-[5px] box-border size-[18px] rounded-full border-[3px] border-surface motion-size",
+            row.isOk ? "bg-surplus" : "bg-bad"
+          )}
           style={{ left: `clamp(0px, calc(${row.position}% - 9px), calc(100% - 18px))` }}
         />
       </div>
-      <strong className="money text-right text-[15px] whitespace-nowrap text-bad">{row.delta}</strong>
+      <strong
+        className={cn(
+          "money flex items-center justify-end gap-1 text-[15px] whitespace-nowrap",
+          row.isOk ? "text-good" : "text-bad"
+        )}
+      >
+        {row.isOk && <Check className="h-3.5 w-3.5 flex-none" aria-hidden />}
+        {row.delta}
+        <span className="sr-only">{row.isOk ? ", dentro do limite" : ", fora do limite"}</span>
+      </strong>
     </li>
   );
 }

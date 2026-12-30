@@ -30,7 +30,7 @@ export function InvestmentsSkeleton() {
 
         <SkeletonCard className="[grid-area:limits]">
           <SkeletonHeading />
-          <SkeletonRows count={5} />
+          <SkeletonRows count={7} />
         </SkeletonCard>
 
         <SkeletonCard className="gap-5 bg-deep [grid-area:work]">

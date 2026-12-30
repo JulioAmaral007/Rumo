@@ -10,7 +10,7 @@ import type { AllocationCheck, OutdatedPrices } from "@/types/asset";
 import type { ReserveCheck } from "@/types/overview";
 
 import { spellCount } from "./asset-format";
-import { describeInside, describeOutdated, getRulerRows, RulerLine } from "./limits-ruler";
+import { describeGold, describeOutdated, getRulerRows, RulerLine } from "./limits-ruler";
 
 function describeTitle(outside: number, isLoading: boolean): string {
   if (isLoading) return "Conferindo os preços";
@@ -41,15 +41,16 @@ export const LimitsCard = memo(function LimitsCard({
   className,
 }: LimitsCardProps) {
   const rows = useMemo(() => getRulerRows(checks, reserveCheck), [checks, reserveCheck]);
-  const inside = useMemo(() => describeInside(checks, reserveCheck), [checks, reserveCheck]);
+  const outside = rows.filter((row) => !row.isOk).length;
+  const gold = describeGold(checks);
   const warnings = describeOutdated(outdated, isLoadingQuotes);
 
   return (
     <Card id="limites" className={cn("@container flex flex-col gap-[18px]", className)}>
       <CardTitle
         icon={ShieldAlert}
-        title={describeTitle(rows.length, isLoadingQuotes)}
-        subtitle={rows.length > 0 ? "O traço no meio é o limite que você escolheu. A parte verde é onde o ponto deveria estar." : undefined}
+        title={describeTitle(outside, isLoadingQuotes)}
+        subtitle="O traço no meio é o limite que você escolheu. A parte verde é onde o ponto deve estar."
       />
 
       {warnings.length > 0 && (
@@ -63,15 +64,13 @@ export const LimitsCard = memo(function LimitsCard({
         </div>
       )}
 
-      {rows.length > 0 && (
-        <ul>
-          {rows.map((row) => (
-            <RulerLine key={row.id} row={row} />
-          ))}
-        </ul>
-      )}
+      <ul>
+        {rows.map((row) => (
+          <RulerLine key={row.id} row={row} />
+        ))}
+      </ul>
 
-      {inside && <p className="mt-auto text-[13px] text-muted">{inside}</p>}
+      {gold && <p className="mt-auto text-[13px] text-muted">{gold}</p>}
     </Card>
   );
 });
