@@ -23,6 +23,7 @@ import {
   getContinuingInstallments,
   getForecast,
   getOpenInstallmentsTotal,
+  setAllPaid,
   setPaid,
   sortByAmount,
   stopExpense,
@@ -62,6 +63,7 @@ vi.mock("@/repositories/database", () => ({
   },
   insertExpense: async () => {},
   updateExpense: async () => {},
+  updateExpenses: async () => {},
   upsertWorkDay: async () => {},
   deleteWorkDay: async () => {},
   saveWorkSettings: async () => {},
@@ -272,6 +274,33 @@ describe("contas pagas no dia 10 do mês seguinte", () => {
       getBalance(readIncome(), summarizeMonth(readAllExpenses(), "2026-11"), today).income;
     expect(balanceOn("2026-11-30")).toBe(21 * 192);
     expect(balanceOn("2026-12-01")).toBeNull();
+  });
+});
+
+describe("marcar todas as contas do mês", () => {
+  const paidIn = (month: string) => {
+    const { fixed, installments, singles } = summarizeMonth(readAllExpenses(), month);
+    return [...fixed, ...installments, ...singles].filter((occurrence) => occurrence.paid).map(({ expense }) => expense.name);
+  };
+
+  it("marca só o mês pedido e desfaz só as escolhidas", async () => {
+    await createExpense({ kind: "fixed", month: "2026-11", name: "Internet", amount: 100 });
+    await createExpense({ kind: "single", month: "2026-12", name: "Presente", amount: 80 });
+    const ids = readAllExpenses().map((expense) => expense.id);
+
+    await setAllPaid(ids, "2026-12", true);
+    expect(paidIn("2026-12")).toEqual(["Internet", "Presente"]);
+    expect(paidIn("2026-11")).toEqual([]);
+    expect(summarizeMonth(readAllExpenses(), "2026-12").remainingTotal).toBe(0);
+
+    await setAllPaid(ids.slice(1), "2026-12", false);
+    expect(paidIn("2026-12")).toEqual(["Internet"]);
+  });
+
+  it("não grava nada se um dos gastos não existe", async () => {
+    await createExpense({ kind: "fixed", month: "2026-11", name: "Internet", amount: 100 });
+    await expect(setAllPaid([only().id, "outro"], "2026-11", true)).rejects.toThrow();
+    expect(paidIn("2026-11")).toEqual([]);
   });
 });
 

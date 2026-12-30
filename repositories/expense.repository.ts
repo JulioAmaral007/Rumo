@@ -25,3 +25,19 @@ export async function updateExpense(id: string, change: (expense: Expense) => Ex
     () => database.updateExpense(next)
   );
 }
+
+/** A mesma mudança em vários gastos, gravada de uma vez. */
+export async function updateExpenses(ids: readonly string[], change: (expense: Expense) => Expense): Promise<void> {
+  const updatedAt = new Date().toISOString();
+  const changed = new Map<string, Expense>(
+    readAllExpenses()
+      .filter((expense) => ids.includes(expense.id))
+      .map((expense) => [expense.id, { ...change(expense), updatedAt }])
+  );
+  if (changed.size !== ids.length) throw new Error("Gasto não encontrado");
+
+  await dataStore.write(
+    (data) => ({ ...data, expenses: data.expenses.map((expense) => changed.get(expense.id) ?? expense) }),
+    () => database.updateExpenses([...changed.values()])
+  );
+}

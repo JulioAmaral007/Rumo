@@ -47,6 +47,20 @@ export async function setPaidAction(id: string, month: MonthKey, paid: boolean):
   }
 }
 
+export async function setAllPaidAction(
+  ids: readonly string[],
+  month: MonthKey,
+  paid: boolean
+): Promise<ExpenseActionState> {
+  try {
+    await expenseService.setAllPaid(ids, month, paid);
+    return {};
+  } catch (error: unknown) {
+    console.error("[action:setAllPaid]", error);
+    return { error: SAVE_ERROR };
+  }
+}
+
 export async function stopExpenseAction(id: string, month: MonthKey): Promise<RemovalActionState> {
   try {
     return { snapshot: await expenseService.stopExpense(id, month) };

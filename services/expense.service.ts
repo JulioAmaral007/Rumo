@@ -210,11 +210,18 @@ export async function editExpense(id: string, input: ExpenseEditInput): Promise<
   });
 }
 
+function withPaid(expense: Expense, month: MonthKey, paid: boolean): Expense {
+  const others = expense.paidMonths.filter((key) => key !== month);
+  return { ...expense, paidMonths: paid ? [...others, month] : others };
+}
+
 export async function setPaid(id: string, month: MonthKey, paid: boolean): Promise<void> {
-  await expenseRepository.updateExpense(id, (expense) => {
-    const others = expense.paidMonths.filter((key) => key !== month);
-    return { ...expense, paidMonths: paid ? [...others, month] : others };
-  });
+  await expenseRepository.updateExpense(id, (expense) => withPaid(expense, month, paid));
+}
+
+/** Marca (ou desmarca) várias contas do mês de uma vez. */
+export async function setAllPaid(ids: readonly string[], month: MonthKey, paid: boolean): Promise<void> {
+  await expenseRepository.updateExpenses(ids, (expense) => withPaid(expense, month, paid));
 }
 
 function findExpense(id: string): Expense {

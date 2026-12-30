@@ -295,6 +295,11 @@ export async function updateExpense(expense: Expense): Promise<void> {
   if (data.length === 0) throw new Error("Gasto não encontrado no banco");
 }
 
+/** Vários gastos já existentes numa requisição só: ou todos mudam, ou nenhum. */
+export async function updateExpenses(expenses: Expense[]): Promise<void> {
+  assertSaved(await createClient().from("expenses").upsert(expenses.map(fromExpense)));
+}
+
 export async function upsertWorkDay(date: string, entry: DayEntry): Promise<void> {
   assertSaved(
     await createClient().from("work_days").upsert(fromDayEntry(date, entry), { onConflict: "user_id,day" })
