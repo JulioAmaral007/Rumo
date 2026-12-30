@@ -7,7 +7,7 @@ import type { AssetResults, ResultTotal } from "@/types/portfolio-analysis";
 
 import { CLASS_INFO, formatQuantity, formatShareExact, INTERNATIONAL_KIND_INFO } from "./asset-format";
 import { CLASS_ICONS } from "./asset-icons";
-import { NarrowDividends, NarrowResult, PriceCell, ResultCells, ROW_GRID } from "./asset-result-cells";
+import { NarrowDividends, NarrowResult, PriceCell, ResultCells, ROW_GRID, ShareCell } from "./asset-result-cells";
 import { FoldButton, FoldPanel } from "./fold";
 import { SoldAssets } from "./sold-assets";
 
@@ -33,12 +33,14 @@ function describeAsset({ asset, priceSource }: AssetPosition): string | null {
 
 interface RowProps {
   position: AssetPosition;
+  /** O peso no patrimônio (ativos e reserva). */
+  share: number;
   result: ResultTotal;
   isLoading: boolean;
   onOpen: (id: string) => void;
 }
 
-function PositionRow({ position, result, isLoading, onOpen }: RowProps) {
+function PositionRow({ position, share, result, isLoading, onOpen }: RowProps) {
   const { asset, quantity, averagePrice, price, value, priceSource } = position;
   const hasPrice = priceSource !== "cost";
   const paid = `${formatQuantity(quantity)} × ${formatCurrencyBRL(averagePrice)}`;
@@ -57,7 +59,13 @@ function PositionRow({ position, result, isLoading, onOpen }: RowProps) {
           <span aria-hidden className={cn("size-2.5 flex-none rounded-[3px]", CLASS_INFO[asset.assetClass].color)} />
           <span className="flex min-w-0 flex-col">
             <span className="truncate text-[15px] font-bold text-ink">{asset.ticker}</span>
-            {detail && <span className="text-[13px] leading-tight text-muted">{detail}</span>}
+            <span className="text-[13px] leading-tight text-muted">
+              {detail}
+              <span className="@6xl:hidden">
+                {detail && ", "}
+                {formatShareExact(share)} do patrimônio
+              </span>
+            </span>
             <span className="money text-[12.5px] text-muted @4xl:hidden">{paid}</span>
             {currentPrice && <span className="money text-[12.5px] text-muted @4xl:hidden">{currentPrice}</span>}
             <NarrowDividends result={result} isLoading={isLoading} />
@@ -75,6 +83,7 @@ function PositionRow({ position, result, isLoading, onOpen }: RowProps) {
           {/* Estreito, o resultado fica embaixo do valor; na tabela larga ele tem colunas próprias. */}
           <NarrowResult result={result} hasPrice={hasPrice} isLoading={isLoading} />
         </span>
+        <ShareCell share={share} />
 
         <ResultCells result={result} hasPrice={hasPrice} isLoading={isLoading} />
         <span className="sr-only">, ver e editar</span>
@@ -116,7 +125,14 @@ function Group({ group, netWorth, results, isLoading, isCollapsed, onToggle, onO
             .map((position) => {
               const result = results.byId.get(position.asset.id);
               return result ? (
-                <PositionRow key={position.asset.id} position={position} result={result} isLoading={isLoading} onOpen={onOpen} />
+                <PositionRow
+                  key={position.asset.id}
+                  position={position}
+                  share={netWorth > 0 ? position.value / netWorth : 0}
+                  result={result}
+                  isLoading={isLoading}
+                  onOpen={onOpen}
+                />
               ) : null;
             })}
         </ul>
@@ -155,11 +171,11 @@ export function AssetTable({ summary, netWorth, results, isLoading, onOpen }: As
         <span>Quantidade e preço médio</span>
         <span className="hidden text-right @5xl:block">Preço atual</span>
         <span className="text-right">Vale hoje</span>
+        <span className="hidden text-right @6xl:block">% do patrimônio</span>
         <span className="text-right">No preço</span>
         <span className="text-right">Proventos</span>
         <span className="text-right">Resultado</span>
         <span className="text-right">Em %</span>
-        <span className="hidden text-center @6xl:block">−50% a +50%</span>
       </div>
       {groups.map((group) => (
         <Group
@@ -186,7 +202,8 @@ export function AssetTable({ summary, netWorth, results, isLoading, onOpen }: As
             <span className="money block">{formatCurrencyBRL(value)}</span>
             <NarrowResult result={results.open} isLoading={isLoading} />
           </span>
-          <ResultCells result={results.open} isLoading={isLoading} hasBar={false} />
+          <ShareCell share={netWorth > 0 ? value / netWorth : 0} />
+          <ResultCells result={results.open} isLoading={isLoading} />
         </div>
       )}
       {closed.length > 0 && <SoldAssets assets={closed} results={results} isLoading={isLoading} onOpen={onOpen} />}

@@ -6,7 +6,7 @@ import type { Asset } from "@/types/asset";
 import type { AssetResults, ResultTotal } from "@/types/portfolio-analysis";
 
 import { CLASS_INFO, formatSigned } from "./asset-format";
-import { NarrowDividends, NarrowResult, PriceCell, ResultCells, ROW_GRID } from "./asset-result-cells";
+import { NarrowDividends, NarrowResult, PriceCell, ResultCells, ROW_GRID, ShareCell } from "./asset-result-cells";
 import { FoldButton, FoldPanel } from "./fold";
 
 function SoldRow({ asset, result, isLoading, onOpen }: { asset: Asset; result: ResultTotal; isLoading: boolean; onOpen: (id: string) => void }) {
@@ -33,6 +33,7 @@ function SoldRow({ asset, result, isLoading, onOpen }: { asset: Asset; result: R
         <span className="text-right">
           <NarrowResult result={result} isLoading={isLoading} />
         </span>
+        <ShareCell />
         <ResultCells result={result} isLoading={isLoading} />
         <span className="sr-only">, vendido, ver e editar</span>
       </button>
