@@ -60,6 +60,21 @@ export function getHolding(operations: Operation[], until?: string): Holding {
   return { quantity: Math.max(0, quantity), cost };
 }
 
+/** A data da compra que abriu a posição de hoje: vender tudo e comprar de novo recomeça a contagem. `null` sem posição. */
+export function getPositionStart(operations: Operation[]): string | null {
+  let quantity = 0;
+  let start: string | null = null;
+  for (const operation of sortOperations(operations)) {
+    if (operation.type === "buy") {
+      if (quantity <= 0) start = operation.date;
+      quantity = roundQuantity(quantity + operation.quantity);
+    } else {
+      quantity = roundQuantity(quantity - operation.quantity);
+    }
+  }
+  return quantity > 0 ? start : null;
+}
+
 /** `false` se em alguma data se vendeu mais do que se tinha. */
 function isValidHistory(operations: Operation[]): boolean {
   let quantity = 0;

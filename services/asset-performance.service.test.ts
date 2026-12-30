@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { addDaysToDate } from "@/lib/month";
 import type { Asset, DividendPayment } from "@/types/asset";
 
 import { estimateSaleTax, getPerformance } from "./asset-performance.service";
@@ -111,6 +112,27 @@ describe("estimateSaleTax", () => {
     };
     // 11 meses: 20%.
     expect(estimateSaleTax(summarizeAssets([bond], new Map()), TODAY).total).toBe(20);
+  });
+
+  it("troca de alíquota no dia certo: 181, 361 e 721 dias", () => {
+    const rateAfter = (days: number, earlier: Asset["operations"] = []) => {
+      const bond: Asset = {
+        ...stock,
+        assetClass: "treasury",
+        ticker: "Tesouro Selic 2029",
+        operations: [...earlier, { id: "b", date: addDaysToDate(TODAY, -days), type: "buy", quantity: 1, price: 1000 }],
+        manualPrice: { price: 1100, date: TODAY },
+      };
+      return estimateSaleTax(summarizeAssets([bond], new Map()), TODAY).positions[0]?.rate;
+    };
+    expect([180, 181, 360, 361, 720, 721].map((days) => rateAfter(days))).toEqual([0.225, 0.2, 0.2, 0.175, 0.175, 0.15]);
+
+    // Vendeu tudo e comprou de novo há 8 dias: o prazo é o da compra nova.
+    const earlier: Asset["operations"] = [
+      { id: "1", date: "2024-01-10", type: "buy", quantity: 1, price: 1000 },
+      { id: "2", date: "2024-06-10", type: "sell", quantity: 1, price: 1050 },
+    ];
+    expect(rateAfter(8, earlier)).toBe(0.225);
   });
 
   it("não estima imposto de posição sem preço atual", () => {

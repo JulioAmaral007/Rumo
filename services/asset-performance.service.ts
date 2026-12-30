@@ -5,8 +5,9 @@ import type { Asset, AssetClass, AssetSummary, DividendPayment } from "@/types/a
 import type { CdiDay } from "@/types/cdi";
 import type { AssetPerformance, TaxEstimate } from "@/types/portfolio-analysis";
 
+import { getPositionStart } from "./asset.service";
 import { getCdiFactor } from "./cdi.service";
-import { getIncomeTaxRate } from "./investment.service";
+import { getIncomeTaxRateByDays } from "./investment.service";
 
 /** Com menos dias que isto, anualizar o retorno multiplica um acaso: só o resultado em reais é mostrado. */
 const MIN_DAYS_FOR_ANNUAL = 180;
@@ -117,7 +118,7 @@ export function getPerformance(
 /**
  * As alíquotas de uma venda de tudo hoje, por classe. Estimativa, para conferir com a corretora: ignora a isenção de
  * vendas de até R$ 20 mil por mês em ações, a compensação de prejuízos, a isenção de cripto até R$ 35 mil por mês e as
- * taxas de custódia. O Tesouro segue a tabela regressiva, contada da primeira compra.
+ * taxas de custódia. O Tesouro segue a tabela regressiva, em dias, contada da compra que abriu a posição.
  */
 const SALE_TAX_RATES: Record<Exclude<AssetClass, "treasury">, number> = {
   stock: 0.15,
@@ -134,12 +135,9 @@ export function estimateSaleTax(summary: AssetSummary, today: string): TaxEstima
     .filter((position) => position.priceSource !== "cost")
     .map((position) => {
       const { asset, gain } = position;
-      const firstBuy = asset.operations
-        .filter((operation) => operation.type === "buy")
-        .map((operation) => operation.date)
-        .sort()[0];
-      const monthsHeld = firstBuy ? Math.floor(daysBetweenDates(firstBuy, today) / (DAYS_PER_YEAR / 12)) : 0;
-      const rate = asset.assetClass === "treasury" ? getIncomeTaxRate(monthsHeld) : SALE_TAX_RATES[asset.assetClass];
+      const start = getPositionStart(asset.operations);
+      const daysHeld = start ? daysBetweenDates(start, today) : 0;
+      const rate = asset.assetClass === "treasury" ? getIncomeTaxRateByDays(daysHeld) : SALE_TAX_RATES[asset.assetClass];
       return { ticker: asset.ticker, assetClass: asset.assetClass, rate, gain, tax: gain > 0 ? round2(gain * rate) : 0 };
     });
 

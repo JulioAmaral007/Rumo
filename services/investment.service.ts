@@ -27,6 +27,14 @@ export function getIncomeTaxRate(monthsHeld: number): number {
   return 0.15;
 }
 
+/** A mesma tabela pelos dias corridos, como na lei: até 180, até 360, até 720 e acima. Para quando se sabe a data. */
+export function getIncomeTaxRateByDays(daysHeld: number): number {
+  if (daysHeld <= 180) return 0.225;
+  if (daysHeld <= 360) return 0.2;
+  if (daysHeld <= 720) return 0.175;
+  return 0.15;
+}
+
 function getFirstMonth(investment: Investment): MonthKey {
   return Object.keys(investment.balances).sort()[0];
 }

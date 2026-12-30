@@ -9,6 +9,7 @@ import {
   previewWealth,
   summarizeAssets,
   getHolding,
+  getPositionStart,
   summarizeContributions,
 } from "@/services/asset.service";
 import type { AllocationCheck, Asset, AssetClass, AssetPosition, AssetSummary } from "@/types/asset";
@@ -67,10 +68,18 @@ describe("aportes por mês", () => {
 });
 
 describe("posição", () => {
+  const sell = (date: string, quantity: number) => ({ id: `s-${date}`, date, type: "sell" as const, quantity, price: 10 });
+
   it("guarda as oito casas de uma fração de cripto", () => {
     const { quantity, cost } = getHolding([buy("2026-12-01", 0.00012345, 500_000)]);
     expect(quantity).toBe(0.00012345);
     expect(quantity * 500_000).toBeCloseTo(cost, 6);
+  });
+
+  it("começa na compra que a abriu, e recomeça depois de vender tudo", () => {
+    expect(getPositionStart([buy("2026-01-10", 10, 5), sell("2026-02-10", 4), buy("2026-03-10", 1, 5)])).toBe("2026-01-10");
+    expect(getPositionStart([buy("2026-01-10", 10, 5), sell("2026-02-10", 10), buy("2026-03-10", 1, 5)])).toBe("2026-03-10");
+    expect(getPositionStart([buy("2026-01-10", 10, 5), sell("2026-02-10", 10)])).toBeNull();
   });
 });
 
