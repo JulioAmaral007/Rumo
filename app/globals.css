@@ -30,6 +30,15 @@
 
   --asset-reserve: #d5ded3;
 
+  /* As mesmas classes em linha fina: tons mais fortes, conferidos dois a dois para daltonismo. */
+  --kind-stock: #0e7556;
+  --kind-fii: #38a1b9;
+  --kind-etf: #a09520;
+  --kind-treasury: #5b1c81;
+  --kind-crypto: #763b09;
+  --kind-international: #0961bb;
+  --kind-reserve: #5e6f65;
+
   --on-asset: #12352a;
   --surface: #ffffff;
   --sunken: #f4f6f0;
@@ -129,6 +138,15 @@
 
     --asset-reserve: #cbd8cf;
 
+    /* As mesmas classes em linha fina: tons mais fortes, conferidos dois a dois para daltonismo. */
+    --kind-stock: #68e89a;
+    --kind-fii: #38abb1;
+    --kind-etf: #688011;
+    --kind-treasury: #ba9ff9;
+    --kind-crypto: #fe9140;
+    --kind-international: #4777f0;
+    --kind-reserve: #9db3a7;
+
     --on-asset: #12352a;
     --surface: #163229;
     --sunken: #0f261e;
@@ -200,6 +218,15 @@
   --asset-international: #8fbbe6;
 
   --asset-reserve: #cbd8cf;
+
+  /* As mesmas classes em linha fina: tons mais fortes, conferidos dois a dois para daltonismo. */
+  --kind-stock: #68e89a;
+  --kind-fii: #38abb1;
+  --kind-etf: #688011;
+  --kind-treasury: #ba9ff9;
+  --kind-crypto: #fe9140;
+  --kind-international: #4777f0;
+  --kind-reserve: #9db3a7;
 
   --on-asset: #12352a;
   --surface: #163229;

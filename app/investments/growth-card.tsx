@@ -12,12 +12,13 @@ import { ASSET_CLASSES } from "@/schemas/asset.schema";
 import type { Asset } from "@/types/asset";
 import type { Portfolio } from "@/types/investment";
 import type { MonthKey } from "@/types/month";
-import type { WealthFilter, WealthGrowth } from "@/types/portfolio-analysis";
+import type { WealthFilter, WealthGrowth, WealthPoint } from "@/types/portfolio-analysis";
 
 import { useScrub } from "../_dashboard/use-scrub";
 import { formatSigned } from "./asset-format";
 import { GrowthChart } from "./growth-chart";
-import { getKindOptions, KIND_PLACES } from "./wealth-kinds";
+import { LineKey } from "./line-key";
+import { getKindOptions, type Kind, KIND_LABELS, KIND_PLACES, type LineId } from "./wealth-kinds";
 
 const YEAR = 12;
 /** Quantos meses olhar; `all` vai até a primeira compra ou o primeiro saldo. */
@@ -45,11 +46,27 @@ function describeBasis(filter: WealthFilter): string {
   return "Os ativos entram pelo preço que você pagou, e a reserva, pela estimativa do CDI.";
 }
 
-function Figure({ label, value, dot }: { label: string; value: string; dot?: string }) {
+/** Os tipos na ordem da legenda. A cor é do tipo, não da posição: um filtro não troca a cor de ninguém. */
+const KINDS: readonly Kind[] = [...ASSET_CLASSES, "reserve"];
+
+interface FigureProps {
+  label: string;
+  value: string;
+  kind?: Kind;
+  /** Passar o mouse no nome acha a linha dele no gráfico. */
+  onHighlight?: (line: LineId | null) => void;
+}
+
+/** Um número da leitura; com `kind`, a amostra da linha dele ao lado do nome. */
+function Figure({ label, value, kind, onHighlight }: FigureProps) {
   return (
-    <div className="flex min-w-0 flex-col gap-0.5">
+    <div
+      className="flex min-w-0 flex-col gap-0.5"
+      onPointerEnter={kind && onHighlight && (() => onHighlight(kind))}
+      onPointerLeave={onHighlight && (() => onHighlight(null))}
+    >
       <dt className="flex items-center gap-2 text-[13px] text-muted">
-        {dot && <span aria-hidden className={cn("h-2.5 w-2.5 flex-none rounded-[3px]", dot)} />}
+        {kind && <LineKey kind={kind} />}
         {label}
       </dt>
       <dd className="money text-[17px] font-bold text-ink sm:text-[20px]">{value}</dd>
@@ -66,8 +83,9 @@ interface GrowthCardProps {
 }
 
 /**
- * O patrimônio mês a mês, por período e por tipo: os ativos, pelo que custaram, e a reserva por cima. A leitura fica num
- * lugar fixo acima do gráfico, no mês apontado ou no último, e serve de legenda.
+ * O patrimônio mês a mês, por período e por tipo: uma linha para cada classe de ativo, pelo que custou, uma para a reserva
+ * e a do total. A leitura fica num lugar fixo acima do gráfico, no mês apontado (com o dedo ou o teclado) ou no último, e
+ * serve de legenda. No mouse ela fica parada no último mês, e o apontado aparece ao lado do cursor.
  */
 export const GrowthCard = memo(function GrowthCard(props: GrowthCardProps) {
   const { assets, portfolio, end, className } = props;
@@ -92,18 +110,23 @@ export const GrowthCard = memo(function GrowthCard(props: GrowthCardProps) {
     return wealthService.trimWealthHistory(wealthService.getWealthHistory(shown.assets, shown.portfolio, end, count));
   }, [assets, portfolio, filter, period, monthCount, end]);
   const growth = useMemo(() => wealthService.getWealthGrowth(history), [history]);
+  const shownKinds = useMemo(
+    () => KINDS.filter((kind) => history.some((point) => wealthService.getKindValue(point, kind) > 0)),
+    [history]
+  );
 
   const scrub = useScrub(history.length);
   const activeIndex = scrub.index ?? history.length - 1;
-  const active = history[activeIndex];
-  const previous = history[activeIndex - 1];
-  // No mês em que a reserva entra, a diferença seria o saldo inteiro, e não o que se juntou nele.
-  const change =
-    active?.month === growth.reserveStart
-      ? "reserva entrou"
-      : active && previous
-        ? formatSigned(round2(active.total - previous.total))
-        : "–";
+  const active = history[scrub.isMouse ? history.length - 1 : activeIndex];
+  const [highlighted, setHighlighted] = useState<LineId | null>(null);
+
+  function describeChange(point: WealthPoint | undefined): string {
+    const previous = point && history[history.indexOf(point) - 1];
+    if (!point || !previous) return "–";
+    // No mês em que a reserva entra, a diferença seria o saldo inteiro, e não o que se juntou nele.
+    if (point.month === growth.reserveStart) return "reserva entrou";
+    return formatSigned(round2(point.total - previous.total));
+  }
 
   return (
     <Card id="patrimonio-mes-a-mes" className={cn("@container flex flex-col gap-6", className)}>
@@ -131,17 +154,29 @@ export const GrowthCard = memo(function GrowthCard(props: GrowthCardProps) {
 
       {active ? (
         <>
-          <dl className="grid grid-cols-2 gap-x-6 gap-y-3 @2xl:grid-cols-4">
+          <dl className="grid grid-cols-2 gap-x-6 gap-y-3 @2xl:grid-cols-4 @5xl:grid-cols-[repeat(auto-fit,minmax(8.5rem,1fr))]">
             <Figure label={capitalize(monthLabel(active.month))} value={formatCurrencyBRL(active.total)} />
-            <Figure label="No mês" value={change} />
-            {filter === "all" && (
-              <>
-                <Figure label="Ativos" value={formatCurrencyBRL(active.assetsAtCost)} dot="bg-slice-2" />
-                <Figure label="Reserva" value={formatCurrencyBRL(active.reserve)} dot="bg-asset-reserve" />
-              </>
-            )}
+            <Figure label="No mês" value={describeChange(active)} />
+            {filter === "all" &&
+              shownKinds.map((kind) => (
+                <Figure
+                  key={kind}
+                  label={KIND_LABELS[kind]}
+                  value={formatCurrencyBRL(wealthService.getKindValue(active, kind))}
+                  kind={kind}
+                  onHighlight={setHighlighted}
+                />
+              ))}
           </dl>
-          <GrowthChart history={history} activeIndex={activeIndex} scrub={scrub} />
+          <GrowthChart
+            history={history}
+            kinds={shownKinds}
+            activeIndex={activeIndex}
+            change={describeChange(history[activeIndex])}
+            scrub={scrub}
+            highlighted={highlighted}
+            onHighlight={setHighlighted}
+          />
         </>
       ) : (
         <p className="rounded-[20px] bg-sunken px-5 py-14 text-center text-[14px] text-muted">

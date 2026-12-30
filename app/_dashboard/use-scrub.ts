@@ -14,16 +14,20 @@ function columnAt(event: React.PointerEvent<Element>, count: number): number {
  */
 export function useScrub(count: number) {
   const [rawIndex, setIndex] = useState<number | null>(null);
+  const [isMouse, setIsMouse] = useState(false);
   // O período pode encolher enquanto um índice está guardado.
   const index = rawIndex !== null && rawIndex < count ? rawIndex : null;
 
   function follow(event: React.PointerEvent<Element>) {
     setIndex(columnAt(event, count));
+    setIsMouse(event.pointerType === "mouse");
   }
 
   return {
     index,
     setIndex,
+    /** O mouse está sobre o gráfico: nada é tapado por um dedo, e a leitura pode ficar ao lado do cursor. */
+    isMouse: isMouse && index !== null,
     handlers: {
       onPointerDown: follow,
       onPointerMove: follow,

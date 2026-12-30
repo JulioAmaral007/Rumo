@@ -4,7 +4,10 @@ import type { MixSlice } from "@/types/portfolio-analysis";
 
 import { CLASS_INFO } from "./asset-format";
 
-type Kind = AssetClass | "reserve";
+export type Kind = AssetClass | "reserve";
+
+/** Uma linha do gráfico da evolução: a de um tipo ou a do total. */
+export type LineId = Kind | "total";
 
 /** O nome curto cabe na legenda e no seletor do celular. */
 export const KIND_LABELS: Record<Kind, string> = {
@@ -31,6 +34,9 @@ export const KIND_PLACES: Record<Kind, string> = {
 export function getKindOptions<T extends Kind>(kinds: readonly T[]): { value: T | "all"; label: string }[] {
   return [{ value: "all", label: "Todos os tipos" }, ...kinds.map((kind) => ({ value: kind, label: KIND_LABELS[kind] }))];
 }
+
+/** A cor da linha de um tipo no gráfico da evolução: as da rosca e do mapa são claras demais para um traço fino. */
+export const getKindLineColor = (kind: Kind) => `var(--kind-${kind})`;
 
 /** Quanto da cor da classe sobra no último ativo dela: abaixo disto ela some sobre o lima. */
 const LAST_SHADE = 35;
