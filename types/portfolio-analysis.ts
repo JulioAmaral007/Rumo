@@ -39,6 +39,8 @@ export interface TaxEstimate {
 export interface WealthPoint {
   month: MonthKey;
   assetsAtCost: number;
+  /** O mesmo custo separado por classe; só as que têm posição no mês. */
+  classes: Partial<Record<AssetClass, number>>;
   reserve: number;
   total: number;
 }

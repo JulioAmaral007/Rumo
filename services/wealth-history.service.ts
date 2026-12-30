@@ -5,7 +5,7 @@
  */
 import { monthsBetween, shiftMonth } from "@/lib/month";
 import { round2 } from "@/lib/utils";
-import type { Asset } from "@/types/asset";
+import type { Asset, AssetClass } from "@/types/asset";
 import type { Portfolio } from "@/types/investment";
 import type { MonthKey } from "@/types/month";
 import type { WealthFilter, WealthGrowth, WealthPoint } from "@/types/portfolio-analysis";
@@ -19,10 +19,20 @@ export function getWealthHistory(assets: Asset[], portfolio: Portfolio, month: M
     const key = shiftMonth(month, index - count + 1);
     // "2026-11-31" não existe, mas compara certo com as datas "YYYY-MM-DD" (o texto vai até o fim do mês).
     const endOfMonth = `${key}-31`;
-    const assetsAtCost = round2(assets.reduce((sum, asset) => sum + getHolding(asset.operations, endOfMonth).cost, 0));
+    const classes: WealthPoint["classes"] = {};
+    for (const asset of assets) {
+      const { cost } = getHolding(asset.operations, endOfMonth);
+      if (cost > 0) classes[asset.assetClass] = round2((classes[asset.assetClass] ?? 0) + cost);
+    }
+    const assetsAtCost = round2(Object.values(classes).reduce((sum, cost) => sum + cost, 0));
     const reserve = summarizePortfolio(portfolio, key).total;
-    return { month: key, assetsAtCost, reserve, total: round2(assetsAtCost + reserve) };
+    return { month: key, assetsAtCost, classes, reserve, total: round2(assetsAtCost + reserve) };
   });
+}
+
+/** Quanto um tipo valia no mês: uma classe, pelo custo, ou a reserva. */
+export function getKindValue(point: WealthPoint, kind: AssetClass | "reserve"): number {
+  return kind === "reserve" ? point.reserve : (point.classes[kind] ?? 0);
 }
 
 /** Só o que é do tipo escolhido, para a mesma conta valer para uma classe ou para a reserva. */

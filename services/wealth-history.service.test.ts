@@ -4,7 +4,7 @@ import type { Asset } from "@/types/asset";
 import type { WealthPoint } from "@/types/portfolio-analysis";
 
 import { getReserveCheck } from "./overview.service";
-import { countWealthMonths, filterWealth, getWealthGrowth, getWealthHistory, trimWealthHistory } from "./wealth-history.service";
+import { countWealthMonths, filterWealth, getKindValue, getWealthGrowth, getWealthHistory, trimWealthHistory } from "./wealth-history.service";
 
 const stock: Asset = {
   id: "a",
@@ -37,6 +37,23 @@ describe("getWealthHistory", () => {
     expect(history[2].assetsAtCost).toBe(150);
     expect(history[2].reserve).toBeGreaterThan(700);
   });
+
+  it("separa por classe, e as classes com a reserva somam o total", () => {
+    const fund: Asset = {
+      ...stock,
+      id: "b",
+      assetClass: "fii",
+      ticker: "MXRF11",
+      operations: [{ id: "3", date: "2026-12-10", type: "buy", quantity: 20, price: 10 }],
+    };
+    const [november, december] = getWealthHistory([stock, { ...stock, id: "c", ticker: "VALE3" }, fund], portfolio, "2026-12", 2);
+
+    expect(november.classes).toEqual({ stock: 600 });
+    expect(december.classes).toEqual({ stock: 300, fii: 200 });
+    expect(getKindValue(november, "fii")).toBe(0);
+    const parts = (["stock", "fii", "reserve"] as const).map((kind) => getKindValue(december, kind));
+    expect(parts.reduce((sum, value) => sum + value, 0)).toBeCloseTo(december.total);
+  });
 });
 
 describe("filterWealth", () => {
@@ -68,6 +85,7 @@ const pointsOf = (...values: [number, number][]): WealthPoint[] =>
   values.map(([assetsAtCost, reserve], index) => ({
     month: `2026-${String(index + 1).padStart(2, "0")}`,
     assetsAtCost,
+    classes: {},
     reserve,
     total: assetsAtCost + reserve,
   }));
