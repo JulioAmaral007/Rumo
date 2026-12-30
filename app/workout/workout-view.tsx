@@ -212,7 +212,12 @@ export function WorkoutView() {
           nextName={next?.exercise.name ?? null}
           onNext={goToNext}
           onSave={saveSets}
-          className={cn("min-w-0 [grid-area:now]", TOP_CARD_CLASS)}
+          className={cn(
+            "min-w-0 [grid-area:now]",
+            TOP_CARD_CLASS,
+            // Continua rolando, só sem a barra à vista (pedido do dono).
+            "[scrollbar-width:none]! [&::-webkit-scrollbar]:hidden!"
+          )}
         />
       )}
       <SheetCard
