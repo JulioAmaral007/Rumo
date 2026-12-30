@@ -6,6 +6,7 @@ import {
   STALL_SESSIONS,
   describeWarmup,
   estimateOneRepMax,
+  getGoalShare,
   getLoadPoints,
   getProgressAdvice,
   getRepsToRaise,
@@ -41,6 +42,20 @@ describe("getLoadPoints", () => {
 
   it("leaves out a day with only a note", () => {
     expect(getLoadPoints({ "2026-12-01": { sets: [], note: "dor" } }, TODAY)).toEqual([]);
+  });
+});
+
+describe("getGoalShare", () => {
+  it("is full only when every set reached the top of the range", () => {
+    expect(getGoalShare([12, 12, 12], TARGET)).toBe(1);
+    expect(getGoalShare([15, 12, 9], TARGET)).toBeCloseTo(33 / 36);
+    expect(getGoalShare([12, 12], TARGET)).toBeCloseTo(24 / 36);
+    expect(getGoalShare([], TARGET)).toBe(0);
+  });
+
+  it("takes a single set as the working set, except on the day still open", () => {
+    expect(getGoalShare([12], TARGET)).toBe(1);
+    expect(getGoalShare([12], TARGET, true)).toBeCloseTo(12 / 36);
   });
 });
 

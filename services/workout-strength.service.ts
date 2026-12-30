@@ -70,6 +70,18 @@ export function getRepsToRaise(reps: readonly number[], { reps: range, sets }: T
 }
 
 /**
+ * Quanto do caminho até subir a carga o treino andou, de 0 a 1 (todas as séries no topo da faixa). Um registro de uma
+ * série só vale pela série de trabalho, menos no dia ainda aberto (`isOpen`), em que as outras séries estão por fazer.
+ */
+export function getGoalShare(reps: readonly number[], { reps: range, sets }: Target, isOpen = false): number {
+  const top = topOfRange(range);
+  if (top === 0 || reps.length === 0) return 0;
+  const counted = reps.length === 1 && !isOpen ? 1 : sets;
+  const done = reps.slice(0, counted).reduce((sum, value) => sum + Math.min(value, top), 0);
+  return done / (counted * top);
+}
+
+/**
  * O que fazer no treino de `date`, pelo que veio antes dele:
  * - todas as séries no topo da faixa → subir um passo de carga;
  * - {@link STALL_SESSIONS} treinos sem passar do melhor → conferir sono, comida e adesão antes de mexer;
