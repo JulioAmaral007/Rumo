@@ -528,7 +528,8 @@ hanging and answer the next one, so use short timeouts with `withRetry` (`lib/re
 
 Hand-built with HTML/CSS/SVG (no chart library). Designed **for the phone first**:
 
-- **Drag to read** (`use-scrub.ts`): no floating tooltips. A finger dragging over a time chart (or a mouse hovering)
+- **Drag to read** (`use-scrub.ts`): no floating tooltips on touch (the net worth month by month has one **for the mouse
+  only**, see `growth-tooltip.tsx`). A finger dragging over a time chart (or a mouse hovering)
   updates a fixed readout, so the finger never covers the numbers. The overlay needs `touch-pan-y` so the page still
   scrolls. The monthly charts are read-only: neither tap nor click changes the page's month. In the day strip a tap
   selects the day. Never put horizontal scrolling on a chart: all columns fit.
@@ -714,9 +715,14 @@ tablet the set card comes before the sheet). Card titles are sentences (`CardTit
     months). There is no return "of the last 12 months": it needs the prices of a year ago, which the app doesn't have.
 - `growth-card.tsx` + `growth-chart.tsx` (`growth`, owner's request, 2026-12-29; `services/wealth-history.service.ts`, tested,
   computed): the net worth month by month up to the selected one (never past today's), drag to read, with **two filters**
-  (6, 12 months or everything, `countWealthMonths`; all types, the reserve or a class, `filterWealth`), not stored. Two
-  stacked **areas**, not bars (owner's request: most charts here are bars), with the assets at the bottom so their line
-  isn't pushed up when the savings come in; the dots and the cursor glide between months (owner's request). Assets are
+  (6, 12 months or everything, `countWealthMonths`; all types, the reserve or a class, `filterWealth`), not stored. **One line
+  per class** (owner's request, 2026-12-30, replacing two stacked areas; `WealthPoint.classes`), each from zero on the same scale, plus
+  the savings (dashed) and the total (ink, over a faint area); with one type picked, only its line. The readout above is
+  the legend. **With a mouse** (owner's request, 2026-12-30; `scrub.isMouse`) the readout stays on the last month and the pointed one
+  shows in a box beside the cursor (`growth-tooltip.tsx`: total, change, types from the highest line down, on the side with more room);
+  the line within 28px of the pointer, or whose name is pointed in the legend, stands out and the others fade. Touch and
+  keyboard still use the readout. The lines use their own tokens, `--kind-*` in both themes (the `--asset-*` are too pale for a thin line),
+  checked in pairs with the `dataviz` validator: revalidate if you change them. The dots and the cursor glide between months (owner's request). Assets are
   **at cost** and the savings are the CDI estimate: each day's prices are kept only since 2026-12-28 (`priceHistory`), so
   the last point differs from "Patrimônio hoje" and the card says why. When the first savings balance falls inside the
   period, the growth in the title is counted from that month (`getWealthGrowth`), because that money wasn't saved at once.
