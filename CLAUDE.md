@@ -567,7 +567,9 @@ titles are sentences that answer the card's question, with an icon beside them (
   surplus so far, the sum that gives it, "Sobrou líquido" (after the one-offs; only when there are any), "Como dividir"
   (one bar per slice, lime for what remains and `single` for what the one-offs used; advice instead when money is
   missing). The one-offs list says who pays for them in its title (`getSinglesTitle`). Keep it compact: the owner asked for a
-  shorter card. "N de M contas pagas · faltam R$ X até dd/mm" counts all of them.
+  shorter card. "N de M contas pagas · faltam R$ X até dd/mm" counts all of them. Beside it, "Marcar tudo como pago"
+  (owner's request, 2026-12-30; `mark-all-paid.tsx`, `setAllPaid`) marks every bill still open in the month in one
+  request, with undo (only the ones it marked); it is hidden when none is left. "Contas de casa" stays out: it is marked on `/house`.
   Lists are biggest first: **no sort button, no
   paid/pending filter** (don't bring either back).
 - `forecast-card.tsx` (`forecast`, `forecast-columns.ts`, `forecast-bars.tsx`): 6 or 12 months from the selected one, the
