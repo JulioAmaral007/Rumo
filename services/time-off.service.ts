@@ -27,6 +27,13 @@ export function getTimeOffDates(income: Pick<Income, "daily">, { start, end }: T
   return dates;
 }
 
+/** De `from` em diante, o primeiro dia útil ainda sem lançamento: é onde a janela de folgas começa. */
+export function getNextFreeWorkDay(income: Pick<Income, "daily">, from: string): string {
+  let date = from;
+  while (!isWorkDay(date) || income.daily[date] !== undefined) date = addDaysToDate(date, 1);
+  return date;
+}
+
 /** Quanto a folga tira de cada salário, e a sobra prevista do mês antes e depois dela. */
 export function getTimeOffImpact(income: Income, expenses: Expense[], dates: string[], today: string): TimeOffMonth[] {
   const daysByMonth = new Map<MonthKey, number>();

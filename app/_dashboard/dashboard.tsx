@@ -15,6 +15,7 @@ import * as incomeService from "@/services/income.service";
 import * as payCycleService from "@/services/pay-cycle.service";
 import * as overviewService from "@/services/overview.service";
 import * as surplusService from "@/services/surplus.service";
+import * as timeOffService from "@/services/time-off.service";
 import * as yearService from "@/services/year.service";
 
 import { BillsCard } from "./bills-card";
@@ -136,15 +137,14 @@ export function Dashboard() {
       insights: chartService.getInsights(expenses, month),
       training: overviewService.getTrainingLink(workout, income, todayDate),
       year: yearService.getYearSummary(income, expenses, month, todayDate),
+      // A janela de folgas começa em hoje ou, num mês que ainda vem, no ciclo dele.
+      timeOffStart: timeOffService.getNextFreeWorkDay(income, earnings.start > todayDate ? earnings.start : todayDate),
     };
   }, [stored, month, todayDate, range]);
 
-  // Sem um dia escolhido, a folga começa hoje ou, num mês que ainda vem, no primeiro dia do ciclo dele.
-  const cycleStart = data?.earnings.start ?? todayDate;
-  const planTimeOff = useCallback(
-    () => setTimeOffDate(cycleStart > todayDate ? cycleStart : todayDate),
-    [cycleStart, todayDate]
-  );
+  // Sem um dia escolhido, a folga começa no próximo dia útil livre.
+  const timeOffStart = data?.timeOffStart ?? todayDate;
+  const planTimeOff = useCallback(() => setTimeOffDate(timeOffStart), [timeOffStart]);
 
   // O botão "Novo" do cabeçalho (no layout).
   const isReady = data !== null;

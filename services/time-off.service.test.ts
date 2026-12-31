@@ -7,7 +7,7 @@ import type { Income } from "@/types/income";
 
 import { countWorkDays, getBalance, getCycleEarnings, getCycleHours, getRecovery } from "./income.service";
 import { summarizeMonth } from "./expense.service";
-import { getTimeOffDates, getTimeOffImpact, getTimeOffPeriods } from "./time-off.service";
+import { getNextFreeWorkDay, getTimeOffDates, getTimeOffImpact, getTimeOffPeriods } from "./time-off.service";
 
 const TODAY = "2026-12-08";
 /** Um dia normal vale R$ 192. */
@@ -49,6 +49,13 @@ describe("folga planejada no salário", () => {
     const balanceOf = (income: Income, month: string) => getBalance(income, summarizeMonth([], month), TODAY);
     expect(balanceOf(withDaily({ "2027-02-01": 0 }), "2027-02").earned).toBeNull();
     expect(balanceOf(withDaily({ "2026-11-03": 0 }), "2026-11").income).toBeNull();
+  });
+});
+
+describe("começo da janela de folgas", () => {
+  it("é o primeiro dia útil livre: pula o lançado, o fim de semana e o feriado", () => {
+    expect(getNextFreeWorkDay(withDaily({}), "2026-12-22")).toBe("2026-12-22");
+    expect(getNextFreeWorkDay(withDaily({ "2026-12-31": 178 }), "2026-12-31")).toBe("2027-01-04");
   });
 });
 
