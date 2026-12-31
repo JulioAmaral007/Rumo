@@ -12,7 +12,7 @@ import { BOARD_CLASS, getBoardStyle } from "@/lib/board";
 
 import { INVESTMENTS_BOARD } from "./board-layout";
 
-const PRESENT = new Set(["head", "hero", "mix", "limits", "work", "growth", "assets", "freedom"]);
+const PRESENT = new Set(["head", "hero", "mix", "growth", "work", "assets", "freedom"]);
 
 /** O contorno da página de investimentos enquanto os dados não chegam. */
 export function InvestmentsSkeleton() {
@@ -28,12 +28,13 @@ export function InvestmentsSkeleton() {
           <SkeletonRows count={4} />
         </SkeletonCard>
 
-        <SkeletonCard className="[grid-area:limits]">
-          <SkeletonHeading />
-          <SkeletonRows count={7} />
+        <SkeletonCard className="gap-6 [grid-area:growth]">
+          <SkeletonHeading action />
+          <Bone className="h-11 w-full rounded-[12px]" />
+          <Bone className="h-[250px] w-full rounded-[16px]" />
         </SkeletonCard>
 
-        <SkeletonCard className="gap-5 bg-deep [grid-area:work]">
+        <SkeletonCard className="gap-5 bg-deep lg:h-[43rem] [grid-area:work]">
           <DeepBone className="h-7 w-3/4" />
           <DeepBone className="h-4 w-full" />
           <DeepBone className="h-12 w-full rounded-[6px]" />
@@ -42,13 +43,7 @@ export function InvestmentsSkeleton() {
           <DeepBone className="h-4 w-full" />
         </SkeletonCard>
 
-        <SkeletonCard className="gap-6 [grid-area:growth]">
-          <SkeletonHeading action />
-          <Bone className="h-11 w-full rounded-[12px]" />
-          <Bone className="h-[250px] w-full rounded-[16px]" />
-        </SkeletonCard>
-
-        <SkeletonCard className="[grid-area:assets]">
+        <SkeletonCard className="lg:h-[43rem] [grid-area:assets]">
           <SkeletonHeading />
           <SkeletonRows count={8} />
         </SkeletonCard>

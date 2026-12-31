@@ -15,8 +15,6 @@ import { getRealReturn } from "@/services/economy.service";
 import * as expenseService from "@/services/expense.service";
 import * as incomeService from "@/services/income.service";
 import * as investmentService from "@/services/investment.service";
-import * as overviewService from "@/services/overview.service";
-import { getPayMonth } from "@/services/pay-cycle.service";
 import { getPortfolioFigures } from "@/services/portfolio-figures.service";
 import { countWealthMonths } from "@/services/wealth-history.service";
 import type { Asset } from "@/types/asset";
@@ -39,7 +37,6 @@ import { InvestmentsHeader } from "./investments-header";
 import { InvestmentsHero } from "./investments-hero";
 import { InvestmentsSkeleton } from "./investments-skeleton";
 import { AssetForm, preloadInvestmentForms } from "./lazy-forms";
-import { LimitsCard } from "./limits-card";
 import { dividendsUrl, inflationUrl } from "./market-urls";
 import { MixCard } from "./mix-card";
 import type { WealthSnapshot } from "./purchase-preview";
@@ -60,6 +57,8 @@ function toBills(occurrences: Occurrence[]): FreedomBill[] {
 
 const NO_ASSETS: Asset[] = [];
 const NO_EXPENSES: Expense[] = [];
+/** Os cards rolam por dentro sem mostrar a barra. */
+const NO_SCROLLBAR = "[scrollbar-width:none]! [&::-webkit-scrollbar]:hidden!";
 
 
 export function InvestmentsView() {
@@ -109,9 +108,8 @@ export function InvestmentsView() {
   const dividendYears = useMemo(() => getDividendYears(payments, today), [payments, today]);
   const dividendSummary = useMemo(() => assetService.summarizeDividends(payments, month), [payments, month]);
   const expenses = stored?.expenses ?? NO_EXPENSES;
-  // Os limites medem o patrimônio todo: os ativos de hoje mais o guardado a CDI do mês do calendário.
+  // A reserva de hoje: com os ativos, é o patrimônio todo.
   const savingsToday = data?.reserveToday.total ?? 0;
-  const limits = useMemo(() => assetService.getAllocationChecks(market, savingsToday), [market, savingsToday]);
   // O patrimônio de hoje em pedaços, para o formulário de novo ativo mostrar o que a compra muda nele.
   const wealth = useMemo<WealthSnapshot>(
     () => ({
@@ -120,22 +118,6 @@ export function InvestmentsView() {
     }),
     [market, savingsToday]
   );
-  // A cobertura da reserva de hoje: o piso do card "Limites". Os gastos são os do ciclo do salário em que hoje cai, o mês
-  // em que o painel abre: assim as duas páginas dizem o mesmo número.
-  const payCycle = stored?.income.payCycle ?? null;
-  const coverage = useMemo(
-    () =>
-      portfolio && payCycle
-        ? overviewService.getReserve(
-            portfolio,
-            assets,
-            expenseService.summarizeMonth(expenses, getPayMonth(today, payCycle)),
-            currentMonth
-          )
-        : null,
-    [portfolio, payCycle, assets, expenses, today, currentMonth]
-  );
-  const reserveCheck = useMemo(() => (coverage ? overviewService.getReserveCheck(coverage) : null), [coverage]);
   // Os gastos de hoje (mês do calendário) contra o patrimônio de hoje: o card "Viver de renda".
   const currentCosts = useMemo(() => expenseService.summarizeMonth(expenses, currentMonth), [expenses, currentMonth]);
   // Os fixos do mês escolhido: o que os proventos cobrem em "Proventos".
@@ -155,7 +137,6 @@ export function InvestmentsView() {
   );
   // O aporte do mês escolhido, para a frase do patrimônio (o rendimento do mês fica no card escuro).
   const contributions = useMemo(() => assetService.summarizeContributions(assets, month), [assets, month]);
-  const outdatedPrices = useMemo(() => assetService.getOutdatedPrices(market, today), [market, today]);
   const priceHistory = stored?.priceHistory ?? null;
   // Sem ativo a cotar (só exterior), os preços digitados já bastam.
   useRecordPrices(priceHistory, market, today, quotes.isSettled);
@@ -208,16 +189,14 @@ export function InvestmentsView() {
 
   const isLoadingQuotes = quotes.isFirstLoad;
   const isLoadingDividends = dividends.isLoading && dividends.data === null;
-  const showLimits = hasAssets && limits.length > 0;
   // Os cards que existem agora: a disposição de cada tamanho de tela se refaz sem os que faltam. O topo (patrimônio,
   // rosca) entra no primeiro desenho; o que vem depois, só depois dele.
   const present = new Set(["head", "hero"]);
   if (figures.netWorth > 0) present.add("mix");
   if (showRest) {
-    if (showLimits) present.add("limits");
-    if (hasHistory) present.add("growth");
-    if (hasAny) present.add("work");
     if (hasAny || market.closed.length > 0) present.add("assets");
+    if (hasAny) present.add("work");
+    if (hasHistory) present.add("growth");
     present.add("freedom");
   }
 
@@ -263,14 +242,8 @@ export function InvestmentsView() {
 
         {showRest && (
           <>
-            {showLimits && (
-              <LimitsCard
-                checks={limits}
-                reserveCheck={reserveCheck}
-                outdated={outdatedPrices}
-                isLoadingQuotes={isLoadingQuotes}
-                className="min-w-0 [grid-area:limits]"
-              />
+            {hasHistory && (
+              <GrowthCard assets={assets} portfolio={stored.portfolio} end={wealthEnd} className="min-w-0 [grid-area:growth]" />
             )}
             {hasAny && (
               <WorkMoneyCard
@@ -282,11 +255,8 @@ export function InvestmentsView() {
                 fixedMonthly={selectedCosts.fixedTotal}
                 assets={assets}
                 status={dividendsStatus}
-                className="min-w-0 [grid-area:work]"
+                className={cn("relative min-w-0 [grid-area:work]", TOP_CARD_CLASS, NO_SCROLLBAR)}
               />
-            )}
-            {hasHistory && (
-              <GrowthCard assets={assets} portfolio={stored.portfolio} end={wealthEnd} className="min-w-0 [grid-area:growth]" />
             )}
             {(hasAny || market.closed.length > 0) && (
               <AssetsCard
@@ -298,7 +268,7 @@ export function InvestmentsView() {
                 isLoadingDividends={isLoadingDividends}
                 onOpen={setOpenAssetId}
                 onAdd={openAssetForm}
-                className="min-w-0 [grid-area:assets]"
+                className={cn("relative min-w-0 [grid-area:assets]", TOP_CARD_CLASS, NO_SCROLLBAR)}
               />
             )}
             {/* Gastos do painel contra o patrimônio de hoje: a conta é local, sem brapi além das cotações já pedidas. */}

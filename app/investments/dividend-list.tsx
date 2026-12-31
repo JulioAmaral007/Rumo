@@ -131,7 +131,7 @@ export function DividendList({ summary, assets, status }: DividendListProps) {
           </button>
         </div>
         {payments.length > 0 ? (
-          <ul className="scroll-pill lg:max-h-72 lg:overflow-y-auto lg:pr-2">
+          <ul className="[scrollbar-width:none] lg:max-h-72 lg:overflow-y-auto [&::-webkit-scrollbar]:hidden">
             {payments.map((payment, index) => (
               <PaymentRow
                 key={`${payment.assetId}-${payment.paymentDate}-${payment.label}-${index}`}
