@@ -79,8 +79,10 @@ function Stat({ label, value, detail, detailClassName, className, children }: St
 
 const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
 
+const dateList = new Intl.ListFormat("pt-BR", { type: "conjunction" });
+
 /**
- * O card principal: quanto deve sobrar, o salário subindo dia a dia contra as contas, um quadrado por dia (onde se
+ * O card principal: quanto deve sobrar, o salário subindo dia a dia contra as contas, uma coluna por dia (onde se
  * escolhe o dia a lançar) e os números do ciclo.
  */
 export function SalaryHero(props: SalaryHeroProps) {
@@ -97,6 +99,16 @@ export function SalaryHero(props: SalaryHeroProps) {
     pendingDays > 0 ? days.find((day) => day.amount === null && day.planned > 0 && day.date < today) : undefined;
   const daysOff = days.filter((day) => day.isTimeOff).length;
   const holidays = days.filter((day) => day.holiday && day.amount === null);
+  // Só o que muda de um ciclo para o outro: o resto as colunas já mostram.
+  const notes = [
+    openDays > 0 && !isUnknown && "Tracejado falta lançar.",
+    recovery.recovered > 0 && "Listrado foi recuperado com extra.",
+    holidays.length > 0 &&
+      `${holidays.length === 1 ? "Feriado" : "Feriados"}: ${dateList.format(holidays.map((day) => dayMonthLabel(day.date)))}.`,
+    daysOff > 0 && `${plural(daysOff, "folga planejada", "folgas planejadas")}.`,
+  ]
+    .filter(Boolean)
+    .join(" ");
 
   const headline = isClosed
     ? `${leftover >= 0 ? "Sobra de" : "Faltou em"} ${monthName(month)}`
@@ -163,11 +175,7 @@ export function SalaryHero(props: SalaryHeroProps) {
           isUnknown={isUnknown}
         />
         <p className="text-[13px] text-muted">
-          Cada quadrado é um dia. Cheio tem um dia normal ou mais, o de borda grossa é hoje e os tracejados faltam lançar.
-          {recovery.recovered > 0 && " A faixa escura é o que o extra de outros dias recuperou."}
-          {holidays.length > 0 &&
-            ` Feriado não é dia útil: ${holidays.map((day) => `${dayMonthLabel(day.date)} (${day.holiday})`).join(", ")}.`}
-          {daysOff > 0 && ` ${plural(daysOff, "folga planejada", "folgas planejadas")} fora do previsto.`}
+          {notes}
           {!isClosed && (
             <>
               {" "}

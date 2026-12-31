@@ -82,9 +82,8 @@
   --cell-fill: rgb(182 238 114 / 0.75);
   /* Calendário: o dia que chegou a um dia normal. */
   --cell-full: #b6ee72;
-  /* Calendário: o que o excedente repôs num dia abaixo do normal (e o texto sobre ele). Floresta no claro, menta no escuro. */
+  /* Calendário: o que o excedente repôs num dia abaixo do normal. Floresta no claro, menta no escuro. */
   --cell-recovered: #2f7d4f;
-  --on-cell-recovered: #ffffff;
 
   /* O card escuro de destaque (/investments, "Seu dinheiro trabalhando"): fundo, texto, apoio, filetes e blocos. */
   --deep: #0f3a2d;
@@ -177,7 +176,6 @@
     --cell-fill: rgb(163 242 107 / 0.36);
     --cell-full: #b6ee72;
     --cell-recovered: #c9f2d6;
-    --on-cell-recovered: #0b3a33;
   --deep: #1d5744;
   --on-deep: #f1f5ec;
   --on-deep-muted: #cadbd0;
@@ -258,7 +256,6 @@
   --cell-fill: rgb(163 242 107 / 0.36);
   --cell-full: #b6ee72;
   --cell-recovered: #c9f2d6;
-  --on-cell-recovered: #0b3a33;
   --deep: #1d5744;
   --on-deep: #f1f5ec;
   --on-deep-muted: #cadbd0;
@@ -320,7 +317,6 @@
   --color-cell-fill: var(--cell-fill);
   --color-cell-full: var(--cell-full);
   --color-cell-recovered: var(--cell-recovered);
-  --color-on-cell-recovered: var(--on-cell-recovered);
   --color-deep: var(--deep);
   --color-on-deep: var(--on-deep);
   --color-on-deep-muted: var(--on-deep-muted);
@@ -452,6 +448,12 @@
   /* O que ainda vai entrar: listras da cor do fundo por cima da cor da fatia, para a parte nova se separar da que já existe. */
   .hatch-new {
     background-image: repeating-linear-gradient(135deg, var(--surface) 0 3px, transparent 3px 7px);
+  }
+
+  /* Calendário: o que o excedente repôs num dia abaixo do normal. Listrado, para não depender só da cor. */
+  .hatch-recovered {
+    background-color: color-mix(in srgb, var(--cell-recovered) 22%, transparent);
+    background-image: repeating-linear-gradient(135deg, var(--cell-recovered) 0 2px, transparent 2px 5px);
   }
 
   /* Pontilhado discreto que sobe do rodapé na tela de login. */

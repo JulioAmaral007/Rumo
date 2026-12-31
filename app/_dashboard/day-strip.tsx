@@ -26,23 +26,22 @@ const cellNumber = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 0 });
 
 /** A faixa da casa (0 a 1, de baixo para cima) que o número ocupa. */
 const VALUE_SPAN = { from: 0.1, to: 0.34 };
-/** Texto cortado pela borda do recuperado: nenhuma cor serve para os dois lados, então ele ganha um fundo próprio. */
+/** Texto sobre as listras do recuperado: nenhuma cor serve para as duas, então ele ganha um fundo próprio. */
 const EDGE_TEXT = "mx-auto rounded-[3px] bg-surface px-0.5 text-ink";
 
 /** A cor do número, conforme o que está atrás dele: o ganho, o recuperado ou a casa vazia. */
 function valueTone(earnedShare: number, recoveredShare: number): string {
   const { from, to } = VALUE_SPAN;
   const recoveredTop = earnedShare + recoveredShare;
-  if (recoveredShare > 0 && recoveredTop > from && earnedShare < to) {
-    return earnedShare <= from && recoveredTop >= to ? "text-on-cell-recovered" : EDGE_TEXT;
-  }
+  if (recoveredShare > 0 && recoveredTop > from && earnedShare < to) return EDGE_TEXT;
   return earnedShare >= to ? "text-on-lime" : "text-ink";
 }
 
 /**
- * Um quadrado por dia do ciclo, em uma linha só (em card estreito, em semanas): é onde se escolhe o dia a lançar
+ * Uma coluna por dia do ciclo, em uma linha só (em card estreito, em semanas): é onde se escolhe o dia a lançar
  * ou, nos que ainda vêm, a folgar.
- * Cheio tem um dia normal ou mais, o de borda grossa é hoje e os tracejados faltam lançar.
+ * Cheia é um dia normal ou mais, o número marcado é hoje e as tracejadas faltam lançar. Sem trabalho previsto
+ * (fim de semana, feriado, folga) sobra só um toco no rodapé, para as semanas aparecerem.
  */
 export function DayStrip(props: DayStripProps) {
   const { days, today, selectedDate, onSelectDate, hourlyRate, recovery, isUnknown } = props;
@@ -79,9 +78,12 @@ export function DayStrip(props: DayStripProps) {
           const earnedShare = (day.amount ?? 0) / full;
           const recovered = recovery.byDate[day.date] ?? 0;
           const complete = worked && earnedShare >= 1;
+          // Nada a fazer nem a mostrar além do toco.
+          const rest = !worked && !expected && !isToday;
           const value = worked ? cellNumber.format(day.amount ?? 0) : isToday && expected ? "+" : isOff && !day.holiday ? "–" : "";
           const valueClassName = cn(
-            "absolute inset-x-0 bottom-[5px] text-center text-[11px] leading-none font-bold tracking-[-0.03em] whitespace-nowrap @xl:hidden @[44rem]:block @[44rem]:text-[12px]",
+            "absolute inset-x-0 text-center text-[11px] leading-none font-bold tracking-[-0.03em] whitespace-nowrap @xl:hidden @[44rem]:block @[44rem]:text-[12px]",
+            rest ? "bottom-3" : "bottom-1.5",
             worked || recovered > 0 ? valueTone(earnedShare, recovered / full) : "text-ink"
           );
           // Sem largura para todos os dias, ficam os que orientam.
@@ -109,19 +111,21 @@ export function DayStrip(props: DayStripProps) {
                     : formatCurrencyBRL(day.amount)
               }${recovered > 0 ? `, ${formatCurrencyBRL(recovered)} recuperado com extra` : ""}`}
               className={cn(
-                "flex min-w-0 flex-col items-center gap-1 rounded-[7px] disabled:cursor-default",
+                "group flex min-w-0 flex-col items-center gap-1 rounded-[8px] disabled:cursor-default",
                 !disabled && "cursor-pointer",
                 index === 0 && "[grid-column-start:var(--first)] @xl:[grid-column-start:auto]"
               )}
             >
               <span
                 className={cn(
-                  "relative block h-[48px] w-full overflow-hidden rounded-[7px] @xl:h-[52px]",
-                  worked ? "bg-track" : !expected && "bg-sunken",
-                  expected && !isToday && "border-[1.5px] border-dashed border-faint",
+                  "relative block h-[56px] w-full overflow-hidden rounded-[8px] @xl:h-[64px]",
+                  worked && "bg-track",
+                  rest && "after:absolute after:inset-x-0 after:bottom-0 after:h-2 after:rounded-full after:bg-track",
+                  expected && !isToday && "border border-dashed border-faint/70",
                   late && "border-bad bg-bad-soft",
-                  isToday && !worked && "border-[2.5px] border-solid border-ink",
-                  isSelected && !isToday && "ring-2 ring-ink ring-offset-1 ring-offset-surface"
+                  isToday && !worked && "border-2 border-ink",
+                  isSelected && "ring-2 ring-ink ring-offset-1 ring-offset-surface",
+                  !disabled && "transition group-hover:brightness-110"
                 )}
               >
                 {worked && (
@@ -134,7 +138,7 @@ export function DayStrip(props: DayStripProps) {
                 {recovered > 0 && (
                   <span
                     aria-hidden
-                    className="motion-size absolute inset-x-0 bg-cell-recovered"
+                    className="motion-size hatch-recovered absolute inset-x-0"
                     style={{ bottom: `${earnedShare * 100}%`, height: `${Math.min(100, (recovered / full) * 100)}%` }}
                   />
                 )}
@@ -157,8 +161,8 @@ export function DayStrip(props: DayStripProps) {
               <span
                 aria-hidden
                 className={cn(
-                  "text-[11px] leading-none whitespace-nowrap @xl:text-[12px]",
-                  isToday ? "font-extrabold text-ink" : isSelected ? "font-bold text-ink" : "font-medium text-faint",
+                  "h-[18px] rounded-full px-1 text-[11px] leading-[18px] whitespace-nowrap @xl:text-[12px]",
+                  isToday ? "bg-ink font-extrabold text-on-ink" : isSelected ? "font-bold text-ink" : "font-medium text-faint",
                   !isMarker && "@xl:invisible @[44rem]:visible"
                 )}
               >
