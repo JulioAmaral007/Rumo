@@ -86,14 +86,16 @@ export function SalaryBar({ summary, income, isClosed }: SalaryBarProps) {
   const total = shown.reduce((sum, segment) => sum + segment.value, 0);
   const description = shown.map((segment) => `${segment.label} ${percent.format(segment.value / total)}`).join(", ");
   const surplusLabel = isShort ? "Falta" : "Sobra";
+  // Com avulsos, este número é o de antes deles: não é a sobra que o topo do painel mostra.
+  const surplusWhen = singleTotal > 0 ? "antes dos avulsos" : isClosed ? "do mês" : "no fim do mês";
 
   return (
     <div className="flex flex-col gap-2.5">
       <div className="flex items-end justify-between gap-4 text-ink">
-        <PartLabel label="Contas do mês" value={bills} />
+        <PartLabel label="Fixos e parcelas" value={bills} />
         {surplus !== null && (
           <PartLabel
-            label={isClosed ? `${surplusLabel} do mês` : `${surplusLabel} prevista no fim do mês`}
+            label={`${surplusLabel}${isClosed ? "" : " prevista"} ${surplusWhen}`}
             value={Math.abs(surplus)}
             className={cn("items-end text-right", isShort && "text-bad")}
           />

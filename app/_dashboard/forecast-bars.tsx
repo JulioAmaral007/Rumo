@@ -23,9 +23,9 @@ function barClass(column: ForecastColumn, index: number): string {
 }
 
 function Value({ column, className }: { column: ForecastColumn; className?: string }) {
-  const { balance, isTightest } = column;
+  const { balance } = column;
   return (
-    <span className={cn("money font-bold", (balance ?? 0) < 0 || isTightest ? "text-bad" : "text-ink", className)}>
+    <span className={cn("money font-bold", (balance ?? 0) < 0 ? "text-bad" : "text-ink", className)}>
       {balance === null ? "–" : `${balance < 0 ? "−" : ""}${whole.format(Math.abs(balance))}`}
     </span>
   );
