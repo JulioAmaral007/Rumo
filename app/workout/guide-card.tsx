@@ -67,7 +67,7 @@ export function GuideCard({ className }: { className?: string }) {
           <p>
             <strong className="font-semibold text-ink">Séries semanais</strong> — o card dos músculos faz a conta pelas
             fichas da semana: série direta vale 1 e indireta vale 0,5 (supino conta meia série para tríceps e ombro
-            anterior; puxadas e remadas, para bíceps e ombro posterior; leg press, para glúteo). Os que menos treinam
+            anterior; puxadas e remadas, para bíceps e ombro posterior; leg press, para glúteo). Os músculos
             abaixo de 10 aparecem em âmbar: é onde entra série nova na próxima revisão. Um exercício criado por você não
             entra na conta.
           </p>

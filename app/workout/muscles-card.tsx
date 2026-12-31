@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 import { SETS_RANGE, getWeeklyMuscleSets } from "@/services/workout-volume.service";
 import type { MuscleVolume, WorkoutPlan } from "@/types/workout";
 
-/** Os que menos treinam, destacados no desenho e no título. */
+/** Os que menos treinam, ditos no título. */
 const HIGHLIGHTED = 2;
 
 function describeTitle(muscles: readonly MuscleVolume[], lowest: readonly MuscleVolume[]): string {
@@ -43,7 +43,7 @@ export const MusclesCard = memo(function MusclesCard({ plan, className }: Muscle
             <span className="text-[14px] font-medium text-ink sm:text-[15px]">{muscle.label}</span>
             <span aria-hidden className="relative h-[18px]">
               <span
-                className={cn("motion-size block h-full rounded-[6px]", lowest.includes(muscle) ? "bg-bad" : "bg-parcel")}
+                className={cn("motion-size block h-full rounded-[6px]", muscle.sets < SETS_RANGE.min ? "bg-bad" : "bg-parcel")}
                 style={{ width: `${(muscle.sets / scale) * 100}%` }}
               />
               <span className="absolute inset-y-[-3px] w-[2px] bg-ink/30" style={{ left: `calc(${(SETS_RANGE.min / scale) * 100}% - 1px)` }} />
