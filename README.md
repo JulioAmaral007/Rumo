@@ -76,10 +76,10 @@ Ficam numa página própria, aberta pelo cabeçalho.
 - Previsão do rendimento da reserva nos próximos 12 meses (com e sem o imposto de renda), na faixa da reserva. A frase diz também quanto
   fica acima da inflação prevista. São estimativas: 21 dias úteis por mês, tabela regressiva do IR e sem IOF.
 - **Resultado dos ativos:** quanto cada um ganhou ou perdeu, e o imposto estimado de uma venda total.
-- **Limites:** além dos tetos por classe, a reserva de emergência tem um piso de 6 meses de gastos fixos.
 - **Evolução:** quanto se juntou mês a mês (ativos pelo que custaram e reserva estimada).
 - **Exportar para IA:** um arquivo com a carteira de hoje e um prompt para uma IA analisar, ajustar e sugerir
-  alternativas (em Configurações).
+  alternativas (em Configurações). Vão junto os limites da carteira: tetos por classe e um piso de 6 meses de
+  gastos na reserva.
 
 ### Treino
 

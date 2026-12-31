@@ -403,14 +403,14 @@ Computed, never stored (`services/overview.service.ts`, types in `types/overview
 - **Repeated numbers** (owner's request, 2026-12-20): don't add a second place that says the same number unless the
   owner's design asks for it.
 - `reserve-card.tsx` (title "A reserva segura N meses"): months of **fixed expenses plus the month's installments** the
-  savings (`rumo:investments`, estimated for the selected month) cover, the same base as the reserve floor of "Limites"
-  (`commitmentMonths`, owner's request, 2026-12-20: both pages show the same number). Twelve blocks, one per month of
+  savings (`rumo:investments`, estimated for the selected month) cover, the same base as the reserve floor of the portfolio limits
+  (`commitmentMonths`, owner's request, 2026-12-20: the card and the analysis prompt show the same number). Twelve blocks, one per month of
   spending, with the current goal outlined (3, then 6, then 12: a reference, not a stored goal); the amount each mark
   needs (owner's request, 2026-12-21); and a box with the next goal, its bar and, when the surplus suggestion gives a
   pace, the months left. The subtitle says how long the reserve lasts once the installments end and, with the assets at
   cost, how many months (`commitmentWithAssetsMonths`; at cost, so the dashboard never calls brapi).
-  **To be the same number as "Limites" after the cycle closes too** (2026-12-30; `getSavingsMonth`, tested): in the pay cycle's
-  month, both pages divide **today's savings (calendar month)** by the expenses of the **pay cycle's month**. Another month
+  **To be the same number as the limits after the cycle closes too** (2026-12-30; `getSavingsMonth`, tested): in the pay cycle's
+  month, the card and the analysis prompt divide **today's savings (calendar month)** by the expenses of the **pay cycle's month**. Another month
   picked on the dashboard keeps its own estimate. The months left to the goal use the split of the **whole month's forecast
   surplus**, not of what was logged so far (`monthsToGoal`).
   **The monthly cost of the reserve is always rounded up to the next hundred** (owner's request, 2026-12-21:
@@ -685,12 +685,12 @@ tablet the set card comes before the sheet). Card titles are sentences (`CardTit
 `/investments` (owner's request, 2026-12-08: redone from their design file `Rumo — Investimentos.html`, drawn for the laptop; other sizes are ours):
 
 - **Layout** (redrawn in December 2026 from the owner's designs "Investimentos · claro" and "Investimentos · escuro";
-  `app/investments/board-layout.ts`: `head hero mix limits work growth assets freedom`): the month,
-  the net worth map beside the lime **donut**, then "Limites" (white) and the dark "Seu dinheiro
-  trabalhando" sharing a row, and the net worth month by month, "Ativos" and "Viver de renda" across the whole width
-  (owner's request, 2026-12-29: the donut took the place and the lime colour of "Limites"). The owner sent a picture of another app
-  (number cards, the net worth over time, a donut) as the **base for the content, not for the layout**: the drawing stays Rumo's. Phone and tablet are one column. No card scrolls inside itself
-  and no card folds (class lists, the sold list and "Proventos por ano" do). Without assets there is no "Limites"; without assets or savings, no "Seu dinheiro trabalhando". The
+  `app/investments/board-layout.ts`: `head hero mix growth work assets freedom`): the month,
+  the net worth map beside the lime **donut**, then the net worth month by month across the whole width, the dark "Seu dinheiro trabalhando" (left) beside "Ativos"
+  (right), **the same size as the pair above** (4 and 8 columns, `TOP_CARD_CLASS`; both scroll inside with the scrollbar hidden; "Ativos" shows
+  compact rows until its card is wide enough for the table; owner's requests, 2026-12-31), and "Viver de renda" across the whole width. The owner sent a picture of another app
+  (number cards, the net worth over time, a donut) as the **base for the content, not for the layout**: the drawing stays Rumo's. Phone and tablet are one column. Outside those two rows no card scrolls inside itself,
+  and no card folds (class lists, the sold list and "Proventos por ano" do). Without assets or savings, there is no "Seu dinheiro trabalhando". The
   head, the net worth and the donut are in the first paint. Card titles are `card-title.tsx` sentences.
 - **There is no "Estudar" tab** (removed at the owner's request, 2026-12-23, with "Para estudar" and the "Preço teto"
   calculator): don't bring them back. **There is no "Próximo aporte" card either** (removed at the owner's
@@ -758,12 +758,12 @@ tablet the set card comes before the sheet). Card titles are sentences (`CardTit
   `getAssetResults`): "No preço" (today's value plus sales minus purchases), "Proventos" (received) and "Resultado", the two
   added up, over everything bought. So the open and sold assets together give the "Lucro total" of the donut card (there is a
   test for it). While dividends load, the result shows "—". **Separated by class**
-  (owner's request, 2026-12-23: class heading with icon, share of the net worth and total, each class foldable, not
-  stored), biggest value first inside each, no sort button; under an ETF's ticker, what it follows (`ETF_DESCRIPTIONS`, a short
+  (owner's request, 2026-12-23: class heading with icon, share of the net worth and total, each class foldable and
+  **starting folded**, owner's request, 2026-12-31; not stored), biggest value first inside each, no sort button; under an ETF's ticker, what it follows (`ETF_DESCRIPTIONS`, a short
   list by ticker: add a new ETF there). It is a **table** from a card width of `@4xl` (columns and
   cells in `asset-result-cells.tsx`; "Preço atual", the price of one share or unit, is a column from `@5xl` and a
   line under what was paid below that; "% do patrimônio", the asset's share of the assets plus the savings, the base of
-  "Limites", is a column from `@6xl` and a text under the name below that, in place of the −50% / +50% result bar, which only repeated
+  the portfolio limits, is a column from `@6xl` and a text under the name below that, in place of the −50% / +50% result bar, which only repeated
   "Em %"; both owner's requests, 2026-12-30) and a compact row below that, then the total with what was paid, the **sold
   assets** (`sold-assets.tsx`: one foldable list, starts folded, best result first, with what each one left) and a footnote
   (what the result is, the estimated tax of selling everything (Tesouro by calendar days, 180/360/720, since the purchase that
@@ -774,12 +774,9 @@ tablet the set card comes before the sheet). Card titles are sentences (`CardTit
 - **There is no chart against the CDI and the IPCA** (`benchmark-card.tsx`, "Contra o CDI", removed at the owner's request,
   2026-12-29): don't bring it back. CDI and IPCA lines in the net worth month by month were
   tried and undone too (owner's request, 2026-12-30).
-- **"Limites" layout** (`limits-card.tsx` + `limits-ruler.tsx`): the title says how many are out; **one ruler per limit,
-  met or not** (owner's request, 2026-12-30: the met ones were only a sentence at the foot), **centred on its own limit**
-  (0 to 2×, allowed band shaded, signed deviation in pp or months). The ones outside come first, farthest first, in amber;
-  then the met ones in green with a check, closest to the limit first. The excluded gold is a sentence at the foot. It
-  doesn't fold.
-- **Portfolio limits** (`limits-card.tsx`, its own card "Limites", owner's request 2026-12-07; `getAllocationChecks`, computed in the view; owner's own rules, fixed in
+- **There is no "Limites" card** (`limits-card.tsx` and `limits-ruler.tsx`, removed at the owner's request, 2026-12-31;
+  "Ativos" took its place): don't bring it back. The limits still go into the analysis prompt.
+- **Portfolio limits** (owner's request 2026-12-07; `getAllocationChecks`, computed for the analysis prompt, no screen shows them; owner's own rules, fixed in
   `ALLOCATION_LIMITS`, not a setting; revised 2026-12-10 at the owner's request, after an AI review): stocks ≤ 30% (a cap, not a target), FIIs ≤ 15%
   (cap on new contributions for this phase), international ≥ 10% (ETFs count as international here, owner's request 2026-12-07, **except gold**:
   `GOLD_TICKERS` in `asset.service.ts`, today `GOLD11`, stays out of the floor and is named under its row with its share,
@@ -789,17 +786,12 @@ tablet the set card comes before the sheet). Card titles are sentences (`CardTit
   value (Treasury included) **plus the CDI savings of the calendar month** (`savings` argument of
   `getAllocationChecks`; the savings belong to no class, they only enlarge the base). Without any open position there
   is nothing to measure, savings alone don't show the limits. The concentration note below still uses the assets only.
-  A cap with none of that class counts as met, the international floor does not. A row outside its limit says so in
-  words (colour only reinforces), names the single assets over the cap and says how much is missing, in reais, **only
-  as a contribution** (`AllocationFix.contribute`; the old "move/sell" amount was removed on 2026-12-10): for a cap,
-  "Sem vender: pare de comprar X e aporte R$ Y" in destinations without a cap (reserve, Treasury, international), so one
-  fix doesn't break another limit; when contributing to reserve or Treasury would push international below the floor
-  (`reserveBreaksFloor`), it says to contribute to international. For the floor, how much to buy of the class. In the
-  per-asset rows the contribution is the biggest one's (it solves all). Comparisons have a floating point tolerance, fix amounts
-  round **up** to the cent, and a share outside its limit is rounded away from it (`formatLimitShare`: never "30%" over
-  a 30% cap). The card warns about assets counted at average price and typed prices older than 30 days
-  (`getOutdatedPrices`), and shows "Conferindo preços" instead of the verdict during the first quote fetch. The bars'
-  scale never passes 100%. **Reserve floor** (owner's request 2026-12-09; `getReserveCheck` and `RESERVE_FLOOR_MONTHS` in `overview.service.ts`): the first row of the card, not a share of net worth but **months of fixed expenses plus the month's installments** (owner's request, 2026-12-10: installments count while they exist, so the floor drops when they end; `ReserveCheck.monthly`, `withInstallments`) the CDI savings cover, minimum 6 (the usual rule for variable income is 6 to 12; 3 to 6 is for steady income). It uses the same `getReserve` as the dashboard's "Reserva" (its `commitmentMonthly`), with its own scale, and counts in the card's title. The dashboard's "Reserva" card and the surplus stages still count fixed expenses only. It is not drawn without fixed expenses. It feeds the analysis file. Changing a limit means changing that table and its tests.
+  A cap with none of that class counts as met, the international floor does not. The fix is how much is missing, in
+  reais, **only as a contribution** (`AllocationFix.contribute`; the old "move/sell" amount was removed on 2026-12-10): for a
+  cap, contributions in destinations without a cap (reserve, Treasury, international), so one fix doesn't break another
+  limit; when contributing to reserve or Treasury would push international below the floor (`reserveBreaksFloor`), to
+  international. In the per-asset checks the contribution is the biggest one's (it solves all). Comparisons have a floating
+  point tolerance and fix amounts round **up** to the cent. **Reserve floor** (owner's request 2026-12-09; `getReserveCheck` and `RESERVE_FLOOR_MONTHS` in `overview.service.ts`): not a share of net worth but **months of fixed expenses plus the month's installments** (owner's request, 2026-12-10: installments count while they exist, so the floor drops when they end; `ReserveCheck.monthly`, `withInstallments`) the CDI savings cover, minimum 6 (the usual rule for variable income is 6 to 12; 3 to 6 is for steady income). It uses the same `getReserve` as the dashboard's "Reserva" (its `commitmentMonthly`). The dashboard's "Reserva" card and the surplus stages still count fixed expenses only. There is no floor without fixed expenses. Changing a limit means changing that table and its tests.
 - Concentration note (`ConcentrationNote` in `assets-card.tsx`, `getConcentration`): a quiet line when one non-Treasury
   position is 30% or more of the assets' value, and only with 4+ positions (3 equal ones are already 33% each).
 
