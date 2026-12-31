@@ -79,6 +79,9 @@
   --lime-soft: #e8f7d4;
   --lime-line: #b5e88b;
   --on-lime: #12352a;
+  /* A carga da bateria do salário: abaixo da metade das contas e, depois, até cobri-las. */
+  --charge-low: #f5af6c;
+  --charge-mid: #f2d65c;
   --cell-fill: rgb(182 238 114 / 0.75);
   /* Calendário: o dia que chegou a um dia normal. */
   --cell-full: #b6ee72;
@@ -172,6 +175,8 @@
     --lime-soft: #243f22;
     --lime-line: #4c7a35;
     --on-lime: #12352a;
+    --charge-low: #f5af6c;
+    --charge-mid: #f2d65c;
     /* O texto é claro no escuro: o preenchimento fica translúcido. */
     --cell-fill: rgb(163 242 107 / 0.36);
     --cell-full: #b6ee72;
@@ -252,6 +257,8 @@
   --lime-soft: #243f22;
   --lime-line: #4c7a35;
   --on-lime: #12352a;
+  --charge-low: #f5af6c;
+  --charge-mid: #f2d65c;
   /* O texto é claro no escuro: o preenchimento fica translúcido. */
   --cell-fill: rgb(163 242 107 / 0.36);
   --cell-full: #b6ee72;
@@ -314,6 +321,8 @@
   --color-lime-soft: var(--lime-soft);
   --color-lime-line: var(--lime-line);
   --color-on-lime: var(--on-lime);
+  --color-charge-low: var(--charge-low);
+  --color-charge-mid: var(--charge-mid);
   --color-cell-fill: var(--cell-fill);
   --color-cell-full: var(--cell-full);
   --color-cell-recovered: var(--cell-recovered);
@@ -337,6 +346,7 @@
   --animate-fade: fade-in 0.3s ease-out backwards;
   --animate-fade-out: fade-out 0.22s ease-in both;
   --animate-rise: rise-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  --animate-charge: charge 2.4s ease-in-out infinite;
 }
 
 /* Todas as transições do app: um pouco mais longas e com a saída suave (rápido no começo, assenta no fim). */
@@ -720,6 +730,16 @@ header[data-nav-floating] > [data-page-nav] {
   to {
     transform: scale(1);
     opacity: 1;
+  }
+}
+
+/* O brilho que atravessa a parte cheia da bateria do salário enquanto o ciclo está aberto. */
+@keyframes charge {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
   }
 }
 

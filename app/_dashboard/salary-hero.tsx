@@ -12,7 +12,7 @@ import type { Coverage, CycleEarnings, CycleHours, CycleRecovery } from "@/types
 import type { MonthKey } from "@/types/month";
 
 import { DayStrip } from "./day-strip";
-import { SalaryChart } from "./salary-chart";
+import { SalaryBattery } from "./salary-battery";
 
 interface SalaryHeroProps {
   earnings: CycleEarnings;
@@ -43,20 +43,6 @@ function coverageTitle(month: MonthKey, expenses: number, { coveredOn, expectedO
   return "O salário não cobre as contas deste mês";
 }
 
-interface FigureProps {
-  label: string;
-  value: string;
-}
-
-function Figure({ label, value }: FigureProps) {
-  return (
-    <div className="flex flex-col gap-0.5">
-      <span className="text-[13px] text-muted">{label}</span>
-      <span className="money text-[17px] font-bold text-ink sm:text-[19px]">{value}</span>
-    </div>
-  );
-}
-
 interface StatProps {
   label: string;
   value: string;
@@ -82,7 +68,7 @@ const plural = (count: number, one: string, many: string) => `${count} ${count =
 const dateList = new Intl.ListFormat("pt-BR", { type: "conjunction" });
 
 /**
- * O card principal: quanto deve sobrar, o salário subindo dia a dia contra as contas, uma coluna por dia (onde se
+ * O card principal: quanto deve sobrar, o salário carregando como uma bateria até as contas, uma coluna por dia (onde se
  * escolhe o dia a lançar) e os números do ciclo.
  */
 export function SalaryHero(props: SalaryHeroProps) {
@@ -126,25 +112,19 @@ export function SalaryHero(props: SalaryHeroProps) {
         </div>
       ) : (
         <>
-          <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-5">
-            <div className="flex flex-col gap-2.5">
-              <p className="flex items-center gap-2.5 text-[15px] font-medium text-muted">
-                <TrendingUp className="h-5 w-5 flex-none" strokeWidth={2} aria-hidden />
-                {headline}
-              </p>
-              <p
-                className={cn(
-                  "text-[clamp(42px,9.6vw,72px)] leading-[0.9] font-bold tracking-[-0.055em]",
-                  leftover < 0 ? "text-bad" : "text-ink"
-                )}
-              >
-                <BigMoney value={Math.abs(leftover)} />
-              </p>
-            </div>
-            <div className="flex gap-8">
-              <Figure label={isClosed ? "Salário" : "Vai receber"} value={formatCurrencyBRL(forecast)} />
-              <Figure label={isClosed ? "Contas" : "Vai pagar"} value={formatCurrencyBRL(expenses)} />
-            </div>
+          <div className="flex flex-col gap-2.5">
+            <p className="flex items-center gap-2.5 text-[15px] font-medium text-muted">
+              <TrendingUp className="h-5 w-5 flex-none" strokeWidth={2} aria-hidden />
+              {headline}
+            </p>
+            <p
+              className={cn(
+                "text-[clamp(42px,9.6vw,72px)] leading-[0.9] font-bold tracking-[-0.055em]",
+                leftover < 0 ? "text-bad" : "text-ink"
+              )}
+            >
+              <BigMoney value={Math.abs(leftover)} />
+            </p>
           </div>
 
           <div className="flex flex-col gap-3 lg:flex-1">
@@ -159,7 +139,7 @@ export function SalaryHero(props: SalaryHeroProps) {
                 </p>
               )}
             </div>
-            <SalaryChart earnings={earnings} expenses={expenses} coverage={coverage} today={today} />
+            <SalaryBattery earnings={earnings} expenses={expenses} coverage={coverage} today={today} />
           </div>
         </>
       )}
