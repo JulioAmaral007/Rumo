@@ -223,7 +223,8 @@ types, `rows.ts` and `replace_data` (`supabase/replace-data.sql`). The names bel
     entry are marked, up to a year at a time; logging hours on one makes it a normal day again. The writes never touch a
     day that got hours on another device. Where: tapping a coming workday in the day strip opens `future-day.tsx` in the
     lime card ("Marcar folga" / "Desmarcar folga"), and "Planejar folgas", under the strip, opens `time-off-sheet.tsx`:
-    a period, what it does to each month's forecast surplus before saving (`time-off-impact.tsx`) and the ones marked.
+    a period, what it does to each month's forecast surplus before saving (`time-off-impact.tsx`) and the ones marked. It
+    opens on the next workday without an entry (`getNextFreeWorkDay`; owner's request, 2026-12-31).
   - A past month with no entries has no known salary (`CycleEarnings.isUnknown`): `getBalance` returns `null`, the
     calendar shows no planned values and the salary card says so instead of the big number. Days can still be logged.
   - Once a cycle has closed, unlogged workdays still count as expected; the salary card says how many and how much they
@@ -489,7 +490,8 @@ hanging and answer the next one, so use short timeouts with `withRetry` (`lib/re
 - **Prices**: `app/api/prices?treasury=<name>&treasury=…&crypto=BTC,ETH` (`pricesUrl`), read together with the brapi quotes
   by `app/investments/use-quotes.ts`. `missing` (not found) and `failed` (no answer) are told apart on the screen.
   - **Tesouro** (`lib/treasury/bonds.ts`): the redemption price (what the position is worth), from the Tesouro Direto site's
-    list (`/o/rentabilidade/resgatar`, the day's price, undocumented), and, if it fails, the open data file of Tesouro
+    list (`/o/rentabilidade/resgatar`, the day's price, undocumented), and, **for a bond the list doesn't have** (on a
+    holiday it may bring only Tesouro Reserva; 2026-12-31) or when it fails, the open data file of Tesouro
     Transparente (15 MB, newest day first: only the first 32 KB are read; one or two business days late; unstable). Cached
     1 h with `unstable_cache`, because `fetch`'s cache would store the whole file; anything older than 15 days is refused.
     The bond's name is free text, so `findBond` (`services/treasury.service.ts`, tested) looks for type + year, and "com juros
@@ -544,21 +546,28 @@ Hand-built with HTML/CSS/SVG (no chart library). Designed **for the phone first*
 titles are sentences that answer the card's question, with an icon beside them (`components/ui/card-title.tsx`).
 
 - `salary-hero.tsx` (`hero`): the big number is the **forecast surplus** ("Deve sobrar em <mês>"; "Sobra de" in a closed
-  cycle; "faltar" in amber), with "Vai receber" and "Vai pagar" beside it (the design reverses the 2026-12-21 hero that
-  showed what was already earned; that number is now the "Já ganhou" tile). Below, `salary-chart.tsx`: the salary
-  climbing over the cycle (solid up to the last logged day, dotted forecast), the month's bills as an amber line, a mark
-  on the day they are covered, drag to read; then the **day strip**, five tiles ("Já ganhou" with days and hours, "Média
+  cycle; "faltar" in amber), alone: the salary and the bills are read on the battery below (owner's request, 2026-12-31: "Vai
+  receber" and "Vai pagar" beside it repeated them; don't bring them back). What was already earned is the "Já ganhou" tile. Below, `salary-battery.tsx` (owner's request,
+  2026-12-31; it replaced the climbing line chart, don't bring it back): the salary as a horizontal **battery charging**
+  (solid up to what was earned, dashed up to the forecast), a neutral (ink) mark at the month's bills with the day they
+  are covered. The **charge colour follows how much of the bills is already earned** (owner's request, 2026-12-31):
+  orange (`--charge-low`) below half, yellow (`--charge-mid`) until they are covered, lime from then on or without
+  bills; the whole battery is the larger of forecast and bills. Read-only, no drag. While the cycle is open a light
+  sweeps the filled part (`animate-charge`, off with reduced motion); then the **day strip**, five tiles ("Já ganhou" with days and hours, "Média
   por dia" against the plan, "Falta lançar" with the amber "N já passaram · lançar" link to the oldest unlogged day, and
   above / below the plan, in money and in **hours** (`CycleHours.difference`: logged hours against the plan, never the
-  money divided by the rate; a day without an entry counts as planned)). Beside the chart's title, a pill with the change in bills against the previous month. On `lg`
-  the chart takes whatever height is left in the card. A past month with no entries
+  money divided by the rate; a day without an entry counts as planned)). Beside the battery's title, a pill with the change in bills against the previous month. On `lg`
+  the battery sits in whatever height is left in the card. A past month with no entries
   (`isUnknown`) keeps only the sentence and the strip.
-- `day-strip.tsx`: **the calendar and day picker**, one square per cycle day in one row (weeks on a narrow card). Fill
+- `day-strip.tsx`: **the calendar and day picker**, one column per cycle day in one row (weeks on a narrow card). Fill
   height = the day's amount, full from a normal day up (`--cell-full`); dashed = workday without entry, amber when it
-  already passed; a coming workday opens to mark a day off (see "Planned days off"); today has a thick border; the value is written inside when there is room. Today's square fills with the
+  already passed; a day with nothing planned or logged (weekend, holiday, day off) is only a short stub at the foot, so
+  the weeks show (owner's request, 2026-12-31); a coming workday opens to mark a day off (see "Planned days off"); today's
+  number is a solid pill and the picked day has a ring; the value is written inside when there is room. The text under it
+  is **short** (same request): only what changes (to log, recovered, holiday dates, days off) and "Planejar folgas". Today's square fills with the
   timer and with unsaved hours (`live-today-fill.tsx`, `draft-hours.ts`). **Recovered days** (owner's request,
   2026-12-08): what passes a normal day fills the logged days of the same cycle that stayed below it, oldest first, in
-  `--cell-recovered`, stacked on the day's own fill with no gap; weekends are all extra; days without an entry aren't
+  stripes of `--cell-recovered` (`.hatch-recovered`), stacked on the day's own fill with no gap; weekends are all extra; days without an entry aren't
   "lost" (`getRecovery`, computed; the number stays what was earned, with its own patch when the band's edge crosses it).
 - `today-card.tsx` (`today`, the lime card, `.lime-scope`): the day form (`earning-form.tsx`: Manhã / Tarde,
   "Salvar", the timer, and "Não trabalhei" / "Apagar" beside the date), for today or the day picked in the strip, and at the foot
@@ -662,8 +671,8 @@ tablet the set card comes before the sheet). Card titles are sentences (`CardTit
   formula from the wrist (`WRIST_CM`, the owner's 16.5 cm, fixed beside `HEIGHT_CM`): an aesthetic reference, and the card says so.
 - `plans-card.tsx` + `plan-column.tsx` (`plans`, "Suas fichas e a semana"): a select per weekday and the four sheets;
   "Editar fichas" changes the sets (1 to 8), removes (with undo, never the last one) and adds exercises.
-- `muscles-card.tsx` (`muscles`): one bar per muscle from the week's sheets, a mark at 10; the two lowest under it are
-  amber and named in the title.
+- `muscles-card.tsx` (`muscles`): one bar per muscle from the week's sheets, a mark at 10; the ones under it are
+  amber (owner's request, 2026-12-31) and the two lowest of them are named in the title.
 - `history-card.tsx` (`history`): the last 6 trained days (the whole month when another month is picked); opening one
   shows loads and notes.
 - "Lordose" (`posture`) and "Sistema" (`guide`, `guide-card.tsx`, static text) are not in the design and were kept
