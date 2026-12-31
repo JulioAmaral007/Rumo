@@ -52,7 +52,9 @@ function GoalNote({ measure, value }: { measure: MeasureKey; value: number | und
 type Drafts = Partial<Record<MeasureKey, string>>;
 
 const COLUMNS =
-  "grid grid-cols-[minmax(0,1fr)_92px_64px] items-center gap-2 px-3.5 @lg:grid-cols-[minmax(0,1.5fr)_64px_128px_92px] @lg:gap-4 @2xl:grid-cols-[minmax(0,1.5fr)_76px_76px_128px_104px]";
+  "grid grid-cols-[minmax(0,1fr)_92px_64px] items-center gap-2 px-3.5 @lg:grid-cols-[minmax(0,1.5fr)_64px_128px_92px] @lg:gap-4";
+/** Com duas datas anteriores, o card largo ganha a coluna da mais antiga; com uma só ela ficaria vazia. */
+const OLDER_COLUMNS = "@2xl:grid-cols-[minmax(0,1.5fr)_76px_76px_128px_104px]";
 
 /** O ritmo do peso numa frase: para ganhar massa é a primeira coisa a olhar. */
 function describeWeight(measures: Workout["measures"]): string | null {
@@ -173,10 +175,9 @@ export const MeasuresCard = memo(function MeasuresCard({ measures, today, classN
           <p className="-mt-3 text-[13px] text-muted @xl:hidden">Onde medir: {current.where}</p>
 
           <div className="-mx-3.5 mt-auto flex flex-col">
-            <div aria-hidden className={cn(COLUMNS, "pb-1.5 text-[12.5px] text-muted @lg:text-[13px]")}>
+            <div aria-hidden className={cn(COLUMNS, olderDate && OLDER_COLUMNS, "pb-1.5 text-[12.5px] text-muted @lg:text-[13px]")}>
               <span>Medida</span>
               {olderDate && <span className="hidden text-right @2xl:block">{dayMonthLabel(olderDate)}</span>}
-              {!olderDate && <span className="hidden @2xl:block" />}
               <span className="hidden text-right @lg:block">{latestDate ? dayMonthLabel(latestDate) : "antes"}</span>
               <span className="text-right">Hoje, {dayMonthLabel(today)}</span>
               <span className="text-right">{dates[0] ? `Desde ${dayMonthLabel(dates[0])}` : "Mudança"}</span>
@@ -191,13 +192,13 @@ export const MeasuresCard = memo(function MeasuresCard({ measures, today, classN
                 <div
                   key={key}
                   onClick={() => setSelected(key)}
-                  className={cn(COLUMNS, "min-h-[60px] rounded-[16px] py-1", key === selected && "bg-raised")}
+                  className={cn(COLUMNS, olderDate && OLDER_COLUMNS, "min-h-[60px] rounded-[16px] py-1", key === selected && "bg-raised")}
                 >
                   <label htmlFor={`measure-${key}`} className="text-[15px] font-bold text-ink sm:text-[15px]">
                     {label} <span className="text-[13px] font-normal text-muted">{unit}</span>
                     <GoalNote measure={key} value={latestOf(key)} />
                   </label>
-                  <span className="hidden text-right text-muted @2xl:block">{show(older)}</span>
+                  {olderDate && <span className="hidden text-right text-muted @2xl:block">{show(older)}</span>}
                   <span className="hidden text-right text-muted @lg:block">{show(latest)}</span>
                   <span className="text-right">
                     <input
