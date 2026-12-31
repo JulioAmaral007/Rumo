@@ -14,7 +14,7 @@ interface SourceResult {
 async function getTreasury(names: string[]): Promise<SourceResult> {
   if (names.length === 0) return { quotes: [], failed: false };
   try {
-    return { quotes: await getTreasuryQuotes(names), failed: false };
+    return await getTreasuryQuotes(names);
   } catch (error) {
     console.error("[prices:treasury]", error);
     return { quotes: [], failed: true };

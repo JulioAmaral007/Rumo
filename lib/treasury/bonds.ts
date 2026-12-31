@@ -73,24 +73,33 @@ async function readRecent(read: () => Promise<TreasuryBond[]>): Promise<Treasury
  * O cache é por fora do `fetch`: o dele guardaria o arquivo inteiro. Vencido, o último preço ainda é servido enquanto o
  * novo é buscado, então a espera só acontece na primeira vez.
  */
-const getLatestBonds = unstable_cache(
-  async (): Promise<TreasuryBond[]> => {
-    try {
-      return await readRecent(readSite);
-    } catch (error) {
-      console.error("[prices:treasury] site sem resposta, vale o arquivo", error);
-      return readRecent(readFile);
-    }
-  },
-  ["treasury-bonds"],
-  { revalidate: CACHE_SECONDS }
-);
+const cached = (key: string, read: () => Promise<TreasuryBond[]>) =>
+  unstable_cache(() => readRecent(read), [key], { revalidate: CACHE_SECONDS });
 
-/** O preço de cada nome da carteira; o que não foi achado fica de fora. */
-export async function getTreasuryQuotes(names: string[]): Promise<Quote[]> {
-  const bonds = await getLatestBonds();
-  return names.flatMap((name): Quote[] => {
-    const bond = findBond(name, bonds);
+const getSiteBonds = cached("treasury-site", readSite);
+const getFileBonds = cached("treasury-file", readFile);
+
+async function readOrNull(source: string, read: () => Promise<TreasuryBond[]>): Promise<TreasuryBond[] | null> {
+  try {
+    return await read();
+  } catch (error) {
+    console.error(`[prices:treasury] ${source} sem resposta`, error);
+    return null;
+  }
+}
+
+/**
+ * O preço de cada nome da carteira; o que não foi achado fica de fora. O arquivo é consultado para o que a lista do site
+ * não traz, e não só quando ela falha: em feriado ela pode vir só com o Tesouro Reserva. `failed` diz que uma fonte
+ * necessária não respondeu, para a tela não culpar o nome.
+ */
+export async function getTreasuryQuotes(names: string[]): Promise<{ quotes: Quote[]; failed: boolean }> {
+  const site = (await readOrNull("site", getSiteBonds)) ?? [];
+  const needsFile = names.some((name) => !findBond(name, site));
+  const file = needsFile ? await readOrNull("arquivo", getFileBonds) : [];
+
+  const quotes = names.flatMap((name): Quote[] => {
+    const bond = findBond(name, site) ?? findBond(name, file ?? []);
     if (!bond) return [];
     const maturity = bond.maturity.split("-").reverse().join("/");
     return [
@@ -104,4 +113,5 @@ export async function getTreasuryQuotes(names: string[]): Promise<Quote[]> {
       },
     ];
   });
+  return { quotes, failed: file === null };
 }
