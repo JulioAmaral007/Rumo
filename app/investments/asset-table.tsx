@@ -155,10 +155,10 @@ interface AssetTableProps {
  * O resultado de cada um soma o preço, as vendas e os proventos: todos juntos dão o "Lucro total" da carteira.
  */
 export function AssetTable({ summary, netWorth, results, isLoading, onOpen }: AssetTableProps) {
-  // Classes recolhidas: só da tela, não é guardado (volta tudo aberto ao recarregar).
-  const [collapsed, setCollapsed] = useState<ReadonlySet<AssetGroup["assetClass"]>>(new Set());
+  // Classes abertas: todas começam recolhidas. Só da tela, não é guardado (volta tudo fechado ao recarregar).
+  const [expanded, setExpanded] = useState<ReadonlySet<AssetGroup["assetClass"]>>(new Set());
   const toggle = (assetClass: AssetGroup["assetClass"]) =>
-    setCollapsed((current) => {
+    setExpanded((current) => {
       const next = new Set(current);
       if (!next.delete(assetClass)) next.add(assetClass);
       return next;
@@ -184,7 +184,7 @@ export function AssetTable({ summary, netWorth, results, isLoading, onOpen }: As
           netWorth={netWorth}
           results={results}
           isLoading={isLoading}
-          isCollapsed={collapsed.has(group.assetClass)}
+          isCollapsed={!expanded.has(group.assetClass)}
           onToggle={() => toggle(group.assetClass)}
           onOpen={onOpen}
         />
