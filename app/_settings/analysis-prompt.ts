@@ -71,7 +71,7 @@ export async function buildPrompt({ assets, portfolio, expenses, income, horizon
   const payments = assetService.getDividendPayments(assets, events, today);
   const reserveFor = (costsMonth: MonthKey) =>
     overviewService.getReserve(portfolio, assets, expenseService.summarizeMonth(expenses, costsMonth), month);
-  // A cobertura é a do card "Limites" (gastos do ciclo de hoje); a sobra é a do mês do calendário, com os gastos dele.
+  // A cobertura é a do card "Reserva" do painel (gastos do ciclo de hoje); a sobra é a do mês do calendário, com os gastos dele.
   const coverage = reserveFor(getPayMonth(today, income.payCycle));
 
   return analysisService.buildAnalysisPrompt({

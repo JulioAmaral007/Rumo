@@ -94,7 +94,7 @@ function ReserveBody({ reserve, covered, monthsToGoal }: ReserveBodyProps) {
 
 /**
  * Quantos meses do que sai todo mês (fixos mais as parcelas em andamento) o guardado sustenta: a mesma base do piso
- * da reserva em "Limites", para o número ser igual nas duas páginas (pedido do dono, 2026-12-20). A divisão da sobra
+ * da reserva na análise de investimentos, para o número ser o mesmo nos dois (pedido do dono, 2026-12-20). A divisão da sobra
  * usa a mesma base.
  */
 export function ReserveCard({ reserve, monthsToGoal, className }: ReserveCardProps) {

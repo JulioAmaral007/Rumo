@@ -178,14 +178,6 @@ export interface AllocationFix {
   reserveBreaksFloor: boolean;
 }
 
-/** Os ativos que não estão pelo preço de agora, por código. */
-export interface OutdatedPrices {
-  /** Sem cotação nem preço digitado: contados pelo preço médio. */
-  atCost: string[];
-  /** Com preço digitado há muito tempo. */
-  stale: string[];
-}
-
 /** O ativo que pesa demais na carteira. */
 export interface Concentration {
   ticker: string;

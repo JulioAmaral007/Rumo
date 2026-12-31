@@ -25,7 +25,6 @@ import type {
   Holding,
   Operation,
   OperationPreview,
-  OutdatedPrices,
   WealthPreview,
 } from "@/types/asset";
 import type { DividendEvent, Quote } from "@/types/market";
@@ -477,21 +476,6 @@ export function getAllocationChecks(summary: AssetSummary, savings = 0): Allocat
     singleMax("single-fii", "fii", "Cada FII", ALLOCATION_LIMITS.singleFii),
     maxOfClass("crypto", "Criptoativos", ALLOCATION_LIMITS.crypto),
   ];
-}
-
-/** Um preço digitado há mais tempo que isto é avisado junto dos limites. */
-export const STALE_PRICE_DAYS = 30;
-
-/** O que, na carteira, não está pelo preço de agora: os limites são medidos com esses valores mesmo assim. */
-export function getOutdatedPrices(summary: AssetSummary, today: string): OutdatedPrices {
-  const positions = summary.groups.flatMap((group) => group.positions);
-  const oldest = addDaysToDate(today, -STALE_PRICE_DAYS);
-  return {
-    atCost: positions.filter((item) => item.priceSource === "cost").map((item) => item.asset.ticker),
-    stale: positions
-      .filter((item) => item.priceSource === "manual" && item.asset.manualPrice && item.asset.manualPrice.date < oldest)
-      .map((item) => item.asset.ticker),
-  };
 }
 
 // ---------------------------------------------------------------------------------------------------------------

@@ -1,6 +1,6 @@
 /**
  * A sobra de um mês e a divisão dela, do mesmo jeito que o painel calcula para o card "O que fazer com a sobra", para
- * quem só precisa dela (o card "Limites" e o prompt de análise).
+ * quem só precisa dela (o prompt de análise).
  */
 import { shiftMonth } from "@/lib/month";
 import * as expenseService from "@/services/expense.service";

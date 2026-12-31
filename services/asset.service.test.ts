@@ -4,7 +4,6 @@ import {
   getAllocationChecks,
   getConcentration,
   getFetchedDividend,
-  getOutdatedPrices,
   previewOperation,
   previewWealth,
   summarizeAssets,
@@ -180,22 +179,6 @@ describe("criptoativos", () => {
     const summary = summarizeAssets([asset("BTC", "crypto", [buy("2026-12-01", 0.0025, 500_000)])], new Map());
     expect(summary.value).toBe(1250);
     expect(summary.atCost).toBe(1);
-  });
-});
-
-describe("preços desatualizados", () => {
-  const typed = (ticker: string, date: string): Asset => ({
-    ...asset(ticker, "international", [buy("2026-01-01", 1, 100)]),
-    manualPrice: { price: 120, date },
-  });
-
-  it("separa o que está pelo preço médio do que foi digitado há mais de 30 dias", () => {
-    const summary = summarizeAssets(
-      [asset("BTC", "crypto", [buy("2026-01-01", 1, 100)]), typed("VOO", "2026-11-07"), typed("AAPL", "2026-11-08")],
-      new Map()
-    );
-    // 30 dias antes de 08/12 é 08/11: esse ainda vale.
-    expect(getOutdatedPrices(summary, "2026-12-08")).toEqual({ atCost: ["BTC"], stale: ["VOO"] });
   });
 });
 
