@@ -109,9 +109,13 @@ export function getCategoryTotals(items: InvoiceItem[]): Record<PurchaseCategory
   return totals;
 }
 
-/** A meta do mês da categoria; `null` nas que não têm (parcelas e outros). */
-export function getCategoryGoal(goals: HouseSettings["goals"], category: PurchaseCategory): number | null {
-  return category === "installment" || category === "other" ? null : goals[category];
+/** Os ajustes que guardam metas. */
+export type GoalSettings = Pick<HouseSettings, "goals" | "weeklyLimit">;
+
+/** A meta do mês da categoria; `null` em "Outros", que não tem. */
+export function getCategoryGoal(settings: GoalSettings, category: PurchaseCategory): number | null {
+  if (category === "other") return null;
+  return category === "installment" ? settings.weeklyLimit : settings.goals[category];
 }
 
 export interface CategoryStatus {
@@ -128,11 +132,11 @@ const STREET_CATEGORIES: readonly PurchaseCategory[] = ["market", "fuel", "meat"
 /** Cada categoria do cartão contra a sua meta: as ruas do mapa da casa. */
 export function getCategoryStatuses(
   totals: Record<PurchaseCategory, CategoryTotal>,
-  goals: HouseSettings["goals"]
+  settings: GoalSettings
 ): CategoryStatus[] {
   return STREET_CATEGORIES.map((category) => {
     const spent = totals[category].total;
-    const goal = getCategoryGoal(goals, category);
+    const goal = getCategoryGoal(settings, category);
     return { category, spent, goal, over: goal === null ? 0 : Math.max(0, round2(spent - goal)) };
   });
 }
@@ -275,14 +279,9 @@ export interface WeekLimit {
   over: number;
 }
 
-/** A meta de comida do mês: mercado + carne. Sem metas, o limite semanal das configurações vezes as semanas. */
-export function getMonthlyFoodBudget(
-  goals: { market: number; meat: number },
-  weekCount: number,
-  fallbackWeekly: number
-): number {
-  const goalTotal = round2(goals.market + goals.meat);
-  return goalTotal > 0 ? goalTotal : round2(fallbackWeekly * weekCount);
+/** A meta de comida do mês: mercado + carne. */
+export function getMonthlyFoodBudget(goals: { market: number; meat: number }): number {
+  return round2(goals.market + goals.meat);
 }
 
 /**

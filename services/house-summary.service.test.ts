@@ -49,13 +49,14 @@ describe("ruas do mapa", () => {
       ],
       "2027-01"
     );
-    const statuses = getCategoryStatuses(getCategoryTotals(items), { market: 700, meat: 600, fuel: 700 });
+    const statuses = getCategoryStatuses(getCategoryTotals(items), { goals: { market: 700, meat: 600, fuel: 700 }, weeklyLimit: 40 });
 
     expect(statuses).toEqual([
       { category: "market", spent: 800.1, goal: 700, over: 100.1 },
       { category: "fuel", spent: 0, goal: 700, over: 0 },
       { category: "meat", spent: 100, goal: 600, over: 0 },
-      { category: "installment", spent: 50, goal: null, over: 0 },
+      // A meta de parcelas fica no campo do antigo limite semanal.
+      { category: "installment", spent: 50, goal: 40, over: 10 },
       { category: "other", spent: 0, goal: null, over: 0 },
     ]);
   });
@@ -179,8 +180,7 @@ describe("cartão da casa", () => {
   });
 
   it("usa a meta de mercado e carne como total do mês, ou o limite semanal sem metas", () => {
-    expect(getMonthlyFoodBudget({ market: 1000, meat: 500 }, 5, 180)).toBe(1500);
-    expect(getMonthlyFoodBudget({ market: 0, meat: 0 }, 4, 180)).toBe(720);
+    expect(getMonthlyFoodBudget({ market: 1000, meat: 500 })).toBe(1500);
   });
 });
 

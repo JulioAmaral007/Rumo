@@ -49,7 +49,7 @@ export function SettingsPanel({ isHouse = false }: { isHouse?: boolean }) {
     const { settings } = getActiveHouse(state.data);
     return (
       <div className="flex flex-col gap-4">
-        <SettingsSection icon={House} title="Casa" description="Quem divide as contas, as metas do cartão e o limite da semana.">
+        <SettingsSection icon={House} title="Casa" description="Quem divide as contas e quais são as metas do cartão.">
           <HouseSettingsForm key={JSON.stringify(settings)} settings={settings} onDone={saved} />
         </SettingsSection>
         {!canOpenHouse(linkedHouse) && (

@@ -6,8 +6,8 @@ import { CreditCard } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { CardTitle } from "@/components/ui/card-title";
 import { capitalize, cn, formatCurrencyBRL, round2 } from "@/lib/utils";
-import type { CategoryTotal } from "@/services/house-summary.service";
-import type { HouseSettings, PurchaseCategory } from "@/types/house";
+import type { CategoryTotal, GoalSettings } from "@/services/house-summary.service";
+import type { PurchaseCategory } from "@/types/house";
 
 import { CATEGORY_META, getCategoryGoal } from "./category";
 
@@ -18,7 +18,7 @@ const list = new Intl.ListFormat("pt-BR");
 
 interface CategoryGoalsCardProps {
   totals: Record<PurchaseCategory, CategoryTotal>;
-  goals: HouseSettings["goals"];
+  settings: GoalSettings;
   className?: string;
 }
 
@@ -26,16 +26,17 @@ function describeTitle(over: PurchaseCategory[], hasPurchases: boolean): string 
   if (!hasPurchases) return "Nada no cartão ainda";
   if (over.length === 0) return "Tudo dentro da meta";
   const names = list.format(over.map((key) => CATEGORY_META[key].plural.toLowerCase()));
-  return over.length === 1 ? `Só ${names} passou da meta` : `${capitalize(names)} passaram da meta`;
+  if (over.length === 1) return over[0] === "installment" ? "Só as parcelas passaram da meta" : `Só ${names} passou da meta`;
+  return `${capitalize(names)} passaram da meta`;
 }
 
 /** Cada categoria do cartão contra a meta do mês: a barra é o gasto, o traço é a meta. */
-export const CategoryGoalsCard = memo(function CategoryGoalsCard({ totals, goals, className }: CategoryGoalsCardProps) {
+export const CategoryGoalsCard = memo(function CategoryGoalsCard({ totals, settings, className }: CategoryGoalsCardProps) {
   // "Outros" só aparece quando tem compra: sem meta e vazio, não diz nada.
   const shown = CATEGORIES.filter((key) => key !== "other" || totals.other.count > 0);
-  const scale = Math.max(1, SCALE_ROOM * Math.max(...shown.map((key) => totals[key].total), goals.market, goals.meat, goals.fuel));
+  const scale = Math.max(1, SCALE_ROOM * Math.max(...shown.flatMap((key) => [totals[key].total, getCategoryGoal(settings, key) ?? 0])));
   const isOver = (key: PurchaseCategory) => {
-    const goal = getCategoryGoal(goals, key);
+    const goal = getCategoryGoal(settings, key);
     return goal !== null && totals[key].total > goal;
   };
 
@@ -50,7 +51,7 @@ export const CategoryGoalsCard = memo(function CategoryGoalsCard({ totals, goals
         <ul className="flex flex-1 flex-col justify-between gap-5">
           {shown.map((key) => {
             const { total, count } = totals[key];
-            const goal = getCategoryGoal(goals, key);
+            const goal = getCategoryGoal(settings, key);
             const difference = goal === null ? 0 : round2(goal - total);
             const what = key === "installment" ? (count === 1 ? "parcela" : "parcelas") : count === 1 ? "compra" : "compras";
             return (

@@ -16,6 +16,7 @@ export const PURCHASE_CATEGORIES = ["market", "meat", "fuel", "installment", "ot
 export const houseSettingsSchema = z.object({
   people: z.tuple([personName, personName]),
   goals: z.object({ market: money, meat: money, fuel: money }),
+  /** A meta de parcelas (ver `HouseSettings`). */
   weeklyLimit: money,
   paid: z.record(monthKeySchema, z.array(z.number().int().min(0).max(1))),
 });

@@ -6,13 +6,16 @@ import type { MonthKey } from "./month";
 import type { MonthlySchedule } from "./income";
 
 export type PurchaseCategory = "market" | "meat" | "fuel" | "installment" | "other";
-/** As categorias com meta mensal. Parcelas são compras antigas: não têm meta. */
+/** As categorias com meta em `goals`. A de parcelas fica em `weeklyLimit`, e "Outros" não tem. */
 export type GoalCategory = Exclude<PurchaseCategory, "installment" | "other">;
 
 export interface HouseSettings {
   people: [string, string];
   goals: Record<GoalCategory, number>;
-  /** Limite semanal de mercado + carne. */
+  /**
+   * A meta do mês de parcelas. O nome é o do antigo limite semanal da comida, que perdeu o uso: o campo foi reaproveitado
+   * para não pedir SQL novo. Leia por `getCategoryGoal`.
+   */
   weeklyLimit: number;
   /** Quem já pagou a parte de cada mês (0 e 1 são as posições em `people`). */
   paid: Record<MonthKey, number[]>;

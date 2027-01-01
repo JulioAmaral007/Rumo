@@ -16,6 +16,7 @@ const MONEY_FIELDS = [
   { key: "market", label: "Meta de mercado" },
   { key: "meat", label: "Meta de carne" },
   { key: "fuel", label: "Meta de gasolina" },
+  { key: "installment", label: "Meta de parcelas" },
 ] as const;
 
 interface HouseSettingsFormProps {
@@ -31,6 +32,7 @@ export function HouseSettingsForm({ settings, onDone }: HouseSettingsFormProps) 
     market: toDigits(settings.goals.market),
     meat: toDigits(settings.goals.meat),
     fuel: toDigits(settings.goals.fuel),
+    installment: toDigits(settings.weeklyLimit),
   });
   const [error, setError] = useState<string | undefined>();
 
@@ -43,8 +45,8 @@ export function HouseSettingsForm({ settings, onDone }: HouseSettingsFormProps) 
         meat: parseCurrencyInput(money.meat),
         fuel: parseCurrencyInput(money.fuel),
       },
-      // O limite semanal agora vem das metas; o valor guardado só serve de reserva sem metas.
-      weeklyLimit: settings.weeklyLimit,
+      // A meta de parcelas usa o campo do antigo limite semanal (ver `HouseSettings`).
+      weeklyLimit: parseCurrencyInput(money.installment),
     });
     setError(result.error);
     if (!result.error) onDone();

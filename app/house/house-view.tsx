@@ -83,7 +83,7 @@ export function HouseView() {
     const items = summaryService.getInvoiceItems(house.purchases, month);
     const weeks = summaryService.getWeeks(house.purchases, month, today);
     // A meta de mercado + carne do mês, dividida nas semanas da fatura.
-    const monthlyFood = summaryService.getMonthlyFoodBudget(house.settings.goals, weeks.length, house.settings.weeklyLimit);
+    const monthlyFood = summaryService.getMonthlyFoodBudget(house.settings.goals);
     // A semana que passa da sua parte tem o limite subido; o resto da meta se divide entre as seguintes.
     const weekLimits = summaryService.getWeekLimits(weeks, monthlyFood);
     const totals = summaryService.getCategoryTotals(items);
@@ -93,7 +93,7 @@ export function HouseView() {
       items,
       totals,
       // As ruas do mapa.
-      statuses: summaryService.getCategoryStatuses(totals, house.settings.goals),
+      statuses: summaryService.getCategoryStatuses(totals, house.settings),
       cards: summaryService.getCardTotals(items),
       weeks,
       // O mês contra a meta e cada semana contra a sua parte, já em "cabe" e "passou".
@@ -192,7 +192,7 @@ export function HouseView() {
       <div className={BOARD_CLASS} style={getBoardStyle(HOUSE_BOARD, present)}>
         {showRest && tab === "month" && (
           <>
-            <CategoryGoalsCard totals={view.totals} goals={settings.goals} className="min-w-0 [grid-area:cats]" />
+            <CategoryGoalsCard totals={view.totals} settings={settings} className="min-w-0 [grid-area:cats]" />
             <FoodWeekCard
               weeks={view.weeks}
               food={view.food}

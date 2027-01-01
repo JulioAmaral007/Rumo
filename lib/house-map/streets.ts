@@ -37,7 +37,7 @@ export interface StreetShape {
   filled: number;
   /** O fim da rua, onde fica o marcador. */
   end: Point;
-  /** Onde o gasto deveria estar hoje; `null` sem meta ou com a fatura fechada. */
+  /** Onde o gasto deveria estar hoje; `null` sem meta, com a fatura fechada e nas parcelas, que entram todas no dia 1. */
   expected: PathSpot | null;
   samples: Point[];
 }
@@ -62,7 +62,7 @@ export function layoutStreets(values: readonly StreetValue[], elapsedShare: numb
       length,
       filled,
       end: spotAt(points, length).point,
-      expected: goal && elapsedShare !== null ? spotAt(points, length * elapsedShare) : null,
+      expected: goal && elapsedShare !== null && category !== "installment" ? spotAt(points, length * elapsedShare) : null,
       samples: Array.from({ length: Math.ceil(drawn / SAMPLE_STEP) + 1 }, (_, index) =>
         spotAt(points, Math.min(drawn, index * SAMPLE_STEP)).point
       ),

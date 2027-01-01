@@ -15,13 +15,11 @@ interface EntryPaceProps {
 /** Como está a categoria escolhida contra a meta dela. */
 function describeCategory({ category, spent, goal, over }: CategoryStatus, isOpen: boolean): string {
   const { plural } = CATEGORY_META[category];
-  if (goal === null) {
-    if (spent === 0) return `Nada em ${plural.toLowerCase()} neste mês`;
-    return category === "installment" ? `As parcelas somam ${formatCurrencyBRL(spent)}` : `${plural} soma ${formatCurrencyBRL(spent)}`;
-  }
+  const isPlural = category === "installment";
+  if (goal === null) return spent === 0 ? `Nada em ${plural.toLowerCase()} neste mês` : `${plural} soma ${formatCurrencyBRL(spent)}`;
   const left = round2(goal - spent);
-  if (over > 0) return `${plural} passou ${formatCurrencyBRL(over)} da meta`;
-  if (left === 0) return `${plural} chegou na meta`;
+  if (over > 0) return `${plural} ${isPlural ? "passaram" : "passou"} ${formatCurrencyBRL(over)} da meta`;
+  if (left === 0) return `${plural} ${isPlural ? "chegaram" : "chegou"} na meta`;
   return `${isOpen ? "Cabem mais" : "Sobraram"} ${formatCurrencyBRL(left)} em ${plural.toLowerCase()}`;
 }
 
