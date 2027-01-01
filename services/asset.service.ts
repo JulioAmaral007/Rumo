@@ -368,7 +368,7 @@ export const ALLOCATION_LIMITS = {
  * diversificação em empresas lá fora, não em metal. Seguem na classe deles no resto do app.
  */
 export const GOLD_TICKERS: readonly string[] = ["GOLD11"];
-const isGold = (ticker: string) => GOLD_TICKERS.includes(ticker.toLocaleUpperCase());
+export const isGoldTicker = (ticker: string) => GOLD_TICKERS.includes(ticker.toLocaleUpperCase());
 
 /** Folga da comparação: exatamente 30%, em centavos, pode sair da divisão como 0,30000000000000004. */
 const SHARE_TOLERANCE = 1e-9;
@@ -394,9 +394,9 @@ export function getAllocationChecks(summary: AssetSummary, savings = 0): Allocat
   // ouro fica de fora, dito pelo nome na linha do piso.
   const isInternationalLike = (position: (typeof positions)[number]) =>
     position.asset.assetClass === "international" || position.asset.assetClass === "etf";
-  const gold = positions.filter((position) => isInternationalLike(position) && isGold(position.asset.ticker));
+  const gold = positions.filter((position) => isInternationalLike(position) && isGoldTicker(position.asset.ticker));
   const internationalValue = sum(
-    positions.filter((position) => isInternationalLike(position) && !isGold(position.asset.ticker)),
+    positions.filter((position) => isInternationalLike(position) && !isGoldTicker(position.asset.ticker)),
     (item) => item.value
   );
   const international = shareOf(internationalValue);

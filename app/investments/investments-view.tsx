@@ -5,8 +5,8 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { usePageChrome, type PageChrome } from "@/components/layout/page-chrome";
 import { Sheet } from "@/components/ui/sheet";
 import { BOARD_CLASS, getBoardStyle, TOP_CARD_CLASS } from "@/lib/board";
-import { currentMonthKey, todayDateValue } from "@/lib/month";
-import { cn, round2 } from "@/lib/utils";
+import { currentMonthKey, monthName, todayDateValue } from "@/lib/month";
+import { cn, formatCurrencyBRL, round2 } from "@/lib/utils";
 import * as assetService from "@/services/asset.service";
 import * as performanceService from "@/services/asset-performance.service";
 import { getAssetResults } from "@/services/asset-result.service";
@@ -15,13 +15,17 @@ import { getRealReturn } from "@/services/economy.service";
 import * as expenseService from "@/services/expense.service";
 import * as incomeService from "@/services/income.service";
 import * as investmentService from "@/services/investment.service";
-import { getPortfolioFigures } from "@/services/portfolio-figures.service";
+import { getIslands } from "@/services/investment-map.service";
+import * as overviewService from "@/services/overview.service";
+import { getPayMonth } from "@/services/pay-cycle.service";
 import { countWealthMonths } from "@/services/wealth-history.service";
-import type { Asset } from "@/types/asset";
+import { getPortfolioFigures } from "@/services/portfolio-figures.service";
+import type { Asset, AssetSummary, ContributionSummary } from "@/types/asset";
 import type { InflationReport } from "@/types/economy";
 import type { Expense, Occurrence } from "@/types/expense";
 import type { FreedomBill } from "@/services/financial-freedom.service";
 import type { DividendsResult } from "@/types/market";
+import type { MonthKey } from "@/types/month";
 
 import { DataError } from "../_dashboard/data-status";
 import { useAfterFirstPaint } from "../_dashboard/use-after-first-paint";
@@ -34,21 +38,17 @@ import { INVESTMENTS_BOARD } from "./board-layout";
 import { FreedomCard } from "./freedom-card";
 import { GrowthCard } from "./growth-card";
 import { InvestmentsHeader } from "./investments-header";
-import { InvestmentsHero } from "./investments-hero";
 import { InvestmentsSkeleton } from "./investments-skeleton";
 import { AssetForm, preloadInvestmentForms } from "./lazy-forms";
 import { dividendsUrl, inflationUrl } from "./market-urls";
-import { MixCard } from "./mix-card";
 import type { WealthSnapshot } from "./purchase-preview";
 import { ReserveSheet } from "./reserve-sheet";
 import { useCdi } from "./use-cdi";
 import { useRecordPrices } from "./use-price-history";
 import { useMarketData } from "./use-market-data";
 import { useQuotes } from "./use-quotes";
+import { MapNote, WealthMap } from "./wealth-map";
 import { WorkMoneyCard } from "./work-money-card";
-
-/** Quantos meses à frente a reserva é estimada. */
-const PROJECTION_MONTHS = 12;
 
 /** As contas do mês como degraus do "Viver de renda": nome e quanto custam por mês. */
 function toBills(occurrences: Occurrence[]): FreedomBill[] {
@@ -60,11 +60,31 @@ const NO_EXPENSES: Expense[] = [];
 /** Os cards rolam por dentro sem mostrar a barra. */
 const NO_SCROLLBAR = "[scrollbar-width:none]! [&::-webkit-scrollbar]:hidden!";
 
+/** A partir de quantos meses seguidos com compra a frase menciona a sequência. */
+const STREAK_TO_MENTION = 3;
+
+/** O aporte do mês escolhido numa linha: o quanto se comprou, a sequência e a sobra das vendas. */
+function describeContribution(month: MonthKey, isPast: boolean, contributions: ContributionSummary): string {
+  const ofMonth = contributions.history[contributions.history.length - 1];
+  const bought = ofMonth?.bought ?? 0;
+  const sold = ofMonth?.sold ?? 0;
+  const name = monthName(month);
+  const soldText = sold > 0 ? ` Vendeu ${formatCurrencyBRL(sold)}.` : "";
+  if (bought <= 0) return `Nenhuma compra de ativo em ${name}${isPast ? "" : " até agora"}.${soldText}`;
+  const streak = contributions.streak >= STREAK_TO_MENTION ? ` São ${contributions.streak} meses seguidos com aporte.` : "";
+  return `Em ${name} você aportou ${formatCurrencyBRL(bought)} em ativos.${soldText}${streak}`;
+}
+
+/** Sem preço atual, a ilha tem o tamanho do que custou. */
+function describeAtCost({ atCost }: AssetSummary): string {
+  if (atCost === 0) return "";
+  return atCost === 1 ? " 1 ativo sem preço atual conta pelo preço médio." : ` ${atCost} ativos sem preço atual contam pelo preço médio.`;
+}
 
 export function InvestmentsView() {
   const [month, setMonth] = useSelectedMonth();
   const [isAddingAsset, setIsAddingAsset] = useState(false);
-  // O painel de um ativo e o da reserva abrem do mapa do patrimônio e da rosca (e o do ativo, também da tabela).
+  // O painel de um ativo e o da reserva abrem do card da rosca, no mapa (e o do ativo, também da tabela).
   const [openAssetId, setOpenAssetId] = useState<string | null>(null);
   const [isReserveOpen, setIsReserveOpen] = useState(false);
   const state = useStoredData();
@@ -93,9 +113,6 @@ export function InvestmentsView() {
       invested: investmentService.summarizePortfolio(portfolio, month),
       // A reserva na lista de ativos e no patrimônio é a de hoje: vale o mês do calendário, não o que está na tela.
       reserveToday: investmentService.summarizePortfolio(portfolio, currentMonth),
-      // O que a reserva rende nos próximos 12 meses, a partir de hoje (o bloco da reserva no mapa).
-      reserveProjection:
-        investmentService.getProjection(portfolio, currentMonth, PROJECTION_MONTHS).at(-1) ?? null,
     };
   }, [portfolio, month, currentMonth]);
 
@@ -153,7 +170,14 @@ export function InvestmentsView() {
     [assets, market, savingsToday, payments, cdiRate, today]
   );
 
+  const islands = useMemo(() => getIslands(market, savingsToday), [market, savingsToday]);
   const income = stored?.income;
+  // Quantos meses a reserva guarda: a mesma base do card "Reserva" do painel (as contas do ciclo de pagamento de hoje).
+  const monthlyCost = useMemo(() => {
+    if (!portfolio || !income) return 0;
+    const costs = expenseService.summarizeMonth(expenses, getPayMonth(today, income.payCycle));
+    return overviewService.getReserve(portfolio, assets, costs, currentMonth).commitmentMonthly;
+  }, [portfolio, income, expenses, assets, today, currentMonth]);
   const invested = data?.invested ?? null;
   const work = useMemo(
     () =>
@@ -173,6 +197,7 @@ export function InvestmentsView() {
 
   // O botão "Novo" do cabeçalho (no layout).
   const openAssetForm = useCallback(() => setIsAddingAsset(true), []);
+  const closeAssetForm = useCallback(() => setIsAddingAsset(false), []);
   const isReady = stored !== null && data !== null;
   const hasAssets = assets.length > 0;
   const hasSavings = data !== null && data.invested.firstMonth !== null;
@@ -189,57 +214,53 @@ export function InvestmentsView() {
 
   const isLoadingQuotes = quotes.isFirstLoad;
   const isLoadingDividends = dividends.isLoading && dividends.data === null;
-  // Os cards que existem agora: a disposição de cada tamanho de tela se refaz sem os que faltam. O topo (patrimônio,
-  // rosca) entra no primeiro desenho; o que vem depois, só depois dele.
-  const present = new Set(["head", "hero"]);
-  if (figures.netWorth > 0) present.add("mix");
+  // Os cards que existem agora: a disposição de cada tamanho de tela se refaz sem os que faltam. O mapa entra no primeiro
+  // desenho; os cards, só depois dele.
+  const present = new Set<string>();
   if (showRest) {
     if (hasAny || market.closed.length > 0) present.add("assets");
     if (hasAny) present.add("work");
     if (hasHistory) present.add("growth");
     present.add("freedom");
   }
+  const reference = latestQuoteReference(market);
+  const usage = quotes.status.exchange?.usage ?? null;
 
   return (
     <>
+      <WealthMap
+        heading={
+          <InvestmentsHeader
+            month={month}
+            currentMonth={currentMonth}
+            onMonthChange={setMonth}
+            reference={reference}
+            usage={usage}
+            isLoadingQuotes={isLoadingQuotes}
+          />
+        }
+        islands={islands}
+        assets={market}
+        savings={savingsToday}
+        reserveYield={data.reserveToday.monthYield}
+        figures={figures}
+        monthlyCost={monthlyCost}
+        averageContribution={monthlyContribution}
+        isLoadingPrices={isLoadingQuotes}
+        isLoadingDividends={isLoadingDividends}
+        onOpenAsset={setOpenAssetId}
+        onOpenReserve={openReserve}
+        onAdd={openAssetForm}
+      />
+      {islands.length > 0 && (
+        <MapNote>
+          {hasAssets && describeContribution(month, month < currentMonth, contributions)}
+          {describeAtCost(market)}
+        </MapNote>
+      )}
+
       {/* A mesma prancha do painel: uma disposição por tamanho de tela, cada card só diz o nome da sua área. */}
       <div className={BOARD_CLASS} style={getBoardStyle(INVESTMENTS_BOARD, present)}>
-        <InvestmentsHeader
-          month={month}
-          currentMonth={currentMonth}
-          onMonthChange={setMonth}
-          reference={latestQuoteReference(market)}
-          usage={quotes.status.exchange?.usage ?? null}
-          isLoadingQuotes={isLoadingQuotes}
-          className="min-w-0 [grid-area:head]"
-        />
-        <InvestmentsHero
-          month={month}
-          currentMonth={currentMonth}
-          assets={market}
-          reserve={data.reserveToday}
-          reserveProjection={data.reserveProjection}
-          inflation={inflation}
-          contributions={contributions}
-          onOpenAsset={setOpenAssetId}
-          onOpenReserve={openReserve}
-          onAdd={openAssetForm}
-          className={cn("min-w-0 [grid-area:hero]", TOP_CARD_CLASS)}
-        />
-        {figures.netWorth > 0 && (
-          <MixCard
-            assets={market}
-            savings={savingsToday}
-            figures={figures}
-            reserveYield={data.reserveToday.monthYield}
-            isLoadingPrices={isLoadingQuotes}
-            isLoadingDividends={isLoadingDividends}
-            onOpenAsset={setOpenAssetId}
-            onOpenReserve={openReserve}
-            className={cn("min-w-0 [grid-area:mix]", TOP_CARD_CLASS)}
-          />
-        )}
-
         {showRest && (
           <>
             {hasHistory && (
@@ -298,9 +319,9 @@ export function InvestmentsView() {
           variant="modal"
           title="Novo ativo"
           subtitle="Registre uma compra na sua carteira"
-          onClose={() => setIsAddingAsset(false)}
+          onClose={closeAssetForm}
         >
-          <AssetForm month={currentMonth} wealth={wealth} onClose={() => setIsAddingAsset(false)} />
+          <AssetForm month={currentMonth} wealth={wealth} onClose={closeAssetForm} />
         </Sheet>
       )}
     </>

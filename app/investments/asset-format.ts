@@ -95,6 +95,10 @@ const exactShareFormat = new Intl.NumberFormat("pt-BR", { style: "percent", maxi
 /** Uma fatia com uma casa quando precisa: 4,6% não pode virar "5%" ao lado de um limite de 5%. */
 export const formatShareExact = (share: number) => exactShareFormat.format(share);
 
+const wholeReais = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
+/** "R$ 1.021": para rótulos curtos, onde os centavos só atrapalham. */
+export const formatWholeReais = (value: number) => wholeReais.format(value);
+
 /** O ganho sempre com sinal: a cor não carrega o sentido sozinha. */
 export function formatSigned(value: number): string {
   return `${value > 0 ? "+" : ""}${formatCurrencyBRL(value)}`;

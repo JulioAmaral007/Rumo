@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { memo, useMemo, useState } from "react";
-import { Palmtree, ListOrdered } from "lucide-react";
+import { Palmtree } from "lucide-react";
 
 import { Card } from "@/components/ui/card";
 import { CardTitle } from "@/components/ui/card-title";
@@ -23,15 +23,27 @@ import {
   type RealReturn,
   type WithdrawalRate,
 } from "@/services/financial-freedom.service";
+import { getPaceOptions } from "@/services/investment-map.service";
 import type { MonthKey } from "@/types/month";
 
-import { formatShareExact } from "./asset-format";
-import { describeLadder } from "./freedom-headline";
-import { FreedomLadder } from "./freedom-ladder";
-import { formatDays, YearGrid } from "./freedom-year";
+import { formatShareExact, formatWholeReais } from "./asset-format";
+import { FreedomSteps } from "./freedom-steps";
+import { describeGoal, describeProgress } from "./freedom-time";
+import { IncomeRoad } from "./income-road";
 
 const percentFormat = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 0 });
 const toPercent = (value: number) => `${percentFormat.format(value * 100)}%`;
+
+const daysFormat = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1 });
+
+/** Quanto do ano a renda de hoje já paga: "Hoje a renda já paga 2,7 dias do seu ano." */
+function describeToday(share: number): string {
+  const days = getCoveredDays(share);
+  if (share >= 1) return "Hoje a renda já paga o seu ano inteiro.";
+  if (days < 0.05) return "Hoje a renda ainda não paga um dia do seu ano.";
+  const value = days >= 10 ? Math.round(days) : Math.round(days * 10) / 10;
+  return `Hoje a renda já paga ${daysFormat.format(value)} ${value <= 1 ? "dia" : "dias"} do seu ano.`;
+}
 
 const RATE_OPTIONS = WITHDRAWAL_RATES.map((rate) => ({ value: rate, label: toPercent(rate) }));
 
@@ -60,6 +72,9 @@ const SCOPE_OPTIONS: readonly { value: Scope; label: string }[] = [
 
 const SINGLES_BILL_ID = "singles-average";
 
+/** O respiro lateral do card, que a estrada não tem: ela vai de uma borda à outra. */
+const GUTTER = "px-[18px] sm:px-7 xl:px-8";
+
 interface FreedomCardProps {
   /** O mês do calendário: o patrimônio é o de hoje, então os gastos também. */
   month: MonthKey;
@@ -79,7 +94,7 @@ interface FreedomCardProps {
 }
 
 /**
- * "Viver de renda": quantos dias do ano o rendimento do patrimônio já paga e em quanto tempo ele paga cada conta. Só
+ * "Viver de renda": a estrada até o rendimento do patrimônio pagar todas as contas, uma parada por conta. Só
  * conta: nada é buscado nem guardado (as escolhas voltam ao padrão ao recarregar).
  */
 export const FreedomCard = memo(function FreedomCard(props: FreedomCardProps) {
@@ -89,6 +104,18 @@ export const FreedomCard = memo(function FreedomCard(props: FreedomCardProps) {
   const [rate, setRate] = useState<WithdrawalRate>(DEFAULT_WITHDRAWAL_RATE);
   const [realReturn, setRealReturn] = useState<RealReturn>(DEFAULT_REAL_RETURN);
   const [isAdjusting, setIsAdjusting] = useState(false);
+  // O aporte por mês a experimentar; `null` é o ritmo de hoje.
+  const [pickedPace, setPickedPace] = useState<number | null>(null);
+  const pace = pickedPace ?? monthlyContribution;
+  const paceOptions = useMemo(
+    () =>
+      getPaceOptions(monthlyContribution).map((value) => ({
+        value,
+        label: value === 0 ? "Nada" : formatWholeReais(value),
+        title: value === monthlyContribution ? `${formatCurrencyBRL(value)}, o seu ritmo de hoje` : formatCurrencyBRL(value),
+      })),
+    [monthlyContribution]
+  );
   const isAll = scope === "all";
   const monthly = isAll ? getCurrentStandard({ fixedMonthly, installmentMonthly, singleAverage }) : fixedMonthly;
   const freedom = useMemo(() => getFinancialFreedom({ monthly, netWorth, rate }), [monthly, netWorth, rate]);
@@ -99,12 +126,12 @@ export const FreedomCard = memo(function FreedomCard(props: FreedomCardProps) {
     return singleAverage > 0 ? [...list, { id: SINGLES_BILL_ID, name: "Avulsos (média)", monthly: singleAverage }] : list;
   }, [scope, fixedBills, installmentBills, singleAverage]);
   const steps = useMemo(
-    () => getFreedomLadder({ bills, netWorth, rate, monthlyContribution, realReturn }),
-    [bills, netWorth, rate, monthlyContribution, realReturn]
+    () => getFreedomLadder({ bills, netWorth, rate, monthlyContribution: pace, realReturn }),
+    [bills, netWorth, rate, pace, realReturn]
   );
   const insight = useMemo(
-    () => getBiggestBillInsight(steps, { netWorth, monthlyContribution, realReturn }),
-    [steps, netWorth, monthlyContribution, realReturn]
+    () => getBiggestBillInsight(steps, { netWorth, monthlyContribution: pace, realReturn }),
+    [steps, netWorth, pace, realReturn]
   );
   const hasAnyCost = fixedMonthly > 0 || installmentMonthly > 0 || singleAverage > 0;
 
@@ -123,56 +150,42 @@ export const FreedomCard = memo(function FreedomCard(props: FreedomCardProps) {
     );
   }
 
-  const days = freedom ? getCoveredDays(freedom.share) : 0;
-  const title = !freedom
-    ? "Sem gastos fixos, não há o que cobrir"
-    : freedom.share >= 1
-      ? "Seus investimentos já pagam o seu ano inteiro"
-      : days < 0.05
-        ? "Seus investimentos ainda não pagam um dia do seu ano"
-        : `Seus investimentos já pagam ${formatDays(days)} do seu ano`;
-  const costName = isAll ? "gastos do padrão atual" : "gastos fixos";
+  const subtitle = [
+    describeProgress(steps),
+    insight ? `“${insight.name}” é ${toPercent(insight.share)} da meta.` : "",
+    freedom ? describeToday(freedom.share) : "Veja com as parcelas, ou cadastre seus gastos fixos no painel.",
+  ]
+    .filter(Boolean)
+    .join(" ");
 
   return (
-    <Card id="viver-de-renda" className={cn("@container", className)}>
-      <div className="grid gap-x-14 gap-y-8 @4xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-        <div className="flex min-w-0 flex-col gap-[22px]">
-          <CardTitle
-            icon={Palmtree}
-            title={title}
-            subtitle={
-              freedom
-                ? `São ${formatCurrencyBRL(freedom.passiveMonthly)} por mês, sacando ${toPercent(rate)} ao ano, para ${formatCurrencyBRL(monthly)} de ${costName}.`
-                : "Veja com as parcelas, ou cadastre seus gastos fixos no painel."
-            }
-          />
-          <YearGrid days={days} />
-          <div className="flex flex-col items-start gap-2">
-            <SegmentedControl options={SCOPE_OPTIONS} value={scope} onChange={setScope} aria-label="Quais gastos contar" />
-            {isAll && (
-              <p className="text-[12.5px] text-muted">
-                Fixos, parcelas que seguem depois de {monthName(month)} e a média mensal de avulsos (até 6 meses,
-                desde o primeiro com gastos no app).
-              </p>
-            )}
-          </div>
+    <Card id="viver-de-renda" className={cn("@container overflow-hidden px-0! pb-0!", className)}>
+      <div className={cn("flex flex-wrap items-center justify-between gap-x-8 gap-y-4 pb-6", GUTTER)}>
+        <CardTitle icon={Palmtree} title={describeGoal(steps)} subtitle={subtitle} className="min-w-0 flex-[1_1_20rem]" />
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <strong className="text-[14px] font-bold text-ink">Aporte por mês</strong>
+          <SegmentedControl options={paceOptions} value={pace} onChange={setPickedPace} aria-label="Aporte por mês" />
         </div>
+      </div>
 
-        <div className="flex min-w-0 flex-col gap-4">
-          {steps.length > 0 && (
-            <>
-              <CardTitle
-                icon={ListOrdered}
-                title={describeLadder(steps, insight !== null)}
-                subtitle={`Quando a renda paga cada conta, somando às de cima.${insight ? ` “${insight.name}” é ${toPercent(insight.share)} da meta.` : ""}`}
-              />
-              <FreedomLadder key={scope} steps={steps} month={month} heaviestId={insight ? (steps.at(-1)?.id ?? null) : null} />
-            </>
-          )}
-          <p className="money mt-auto text-[13px] text-faint">
-            Conta aporte de {formatCurrencyBRL(monthlyContribution)} por mês (compras menos vendas) e retorno de{" "}
-            {toPercent(realReturn)} acima da inflação, em reais de hoje, sem imposto sobre vendas. É uma simulação, não uma
-            recomendação.{" "}
+      {steps.length > 0 && <IncomeRoad steps={steps} />}
+
+      <div className={cn("flex flex-col gap-6 py-7", GUTTER)}>
+        {steps.length > 0 && <FreedomSteps steps={steps} month={month} heaviestId={insight ? (steps.at(-1)?.id ?? null) : null} />}
+        <div className="flex flex-col gap-4 border-t border-line pt-5 @3xl:flex-row @3xl:items-start @3xl:gap-8">
+          <div className="flex-none">
+            <SegmentedControl options={SCOPE_OPTIONS} value={scope} onChange={setScope} aria-label="Quais gastos contar" />
+          </div>
+          <p className="money text-[13px] text-faint">
+            Cada ponto da estrada é um ano, e cada conta soma às anteriores.{" "}
+            {isAll &&
+              `Conta os fixos, as parcelas que seguem depois de ${monthName(month)} e a média mensal de avulsos (até 6 meses, desde o primeiro com gastos no app). `}
+            Usa aporte de {formatCurrencyBRL(pace)} por mês
+            {pace === monthlyContribution
+              ? ", o seu ritmo de hoje (compras menos vendas)"
+              : ` (o seu ritmo de hoje é ${formatCurrencyBRL(monthlyContribution)})`}
+            , retorno de {toPercent(realReturn)} acima da inflação e saque de {toPercent(rate)} ao ano, em reais de hoje, sem
+            imposto sobre vendas. É uma simulação, não uma recomendação.{" "}
             <button
               type="button"
               onClick={() => setIsAdjusting((value) => !value)}
@@ -182,23 +195,23 @@ export const FreedomCard = memo(function FreedomCard(props: FreedomCardProps) {
               Ajustar
             </button>
           </p>
-          {isAdjusting && (
-            <div className="flex flex-col gap-4 rounded-2xl bg-sunken p-4">
-              <div className="flex flex-col gap-2">
-                <SegmentedControl options={RATE_OPTIONS} value={rate} onChange={setRate} aria-label="Quanto do patrimônio se pode tirar por ano" />
-                <p className="text-[12.5px] text-muted">{RATE_TEXT[rate]}</p>
-              </div>
-              <div className="flex flex-col gap-2">
-                <SegmentedControl options={RETURN_OPTIONS} value={realReturn} onChange={setRealReturn} aria-label="Retorno real esperado por ano" />
-                <p className="text-[12.5px] text-muted">
-                  {RETURN_TEXT[realReturn]}
-                  {cdiRealReturn !== null &&
-                    ` Hoje o CDI está ${formatShareExact(cdiRealReturn)} acima da inflação, antes do imposto.`}
-                </p>
-              </div>
-            </div>
-          )}
         </div>
+        {isAdjusting && (
+          <div className="grid gap-4 rounded-2xl bg-sunken p-4 @3xl:grid-cols-2">
+            <div className="flex flex-col items-start gap-2">
+              <SegmentedControl options={RATE_OPTIONS} value={rate} onChange={setRate} aria-label="Quanto do patrimônio se pode tirar por ano" />
+              <p className="text-[12.5px] text-muted">{RATE_TEXT[rate]}</p>
+            </div>
+            <div className="flex flex-col items-start gap-2">
+              <SegmentedControl options={RETURN_OPTIONS} value={realReturn} onChange={setRealReturn} aria-label="Retorno real esperado por ano" />
+              <p className="text-[12.5px] text-muted">
+                {RETURN_TEXT[realReturn]}
+                {cdiRealReturn !== null &&
+                  ` Hoje o CDI está ${formatShareExact(cdiRealReturn)} acima da inflação, antes do imposto.`}
+              </p>
+            </div>
+          </div>
+        )}
       </div>
     </Card>
   );

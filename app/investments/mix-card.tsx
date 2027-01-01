@@ -40,6 +40,7 @@ interface MixCardProps extends ResultFiguresProps {
   onOpenAsset: (id: string) => void;
   onOpenReserve: () => void;
   className?: string;
+  ref?: React.Ref<HTMLElement>;
 }
 
 /**
@@ -47,7 +48,7 @@ interface MixCardProps extends ResultFiguresProps {
  * tocar num tipo abre os ativos dele; num ativo ou na reserva, a edição. Embaixo, o que os investimentos já deram.
  */
 export const MixCard = memo(function MixCard(props: MixCardProps) {
-  const { assets, savings, onOpenAsset, onOpenReserve, className } = props;
+  const { assets, savings, onOpenAsset, onOpenReserve, className, ref } = props;
   const { figures, reserveYield, isLoadingPrices, isLoadingDividends } = props;
   const [picked, setPicked] = useState<MixFilter>("all");
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -68,7 +69,7 @@ export const MixCard = memo(function MixCard(props: MixCardProps) {
   }
 
   return (
-    <Card id="carteira" className={cn("lime-scope @container flex flex-col gap-5 bg-lime text-ink", className)}>
+    <Card ref={ref} id="carteira" className={cn("lime-scope @container flex flex-col gap-5 bg-lime text-ink", className)}>
       <CardTitle
         icon={ChartPie}
         title={describeTitle(slices, filter)}
