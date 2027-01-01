@@ -11,6 +11,7 @@ import {
   WEEKDAY_NAMES,
   addDaysToDate,
   dateInMonth,
+  dayLabel,
   daysInMonth,
   isDateValue,
   makeMonthKey,
@@ -39,6 +40,8 @@ interface DatePickerProps {
   /** Do `useController`, para o formulário focar o campo quando há erro. */
   ref?: (node: HTMLButtonElement | null) => void;
   "aria-invalid"?: boolean;
+  /** `inline`: só o dia por extenso, com a seta, no lugar do campo. */
+  variant?: "field" | "inline";
 }
 
 /** "05/12/2026". */
@@ -53,7 +56,7 @@ function spokenDate(date: string): string {
 }
 
 /** Seletor de data no desenho do app: no lugar do `<input type="date">` do navegador. */
-export function DatePicker({ id, value, onChange, onBlur, min, max, ref, "aria-invalid": invalid }: DatePickerProps) {
+export function DatePicker({ id, value, onChange, onBlur, min, max, ref, "aria-invalid": invalid, variant = "field" }: DatePickerProps) {
   const { isOpen, position, popoverRef, bindTrigger, show, hide } = useAnchoredPopover({
     width: POPOVER_WIDTH,
     height: POPOVER_HEIGHT,
@@ -163,6 +166,8 @@ export function DatePicker({ id, value, onChange, onBlur, min, max, ref, "aria-i
   const view = cursor.slice(0, 7);
   const viewYear = Number(cursor.slice(0, 4));
 
+  const isInline = variant === "inline";
+
   return (
     <>
       <button
@@ -174,15 +179,20 @@ export function DatePicker({ id, value, onChange, onBlur, min, max, ref, "aria-i
         aria-haspopup="dialog"
         aria-expanded={isOpen}
         aria-invalid={invalid}
+        aria-label={isInline && hasValue ? `Escolher outro dia. Agora: ${spokenDate(value)}` : undefined}
         className={cn(
-          "flex h-12 w-full cursor-pointer items-center gap-2 rounded-[14px] bg-sunken px-3.5 text-left text-[16px] outline-none ring-1 ring-inset ring-line transition-shadow hover:ring-ink/40 focus-visible:ring-ink",
-          isOpen && "ring-ink",
+          isInline
+            ? "-my-2.5 flex min-h-11 cursor-pointer items-center gap-2 text-left text-[14px] font-medium text-ink hover:opacity-80"
+            : "flex h-12 w-full cursor-pointer items-center gap-2 rounded-[14px] bg-sunken px-3.5 text-left text-[16px] outline-none ring-1 ring-inset ring-line transition-shadow hover:ring-ink/40 focus-visible:ring-ink",
+          isOpen && !isInline && "ring-ink",
           invalid && "ring-bad/60"
         )}
       >
-        <CalendarDays className="h-4 w-4 shrink-0 text-faint" />
-        <span className="min-w-0 flex-1 truncate">
-          {hasValue ? (
+        <CalendarDays className={cn("h-4 w-4 shrink-0", isInline ? "text-ink" : "text-faint")} />
+        <span className={cn("min-w-0", isInline ? "underline underline-offset-[3px]" : "flex-1 truncate")}>
+          {isInline && hasValue ? (
+            dayLabel(value)
+          ) : hasValue ? (
             <>
               <span className="text-ink">{formatDate(value)}</span>
               <span className="text-faint"> · {WEEKDAY_NAMES[weekdayOfDate(value)].slice(0, 3).toLowerCase()}</span>

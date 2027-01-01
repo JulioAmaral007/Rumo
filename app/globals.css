@@ -79,14 +79,12 @@
   --lime-soft: #e8f7d4;
   --lime-line: #b5e88b;
   --on-lime: #12352a;
-  /* A carga da bateria do salário: abaixo da metade das contas e, depois, até cobri-las. */
-  --charge-low: #f5af6c;
-  --charge-mid: #f2d65c;
+  /* O caminho do salário no mapa do painel (`lib/salary-map/`): o já ganho, o que falta, a borda e o chão antes do desenho. */
+  --route-done: #155e4a;
+  --route-ahead: #8ed23c;
+  --route-edge: #ffffff;
+  --route-ground: #f1f4ec;
   --cell-fill: rgb(182 238 114 / 0.75);
-  /* Calendário: o dia que chegou a um dia normal. */
-  --cell-full: #b6ee72;
-  /* Calendário: o que o excedente repôs num dia abaixo do normal. Floresta no claro, menta no escuro. */
-  --cell-recovered: #2f7d4f;
 
   /* O card escuro de destaque (/investments, "Seu dinheiro trabalhando"): fundo, texto, apoio, filetes e blocos. */
   --deep: #0f3a2d;
@@ -106,6 +104,69 @@
   --glass-shade: rgb(14 74 67 / 0.18);
 
   --elev-pop: 0 24px 60px -20px rgb(14 74 67 / 0.3);
+
+  /* O mapa do treino: o chão, as construções e o percurso de cada parque (`lib/workout/park/`). */
+  --park-ground: #d6edb8;
+  --park-hill-1: #c6e4a2;
+  --park-hill-2: #b3d98b;
+  --park-hill-3: #a0cc77;
+  --park-trail: #faf8ef;
+  --park-path: #f1eddc;
+  --park-tree: #7dbd60;
+  --park-tree-soft: #9bd07a;
+  --park-pine: #63ab5c;
+  --park-pine-shade: #488a48;
+  --park-lane: #e08d6c;
+  --park-line: #ffffff;
+  --park-field: #a6d67c;
+  --park-field-stripe: #97cb6c;
+  --park-court-blue: #6fb6d6;
+  --park-court-orange: #e5a25f;
+  --park-court-violet: #8f9be3;
+  --park-water: #9fdce4;
+  --park-shore: #c8edee;
+  --park-bridge: #c99c6e;
+  --park-roof: #ffffff;
+  --park-wall: #bfcbbe;
+  --park-tile: #de9c7e;
+  --park-flower-pink: #f29bb4;
+  --park-flower-yellow: #f6ce57;
+  --park-flower-violet: #a89be8;
+  --park-route: #8ed23c;
+  --park-route-edge: #ffffff;
+  --park-route-done: #155e4a;
+  --park-on-route-done: #ffffff;
+
+  /* O que flutua sobre o mapa da casa e, abaixo, o próprio mapa (`lib/house-map/`). */
+  --elev-float: 0 10px 30px -6px rgb(10 35 26 / 0.24);
+  --map-street: #f4f2ea;
+  --map-street-edge: #ffffff;
+  --map-street-done: #155e4a;
+  --map-street-ahead: #8ed23c;
+  --map-block: #e3e5d5;
+  --map-roof: #ffffff;
+  --map-roof-1: #f0c3ac;
+  --map-roof-2: #f5ddb8;
+  --map-roof-3: #d9e4e3;
+  --map-wall: #cbcdb8;
+  --map-wall-side: #d9dbc9;
+  --map-park: #cfebae;
+  --map-tree: #8ac466;
+  --map-lot: #efefe6;
+  --map-garden: #d7edbb;
+  --map-facade: #ffffff;
+  --map-facade-side: #c2c9b9;
+  --map-home: #b6ee72;
+  --map-home-side: #93ce4c;
+  --map-market: #5cb99a;
+  --map-fuel: #ebc158;
+  --map-meat: #ef8b6c;
+  --map-installment: #8f9be3;
+  --map-glass: #a9d6de;
+  --map-car-1: #ef8b6c;
+  --map-car-2: #6c9fd0;
+  --map-car-3: #f6f7f2;
+  --map-car-4: #ebc158;
 }
 
 /*
@@ -175,12 +236,13 @@
     --lime-soft: #243f22;
     --lime-line: #4c7a35;
     --on-lime: #12352a;
-    --charge-low: #f5af6c;
-    --charge-mid: #f2d65c;
+    /* O caminho do salário no mapa do painel (`lib/salary-map/`): o já ganho, o que falta, a borda e o chão antes do desenho. */
+    --route-done: #5cc596;
+    --route-ahead: #b6ee72;
+    --route-edge: #0e211a;
+    --route-ground: #2a5144;
     /* O texto é claro no escuro: o preenchimento fica translúcido. */
     --cell-fill: rgb(163 242 107 / 0.36);
-    --cell-full: #b6ee72;
-    --cell-recovered: #c9f2d6;
   --deep: #1d5744;
   --on-deep: #f1f5ec;
   --on-deep-muted: #cadbd0;
@@ -194,6 +256,69 @@
     --glass-shade: rgb(0 0 0 / 0.55);
 
     --elev-pop: 0 0 0 1px rgb(255 255 255 / 0.08), 0 28px 70px -20px rgb(0 0 0 / 0.9);
+
+    /* O mapa do treino: o chão, as construções e o percurso de cada parque (`lib/workout/park/`). */
+    --park-ground: #1e4a36;
+    --park-hill-1: #245840;
+    --park-hill-2: #2c6a4b;
+    --park-hill-3: #377e59;
+    --park-trail: #0f271d;
+    --park-path: #2e5242;
+    --park-tree: #3e9060;
+    --park-tree-soft: #2f7850;
+    --park-pine: #54a271;
+    --park-pine-shade: #387f56;
+    --park-lane: #a5593f;
+    --park-line: #f1f5ec;
+    --park-field: #2f7a50;
+    --park-field-stripe: #2a6e48;
+    --park-court-blue: #2c6c8a;
+    --park-court-orange: #99632f;
+    --park-court-violet: #535fa8;
+    --park-water: #0f4a5c;
+    --park-shore: #1a6270;
+    --park-bridge: #8a6a49;
+    --park-roof: #5b8472;
+    --park-wall: #122a22;
+    --park-tile: #c27e60;
+    --park-flower-pink: #f3a0b8;
+    --park-flower-yellow: #f3cc5c;
+    --park-flower-violet: #b3a8f0;
+    --park-route: #b6ee72;
+    --park-route-edge: #0e211a;
+    --park-route-done: #5cc596;
+    --park-on-route-done: #0e211a;
+
+    /* O que flutua sobre o mapa da casa e, abaixo, o próprio mapa (`lib/house-map/`). */
+    --elev-float: 0 0 0 1px rgb(255 255 255 / 0.1), 0 10px 30px -6px rgb(0 0 0 / 0.6);
+    --map-street: #2a4a40;
+    --map-street-edge: #0e211a;
+    --map-street-done: #5cc596;
+    --map-street-ahead: #b6ee72;
+    --map-block: #18342b;
+    --map-roof: #3a6153;
+    --map-roof-1: #6e5346;
+    --map-roof-2: #6b6044;
+    --map-roof-3: #476c70;
+    --map-wall: #12281f;
+    --map-wall-side: #1e4136;
+    --map-park: #23603f;
+    --map-tree: #3f8f5b;
+    --map-lot: #23453a;
+    --map-garden: #245f42;
+    --map-facade: #f1f5ec;
+    --map-facade-side: #12281f;
+    --map-home: #b6ee72;
+    --map-home-side: #8dc74c;
+    --map-market: #5cc596;
+    --map-fuel: #e5ba60;
+    --map-meat: #f0a58f;
+    --map-installment: #9aa6f0;
+    --map-glass: #19515f;
+    --map-car-1: #e98b6e;
+    --map-car-2: #7fa9cf;
+    --map-car-3: #dce6df;
+    --map-car-4: #e5ba60;
   }
 }
 
@@ -257,12 +382,13 @@
   --lime-soft: #243f22;
   --lime-line: #4c7a35;
   --on-lime: #12352a;
-  --charge-low: #f5af6c;
-  --charge-mid: #f2d65c;
+  /* O caminho do salário no mapa do painel (`lib/salary-map/`): o já ganho, o que falta, a borda e o chão antes do desenho. */
+  --route-done: #5cc596;
+  --route-ahead: #b6ee72;
+  --route-edge: #0e211a;
+  --route-ground: #2a5144;
   /* O texto é claro no escuro: o preenchimento fica translúcido. */
   --cell-fill: rgb(163 242 107 / 0.36);
-  --cell-full: #b6ee72;
-  --cell-recovered: #c9f2d6;
   --deep: #1d5744;
   --on-deep: #f1f5ec;
   --on-deep-muted: #cadbd0;
@@ -276,6 +402,69 @@
   --glass-shade: rgb(0 0 0 / 0.55);
 
   --elev-pop: 0 0 0 1px rgb(255 255 255 / 0.08), 0 28px 70px -20px rgb(0 0 0 / 0.9);
+
+  /* O mapa do treino: o chão, as construções e o percurso de cada parque (`lib/workout/park/`). */
+  --park-ground: #1e4a36;
+  --park-hill-1: #245840;
+  --park-hill-2: #2c6a4b;
+  --park-hill-3: #377e59;
+  --park-trail: #0f271d;
+  --park-path: #2e5242;
+  --park-tree: #3e9060;
+  --park-tree-soft: #2f7850;
+  --park-pine: #54a271;
+  --park-pine-shade: #387f56;
+  --park-lane: #a5593f;
+  --park-line: #f1f5ec;
+  --park-field: #2f7a50;
+  --park-field-stripe: #2a6e48;
+  --park-court-blue: #2c6c8a;
+  --park-court-orange: #99632f;
+  --park-court-violet: #535fa8;
+  --park-water: #0f4a5c;
+  --park-shore: #1a6270;
+  --park-bridge: #8a6a49;
+  --park-roof: #5b8472;
+  --park-wall: #122a22;
+  --park-tile: #c27e60;
+  --park-flower-pink: #f3a0b8;
+  --park-flower-yellow: #f3cc5c;
+  --park-flower-violet: #b3a8f0;
+  --park-route: #b6ee72;
+  --park-route-edge: #0e211a;
+  --park-route-done: #5cc596;
+  --park-on-route-done: #0e211a;
+
+  /* O que flutua sobre o mapa da casa e, abaixo, o próprio mapa (`lib/house-map/`). */
+  --elev-float: 0 0 0 1px rgb(255 255 255 / 0.1), 0 10px 30px -6px rgb(0 0 0 / 0.6);
+  --map-street: #2a4a40;
+  --map-street-edge: #0e211a;
+  --map-street-done: #5cc596;
+  --map-street-ahead: #b6ee72;
+  --map-block: #18342b;
+  --map-roof: #3a6153;
+  --map-roof-1: #6e5346;
+  --map-roof-2: #6b6044;
+  --map-roof-3: #476c70;
+  --map-wall: #12281f;
+  --map-wall-side: #1e4136;
+  --map-park: #23603f;
+  --map-tree: #3f8f5b;
+  --map-lot: #23453a;
+  --map-garden: #245f42;
+  --map-facade: #f1f5ec;
+  --map-facade-side: #12281f;
+  --map-home: #b6ee72;
+  --map-home-side: #8dc74c;
+  --map-market: #5cc596;
+  --map-fuel: #e5ba60;
+  --map-meat: #f0a58f;
+  --map-installment: #9aa6f0;
+  --map-glass: #19515f;
+  --map-car-1: #e98b6e;
+  --map-car-2: #7fa9cf;
+  --map-car-3: #dce6df;
+  --map-car-4: #e5ba60;
 }
 
 @theme inline {
@@ -321,11 +510,11 @@
   --color-lime-soft: var(--lime-soft);
   --color-lime-line: var(--lime-line);
   --color-on-lime: var(--on-lime);
-  --color-charge-low: var(--charge-low);
-  --color-charge-mid: var(--charge-mid);
+  --color-route-done: var(--route-done);
+  --color-route-ahead: var(--route-ahead);
+  --color-route-edge: var(--route-edge);
+  --color-route-ground: var(--route-ground);
   --color-cell-fill: var(--cell-fill);
-  --color-cell-full: var(--cell-full);
-  --color-cell-recovered: var(--cell-recovered);
   --color-deep: var(--deep);
   --color-on-deep: var(--on-deep);
   --color-on-deep-muted: var(--on-deep-muted);
@@ -333,10 +522,16 @@
   --color-deep-empty: var(--deep-empty);
   --color-deep-fill: var(--deep-fill);
   --color-on-deep-warn: var(--on-deep-warn);
+  --color-park-ground: var(--park-ground);
+  --color-park-route-done: var(--park-route-done);
+  --color-park-route-edge: var(--park-route-edge);
+  --color-park-on-route-done: var(--park-on-route-done);
+  --color-map-street: var(--map-street);
 
   --font-sans: var(--font-fustat), ui-sans-serif, system-ui, sans-serif;
 
   --shadow-pop: var(--elev-pop);
+  --shadow-float: var(--elev-float);
 
   --animate-pop: pop 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.4);
   --animate-sheet: sheet-in 0.34s cubic-bezier(0.22, 1, 0.36, 1) backwards;
@@ -346,7 +541,7 @@
   --animate-fade: fade-in 0.3s ease-out backwards;
   --animate-fade-out: fade-out 0.22s ease-in both;
   --animate-rise: rise-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) backwards;
-  --animate-charge: charge 2.4s ease-in-out infinite;
+  --animate-route-pulse: route-pulse 2.4s ease-out infinite;
 }
 
 /* Todas as transições do app: um pouco mais longas e com a saída suave (rápido no começo, assenta no fim). */
@@ -415,11 +610,10 @@
   /*
    * A barra do celular, no vidro líquido do iOS: cheia o bastante para os nomes serem lidos
    * sobre os cards escuros, com desfoque forte, contorno só de luz (o brilho da borda de cima e de baixo, em vez
-   * de uma linha) e a sombra suave embaixo. A borda do trilho fica transparente no
+   * de uma linha) e a sombra suave embaixo. A cor de fundo e a borda ficam no
    * componente, porque uma classe de utilitário vence a deste arquivo.
    */
   .glass-dock {
-    background-color: var(--dock-bg);
     background-image: linear-gradient(
       to bottom,
       color-mix(in srgb, var(--glass-shine) 30%, transparent),
@@ -437,13 +631,13 @@
   /* Sem desfoque, ou com "reduzir transparência" ligado, a barra fica sólida. */
   @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
     .glass-dock {
-      background-color: var(--surface);
+      --dock-bg: var(--surface);
     }
   }
 
   @media (prefers-reduced-transparency: reduce) {
     .glass-dock {
-      background-color: var(--surface);
+      --dock-bg: var(--surface);
       background-image: none;
       -webkit-backdrop-filter: none;
       backdrop-filter: none;
@@ -458,12 +652,6 @@
   /* O que ainda vai entrar: listras da cor do fundo por cima da cor da fatia, para a parte nova se separar da que já existe. */
   .hatch-new {
     background-image: repeating-linear-gradient(135deg, var(--surface) 0 3px, transparent 3px 7px);
-  }
-
-  /* Calendário: o que o excedente repôs num dia abaixo do normal. Listrado, para não depender só da cor. */
-  .hatch-recovered {
-    background-color: color-mix(in srgb, var(--cell-recovered) 22%, transparent);
-    background-image: repeating-linear-gradient(135deg, var(--cell-recovered) 0 2px, transparent 2px 5px);
   }
 
   /* Pontilhado discreto que sobe do rodapé na tela de login. */
@@ -733,13 +921,15 @@ header[data-nav-floating] > [data-page-nav] {
   }
 }
 
-/* O brilho que atravessa a parte cheia da bateria do salário enquanto o ciclo está aberto. */
-@keyframes charge {
+/* O sinal em volta da seta no mapa do painel: "você está aqui". */
+@keyframes route-pulse {
   from {
-    transform: translateX(-100%);
+    transform: scale(0.9);
+    opacity: 0.6;
   }
   to {
-    transform: translateX(100%);
+    transform: scale(2.1);
+    opacity: 0;
   }
 }
 

@@ -59,6 +59,8 @@ export function AppHeader() {
   const current = pageOf(pathname);
   // A casa é uma página só: sem menu de páginas.
   const isHouse = pathname === HOME_BY_MODE.house;
+  // Nestas páginas o cabeçalho fica sobre um mapa: a marca ganha a mesma pílula dos botões, e tudo flutua.
+  const isOnMap = isHouse || pathname === HOME_BY_MODE.personal || pathname === "/investments";
 
   return (
     // Do `sm` para cima, três colunas, a do meio no tamanho do menu e as laterais iguais: o menu fica no centro da
@@ -71,7 +73,10 @@ export function AppHeader() {
         !isHouse && "sm:grid-cols-[1fr_auto_1fr]"
       )}
     >
-      <Link href={isHouse ? HOME_BY_MODE.house : HOME_BY_MODE.personal} aria-label="Rumo, início" className="flex min-h-11 flex-none items-center gap-2.5 justify-self-start rounded-md">
+      <Link href={isHouse ? HOME_BY_MODE.house : HOME_BY_MODE.personal} aria-label="Rumo, início" className={cn(
+          "flex min-h-11 flex-none items-center gap-2.5 justify-self-start rounded-md",
+          isOnMap && "rounded-full bg-surface pr-4 pl-2 shadow-float"
+        )}>
         <Logo className="h-[30px] w-[30px]" />
         <span className="text-[20px] font-bold leading-none tracking-[-0.03em] text-ink">rumo</span>
       </Link>
@@ -80,7 +85,7 @@ export function AppHeader() {
           <PageNavWithMonth current={current} className="max-sm:hidden" />
         </Suspense>
       )}
-      <div className="flex flex-none items-center gap-2.5 justify-self-end">
+      <div className={cn("flex flex-none items-center gap-2.5 justify-self-end", isOnMap && "[&>button]:shadow-float")}>
         <AddButton />
         <ThemeToggle />
         <AccountMenu />

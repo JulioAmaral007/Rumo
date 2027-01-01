@@ -1,0 +1,114 @@
+/*
+ * As cores dos cenários de Investimentos: o mapa do patrimônio e a estrada da renda (os desenhos em `lib/scenery/`). São só
+ * deles: não têm significado nos gráficos. Cada par é claro e escuro, pelo `color-scheme` de cada tema (`globals.css`).
+ */
+:root {
+  --scene-sea: light-dark(#a9dce3, #0d3a48);
+  --scene-shallow: light-dark(#b9e4e8, #114656);
+  --scene-shore: light-dark(#cdedee, #175566);
+  --scene-sand: light-dark(#f6e6bb, #75694a);
+  --scene-land: light-dark(#cbe8a9, #23593f);
+  --scene-land-deep: light-dark(#b4da8d, #2c6a4a);
+  --scene-lake: light-dark(#9bd6df, #0f4655);
+  --scene-wave: light-dark(#ffffff, #2a6e80);
+
+  --scene-bush: light-dark(#7fbf63, #3f8f5b);
+  --scene-pine: light-dark(#6db062, #4fa26c);
+  --scene-pine-deep: light-dark(#4c9150, #347c52);
+  --scene-street: light-dark(#fbfbf6, #0e211a);
+  --scene-pier: light-dark(#b98f63, #8a6a49);
+
+  --scene-roof: light-dark(#ffffff, #46705f);
+  --scene-wall: light-dark(#bfcbbe, #122a22);
+  --scene-house: light-dark(#de9c7e, #b8705a);
+  --scene-glass-roof: light-dark(#dce8f2, #5a7f8e);
+  --scene-glass-wall: light-dark(#93a9b8, #142b33);
+  --scene-mint-roof: light-dark(#e0f3e8, #63a98c);
+  --scene-mint-wall: light-dark(#5fa587, #15382c);
+  --scene-coin: light-dark(#ebc158, #e5ba60);
+  --scene-stone: light-dark(#e8e5da, #5d6e62);
+  --scene-gold: light-dark(#f3dd92, #77652f);
+  --scene-gold-mid: light-dark(#ebcb66, #94793a);
+  --scene-gold-deep: light-dark(#ddb243, #b8923f);
+  --scene-boat: light-dark(#ffffff, #e8f1f2);
+  --scene-sail: #f2b35e;
+
+  --scene-meadow: light-dark(#e3f0ce, #1d4735);
+  --scene-hill: light-dark(#d3e9b6, #225340);
+  --scene-hill-mid: light-dark(#c2df9f, #2a614a);
+  --scene-hill-deep: light-dark(#afd387, #347357);
+  --scene-crop-lime: light-dark(#e3e89f, #4a6a3a);
+  --scene-crop-gold: light-dark(#f2dc8c, #75682f);
+  --scene-crop-green: light-dark(#bfdd8e, #2f6644);
+  --scene-furrow: light-dark(rgb(255 255 255 / 0.6), rgb(255 255 255 / 0.1));
+  --scene-beach: light-dark(#f7e3b0, #6d6440);
+  --scene-foam: light-dark(#ffffff, #cfe3df);
+  --scene-surf: light-dark(#c8edee, #1a6270);
+  --scene-ocean: light-dark(#9fdce4, #0f4a5c);
+  --scene-parasol: light-dark(#f08a6b, #e98b6e);
+  --scene-trunk: light-dark(#a97f55, #b98f63);
+  --scene-palm: light-dark(#5fb060, #5fae6b);
+  --scene-rock: light-dark(#b9cdb6, #3c6b62);
+  --scene-rock-deep: light-dark(#96b19a, #20473f);
+  --scene-snow: light-dark(#ffffff, #e8f1f2);
+
+  /* O caminho: a parte andada, a que falta e o contorno; e a bússola, igual nos dois temas. */
+  --scene-sailed: light-dark(#155e4a, #5cc596);
+  --scene-ahead: light-dark(#8ed23c, #b6ee72);
+  --scene-halo: light-dark(#ffffff, #0e211a);
+  --scene-compass: #12352a;
+  --scene-compass-ring: #ffffff;
+  --scene-on-compass: #f3f6ef;
+
+  --scene-label-shadow: 0 5px 16px rgb(10 35 26 / 0.2);
+}
+
+.scene path {
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+/* A ilha que recebeu o aporte cresce até o novo tamanho. */
+@keyframes scene-grow {
+  from {
+    transform: scale(0.8);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+.scene-grow {
+  animation: scene-grow 0.7s cubic-bezier(0.2, 1.3, 0.4, 1);
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+/* O barco, à espera ou no destino. */
+@keyframes scene-pulse {
+  from {
+    transform: scale(0.9);
+    opacity: 0.6;
+  }
+  to {
+    transform: scale(2.1);
+    opacity: 0;
+  }
+}
+
+.scene-pulse {
+  animation: scene-pulse 2.4s ease-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scene-grow,
+  .scene-pulse {
+    animation: none;
+  }
+
+  .scene-pulse {
+    opacity: 0.35;
+  }
+}

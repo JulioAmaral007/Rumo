@@ -7,6 +7,7 @@ import { PageChromeProvider } from "@/components/layout/page-chrome";
 import { ConfirmHost } from "@/components/ui/confirm-dialog";
 import { THEME_INIT_SCRIPT } from "@/lib/theme";
 import "./globals.css";
+import "./scenery.css";
 
 const fustat = Fustat({
   subsets: ["latin"],
