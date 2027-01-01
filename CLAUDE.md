@@ -849,7 +849,9 @@ also where the mockup used other colours (`PERSON_COLORS`).
   no 12-month dividends chart any more.
 - `freedom-card.tsx` (`freedom`, "Viver de renda", owner's request, 2026-12-15; `services/financial-freedom.service.ts`,
   tested): a **road of 80 years** (`income-road.tsx`, `lib/scenery/income-road.ts`; one dot per year) from today to the day the return on the
-  net worth pays every bill, one stop per bill, smallest first, each adding to the ones before (`getFreedomLadder`), lying
+  net worth reaches **R$ 5.000 a month in today's money** (owner's goal, 2027-01-01; `MONTHLY_INCOME_GOAL`, fixed in the
+  service, not a setting: R$ 1.500.000 at 4%), one stop per bill on the way, smallest first, each adding to the ones before (`getFreedomLadder`; the goal is the last step
+  and doesn't add to them; if the bills pass it, the road ends at the last bill), lying
   down from 960px of card width and standing up below it. "Aporte por mês" tries other paces (`getPaceOptions`, not
   stored; it starts on today's). `freedom-steps.tsx` says the same in text: time, month, net worth needed, 8 bills and
   "Ver todas", a bill that weighs more than half in amber (`getBiggestBillInsight`). The subtitle has the days of the year already paid (`getCoveredDays`). It opens on **"Só fixos"** (December 2026 design), with "Com parcelas"
