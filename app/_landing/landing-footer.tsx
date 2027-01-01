@@ -12,7 +12,7 @@ const FOOTER_LINK = "inline-flex min-h-11 items-center text-muted hover:text-ink
 export function LandingFooter() {
   return (
     <div className={cn(WRAP, "pb-7 sm:pb-10")}>
-      <section className="mt-24 lg:mt-36">
+      <section className="mt-20 lg:mt-28">
         <h2 className={cn(HERO_TITLE, "display font-bold")}>Comece pelo dia de hoje.</h2>
         <div className="mt-6 flex flex-wrap items-end justify-between gap-x-10 gap-y-6">
           <p className={cn(LEAD, "max-w-[560px]")}>Cadastre suas contas, lance o primeiro dia e veja a previsão do mês aparecer.</p>

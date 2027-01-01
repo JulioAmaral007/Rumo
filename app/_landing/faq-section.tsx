@@ -36,7 +36,7 @@ export function FaqSection() {
   return (
     <section
       id="duvidas"
-      className={cn(WRAP, "mt-24 grid scroll-mt-6 gap-x-16 gap-y-9 lg:mt-32 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]")}
+      className={cn(WRAP, "mt-16 grid scroll-mt-6 gap-x-16 gap-y-9 sm:mt-20 lg:mt-[84px] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]")}
     >
       <h2 className={cn(SECTION_TITLE, "display font-bold")}>Antes de começar.</h2>
       <div className="border-b border-line">

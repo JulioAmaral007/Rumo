@@ -37,7 +37,7 @@ export function SectionHead({ id, title, lead }: SectionHeadProps) {
   return (
     <div
       id={id}
-      className="mb-6 mt-20 grid scroll-mt-6 items-end gap-x-[60px] gap-y-5 sm:mt-24 lg:mb-9 lg:mt-32 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]"
+      className="mb-6 mt-16 grid scroll-mt-6 items-end gap-x-[60px] gap-y-5 sm:mt-20 lg:mb-9 lg:mt-[84px] lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]"
     >
       <h2 className={cn(SECTION_TITLE, "display font-bold")}>{title}</h2>
       <p className={LEAD}>{lead}</p>

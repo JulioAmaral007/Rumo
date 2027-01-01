@@ -6,8 +6,10 @@ import { cn } from "@/lib/utils";
 import { SURPLUS_BUCKET_LABELS } from "@/services/surplus.service";
 import { getWorkDates } from "@/services/landing-simulator.service";
 
+import { DailyMap } from "./daily-map";
 import { EXAMPLE, EXAMPLE_DAILY, EXAMPLE_LOGGED_DAYS, EXAMPLE_MONTH } from "./landing-data";
 import { PANEL, SectionHead, WRAP, formatWhole } from "./landing-ui";
+import type { MonthLandscape } from "./month-landscapes";
 
 const WORK_DAYS = getWorkDates(EXAMPLE_MONTH).length;
 // A divisão que o app sugere para quem ainda não tem 6 meses de reserva, sobre a sobra do exemplo (R$ 2.100).
@@ -16,19 +18,19 @@ const SPLIT = [
   { bucket: "free", value: 420 },
 ] as const;
 
-const DEMO = "flex flex-col gap-2.5 rounded-[22px] bg-sunken p-6 lg:min-h-[332px]";
+const DEMO = "flex flex-col gap-2.5 rounded-[22px] bg-sunken p-6 lg:min-h-[352px]";
 
 function Caption({ title, text }: { title: string; text: string }) {
   return (
     <div className="flex flex-col gap-1.5">
       <h3 className="m-0 text-[19px] font-bold leading-tight tracking-[-0.02em]">{title}</h3>
-      <p className="m-0 text-[15px] text-muted">{text}</p>
+      <p className="m-0 text-[15px] text-muted lg:min-h-[3em]">{text}</p>
     </div>
   );
 }
 
 /** "Como funciona" em três telas de exemplo: lançar o dia, ver o mês e decidir a sobra. */
-export function DailySection() {
+export function DailySection({ landscape }: { landscape: MonthLandscape }) {
   const [isLogged, setIsLogged] = useState(false);
   const logged = EXAMPLE_LOGGED_DAYS + (isLogged ? 1 : 0);
   const earned = logged * EXAMPLE_DAILY;
@@ -75,17 +77,13 @@ export function DailySection() {
             <span className="text-[15px] font-medium text-muted">Já ganhou</span>
             <span className="money text-[36px] font-bold leading-none tracking-[-0.04em]">{formatWhole(earned)}</span>
             <div className="mt-auto flex flex-col gap-2.5">
-              <span aria-hidden className="flex h-[30px] gap-1">
-                {Array.from({ length: WORK_DAYS }, (_, index) => (
-                  <span key={index} className={cn("flex-1 rounded-[4px] transition-colors", index < logged ? "bg-accent" : "bg-track")} />
-                ))}
-              </span>
+              <DailyMap landscape={landscape} logged={logged} workDays={WORK_DAYS} />
               <span className="text-[15px]">
                 {logged} de {WORK_DAYS} dias. Faltam <strong>{formatWhole(EXAMPLE.bills - earned)}</strong> para as contas.
               </span>
             </div>
           </div>
-          <Caption title="Veja o mês inteiro" text="A previsão muda na hora, com o que já entrou e o que ainda falta trabalhar." />
+          <Caption title="Veja o mês inteiro" text="A seta anda a cada dia lançado, e a previsão muda na hora." />
         </div>
         <div className="flex flex-col gap-5 md:max-lg:col-span-2">
           <div className={cn(DEMO, "flex-1")}>

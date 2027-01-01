@@ -10,6 +10,7 @@ const SECTIONS = [
   { href: "#como", label: "Como funciona" },
   { href: "#casa", label: "Casa" },
   { href: "#investir", label: "Investimentos" },
+  { href: "#treino", label: "Treino" },
   { href: "#planos", label: "Planos" },
   { href: "#duvidas", label: "Dúvidas" },
 ] as const;

@@ -8,17 +8,11 @@ import type { MonthKey } from "@/types/month";
  * do app; o ciclo de pagamento de verdade é o de `getCycleEarnings`.
  */
 
-/** Segundas a sextas do mês, na ordem, com o nome do feriado quando for um. */
-function getWeekdays(month: MonthKey): { date: string; holiday: string | null }[] {
-  return Array.from({ length: daysInMonth(month) }, (_, index) => dateInMonth(month, index + 1))
-    .filter((date) => weekdayOfDate(date) >= 1 && weekdayOfDate(date) <= 5)
-    .map((date) => ({ date, holiday: getHolidayName(date) }));
-}
-
+/** Os dias úteis do mês, na ordem: de segunda a sexta, sem os feriados nacionais. */
 export function getWorkDates(month: MonthKey): string[] {
-  return getWeekdays(month)
-    .filter((day) => day.holiday === null)
-    .map((day) => day.date);
+  return Array.from({ length: daysInMonth(month) }, (_, index) => dateInMonth(month, index + 1)).filter(
+    (date) => weekdayOfDate(date) >= 1 && weekdayOfDate(date) <= 5 && getHolidayName(date) === null
+  );
 }
 
 export interface SimulatorInput {
@@ -26,15 +20,6 @@ export interface SimulatorInput {
   hourlyRate: number;
   hoursPerDay: number;
   monthlyBills: number;
-}
-
-/** "split" é o dia que termina de pagar as contas e ainda deixa dinheiro. */
-export type SimulatorDayStatus = "bills" | "split" | "yours" | "holiday";
-
-export interface SimulatorDay {
-  date: string;
-  status: SimulatorDayStatus;
-  holiday: string | null;
 }
 
 export interface SimulatorResult {
@@ -49,8 +34,8 @@ export interface SimulatorResult {
   daysLeft: number;
   /** Horas a mais para fechar o mês quando falta. */
   missingHours: number;
-  /** De segunda a sexta. */
-  days: SimulatorDay[];
+  /** Quanto do salário vai para as contas, de 0 a 1. */
+  billsShare: number;
 }
 
 export function simulateMonth({ month, hourlyRate, hoursPerDay, monthlyBills }: SimulatorInput): SimulatorResult {
@@ -62,17 +47,6 @@ export function simulateMonth({ month, hourlyRate, hoursPerDay, monthlyBills }: 
   const surplus = round2(income - bills);
   const daysToCover = daily > 0 ? Math.ceil(bills / daily - 1e-9) : Number.POSITIVE_INFINITY;
   const isCovered = daysToCover <= workDates.length;
-  const isExact = Math.abs(daysToCover * daily - bills) < 0.01;
-
-  let worked = 0;
-  const days = getWeekdays(month).map(({ date, holiday }): SimulatorDay => {
-    if (holiday !== null) return { date, holiday, status: "holiday" };
-    worked += 1;
-    let status: SimulatorDayStatus = "bills";
-    if (isCovered && worked > daysToCover) status = "yours";
-    else if (isCovered && worked === daysToCover && !isExact) status = "split";
-    return { date, holiday, status };
-  });
 
   return {
     workDays: workDates.length,
@@ -82,7 +56,7 @@ export function simulateMonth({ month, hourlyRate, hoursPerDay, monthlyBills }: 
     coverDate: isCovered ? (workDates[Math.max(0, daysToCover - 1)] ?? null) : null,
     daysLeft: isCovered ? workDates.length - daysToCover : 0,
     missingHours: surplus < 0 && rate > 0 ? Math.ceil(-surplus / rate) : 0,
-    days,
+    billsShare: income > 0 ? Math.min(1, bills / income) : 1,
   };
 }
 
@@ -124,4 +98,10 @@ export function projectMonths({ months, daily, fixed, purchases, oneOff }: Proje
       ending: active.find((purchase) => purchase.months === index + 1)?.name ?? null,
     };
   });
+}
+
+/** Quanto o mês com mais dias úteis paga a mais que o com menos, no mesmo ritmo. */
+export function getMonthSpread(months: readonly MonthKey[], daily: number): number {
+  const counts = months.map((month) => getWorkDates(month).length);
+  return counts.length === 0 ? 0 : round2((Math.max(...counts) - Math.min(...counts)) * daily);
 }
