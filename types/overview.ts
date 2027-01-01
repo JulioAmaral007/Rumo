@@ -1,3 +1,4 @@
+import type { AssetClass } from "./asset";
 import type { MonthKey } from "./month";
 
 /** O resultado de um mês cujo ciclo de salário já fechou: o que se previa, o que entrou e o que sobrou. */
@@ -118,6 +119,35 @@ export interface SurplusPlan {
   reserveGoal: ReserveGoal | null;
   /** Horas de trabalho que cobrem o que falta; só num ciclo aberto no vermelho. */
   hoursToCover: number | null;
+}
+
+/** Um papel em que investir a fatia do mês. */
+export interface InvestmentPick {
+  assetClass: AssetClass;
+  /** O código ou o nome do título. */
+  label: string;
+  /** O nome da empresa ou do fundo; no título, a taxa. */
+  name: string;
+  amount: number;
+  /** Unidades e preço da pesquisa; `null` no que se compra por valor (Tesouro e cripto). */
+  quantity: number | null;
+  price: number | null;
+  /** Quanto o preço está abaixo do menor preço teto (0,2 = 20%); `null` sem preço teto. */
+  margin: number | null;
+  reason: string;
+  risks: string;
+}
+
+/** No que investir a fatia "Investir" da sobra do mês. */
+export interface MonthlyInvestment {
+  amount: number;
+  picks: InvestmentPick[];
+  /** O que não coube em nenhum papel. */
+  leftover: number;
+  /** O dia da pesquisa de onde vêm os papéis e os preços. */
+  researchedAt: string;
+  /** A pesquisa é a do próprio mês; senão, a última importada antes dele. */
+  isCurrent: boolean;
 }
 
 /** Quanto dos gastos fixos os proventos recebidos cobrem. */

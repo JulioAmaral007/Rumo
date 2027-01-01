@@ -12,6 +12,7 @@ import * as chartService from "@/services/chart.service";
 import * as expenseService from "@/services/expense.service";
 import * as houseShareService from "@/services/house-share.service";
 import * as incomeService from "@/services/income.service";
+import { getMonthlyInvestment } from "@/services/monthly-investment.service";
 import * as payCycleService from "@/services/pay-cycle.service";
 import * as overviewService from "@/services/overview.service";
 import * as surplusService from "@/services/surplus.service";
@@ -71,7 +72,7 @@ export function Dashboard() {
 
   const data = useMemo(() => {
     if (!stored) return null;
-    const { expenses, income, portfolio, assets, workout, linkedHouse } = stored;
+    const { expenses, income, portfolio, assets, workout, suggestions, linkedHouse } = stored;
     const summary = expenseService.summarizeMonth(expenses, month);
     // Todos os cards partem do mês escolhido no topo.
     const forecast = expenseService.getForecast(expenses, month, range);
@@ -84,6 +85,16 @@ export function Dashboard() {
     // A sugestão da sobra olha os meses seguintes por conta própria: não muda com o alcance escolhido na previsão.
     const upcoming = expenseService.getForecast(expenses, shiftMonth(month, 1), surplusService.SURPLUS_LOOKAHEAD_MONTHS);
     const hasExpenses = expenses.some((expense) => !expense.deletedAt);
+    const surplus = hasExpenses
+      ? surplusService.getSurplusPlan({
+          balance,
+          close,
+          reserve,
+          singles: summary.singleTotal,
+          upcoming: incomeService.getBalances(income, upcoming, todayDate),
+          hourlyRate: income.hourlyRate,
+        })
+      : null;
     return {
       hasExpenses,
       work: { hourlyRate: income.hourlyRate, hoursPerDay: income.hoursPerDay },
@@ -95,14 +106,15 @@ export function Dashboard() {
       balance,
       earnings,
       reserve,
-      surplus: hasExpenses
-        ? surplusService.getSurplusPlan({
-            balance,
-            close,
-            reserve,
-            singles: summary.singleTotal,
-            upcoming: incomeService.getBalances(income, upcoming, todayDate),
-            hourlyRate: income.hourlyRate,
+      surplus,
+      investment: surplus
+        ? getMonthlyInvestment({
+            month,
+            amount: surplus.investPlanned,
+            cycleEnd: earnings.end,
+            assets,
+            savings: reserve.saved,
+            suggestions,
           })
         : null,
       forecast,
@@ -182,6 +194,7 @@ export function Dashboard() {
             installmentsLeft={data.insights.openTotal}
             balance={data.balance}
             surplus={data.surplus}
+            investment={data.investment}
             onAddExpense={openForm}
             isFirstUse={!hasExpenses}
             className="min-w-0 [grid-area:bills]"

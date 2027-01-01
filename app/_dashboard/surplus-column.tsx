@@ -1,7 +1,9 @@
 import { monthName } from "@/lib/month";
 import { cn, formatCurrencyBRL, round2 } from "@/lib/utils";
 import { RESERVE_TARGET_MONTHS, SURPLUS_BUCKET_LABELS } from "@/services/surplus.service";
-import type { SurplusBucket, SurplusPlan, SurplusShare } from "@/types/overview";
+import type { MonthlyInvestment, SurplusBucket, SurplusPlan, SurplusShare } from "@/types/overview";
+
+import { MonthlyInvestmentList } from "./monthly-investment";
 
 function Money({ value }: { value: number }) {
   return <span className="money whitespace-nowrap text-ink">{formatCurrencyBRL(value)}</span>;
@@ -175,6 +177,8 @@ export function getSinglesTitle(plan: SurplusPlan | null): string {
 
 interface SurplusColumnProps {
   plan: SurplusPlan;
+  /** No que investir a fatia do mês; `null` sem valor ou sem pesquisa. */
+  investment: MonthlyInvestment | null;
   /** As contas do mês: fixos e parcelas. */
   bills: number;
 }
@@ -183,13 +187,14 @@ interface SurplusColumnProps {
  * A coluna da sobra em "Para onde vai o salário": quanto já sobrou das contas e como dividir. Quando ocupa a linha
  * inteira (meia largura), a divisão fica ao lado do número.
  */
-export function SurplusColumn({ plan, bills }: SurplusColumnProps) {
+export function SurplusColumn({ plan, investment, bills }: SurplusColumnProps) {
   return (
     <div className="@container min-w-0">
       <div className="grid items-start gap-x-10 @2xl:grid-cols-2">
         <SurplusSummary plan={plan} bills={bills} />
         <SurplusSplit plan={plan} />
       </div>
+      {investment && <MonthlyInvestmentList month={plan.month} investment={investment} isClosed={plan.isClosed} />}
     </div>
   );
 }

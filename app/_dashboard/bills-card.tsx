@@ -10,7 +10,7 @@ import { cn, formatCurrencyBRL, round2 } from "@/lib/utils";
 import { sortByAmount } from "@/services/expense.service";
 import type { MonthSummary } from "@/types/expense";
 import type { MonthBalance } from "@/types/income";
-import type { SurplusPlan } from "@/types/overview";
+import type { MonthlyInvestment, SurplusPlan } from "@/types/overview";
 
 import { BillGroup } from "./bill-group";
 import { MarkAllPaid } from "./mark-all-paid";
@@ -28,6 +28,8 @@ interface BillsCardProps {
   /** O salário do mês (o já ganho ou o previsto) contra os gastos; a sobra da barra sai dele. */
   balance: MonthBalance;
   surplus: SurplusPlan | null;
+  /** No que investir a fatia da sobra; `null` sem valor ou sem pesquisa. */
+  investment: MonthlyInvestment | null;
   onAddExpense: () => void;
   /** Ainda não há nenhum gasto cadastrado, em mês nenhum. */
   isFirstUse: boolean;
@@ -66,7 +68,7 @@ function describeWeight(summary: MonthSummary, income: number | null): string {
  * contas se marcam como pagas aqui.
  */
 export function BillsCard(props: BillsCardProps) {
-  const { summary, houseNote, canPayHouse, installmentsLeft, balance, surplus } = props;
+  const { summary, houseNote, canPayHouse, installmentsLeft, balance, surplus, investment } = props;
   const { onAddExpense, isFirstUse, className } = props;
   const occurrences = [...summary.fixed, ...summary.installments, ...summary.singles];
   const isEmpty = occurrences.length === 0;
@@ -155,7 +157,13 @@ export function BillsCard(props: BillsCardProps) {
                 />
               </div>
             )}
-            {surplus && <SurplusColumn plan={surplus} bills={round2(summary.fixedTotal + summary.installmentTotal)} />}
+            {surplus && (
+              <SurplusColumn
+                plan={surplus}
+                investment={investment}
+                bills={round2(summary.fixedTotal + summary.installmentTotal)}
+              />
+            )}
           </div>
 
           {surplus && surplus.shares.length > 0 && (
