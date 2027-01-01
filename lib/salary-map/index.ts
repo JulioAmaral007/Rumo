@@ -6,20 +6,28 @@ import { village } from "./village-map";
 import { WATER_MAPS } from "./water-maps";
 import { WILD_MAPS } from "./wild-maps";
 
-/** Um mapa por mês do ano, de janeiro a dezembro. */
+/**
+ * Um mapa por mês do ano, de janeiro a dezembro, sem repetir, seguindo as estações do Brasil (pedido do dono). A ordem
+ * vale no painel, nas telas de entrada e na landing page.
+ */
 const BUILDERS: readonly (() => MapDefinition)[] = [
+  // Verão: praia e lagoa.
   WATER_MAPS.beach,
   WATER_MAPS.lake,
+  // Outono: as águas de março, o porto e a colheita.
   WATER_MAPS.canals,
-  WILD_MAPS.hills,
+  WATER_MAPS.harbor,
   CITY_MAPS.fields,
+  // Inverno: a festa junina, a neve e a serra.
   village,
   WILD_MAPS.mountains,
-  WATER_MAPS.harbor,
+  WILD_MAPS.hills,
+  // Primavera: as flores, a beira do rio e a cidade no fim do ano.
   CITY_MAPS.gardens,
-  WILD_MAPS.dunes,
-  CITY_MAPS.metropolis,
   WATER_MAPS.riverCity,
+  CITY_MAPS.metropolis,
+  // O verão chega em dezembro.
+  WILD_MAPS.dunes,
 ];
 
 export interface SalaryMap {
