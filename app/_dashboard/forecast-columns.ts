@@ -63,8 +63,11 @@ export function getForecastColumns(
   });
 }
 
-/** O título e a frase de apoio: o quanto dá para juntar na janela e onde está o aperto. */
-export function describeForecast(columns: ForecastColumn[], freeFrom: MonthKey | null) {
+/**
+ * O título e a frase de apoio: o quanto dá para juntar na janela e onde está o aperto. `reserved` é o que vai para a
+ * reserva nesses meses: já saiu da sobra, mas também é dinheiro guardado.
+ */
+export function describeForecast(columns: ForecastColumn[], freeFrom: MonthKey | null, reserved: number) {
   const total = round2(columns.reduce((sum, column) => sum + (column.balance ?? 0), 0));
   const last = columns[columns.length - 1];
   const until = last ? monthShortLabel(last.month) : "";
@@ -75,6 +78,7 @@ export function describeForecast(columns: ForecastColumn[], freeFrom: MonthKey |
 
   const tightest = columns.find((column) => column.isTightest);
   const parts: string[] = [];
+  if (reserved > 0) parts.push(`Fora ${wholeReais.format(reserved)} que vão para a reserva.`);
   if (freeFrom) parts.push(`Em ${monthShortLabel(freeFrom)} você fica livre das parcelas.`);
   if (tightest) {
     const year = parseMonthKey(tightest.month).year === parseMonthKey(columns[0].month).year ? "" : ` de ${parseMonthKey(tightest.month).year}`;

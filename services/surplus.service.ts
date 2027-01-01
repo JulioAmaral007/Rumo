@@ -4,6 +4,9 @@
  * Não existe percentual comprovado por estudo: o que as orientações têm em comum é a ordem (dívida cara, reserva,
  * investimento, com uma fatia livre) e, para renda que varia, um colchão separado para os meses fracos. Por isso a
  * divisão muda conforme a reserva já guardada, e o que falta nos próximos meses sai antes dela.
+ *
+ * A reserva não é uma fatia da sobra (pedido do dono, 2027-01-01): ela recebe um valor fixo por mês, cadastrado como
+ * gasto fixo, que já saiu antes de a sobra existir.
  */
 import { round2 } from "@/lib/utils";
 import type { MonthBalance } from "@/types/income";
@@ -19,7 +22,6 @@ import type {
 
 /** O nome de cada fatia, o mesmo no card e no prompt de análise. */
 export const SURPLUS_BUCKET_LABELS: Record<SurplusBucket, string> = {
-  reserve: "Reserva de emergência",
   invest: "Investir para longe",
   buffer: "Folgas e gastos do ano",
   free: "Livre",
@@ -40,10 +42,10 @@ interface Slice {
 
 /** Percentuais de cada fase, somando 100. O primeiro de cada lista recebe os centavos que sobram do arredondamento. */
 const SPLITS: Record<SurplusStage, Slice[]> = {
-  // Só reserva e livre até ela ficar cheia, a pedido do dono (2026-12-26): investir começa depois.
+  // Uma parte vai para investir mesmo antes de a reserva encher, sem comprometer a sobra (pedido do dono, 2027-01-01).
   building: [
-    { bucket: "reserve", percent: 80 },
-    { bucket: "free", percent: 20 },
+    { bucket: "invest", percent: 30 },
+    { bucket: "free", percent: 70 },
   ],
   ready: [
     { bucket: "invest", percent: 50 },
@@ -52,8 +54,8 @@ const SPLITS: Record<SurplusStage, Slice[]> = {
   ],
 };
 
-/** De onde saem os gastos avulsos: da fatia livre e, se ela não bastar, das outras, da menos urgente à reserva. */
-const SINGLES_ORDER: SurplusBucket[] = ["free", "buffer", "invest", "reserve"];
+/** De onde saem os gastos avulsos: da fatia livre e, se ela não bastar, das outras, na ordem da menos urgente. */
+const SINGLES_ORDER: SurplusBucket[] = ["free", "buffer", "invest"];
 
 /** Sem gastos fixos nem parcelas não há como medir a reserva: vale como se ainda não estivesse cheia. */
 function getStage(savedMonths: number | null): SurplusStage {
@@ -85,27 +87,6 @@ function split(amount: number, slices: Slice[]): SurplusShare[] {
     amount: (parts[index] + (index === 0 ? leftover : 0)) / 100,
     usedBySingles: 0,
   }));
-}
-
-/** A reserva não recebe mais do que falta para ficar cheia: o excedente vai para o investimento. */
-function capReserve(shares: SurplusShare[], missing: number, total: number): SurplusShare[] {
-  const reserve = shares.find((share) => share.bucket === "reserve");
-  if (!reserve || reserve.amount <= missing) return shares;
-
-  const excess = round2(reserve.amount - missing);
-  const invest = shares.find((share) => share.bucket === "invest");
-  const withAmount = (bucket: SurplusBucket, amount: number): SurplusShare => ({
-    bucket,
-    amount,
-    percent: Math.round((amount / total) * 100),
-    usedBySingles: 0,
-  });
-  const capped = shares.map((share) => {
-    if (share.bucket === "reserve") return withAmount("reserve", missing);
-    return share.bucket === "invest" ? withAmount("invest", round2(share.amount + excess)) : share;
-  });
-  // Enquanto a reserva enche não há fatia de investimento: ela nasce só para receber o excedente.
-  return invest ? capped : [...capped, withAmount("invest", excess)];
 }
 
 /**
@@ -147,7 +128,7 @@ interface SurplusInput {
   hourlyRate: number;
 }
 
-/** A divisão de uma sobra, dado o que fica depois de todos os gastos do mês (`afterSingles`). */
+/** A divisão da sobra, dado o que fica depois de todos os gastos do mês (`afterSingles`). */
 function shareOut(afterSingles: number, { reserve, singles, upcoming }: Pick<SurplusInput, "reserve" | "singles" | "upcoming">) {
   // O avulso é pago pela sobra, então não a diminui (pedido do dono, 2026-12-24).
   const surplus = round2(afterSingles + singles);
@@ -157,16 +138,11 @@ function shareOut(afterSingles: number, { reserve, singles, upcoming }: Pick<Sur
   // A mesma base do card "Reserva": fixos mais as parcelas do mês (pedido do dono, 2026-12-23).
   const stage = getStage(reserve.commitmentMonths);
 
-  let shares = divisible > singles ? split(divisible, SPLITS[stage]) : [];
-  // Quanto a reserva ainda aceita até ficar cheia; sem gasto para medir, não há limite.
-  if (reserve.commitmentMonthly > 0) {
-    const reserveMissing = round2(Math.max(0, reserve.commitmentMonthly * RESERVE_TARGET_MONTHS - reserve.saved));
-    shares = capReserve(shares, reserveMissing, divisible);
-  }
+  const shares = divisible > singles ? split(divisible, SPLITS[stage]) : [];
   return { surplus, held, divisible, stage, shares: deductSingles(shares, singles) };
 }
 
-const getReserveShare = (shares: SurplusShare[]) => shares.find((share) => share.bucket === "reserve")?.amount ?? 0;
+const getInvestShare = (shares: SurplusShare[]) => shares.find((share) => share.bucket === "invest")?.amount ?? 0;
 
 /** `null` quando não se sabe o salário do mês (mês passado sem lançamentos). */
 export function getSurplusPlan(input: SurplusInput): SurplusPlan | null {
@@ -178,12 +154,6 @@ export function getSurplusPlan(input: SurplusInput): SurplusPlan | null {
   const missing = Math.max(0, round2(-afterSingles));
   const { surplus, held, divisible, stage, shares } = shareOut(afterSingles, input);
 
-  // O prazo é por mês inteiro: no meio do ciclo vale a sobra prevista. Com a de agora, o dia em que o salário acaba de
-  // cobrir as contas diria "faltam 125 meses".
-  const monthlyReserve = getReserveShare(close ? shares : shareOut(balance.balance, input).shares);
-  const reserveGoal = getReserveGoal(reserve);
-  const goalMissing = reserveGoal ? round2(Math.max(0, reserveGoal.amount - reserve.saved)) : 0;
-
   return {
     month: balance.month,
     surplus,
@@ -193,11 +163,12 @@ export function getSurplusPlan(input: SurplusInput): SurplusPlan | null {
     divisible,
     stage,
     shares,
+    // No ciclo aberto vale o mês inteiro: pela sobra de agora, a escolha dos papéis mudaria a cada dia lançado.
+    investPlanned: getInvestShare(close ? shares : shareOut(balance.balance, input).shares),
     singles,
     missing,
     saved: reserve.saved,
-    reserveGoal,
-    monthsToGoal: monthlyReserve > 0 && goalMissing > 0 ? Math.ceil(goalMissing / monthlyReserve) : null,
+    reserveGoal: getReserveGoal(reserve),
     hoursToCover: !close && missing > 0 && hourlyRate > 0 ? Math.ceil(missing / hourlyRate) : null,
   };
 }

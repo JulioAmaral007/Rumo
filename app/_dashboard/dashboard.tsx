@@ -198,11 +198,7 @@ export function Dashboard() {
             />
           )}
           {/* Cruza áreas: o guardado contra os compromissos do mês. */}
-          <Reserve
-            reserve={data.reserve}
-            monthsToGoal={data.surplus?.monthsToGoal ?? null}
-            className="min-w-0 [grid-area:reserve]"
-          />
+          <Reserve reserve={data.reserve} className="min-w-0 [grid-area:reserve]" />
           <Training link={data.training} className="min-w-0 [grid-area:training]" />
         </div>
       )}

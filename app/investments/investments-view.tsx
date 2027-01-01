@@ -20,6 +20,7 @@ import * as overviewService from "@/services/overview.service";
 import { getPayMonth } from "@/services/pay-cycle.service";
 import { countWealthMonths } from "@/services/wealth-history.service";
 import { getPortfolioFigures } from "@/services/portfolio-figures.service";
+import { getFixedCosts, getFixedCostTotal, getReserveDeposit } from "@/services/reserve-expense.service";
 import type { Asset, AssetSummary, ContributionSummary } from "@/types/asset";
 import type { InflationReport } from "@/types/economy";
 import type { Expense, Occurrence } from "@/types/expense";
@@ -139,7 +140,7 @@ export function InvestmentsView() {
   const currentCosts = useMemo(() => expenseService.summarizeMonth(expenses, currentMonth), [expenses, currentMonth]);
   // Os fixos do mês escolhido: o que os proventos cobrem em "Proventos".
   const selectedCosts = useMemo(() => expenseService.summarizeMonth(expenses, month), [expenses, month]);
-  const fixedBills = useMemo(() => toBills(currentCosts.fixed), [currentCosts]);
+  const fixedBills = useMemo(() => toBills(getFixedCosts(currentCosts)), [currentCosts]);
   // A parcela que acaba neste mês não é um gasto a sustentar: fica fora da meta e da escada.
   const installmentBills = useMemo(
     () => toBills(expenseService.getContinuingInstallments(currentCosts)),
@@ -147,10 +148,12 @@ export function InvestmentsView() {
   );
   const installmentMonthly = round2(installmentBills.reduce((sum, bill) => sum + bill.monthly, 0));
   const singleAverage = useMemo(() => expenseService.averageSingleTotal(expenses, currentMonth), [expenses, currentMonth]);
-  // O ritmo de aporte do card "Viver de renda": a média de compras de ativos nos últimos 12 meses.
+  // O ritmo de aporte do card "Viver de renda": a média de compras de ativos nos últimos 12 meses mais o que vai todo mês
+  // para a reserva, que também é patrimônio.
+  const reserveDeposit = getReserveDeposit(currentCosts);
   const monthlyContribution = useMemo(
-    () => assetService.summarizeContributions(assets, currentMonth).average,
-    [assets, currentMonth]
+    () => round2(assetService.summarizeContributions(assets, currentMonth).average + reserveDeposit),
+    [assets, currentMonth, reserveDeposit]
   );
   // O aporte do mês escolhido, para a frase do patrimônio (o rendimento do mês fica no card escuro).
   const contributions = useMemo(() => assetService.summarizeContributions(assets, month), [assets, month]);
@@ -272,7 +275,7 @@ export function InvestmentsView() {
                 income={stored.income}
                 summary={dividendSummary}
                 dividendYears={dividendYears}
-                fixedMonthly={selectedCosts.fixedTotal}
+                fixedMonthly={getFixedCostTotal(selectedCosts)}
                 assets={assets}
                 status={dividendsStatus}
                 className={cn("relative min-w-0 [grid-area:work]", TOP_CARD_CLASS, NO_SCROLLBAR)}
@@ -294,12 +297,13 @@ export function InvestmentsView() {
             {/* Gastos do painel contra o patrimônio de hoje: a conta é local, sem brapi além das cotações já pedidas. */}
             <FreedomCard
               month={currentMonth}
-              fixedMonthly={currentCosts.fixedTotal}
+              fixedMonthly={getFixedCostTotal(currentCosts)}
               installmentMonthly={installmentMonthly}
               fixedBills={fixedBills}
               installmentBills={installmentBills}
               singleAverage={singleAverage}
               monthlyContribution={monthlyContribution}
+              reserveDeposit={reserveDeposit}
               cdiRealReturn={inflation ? getRealReturn(data.rates.cdiRate, inflation.annualRate) : null}
               netWorth={figures.netWorth}
               className="min-w-0 [grid-area:freedom]"

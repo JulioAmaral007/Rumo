@@ -43,8 +43,8 @@ export interface AnalysisInput {
   quotesReference: string | null;
   describeClass: DescribeClass;
   /**
-   * A divisão da sobra do mês de hoje, a mesma do card "O que fazer com a sobra": as fatias da reserva e de investir
-   * são o dinheiro novo para aportar. `null` quando o salário do mês não é conhecido.
+   * A divisão da sobra do mês de hoje, a mesma do card "O que fazer com a sobra": a fatia de investir é o
+   * dinheiro novo para aportar. `null` quando o salário do mês não é conhecido.
    */
   surplus: SurplusPlan | null;
   /** Horizonte e tolerância a perdas, como a pessoa escreveu. Vazio deixa a linha para preencher. */
@@ -97,6 +97,9 @@ function profileSection({ coverage, contributions, horizon }: AnalysisInput): st
     "## Sobre mim",
     "- Renda: variável, paga por hora trabalhada (sem salário fixo). Isso pede mais reserva e liquidez do que a de quem tem salário.",
     `- Gastos fixos por mês: ${money(coverage.fixedMonthly)}; com as parcelas em andamento, ${money(coverage.commitmentMonthly)}.`,
+    ...(coverage.monthlyDeposit > 0
+      ? [`- Guardo ${money(coverage.monthlyDeposit)} por mês na reserva de emergência, um valor fixo que não está nos gastos acima.`]
+      : []),
     `- A reserva a CDI cobre ${months(coverage.savedMonths)} de gastos fixos; com os ativos pelo que custaram, ${months(coverage.withAssetsMonths)}.`,
     `- Aporte em ativos: ${money(contributions.average)} por mês em média (compras menos vendas), com compra em ${contributions.buyingMonths} de ${contributions.activeMonths} meses (últimos 12).`,
     `- Objetivo: ${INVESTOR_GOAL}. A carteira deve servir a isso: crescer no longo prazo e, um dia, pagar as contas sozinha.`,
@@ -109,8 +112,8 @@ function profileSection({ coverage, contributions, horizon }: AnalysisInput): st
 const AVAILABLE_TITLE = "## Dinheiro disponível para novos aportes";
 
 /**
- * O dinheiro novo do mês, como o card "O que fazer com a sobra" divide: só as fatias da reserva e de investir são
- * aporte; as outras (folgas, gastos do ano, livre) têm outro destino e não entram.
+ * O dinheiro novo do mês, como o card "O que fazer com a sobra" divide: só a fatia de investir é aporte; as
+ * outras (folgas, gastos do ano, livre) têm outro destino. O da reserva é um gasto fixo, que já saiu antes da sobra.
  */
 function availableSection({ surplus }: Pick<AnalysisInput, "surplus">): string[] {
   if (!surplus) {
@@ -129,10 +132,11 @@ function availableSection({ surplus }: Pick<AnalysisInput, "surplus">): string[]
     ];
   }
 
-  const amountOf = (bucket: "reserve" | "invest") =>
-    surplus.shares.find((share) => share.bucket === bucket)?.amount ?? 0;
-  const toReserve = amountOf("reserve");
-  const toInvest = amountOf("invest");
+  const toInvest = surplus.shares.find((share) => share.bucket === "invest")?.amount ?? 0;
+  const contribution =
+    toInvest > 0
+      ? `**Para aportar em ${month}: ${money(toInvest)} em investimentos de longo prazo.** As outras linhas da tabela não são para investir.`
+      : `**Em ${month} nada desta sobra vai para investimentos de longo prazo.** As linhas da tabela não são para investir.`;
   const kind = surplus.isClosed
     ? "o que foi ganho menos fixos e parcelas, ciclo fechado"
     : "o que já foi ganho menos fixos e parcelas, ciclo aberto";
@@ -158,7 +162,7 @@ function availableSection({ surplus }: Pick<AnalysisInput, "surplus">): string[]
       shares.map((item) => [SURPLUS_BUCKET_LABELS[item.bucket], money(item.amount), `${item.percent}%`])
     ),
     "",
-    `**Para aportar em ${month}: ${money(toReserve)} na reserva de emergência (liquidez diária, a CDI) e ${money(toInvest)} em investimentos de longo prazo, ${money(round2(toReserve + toInvest))} no total.** As outras linhas da tabela não são para investir.`,
+    `${contribution} O que guardo todo mês na reserva de emergência, quando há, já saiu do salário antes desta sobra.`,
   ];
 }
 

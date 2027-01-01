@@ -31,7 +31,10 @@ export interface Reserve {
   saved: number;
   /** O que as ações, FIIs, ETFs e o Tesouro custaram: sem cotação, para não depender da brapi. */
   assetsAtCost: number;
+  /** Os gastos fixos, sem o que vai para a reserva (`reserve-expense.service.ts`). */
   fixedMonthly: number;
+  /** O valor fixo que vai para a reserva no mês; 0 sem esse gasto. */
+  monthlyDeposit: number;
   /** Fixos mais as parcelas do mês. */
   commitmentMonthly: number;
   /** `null` sem gastos fixos. */
@@ -62,8 +65,8 @@ export interface ReserveCheck {
 /** Em que ponto está a reserva: menos de 6 meses de fixos e parcelas, ou 6 ou mais. */
 export type SurplusStage = "building" | "ready";
 
-/** Os destinos da sobra: reserva, folgas e meses fracos, investimento, gastos do ano e dinheiro livre. */
-export type SurplusBucket = "reserve" | "buffer" | "invest" | "free";
+/** Os destinos da sobra: folgas e gastos do ano, investimento e dinheiro livre. A reserva é um gasto fixo, não uma fatia. */
+export type SurplusBucket = "buffer" | "invest" | "free";
 
 export interface SurplusShare {
   bucket: SurplusBucket;
@@ -103,6 +106,8 @@ export interface SurplusPlan {
   stage: SurplusStage;
   /** Somam `divisible` − `singles`: os avulsos já saíram, primeiro da fatia livre. Vazio se eles usam tudo. */
   shares: SurplusShare[];
+  /** A fatia de investir do mês inteiro: pela sobra prevista no ciclo aberto, pela real no fechado. */
+  investPlanned: number;
   /** Os gastos avulsos do mês, pagos pela sobra. */
   singles: number;
   /** Quanto falta para pagar tudo, avulsos inclusive; 0 quando a sobra dá conta. */
@@ -111,8 +116,6 @@ export interface SurplusPlan {
   saved: number;
   /** `null` sem gastos fixos nem parcelas. */
   reserveGoal: ReserveGoal | null;
-  /** Meses para chegar à meta guardando o sugerido da sobra prevista do mês inteiro, sem contar o rendimento. */
-  monthsToGoal: number | null;
   /** Horas de trabalho que cobrem o que falta; só num ciclo aberto no vermelho. */
   hoursToCover: number | null;
 }

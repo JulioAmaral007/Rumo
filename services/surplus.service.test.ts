@@ -17,6 +17,7 @@ const reserveOf = (saved: number, fixedMonthly = 1000): Reserve => ({
   saved,
   assetsAtCost: 0,
   fixedMonthly,
+  monthlyDeposit: 0,
   commitmentMonthly: fixedMonthly,
   savedMonths: fixedMonthly > 0 ? saved / fixedMonthly : null,
   withAssetsMonths: fixedMonthly > 0 ? saved / fixedMonthly : null,
@@ -32,25 +33,23 @@ const amounts = (plan: ReturnType<typeof planOf>) =>
   Object.fromEntries((plan?.shares ?? []).map((share) => [share.bucket, share.amount]));
 
 describe("getSurplusPlan", () => {
-  it("puts 80% in the reserve and leaves the rest free until the reserve is full", () => {
+  it("invests 30% and leaves the rest free until the reserve is full", () => {
     const empty = planOf(1000, reserveOf(0));
 
     expect(empty?.stage).toBe("building");
-    expect(amounts(empty)).toEqual({ reserve: 800, free: 200 });
-    expect(empty?.monthsToGoal).toBe(4);
-    expect(amounts(planOf(1000, reserveOf(2000)))).toEqual({ reserve: 800, free: 200 });
+    expect(amounts(empty)).toEqual({ invest: 300, free: 700 });
+    expect(amounts(planOf(1000, reserveOf(5800)))).toEqual({ invest: 300, free: 700 });
   });
 
   it("uses the same split without fixed expenses to measure the reserve", () => {
-    expect(amounts(planOf(1000, reserveOf(500, 0)))).toEqual({ reserve: 800, free: 200 });
+    expect(amounts(planOf(1000, reserveOf(500, 0)))).toEqual({ invest: 300, free: 700 });
   });
 
-  it("stops feeding a full reserve", () => {
+  it("invests more with a full reserve", () => {
     const plan = planOf(1000, reserveOf(6000));
 
     expect(plan?.stage).toBe("ready");
     expect(amounts(plan)).toEqual({ invest: 500, buffer: 300, free: 200 });
-    expect(plan?.monthsToGoal).toBeNull();
   });
 
   it("shows the next reserve goal: 3, then 6, then 12 months", () => {
@@ -71,14 +70,8 @@ describe("getSurplusPlan", () => {
     expect(plan?.reserveGoal).toEqual({ months: 6, amount: 9000, isReached: false });
   });
 
-  it("sends to investments what the reserve doesn't need", () => {
-    const plan = planOf(1000, reserveOf(5800));
-
-    expect(amounts(plan)).toEqual({ reserve: 200, invest: 600, free: 200 });
-  });
-
   it("adds up to the surplus to the cent", () => {
-    const plan = planOf(333.33, reserveOf(2000));
+    const plan = planOf(333.33, reserveOf(6000));
     const total = plan?.shares.reduce((sum, share) => sum + Math.round(share.amount * 100), 0);
 
     expect(total).toBe(33333);
@@ -86,15 +79,15 @@ describe("getSurplusPlan", () => {
 
   it("takes the one-off expenses only from the free slice", () => {
     // 960 restam depois de 40 de avulsos: a sobra é 1000, e só o livre fica menor.
-    const plan = planOf(960, reserveOf(2000), [], 40);
+    const plan = planOf(960, reserveOf(6000), [], 40);
 
     expect(plan).toMatchObject({ surplus: 1000, divisible: 1000, missing: 0 });
-    expect(amounts(plan)).toEqual({ reserve: 800, free: 160 });
+    expect(amounts(plan)).toEqual({ invest: 500, buffer: 300, free: 160 });
     expect(plan?.shares.find((share) => share.bucket === "free")).toMatchObject({ percent: 20, usedBySingles: 40 });
   });
 
-  it("takes from the other slices, the reserve last, what the free one can't pay", () => {
-    expect(amounts(planOf(600, reserveOf(2000), [], 400))).toEqual({ reserve: 600, free: 0 });
+  it("takes from the other slices, investing last, what the free one can't pay", () => {
+    expect(amounts(planOf(600, reserveOf(6000), [], 400))).toEqual({ invest: 500, buffer: 100, free: 0 });
     expect(amounts(planOf(400, reserveOf(6000), [], 600))).toEqual({ invest: 400, buffer: 0, free: 0 });
   });
 
@@ -140,21 +133,8 @@ describe("getSurplusPlan", () => {
 
     expect(plan?.surplus).toBe(500);
     expect(plan?.divisible).toBe(500);
-  });
-
-  it("measures the months to the goal by the forecast surplus, so they don't change along the cycle", () => {
-    // 2000 de gastos; o previsto do mês é 3000, então a reserva recebe 80% de 1000. A meta de 3 meses pede 3000.
-    const monthsWith = (earned: number | null) =>
-      getSurplusPlan({
-        balance: { ...balanceOf(1000), earned },
-        close: null,
-        reserve: reserveOf(0),
-        singles: 0,
-        upcoming: [],
-        hourlyRate: 24,
-      })?.monthsToGoal;
-
-    expect([null, 500, 2010, 2500, 3000].map(monthsWith)).toEqual([4, 4, 4, 4, 4]);
+    // A fatia de investir do mês inteiro já olha a sobra prevista: 30% de 1000.
+    expect(plan?.investPlanned).toBe(300);
   });
 
   it("counts nothing as earned when no day was logged yet, but the salary is projected", () => {

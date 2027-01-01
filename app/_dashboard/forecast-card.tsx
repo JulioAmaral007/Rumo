@@ -5,7 +5,8 @@ import { ChartColumn } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { CardTitle } from "@/components/ui/card-title";
 import { SegmentedControl } from "@/components/ui/segmented-control";
-import { cn } from "@/lib/utils";
+import { cn, round2 } from "@/lib/utils";
+import { getReserveDeposit } from "@/services/reserve-expense.service";
 import type { ForecastMonth, Insights } from "@/types/expense";
 import type { MonthBalance } from "@/types/income";
 import type { MonthKey } from "@/types/month";
@@ -42,7 +43,8 @@ const RANGE_OPTIONS = [6, 12].map((value) => ({ value, label: `${value} meses` }
 export function ForecastCard(props: ForecastCardProps) {
   const { month, year, hasExpenses, forecast, balances, insights, range, onRangeChange, dailyPlan, className } = props;
   const columns = getForecastColumns(forecast, balances, insights.freeFrom);
-  const { title, subtitle } = describeForecast(columns, insights.freeFrom);
+  const reserved = round2(forecast.reduce((sum, item) => sum + getReserveDeposit(item), 0));
+  const { title, subtitle } = describeForecast(columns, insights.freeFrom, reserved);
   const fixed = forecast[0]?.fixedTotal ?? 0;
 
   return (

@@ -8,12 +8,10 @@ function Money({ value }: { value: number }) {
 }
 
 /** A fase da reserva: por que a divisão é essa. */
-export function describeStage({ stage, reserveGoal, monthsToGoal }: SurplusPlan): string {
+export function describeStage({ stage, reserveGoal }: SurplusPlan): string {
   if (reserveGoal === null) return "Cadastre os gastos fixos para a sugestão se ajustar à sua reserva.";
   if (stage === "ready") return `A reserva de ${RESERVE_TARGET_MONTHS} meses está completa: dá para investir mais.`;
-  const goal = `Foco em guardar ${reserveGoal.months} meses de fixos e parcelas`;
-  if (reserveGoal.isReached || monthsToGoal === null) return `${goal}.`;
-  return `${goal}: ${monthsToGoal === 1 ? "falta 1 mês" : `faltam ${monthsToGoal} meses`} neste ritmo.`;
+  return `Até a reserva chegar a ${RESERVE_TARGET_MONTHS} meses de fixos e parcelas, só uma parte da sobra vai para investir; depois, mais.`;
 }
 
 /** Por que não há divisão, quando os números de cima não dizem sozinhos. */
@@ -42,8 +40,8 @@ function Shortfall({ plan }: { plan: SurplusPlan }) {
   );
 }
 
-/** Na ordem do mais protegido ao mais livre: o Livre, que paga os avulsos, fica por último. */
-const SHARE_ORDER: SurplusBucket[] = ["reserve", "invest", "buffer", "free"];
+/** Do mais comprometido ao mais livre: o Livre, que paga os avulsos, fica por último. */
+const SHARE_ORDER: SurplusBucket[] = ["invest", "buffer", "free"];
 
 /** Uma fatia da sobra: o que resta nela e, em azul, o que os avulsos já usaram. */
 function ShareRow({ share, divisible }: { share: SurplusShare; divisible: number }) {

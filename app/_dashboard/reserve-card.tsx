@@ -4,6 +4,7 @@ import { ArrowRight, LifeBuoy } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { CardTitle } from "@/components/ui/card-title";
 import { ceilToHundred, cn, formatCurrencyBRL } from "@/lib/utils";
+import { getMonthsToSave } from "@/services/reserve-expense.service";
 import type { Reserve } from "@/types/overview";
 
 const monthsFormat = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1 });
@@ -17,8 +18,6 @@ const BLOCKS = 12;
 
 interface ReserveCardProps {
   reserve: Reserve;
-  /** Em quantos meses a sugestão da sobra chega à próxima meta; `null` sem ritmo para estimar. */
-  monthsToGoal: number | null;
   className?: string;
 }
 
@@ -45,23 +44,23 @@ interface ReserveBodyProps {
   reserve: Reserve;
   /** Quantos meses o guardado cobre, pelos fixos mais as parcelas. */
   covered: number;
-  monthsToGoal: number | null;
 }
 
-function ReserveBody({ reserve, covered, monthsToGoal }: ReserveBodyProps) {
-  const { saved, commitmentMonthly: monthly, fixedMonthly } = reserve;
+function ReserveBody({ reserve, covered }: ReserveBodyProps) {
+  const { saved, commitmentMonthly: monthly, fixedMonthly, monthlyDeposit } = reserve;
   const goal = MARKS.find((mark) => covered < mark);
   // Os fixos também sobem para a centena seguinte, como o total: o arredondamento sozinho não vira "parcela".
   const hasInstallments = monthly > ceilToHundred(fixedMonthly);
   const goalAmount = monthly * (goal ?? MARKS[MARKS.length - 1]);
+  const monthsToGoal = goal ? getMonthsToSave(goalAmount - saved, monthlyDeposit) : null;
 
   return (
     <>
       <div className="flex flex-col gap-2">
         <Blocks saved={covered} goal={goal ?? BLOCKS} />
         <p className="text-[13px] text-muted">
-          Cada bloco é um mês de {hasInstallments ? "fixos e parcelas" : "gastos fixos"} (
-          {formatCurrencyBRL(monthly)}). Os contornados são a meta de agora.
+          Cada bloco é um mês de {hasInstallments ? "fixos e parcelas" : "gastos fixos"}
+          {monthlyDeposit > 0 && ", sem o que você guarda"} ({formatCurrencyBRL(monthly)}). Os contornados são a meta de agora.
         </p>
         {/* Quanto é preciso ter guardado para cada meta. */}
         <ul className="flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-muted">
@@ -83,9 +82,8 @@ function ReserveBody({ reserve, covered, monthsToGoal }: ReserveBodyProps) {
         <p className="text-[14px] text-muted">
           <strong className="money text-ink">{formatCurrencyBRL(saved)}</strong>
           {goal ? ` de ${formatCurrencyBRL(goalAmount)}.` : " guardados."}
-          {goal && monthsToGoal !== null && monthsToGoal > 0 && (
-            <> {monthsToGoal === 1 ? "Falta cerca de 1 mês" : `Faltam uns ${monthsToGoal} meses`} neste ritmo.</>
-          )}
+          {monthsToGoal !== null &&
+            ` Guardando ${formatCurrencyBRL(monthlyDeposit)} por mês, ${monthsToGoal === 1 ? "falta cerca de 1 mês" : `faltam uns ${monthsToGoal} meses`}.`}
         </p>
       </div>
     </>
@@ -97,7 +95,7 @@ function ReserveBody({ reserve, covered, monthsToGoal }: ReserveBodyProps) {
  * da reserva na análise de investimentos, para o número ser o mesmo nos dois (pedido do dono, 2026-12-20). A divisão da sobra
  * usa a mesma base.
  */
-export function ReserveCard({ reserve, monthsToGoal, className }: ReserveCardProps) {
+export function ReserveCard({ reserve, className }: ReserveCardProps) {
   const { saved, assetsAtCost, fixedMonthly, commitmentMonths, commitmentWithAssetsMonths } = reserve;
   const covered = fixedMonthly > 0 && reserve.hasAnything ? commitmentMonths : null;
   // Quando as parcelas acabarem, sobram só os fixos: a mesma reserva passa a durar mais.
@@ -119,7 +117,7 @@ export function ReserveCard({ reserve, monthsToGoal, className }: ReserveCardPro
       />
 
       {covered !== null ? (
-        <ReserveBody reserve={reserve} covered={covered} monthsToGoal={monthsToGoal} />
+        <ReserveBody reserve={reserve} covered={covered} />
       ) : (
         <p className="text-[14px] text-muted">
           {reserve.hasAnything

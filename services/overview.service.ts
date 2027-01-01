@@ -22,6 +22,7 @@ import { getHolding } from "./asset.service";
 import { isTimeOff } from "./income.service";
 import { summarizePortfolio } from "./investment.service";
 import { getPayMonth } from "./pay-cycle.service";
+import { getFixedCostTotal, getReserveDeposit } from "./reserve-expense.service";
 import { getPlan } from "./workout-plan.service";
 import { getTrainedDates, getWeekDates } from "./workout.service";
 
@@ -78,14 +79,16 @@ const monthsOf = (amount: number, monthly: number) => (monthly > 0 ? amount / mo
 export function getReserve(portfolio: Portfolio, assets: Asset[], summary: MonthSummary, savingsMonth: MonthKey): Reserve {
   const saved = summarizePortfolio(portfolio, savingsMonth).total;
   const assetsAtCost = round2(assets.reduce((sum, asset) => sum + getHolding(asset.operations).cost, 0));
-  const fixedMonthly = summary.fixedTotal;
+  // O que se guarda não é custo: sem renda, não precisaria ser pago.
+  const fixedMonthly = getFixedCostTotal(summary);
   // Nas contas da reserva o gasto do mês sobe para a centena seguinte (2914,97 vira 3000; pedido do dono, 2026-12-21).
-  const commitmentMonthly = ceilToHundred(summary.fixedTotal + summary.installmentTotal);
+  const commitmentMonthly = ceilToHundred(fixedMonthly + summary.installmentTotal);
 
   return {
     saved,
     assetsAtCost,
     fixedMonthly,
+    monthlyDeposit: getReserveDeposit(summary),
     commitmentMonthly,
     savedMonths: monthsOf(saved, fixedMonthly),
     withAssetsMonths: monthsOf(saved + assetsAtCost, fixedMonthly),

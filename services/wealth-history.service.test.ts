@@ -128,6 +128,7 @@ describe("getReserveCheck", () => {
     saved: 700,
     assetsAtCost: 300,
     fixedMonthly: 500,
+    monthlyDeposit: 0,
     commitmentMonthly: 600,
     savedMonths: 1.4,
     withAssetsMonths: 2,

@@ -86,8 +86,10 @@ interface FreedomCardProps {
   /** O gasto médio com avulsos por mês (até 6 meses, desde o primeiro com gastos). */
   singleAverage: number;
   netWorth: number;
-  /** O dinheiro novo posto em ativos por mês, em média: as compras menos as vendas. */
+  /** O dinheiro novo por mês: a média das compras de ativos menos as vendas, mais `reserveDeposit`. */
   monthlyContribution: number;
+  /** O valor fixo que vai para a reserva por mês; 0 sem ele. */
+  reserveDeposit: number;
   /** O CDI de hoje sem a inflação (0,077 = 7,7%), para comparar com o retorno escolhido; `null` sem o IPCA. */
   cdiRealReturn: number | null;
   className?: string;
@@ -99,7 +101,7 @@ interface FreedomCardProps {
  */
 export const FreedomCard = memo(function FreedomCard(props: FreedomCardProps) {
   const { month, fixedMonthly, installmentMonthly, fixedBills, installmentBills, singleAverage } = props;
-  const { netWorth, monthlyContribution, cdiRealReturn, className } = props;
+  const { netWorth, monthlyContribution, reserveDeposit, cdiRealReturn, className } = props;
   const [scope, setScope] = useState<Scope>("fixed");
   const [rate, setRate] = useState<WithdrawalRate>(DEFAULT_WITHDRAWAL_RATE);
   const [realReturn, setRealReturn] = useState<RealReturn>(DEFAULT_REAL_RETURN);
@@ -182,7 +184,7 @@ export const FreedomCard = memo(function FreedomCard(props: FreedomCardProps) {
               `Conta os fixos, as parcelas que seguem depois de ${monthName(month)} e a média mensal de avulsos (até 6 meses, desde o primeiro com gastos no app). `}
             Usa aporte de {formatCurrencyBRL(pace)} por mês
             {pace === monthlyContribution
-              ? ", o seu ritmo de hoje (compras menos vendas)"
+              ? `, o seu ritmo de hoje (compras menos vendas${reserveDeposit > 0 ? `, mais ${formatCurrencyBRL(reserveDeposit)} da reserva` : ""})`
               : ` (o seu ritmo de hoje é ${formatCurrencyBRL(monthlyContribution)})`}
             , retorno de {toPercent(realReturn)} acima da inflação e saque de {toPercent(rate)} ao ano, em reais de hoje, sem
             imposto sobre vendas. É uma simulação, não uma recomendação.{" "}

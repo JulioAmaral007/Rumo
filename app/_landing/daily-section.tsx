@@ -12,9 +12,10 @@ import { PANEL, SectionHead, WRAP, formatWhole } from "./landing-ui";
 import type { MonthLandscape } from "./month-landscapes";
 
 const WORK_DAYS = getWorkDates(EXAMPLE_MONTH).length;
-// A divisão que o app sugere para quem ainda não tem 6 meses de reserva, sobre a sobra do exemplo (R$ 2.100).
+// A divisão que o app sugere para quem já tem 6 meses de reserva, sobre a sobra do exemplo (R$ 2.100).
 const SPLIT = [
-  { bucket: "reserve", value: 1680 },
+  { bucket: "invest", value: 1050 },
+  { bucket: "buffer", value: 630 },
   { bucket: "free", value: 420 },
 ] as const;
 

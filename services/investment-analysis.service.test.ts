@@ -34,6 +34,7 @@ function makeInput(overrides: Partial<AnalysisInput> = {}): AnalysisInput {
     saved: 700,
     assetsAtCost: 300,
     fixedMonthly: 500,
+    monthlyDeposit: 0,
     commitmentMonthly: 600,
     savedMonths: 1.4,
     withAssetsMonths: 2,
@@ -120,7 +121,7 @@ describe("buildAnalysisPrompt", () => {
     expect(prompt).toContain("Não assuma um valor");
   });
 
-  it("usa as fatias de reserva e de investir do card da sobra como o dinheiro para aportar", () => {
+  it("usa a fatia de investir do card da sobra como o dinheiro para aportar", () => {
     const surplus: SurplusPlan = {
       month: "2026-12",
       surplus: 1122.03,
@@ -128,26 +129,36 @@ describe("buildAnalysisPrompt", () => {
       held: 0,
       heldFor: null,
       divisible: 1122.03,
-      stage: "building",
+      stage: "ready",
       shares: [
-        { bucket: "reserve", percent: 50, amount: 561.03, usedBySingles: 0 },
-        { bucket: "invest", percent: 20, amount: 224.4, usedBySingles: 0 },
-        { bucket: "buffer", percent: 20, amount: 224.4, usedBySingles: 0 },
-        { bucket: "free", percent: 10, amount: 112.2, usedBySingles: 0 },
+        { bucket: "invest", percent: 50, amount: 561.03, usedBySingles: 0 },
+        { bucket: "buffer", percent: 30, amount: 336.6, usedBySingles: 0 },
+        { bucket: "free", percent: 20, amount: 224.4, usedBySingles: 0 },
       ],
+      investPlanned: 561.03,
       singles: 0,
       missing: 0,
       saved: 3611.89,
       reserveGoal: { months: 3, amount: 7270.05, isReached: false },
-      monthsToGoal: 7,
       hoursToCover: null,
     };
     const withSurplus = buildAnalysisPrompt(makeInput({ surplus }));
     expect(withSurplus).toContain("- Sobra de dezembro: R$ 1.122,03 (o que já foi ganho menos fixos e parcelas, ciclo aberto).");
-    expect(withSurplus).toContain("| Folgas e gastos do ano | R$ 224,40 | 20% |");
+    expect(withSurplus).toContain("| Folgas e gastos do ano | R$ 336,60 | 30% |");
     expect(withSurplus).toContain(
-      "**Para aportar em dezembro: R$ 561,03 na reserva de emergência (liquidez diária, a CDI) e R$ 224,40 em investimentos de longo prazo, R$ 785,43 no total.**"
+      "**Para aportar em dezembro: R$ 561,03 em investimentos de longo prazo.**"
     );
+
+    const building = buildAnalysisPrompt(
+      makeInput({
+        surplus: {
+          ...surplus,
+          stage: "building",
+          shares: [{ bucket: "free", percent: 100, amount: 1122.03, usedBySingles: 0 }],
+        },
+      })
+    );
+    expect(building).toContain("**Em dezembro nada desta sobra vai para investimentos de longo prazo.**");
   });
 
   it("sem sobra no mês, diz que não há dinheiro novo", () => {
@@ -162,11 +173,11 @@ describe("buildAnalysisPrompt", () => {
           divisible: 0,
           stage: "building",
           shares: [],
+          investPlanned: 0,
           singles: 0,
           missing: 200,
           saved: 0,
           reserveGoal: null,
-          monthsToGoal: null,
           hoursToCover: 9,
         },
       })
