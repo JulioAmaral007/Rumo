@@ -2,6 +2,8 @@ import Image from "next/image";
 
 import { SCENE_BOUNDS } from "./map-stage";
 
+import "./month-art.css";
+
 const THEMES = ["light", "dark"] as const;
 
 /** O pedaço do mapa que aparece nas miniaturas, no plano de 1384 × 860. */

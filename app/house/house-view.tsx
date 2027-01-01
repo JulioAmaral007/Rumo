@@ -7,6 +7,7 @@ import { Sheet } from "@/components/ui/sheet";
 import { BOARD_CLASS, getBoardStyle } from "@/lib/board";
 import { getActiveHouse } from "@/lib/house-access";
 import { currentMonthKey, todayDateValue } from "@/lib/month";
+import { cn } from "@/lib/utils";
 import { EMPTY_HOUSE } from "@/schemas/house.schema";
 import * as compareService from "@/services/house-compare.service";
 import * as summaryService from "@/services/house-summary.service";
@@ -36,6 +37,7 @@ import { PricesCard } from "./prices-card";
 import { ProductTypesCard } from "./product-types-card";
 import { PurchasesCard } from "./purchases-card";
 import { ReceiptSheet } from "./receipt-sheet";
+import { ReceiptsBackdrop } from "./receipts-backdrop";
 import { ReceiptsCard } from "./receipts-card";
 import { ReceiptsEmptyCard } from "./receipts-empty-card";
 import { StoreCompareCard } from "./store-compare-card";
@@ -161,6 +163,7 @@ export function HouseView() {
 
   return (
     <>
+      {tab === "receipts" && <ReceiptsBackdrop />}
       <HouseHeader
         month={month}
         onMonthChange={setMonth}
@@ -189,7 +192,8 @@ export function HouseView() {
         />
       )}
 
-      <div className={BOARD_CLASS} style={getBoardStyle(HOUSE_BOARD, present)}>
+      {/* Nas notas os cards ficam sobre o mapa: a sombra os separa dos prédios, que são da cor deles. */}
+      <div className={cn(BOARD_CLASS, tab === "receipts" && "*:shadow-float")} style={getBoardStyle(HOUSE_BOARD, present)}>
         {showRest && tab === "month" && (
           <>
             <CategoryGoalsCard totals={view.totals} settings={settings} className="min-w-0 [grid-area:cats]" />
