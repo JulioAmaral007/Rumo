@@ -169,7 +169,7 @@ export function drawBoats(width: number, top: number, bottom: number, isOpenSea:
 
 export interface Mainland {
   layers: SceneLayer[];
-  /** A ponta do píer, de onde o barco sai. */
+  /** A ponta do píer. */
   port: Point;
   outline: Point[];
 }

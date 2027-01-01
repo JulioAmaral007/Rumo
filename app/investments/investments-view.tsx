@@ -245,7 +245,6 @@ export function InvestmentsView() {
         reserveYield={data.reserveToday.monthYield}
         figures={figures}
         monthlyCost={monthlyCost}
-        averageContribution={monthlyContribution}
         isLoadingPrices={isLoadingQuotes}
         isLoadingDividends={isLoadingDividends}
         onOpenAsset={setOpenAssetId}

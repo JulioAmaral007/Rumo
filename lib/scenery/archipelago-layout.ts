@@ -28,8 +28,6 @@ export interface PlacedIsland<Id extends string> {
 
 export interface ArchipelagoLayout<Id extends string> {
   islands: PlacedIsland<Id>[];
-  /** Pixels quadrados por real: guardado para uma ilha poder crescer sem mudar a escala das outras. */
-  areaPerReal: number;
 }
 
 interface LayoutInput<Id extends string> {
@@ -40,8 +38,6 @@ interface LayoutInput<Id extends string> {
   blocked: readonly Rect[];
   /** A folga entre as ilhas. */
   gap: number;
-  /** Um arranjo anterior, do qual partir (os mesmos lugares e a mesma escala). */
-  previous?: ArchipelagoLayout<Id>;
 }
 
 /** Os lugares preferidos, da ilha maior para a menor, em frações do mar livre. */
@@ -185,18 +181,16 @@ function relax(circles: Circle[], homes: readonly Point[], free: Rect, blocked: 
 }
 
 export function layoutArchipelago<Id extends string>(input: LayoutInput<Id>): ArchipelagoLayout<Id> {
-  const { islands, free, blocked, gap, previous } = input;
+  const { islands, free, blocked, gap } = input;
   const total = islands.reduce((sum, island) => sum + island.parts.reduce((value, part) => value + part.value, 0), 0);
-  if (total <= 0) return { islands: [], areaPerReal: 0 };
+  if (total <= 0) return { islands: [] };
 
-  const homes = islands.map<Point>((island, index) => {
-    const before = previous?.islands.find((item) => item.id === island.id);
-    if (before) return [before.x, before.y];
+  const homes = islands.map<Point>((_, index) => {
     const [x, y] = ANCHORS[index % ANCHORS.length];
     return [free.x + free.width * x, free.y + free.height * y];
   });
 
-  let areaPerReal = previous?.areaPerReal ?? (free.width * free.height * LAND_SHARE) / total;
+  let areaPerReal = (free.width * free.height * LAND_SHARE) / total;
   for (let attempt = 0; ; attempt++) {
     const scale = areaPerReal;
     const packed = islands.map((island) =>
@@ -213,7 +207,6 @@ export function layoutArchipelago<Id extends string>(input: LayoutInput<Id>): Ar
       continue;
     }
     return {
-      areaPerReal,
       islands: islands.map((island, index) => ({
         id: island.id,
         x: circles[index].x,

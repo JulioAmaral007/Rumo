@@ -84,31 +84,8 @@
   transform-origin: center;
 }
 
-/* O barco, à espera ou no destino. */
-@keyframes scene-pulse {
-  from {
-    transform: scale(0.9);
-    opacity: 0.6;
-  }
-  to {
-    transform: scale(2.1);
-    opacity: 0;
-  }
-}
-
-.scene-pulse {
-  animation: scene-pulse 2.4s ease-out infinite;
-  transform-box: fill-box;
-  transform-origin: center;
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .scene-grow,
-  .scene-pulse {
+  .scene-grow {
     animation: none;
-  }
-
-  .scene-pulse {
-    opacity: 0.35;
   }
 }

@@ -9,18 +9,17 @@ import {
   type Mainland,
 } from "@/lib/scenery/archipelago";
 import { layoutArchipelago, type ArchipelagoLayout, type PlacedIsland } from "@/lib/scenery/archipelago-layout";
-import { densify, isInside, type Point, type Rect } from "@/lib/scenery/geometry";
+import { isInside, type Rect } from "@/lib/scenery/geometry";
 import { placeAllLabels, type LabelRequest, type LabelSide } from "@/lib/scenery/label-placement";
-import { findRoute } from "@/lib/scenery/sea-route";
 import type { SceneLayer } from "@/lib/scenery/shapes";
 import { formatCurrencyBRL } from "@/lib/utils";
 import type { Island, IslandId } from "@/types/investment-map";
 
 import { formatShareExact } from "./asset-format";
-import { ISLAND_INFO } from "./island-info";
+import { ISLAND_NAMES } from "./island-info";
 import type { MapFrame } from "./use-map-frame";
 
-/** Abaixo desta largura de mar livre, tudo encolhe: nomes curtos, folgas menores, barco menor. */
+/** Abaixo desta largura de mar livre, tudo encolhe: nomes curtos e folgas menores. */
 const COMPACT_WIDTH = 640;
 /** Abaixo desta, o nome leva só a porcentagem: com o valor junto, um nome cobria a ilha do lado. */
 const VALUES_WIDTH = 1000;
@@ -44,7 +43,7 @@ export interface MapGround {
 }
 
 export function buildGround(frame: MapFrame): MapGround {
-  const { sea, stats, panel, picker, width, height } = frame;
+  const { sea, stats, panel, width, height } = frame;
   const isCompact = sea.width < COMPACT_WIDTH;
   const isBeside = isSideBySide(frame);
   const mainland = isBeside
@@ -53,14 +52,13 @@ export function buildGround(frame: MapFrame): MapGround {
   const [portX, portY] = mainland.port;
   const reach = isCompact ? 26 : 56;
   const harbor: Rect = { x: 0, y: portY - reach, width: portX + reach, height: height - portY + reach };
-  return { isCompact, isBeside, mainland, blocked: [picker, harbor] };
+  return { isCompact, isBeside, mainland, blocked: [harbor] };
 }
 
 export function placeIslands(
   islands: readonly Island[],
   { sea }: MapFrame,
-  { blocked, isCompact, isBeside }: MapGround,
-  previous?: ArchipelagoLayout<IslandId>
+  { blocked, isCompact, isBeside }: MapGround
 ): ArchipelagoLayout<IslandId> {
   // As ilhas deixam uma faixa embaixo para os nomes das últimas; com mar de sobra, eles cabem dos lados.
   const strand = isBeside && sea.width >= VALUES_WIDTH ? 28 : getLabelHeight(isCompact) + 18;
@@ -73,7 +71,6 @@ export function placeIslands(
     free: { x: sea.x + 8, y: sea.y + 8, width: sea.width - 16, height: sea.height - strand },
     blocked: blocked.map(({ x, y, width, height }) => ({ x: x - 12, y: y - 12, width: width + 24, height: height + (isCompact ? 24 : 40) })),
     gap: isCompact ? 18 : 42,
-    previous,
   });
 }
 
@@ -89,31 +86,6 @@ export interface MapScene {
   islands: IslandDrawing[];
   boats: SceneLayer[];
   labels: IslandLabel[];
-  route: Point[];
-}
-
-/** Do porto até a beira da ilha: a rota para antes da praia. */
-function routeTo(target: PlacedIsland<IslandId>, layout: ArchipelagoLayout<IslandId>, frame: MapFrame, ground: MapGround): Point[] {
-  const berth = ground.isCompact ? 14 : 26;
-  const route = findRoute({
-    from: ground.mainland.port,
-    to: [target.x, target.y],
-    // Passa também por baixo dos cards: o mar não acaba neles.
-    bounds: {
-      x: Math.min(ground.mainland.port[0], frame.sea.x) - 6,
-      y: frame.sea.y - 30,
-      width: frame.width - Math.min(ground.mainland.port[0], frame.sea.x) - 6,
-      height: Math.max(frame.sea.y + frame.sea.height, ground.mainland.port[1]) - frame.sea.y + 60,
-    },
-    clearance: berth,
-    obstacles: layout.islands
-      .filter((island) => island.id !== target.id)
-      .flatMap((island) => island.parts.map((part) => ({ x: part.x, y: part.y, radius: part.radius * 1.07 }))),
-  });
-  const end = route.findIndex(([x, y]) =>
-    target.parts.some((part) => Math.hypot(part.x - x, part.y - y) < part.radius * 1.12 + berth)
-  );
-  return end > 1 ? route.slice(0, end) : route;
 }
 
 const SIDES: readonly LabelSide[] = ["right", "below", "left", "above", "below-right", "below-left", "above-right", "above-left"];
@@ -133,10 +105,10 @@ function getLabelRequest(placed: PlacedIsland<IslandId>, name: string, detail: s
   return { x, y, width, height, gap: radius * 1.08 + (isCompact ? 4 : 9), sides: SIDES };
 }
 
-function placeLabels(islands: readonly Island[], layout: ArchipelagoLayout<IslandId>, route: Point[], frame: MapFrame, ground: MapGround): IslandLabel[] {
+function placeLabels(islands: readonly Island[], layout: ArchipelagoLayout<IslandId>, frame: MapFrame, ground: MapGround): IslandLabel[] {
   const { isCompact, blocked } = ground;
   const { sea } = frame;
-  // Só o pedaço da rota na tela, e as terras uma a uma: entre dois pedaços de uma ilha cabe um nome.
+  // As terras uma a uma: entre dois pedaços de uma ilha cabe um nome.
   const lands = layout.islands.flatMap((island) =>
     island.parts.map((part): Rect => {
       const roofs = BUILT_ISLANDS.includes(island.id) ? part.radius * 0.35 : 0;
@@ -149,14 +121,14 @@ function placeLabels(islands: readonly Island[], layout: ArchipelagoLayout<Islan
     .flatMap((placed) => {
       const island = islands.find((item) => item.id === placed.id);
       if (!island) return [];
-      const name = ISLAND_INFO[island.id].short;
+      const name = ISLAND_NAMES[island.id];
       const share = formatShareExact(island.share);
       const detail = sea.width < VALUES_WIDTH ? share : `${formatCurrencyBRL(island.value)}, ${share}`;
       return [{ id: island.id, name, detail, request: getLabelRequest(placed, name, detail, isCompact) }];
     });
   const boxes = placeAllLabels(
     drafts.map((draft) => draft.request),
-    { bounds: sea, taken: [...blocked, ...lands], line: densify(route) }
+    { bounds: sea, taken: [...blocked, ...lands], line: [] }
   );
   return drafts.map(({ id, name, detail }, index) => ({ id, name, detail, box: boxes[index] }));
 }
@@ -167,15 +139,12 @@ const contains = (rect: Rect, x: number, y: number, margin: number) =>
 export function buildScene(
   islands: readonly Island[],
   layout: ArchipelagoLayout<IslandId>,
-  target: IslandId | null,
   frame: MapFrame,
   ground: MapGround
 ): MapScene {
   const drawings = layout.islands.map(drawIsland);
-  const destination = layout.islands.find((island) => island.id === target);
-  const route = destination ? routeTo(destination, layout, frame, ground) : [];
-  const labels = placeLabels(islands, layout, route, frame, ground);
-  const covered = [frame.heading, frame.picker, frame.panel, frame.stats, ...labels.map((label) => label.box)];
+  const labels = placeLabels(islands, layout, frame, ground);
+  const covered = [frame.heading, frame.panel, frame.stats, ...labels.map((label) => label.box)];
   const bottom = ground.mainland.port[1] + 60;
 
   return {
@@ -184,11 +153,9 @@ export function buildScene(
     boats: drawBoats(frame.width, frame.heading.y + frame.heading.height + 20, bottom, (x, y) => {
       const isTaken =
         covered.some((rect) => contains(rect, x, y, 24)) ||
-        layout.islands.some((island) => Math.hypot(island.x - x, island.y - y) < island.radius * 1.15 + 34) ||
-        route.some(([px, py]) => Math.hypot(px - x, py - y) < 34);
+        layout.islands.some((island) => Math.hypot(island.x - x, island.y - y) < island.radius * 1.15 + 34);
       return !isTaken && !isInside(ground.mainland.outline, x, y) && !contains({ x: 0, y: ground.mainland.port[1] - 90, width: ground.mainland.port[0] + 40, height: frame.height }, x, y, 0);
     }),
     labels,
-    route,
   };
 }

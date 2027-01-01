@@ -8,9 +8,8 @@ export interface MapFrame {
   height: number;
   /** A parte livre de cards, onde as ilhas têm que caber. */
   sea: Rect;
-  /** O que está por cima do mapa: o mês, os aportes a experimentar, o card do aporte e os números. */
+  /** O que está por cima do mapa: o mês, o card da rosca e os números. */
   heading: Rect;
-  picker: Rect;
   panel: Rect;
   stats: Rect;
 }
@@ -19,14 +18,13 @@ interface MapFrameRefs {
   backdropRef: RefObject<HTMLElement | null>;
   seaRef: RefObject<HTMLElement | null>;
   headingRef: RefObject<HTMLElement | null>;
-  pickerRef: RefObject<HTMLElement | null>;
   panelRef: RefObject<HTMLElement | null>;
   statsRef: RefObject<HTMLElement | null>;
 }
 
 /** Refaz as medidas quando a janela ou o mar livre mudam de tamanho. `null` até a primeira. */
 export function useMapFrame(refs: MapFrameRefs): MapFrame | null {
-  const { backdropRef, seaRef, headingRef, pickerRef, panelRef, statsRef } = refs;
+  const { backdropRef, seaRef, headingRef, panelRef, statsRef } = refs;
   const [frame, setFrame] = useState<MapFrame | null>(null);
 
   useEffect(() => {
@@ -53,13 +51,12 @@ export function useMapFrame(refs: MapFrameRefs): MapFrame | null {
         height: Math.round(origin.height),
         sea: rectOf(sea),
         heading: rectOf(headingRef.current),
-        picker: rectOf(pickerRef.current),
         panel: rectOf(panelRef.current),
         stats: rectOf(statsRef.current),
       });
     }
 
-    // Só o mar livre e a largura contam: um card que cresce ao trocar de ilha não pode mudar as ilhas de lugar.
+    // Só o mar livre e a largura contam: um card que cresce não pode mudar as ilhas de lugar.
     let last = "";
     const observer = new ResizeObserver(() => {
       const size = `${backdrop.clientWidth}|${sea.clientWidth}|${sea.clientHeight}`;
@@ -70,7 +67,7 @@ export function useMapFrame(refs: MapFrameRefs): MapFrame | null {
     observer.observe(backdrop);
     observer.observe(sea);
     return () => observer.disconnect();
-  }, [backdropRef, seaRef, headingRef, pickerRef, panelRef, statsRef]);
+  }, [backdropRef, seaRef, headingRef, panelRef, statsRef]);
 
   return frame;
 }

@@ -1,19 +1,16 @@
 "use client";
 
-import { memo, useCallback, useMemo, useRef, useState } from "react";
+import { memo, useMemo, useRef } from "react";
 import { Plus } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { MAP_BOTTOM_CARD_CLASS, MAP_SIDE_CARD_CLASS } from "@/lib/board";
 import { cn, round2 } from "@/lib/utils";
-import { addContribution, getContributionOptions, getSuggestedIsland } from "@/services/investment-map.service";
 import type { AssetSummary } from "@/types/asset";
-import type { Island, IslandId } from "@/types/investment-map";
+import type { Island } from "@/types/investment-map";
 import type { PortfolioFigures } from "@/types/portfolio-analysis";
 
-import { ContributionPicker } from "./contribution-picker";
-import { ISLAND_INFO } from "./island-info";
-import { PlaceLabel, SailingVoyage, SceneLayers, Voyage } from "./map-drawing";
+import { PlaceLabel, SceneLayers } from "./map-drawing";
 import { buildGround, buildScene, placeIslands } from "./map-scene";
 import { MixCard } from "./mix-card";
 import { useMapFrame } from "./use-map-frame";
@@ -33,8 +30,6 @@ interface WealthMapProps {
   figures: PortfolioFigures;
   /** As contas de um mês, a base dos meses que a reserva guarda; 0 sem contas. */
   monthlyCost: number;
-  /** O dinheiro novo por mês, em média. */
-  averageContribution: number;
   isLoadingPrices: boolean;
   isLoadingDividends: boolean;
   onOpenAsset: (id: string) => void;
@@ -44,59 +39,27 @@ interface WealthMapProps {
 
 /**
  * O topo da página: o patrimônio como um arquipélago, que é o fundo da tela até os cards (pedido do dono, 2026-12-31). A
- * área de cada ilha é o que há nela; tocar numa ilha aponta o aporte em experiência para lá, e o
- * barco mostra como ela ficaria.
+ * área de cada ilha é o que há nela. Não há simulação de aporte, rota nem seta (pedido do dono, 2027-01-01).
  */
 export const WealthMap = memo(function WealthMap(props: WealthMapProps) {
-  const { heading, islands, assets, savings, reserveYield, figures, monthlyCost, averageContribution } = props;
+  const { heading, islands, assets, savings, reserveYield, figures, monthlyCost } = props;
   const { isLoadingPrices, isLoadingDividends, onOpenAsset, onOpenReserve, onAdd } = props;
-  const [picked, setPicked] = useState<IslandId | null>(null);
-  const [amount, setAmount] = useState(0);
-  const [hasArrived, setHasArrived] = useState(false);
-
   const backdropRef = useRef<HTMLDivElement>(null);
   const seaRef = useRef<HTMLDivElement>(null);
   const headingRef = useRef<HTMLDivElement>(null);
-  const pickerRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLElement>(null);
   const statsRef = useRef<HTMLElement>(null);
-  const frame = useMapFrame({ backdropRef, seaRef, headingRef, pickerRef, panelRef, statsRef });
-
-  // A última posição da ilha escolhida pode ser vendida: aí volta a sugestão.
-  const suggested = useMemo(() => getSuggestedIsland(islands, monthlyCost), [islands, monthlyCost]);
-  const target = islands.some((island) => island.id === picked) ? picked : suggested;
-  const isSimulated = amount > 0 && hasArrived;
-  const shown = useMemo(
-    () => (isSimulated && target ? addContribution(islands, target, amount) : islands),
-    [islands, target, amount, isSimulated]
-  );
-  const options = useMemo(() => getContributionOptions(islands, averageContribution), [islands, averageContribution]);
+  const frame = useMapFrame({ backdropRef, seaRef, headingRef, panelRef, statsRef });
 
   const ground = useMemo(() => (frame ? buildGround(frame) : null), [frame]);
-  const base = useMemo(() => (frame && ground ? placeIslands(islands, frame, ground) : null), [islands, frame, ground]);
-  const layout = useMemo(
-    () => (frame && ground && base && shown !== islands ? placeIslands(shown, frame, ground, base) : base),
-    [shown, islands, frame, ground, base]
-  );
+  const layout = useMemo(() => (frame && ground ? placeIslands(islands, frame, ground) : null), [islands, frame, ground]);
   const scene = useMemo(
-    () => (frame && ground && layout ? buildScene(shown, layout, target, frame, ground) : null),
-    [shown, layout, target, frame, ground]
+    () => (frame && ground && layout ? buildScene(islands, layout, frame, ground) : null),
+    [islands, layout, frame, ground]
   );
 
-  const choose = useCallback((island: IslandId | null, value: number) => {
-    setPicked(island);
-    setAmount(value);
-    setHasArrived(false);
-  }, []);
-  const arrive = useCallback(() => setHasArrived(true), []);
-
-  function pick(island: IslandId) {
-    if (island !== target) choose(island, amount);
-  }
-
-  const selected = shown.find((island) => island.id === target);
-  const total = round2(shown.reduce((sum, island) => sum + island.value, 0));
-  const reserveIsland = shown.find((island) => island.id === "reserve");
+  const total = round2(islands.reduce((sum, island) => sum + island.value, 0));
+  const reserveIsland = islands.find((island) => island.id === "reserve");
   const isCompact = ground?.isCompact ?? false;
 
   return (
@@ -110,79 +73,41 @@ export const WealthMap = memo(function WealthMap(props: WealthMapProps) {
           <svg className="scene absolute inset-0 h-full w-full animate-fade">
             <SceneLayers layers={scene.sea} />
             <SceneLayers layers={ground.mainland.layers} />
-            {amount > 0 && !hasArrived ? (
-              <SailingVoyage key={`${target}-${amount}`} route={scene.route} isCompact={isCompact} onArrive={arrive} />
-            ) : null}
             {scene.islands.map((island) => (
-              <g key={isSimulated && island.id === target ? `${island.id}-${amount}` : island.id} className={isSimulated && island.id === target ? "scene-grow" : undefined}>
-                <SceneLayers layers={island.layers} />
-              </g>
+              <SceneLayers key={island.id} layers={island.layers} />
             ))}
             <SceneLayers layers={scene.boats} />
-            {(amount === 0 || hasArrived) && <Voyage route={scene.route} progress={isSimulated ? 1 : 0} isCompact={isCompact} />}
           </svg>
         )}
       </div>
 
-      {scene && layout && (
-        <div className={cn(FULL_BLEED, "pointer-events-none overflow-hidden")}>
-          {/* A terra também se toca; no teclado e no leitor de tela, o caminho é o nome. */}
-          {layout.islands.flatMap((island) =>
-            island.parts.map((part) => (
-              <button
-                key={`${island.id}-${part.id}`}
-                type="button"
-                tabIndex={-1}
-                aria-hidden
-                onClick={() => pick(island.id)}
-                className="pointer-events-auto absolute cursor-pointer rounded-full"
-                style={{ left: part.x - part.radius, top: part.y - part.radius, width: part.radius * 2, height: part.radius * 2 }}
-              />
-            ))
-          )}
+      {scene && (
+        <ul aria-label="Ilhas do patrimônio" className={cn(FULL_BLEED, "pointer-events-none overflow-hidden")}>
           {scene.labels.map(({ id, name, detail, box }) => (
-            <button
-              key={id}
-              type="button"
-              aria-pressed={id === target}
-              aria-label={`${ISLAND_INFO[id].name}, ${detail}. Apontar o aporte para cá`}
-              onClick={() => pick(id)}
-              className="pointer-events-auto absolute cursor-pointer rounded-[14px] before:absolute before:-inset-1 before:content-['']"
-              style={{ left: box.x, top: box.y }}
-            >
-              <PlaceLabel name={name} detail={detail} isSelected={id === target} isCompact={isCompact} />
-            </button>
+            <li key={id} className="absolute" style={{ left: box.x, top: box.y }}>
+              <PlaceLabel name={name} detail={detail} isCompact={isCompact} />
+            </li>
           ))}
-        </div>
+        </ul>
       )}
 
       <div ref={headingRef} className="relative z-10">
         {heading}
       </div>
 
-      {selected ? (
-        <div className="mt-3 grid gap-3 sm:gap-5 md:grid-cols-2 xl:mt-5 xl:grid-cols-[23.25rem_minmax(0,1fr)] xl:grid-rows-[1fr_auto] xl:gap-x-6">
+      {islands.length > 0 ? (
+        <div className="mt-3 grid gap-3 sm:gap-5 xl:mt-5 xl:grid-cols-[23.25rem_minmax(0,1fr)] xl:grid-rows-[1fr_auto] xl:gap-x-6">
           <div
             ref={seaRef}
             aria-hidden
-            className="h-[27rem] md:col-span-2 md:h-[33rem] xl:col-span-1 xl:col-start-2 xl:row-start-1 xl:h-[clamp(33rem,calc(100svh-20.125rem),41.375rem)]"
-          />
-          <ContributionPicker
-            ref={pickerRef}
-            options={options}
-            amount={amount}
-            target={selected.id}
-            hasArrived={hasArrived}
-            onChange={(value) => choose(target, value)}
-            className="relative z-10 min-w-0 self-start xl:col-start-2 xl:row-start-1 xl:justify-self-end"
+            className="h-[27rem] md:h-[33rem] xl:col-start-2 xl:row-start-1 xl:h-[clamp(33rem,calc(100svh-20.125rem),41.375rem)]"
           />
           <WealthStats
             ref={statsRef}
             total={total}
-            isSimulated={isSimulated}
             reserveShare={reserveIsland?.share ?? 0}
             reserveMonths={monthlyCost > 0 ? (reserveIsland?.value ?? 0) / monthlyCost : null}
-            className={cn("relative z-10 min-w-0 md:col-start-2 xl:row-start-2", MAP_BOTTOM_CARD_CLASS)}
+            className={cn("relative z-10 min-w-0 xl:col-start-2 xl:row-start-2", MAP_BOTTOM_CARD_CLASS)}
           />
           {/* Na tela larga, ao lado do mar; nas outras, embaixo dele e de largura inteira. */}
           <MixCard
@@ -196,7 +121,7 @@ export const WealthMap = memo(function WealthMap(props: WealthMapProps) {
             onOpenAsset={onOpenAsset}
             onOpenReserve={onOpenReserve}
             className={cn(
-              "relative z-10 min-w-0 self-start shadow-float md:col-span-2 xl:col-span-1 xl:col-start-1 xl:row-span-2 xl:row-start-1",
+              "relative z-10 min-w-0 self-start shadow-float xl:col-start-1 xl:row-span-2 xl:row-start-1",
               MAP_SIDE_CARD_CLASS
             )}
           />
@@ -219,7 +144,7 @@ export const WealthMap = memo(function WealthMap(props: WealthMapProps) {
 export function MapNote({ children, className }: { children: React.ReactNode; className?: string }) {
   return (
     <p className={cn("money mb-5 text-[14px] text-muted", className)}>
-      O tamanho de cada ilha é o valor que você tem nela. Toque numa ilha para ver o que muda se o aporte for para lá. {children}
+      O tamanho de cada ilha é o valor que você tem nela. {children}
     </p>
   );
 }
