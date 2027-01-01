@@ -32,7 +32,7 @@ const PLANS = [
       "Tudo do plano Grátis",
       "Os próximos 12 meses",
       "Contas da casa divididas por dois",
-      "Carteira com limites e resultado por ativo",
+      "Carteira em mapa e resultado por ativo",
       "Fichas de treino, cargas e medidas",
       "Viver de renda, conta por conta",
     ],

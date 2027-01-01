@@ -25,7 +25,7 @@ interface MapStageProps {
   ground?: string;
   map: ReactNode;
   mapRef?: React.Ref<HTMLDivElement>;
-  children: ReactNode;
+  children?: ReactNode;
 }
 
 /** O quadro de um mapa com os cards dele. */

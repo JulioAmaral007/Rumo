@@ -24,7 +24,7 @@ const FAQ = [
   },
   {
     question: "O Rumo diz em que investir?",
-    answer: "Não. Ele compara sua carteira com os limites de cada tipo de investimento e faz as contas. A decisão continua sua.",
+    answer: "Não. Ele mostra onde está o seu dinheiro e quanto cada ativo rendeu. A decisão continua sua.",
   },
   {
     question: "Posso cancelar o Rumo+ quando quiser?",
