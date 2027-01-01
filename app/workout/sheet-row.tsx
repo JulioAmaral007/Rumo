@@ -46,14 +46,14 @@ export const SheetRow = memo(function SheetRow({ line, isSelected, onSelect }: S
   const [bottom, top] = [workoutService.bottomOfRange(exercise.reps), workoutService.topOfRange(exercise.reps)];
 
   return (
-    <li>
+    <li className="lg:max-h-[88px] lg:flex-[1_0_auto]">
       <button
         type="button"
         aria-pressed={isSelected}
         onClick={() => onSelect(exercise.id)}
         className={cn(
           SHEET_COLUMNS,
-          "min-h-[60px] w-full cursor-pointer rounded-[16px] py-2 text-left transition-colors",
+          "h-full min-h-[60px] w-full cursor-pointer rounded-[16px] py-2 text-left transition-colors",
           isSelected ? "bg-raised" : "hover:bg-sunken"
         )}
       >

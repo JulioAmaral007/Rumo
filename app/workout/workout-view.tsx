@@ -5,13 +5,15 @@ import { toast } from "sonner";
 
 import { saveLogEntryAction } from "@/actions/workout.actions";
 import { usePageChrome, type PageChrome } from "@/components/layout/page-chrome";
-import { BOARD_CLASS, getBoardStyle, TOP_CARD_CLASS } from "@/lib/board";
+import { BOARD_CLASS, getBoardStyle, MAP_SIDE_CARD_CLASS, TOP_CARD_CLASS } from "@/lib/board";
 import { cn } from "@/lib/utils";
+import { getPark } from "@/lib/workout/park/scenes";
 import { currentMonthKey, dayLabel, todayDateValue } from "@/lib/month";
 import { getSession, type SessionId } from "@/lib/workout/plan";
 import { EMPTY_WORKOUT } from "@/schemas/workout.schema";
 import * as overviewService from "@/services/overview.service";
 import * as planService from "@/services/workout-plan.service";
+import * as progressService from "@/services/workout-progress.service";
 import * as strengthService from "@/services/workout-strength.service";
 import * as workoutService from "@/services/workout.service";
 import type { WorkoutSet } from "@/types/workout";
@@ -24,23 +26,27 @@ import { WORKOUT_BOARD } from "./board-layout";
 import { GuideCard } from "./guide-card";
 import { HistoryCard } from "./history-card";
 import { CHART_SESSIONS, LoadChartCard } from "./load-chart-card";
+import { MapHero } from "./map-hero";
 import { FIRST_MEASURE_INPUT_ID, MeasuresCard } from "./measures-card";
 import { MusclesCard } from "./muscles-card";
+import type { ParkStop } from "./park-map";
 import { PlansCard } from "./plans-card";
 import { PostureCard } from "./posture-card";
+import { SessionStats } from "./session-stats";
 import { SetCard } from "./set-card";
 import { SheetCard } from "./sheet-card";
 import type { SheetLine } from "./sheet-row";
+import { SheetTabs } from "./sheet-tabs";
 import { WeekCard } from "./week-card";
-import { WorkoutHeader } from "./workout-header";
+import { PastDayNotice, WorkoutHeading } from "./workout-header";
 import { WorkoutSkeleton } from "./workout-skeleton";
 
 /** Quantos treinos a lista mostra no mês de agora, e no máximo num mês que passou. */
 const RECENT_DAYS = 6;
 const MONTH_DAYS = 31;
 
-/** Abaixo desta largura o bloco de anotar fica fora da tela quando se toca num exercício. */
-const STACKED_QUERY = "(max-width: 1023px)";
+/** Abaixo desta largura tudo se empilha: o bloco de anotar está longe da lista quando se toca num exercício. */
+const STACKED_QUERY = "(max-width: 1279px)";
 
 function scrollTo(element: HTMLElement | null, block: ScrollLogicalPosition) {
   const reducesMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -92,6 +98,18 @@ export function WorkoutView() {
     [sheet, workout, logDate]
   );
 
+  const progress = useMemo(() => progressService.getSheetProgress(lines), [lines]);
+  const stops = useMemo<ParkStop[]>(
+    () =>
+      lines.map((line) => ({
+        id: line.exercise.id,
+        name: line.exercise.name,
+        sets: line.exercise.sets,
+        done: progressService.countDoneSets(line),
+      })),
+    [lines]
+  );
+
   const isIncomplete = (line: SheetLine) => (line.entry?.sets.length ?? 0) < line.exercise.sets;
   const selected = lines.find((line) => line.exercise.id === pickedId) ?? lines.find(isIncomplete) ?? lines[0] ?? null;
   const selectedIndex = selected ? lines.indexOf(selected) : 0;
@@ -137,6 +155,8 @@ export function WorkoutView() {
     setPickedId(id);
     if (window.matchMedia(STACKED_QUERY).matches) scrollTo(document.getElementById("anotar"), "start");
   }, [setPickedId]);
+  // No mapa o bloco de anotar já está ao lado (ou logo embaixo): só troca.
+  const selectStop = useCallback((id: string) => setPickedId(id), [setPickedId]);
   const selectSession = useCallback((id: SessionId) => {
     setPickedSession(id);
     setPickedId(null);
@@ -173,10 +193,9 @@ export function WorkoutView() {
 
   // Os cards que existem agora: a disposição de cada tamanho de tela se refaz sem os que faltam (e sem os que só
   // entram depois da primeira pintura).
-  const present = new Set(["head", "sheet"]);
-  if (selected) present.add("now");
+  const present = new Set(["map", "sheet", "week"]);
   if (showRest) {
-    for (const name of ["week", "measures", "plans", "muscles", "history", "posture", "guide"]) present.add(name);
+    for (const name of ["measures", "plans", "muscles", "history", "posture", "guide"]) present.add(name);
     if (selected) present.add("chart");
   }
 
@@ -194,41 +213,60 @@ export function WorkoutView() {
   return (
     // A mesma prancha das outras páginas: uma disposição por tamanho de tela, cada card só diz o nome da sua área.
     <div className={BOARD_CLASS} style={getBoardStyle(WORKOUT_BOARD, present)}>
-      <WorkoutHeader
-        month={month}
-        currentMonth={currentMonth}
-        onMonthChange={setMonth}
-        pickedDate={pickedDate}
-        onBackToToday={backToToday}
-        className="min-w-0 [grid-area:head]"
-      />
-      {selected && (
-        <SetCard
-          sheetName={getSession(session).tab}
-          position={selectedIndex + 1}
-          total={lines.length}
-          line={selected}
-          date={logDate}
-          nextName={next?.exercise.name ?? null}
-          onNext={goToNext}
-          onSave={saveSets}
-          className={cn(
-            "min-w-0 [grid-area:now]",
-            TOP_CARD_CLASS,
-            // Continua rolando, só sem a barra à vista (pedido do dono).
-            "[scrollbar-width:none]! [&::-webkit-scrollbar]:hidden!"
-          )}
-        />
-      )}
-      <SheetCard
-        eyebrow={eyebrow}
+      <MapHero
         session={session}
-        todaySession={todaySession}
-        onSessionChange={selectSession}
+        stops={stops}
+        selectedId={selected?.exercise.id ?? null}
+        onSelectStop={selectStop}
+        heading={<WorkoutHeading month={month} currentMonth={currentMonth} onMonthChange={setMonth} />}
+        controls={
+          <>
+            {pickedDate && <PastDayNotice date={pickedDate} onBackToToday={backToToday} />}
+            <SheetTabs session={session} todaySession={todaySession} onChange={selectSession} />
+          </>
+        }
+        form={
+          selected && (
+            <SetCard
+              sheetName={getSession(session).tab}
+              position={selectedIndex + 1}
+              total={lines.length}
+              line={selected}
+              date={logDate}
+              nextName={next?.exercise.name ?? null}
+              onNext={goToNext}
+              onSave={saveSets}
+              className={MAP_SIDE_CARD_CLASS}
+            />
+          )
+        }
+        stats={
+          <SessionStats
+            eyebrow={`${eyebrow} · ${getPark(session).name}`}
+            sheetName={getSession(session).tab}
+            {...progress}
+            isToday={logDate === today}
+          />
+        }
+        className="min-w-0 [grid-area:map]"
+      />
+      <SheetCard
+        session={session}
         lines={lines}
+        done={progress.done}
+        planned={progress.planned}
         selectedId={selected?.exercise.id ?? null}
         onSelect={selectExercise}
         className={cn("min-w-0 [grid-area:sheet]", TOP_CARD_CLASS)}
+      />
+      <WeekCard
+        days={days}
+        today={today}
+        logDate={logDate}
+        onPickDay={pickDay}
+        weeks={weeks}
+        link={link}
+        className={cn("min-w-0 [grid-area:week]", TOP_CARD_CLASS)}
       />
 
       {showRest && (
@@ -242,18 +280,9 @@ export function WorkoutView() {
               className="min-w-0 [grid-area:chart]"
             />
           )}
-          <WeekCard
-            days={days}
-            today={today}
-            logDate={logDate}
-            onPickDay={pickDay}
-            weeks={weeks}
-            link={link}
-            className="min-w-0 [grid-area:week]"
-          />
+          <MusclesCard plan={plan} className="min-w-0 [grid-area:muscles]" />
           <MeasuresCard measures={workout.measures} today={today} className="min-w-0 [grid-area:measures]" />
           <PlansCard plan={plan} className="min-w-0 [grid-area:plans]" />
-          <MusclesCard plan={plan} className="min-w-0 [grid-area:muscles]" />
           <HistoryCard days={history} month={isPastMonth ? month : null} className="min-w-0 [grid-area:history]" />
           <PostureCard logs={workout.logs} date={logDate} today={today} className="min-w-0 [grid-area:posture]" />
           <GuideCard className="min-w-0 [grid-area:guide]" />

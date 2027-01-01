@@ -1,77 +1,48 @@
-import { memo, useMemo } from "react";
+import { memo } from "react";
 import { ChevronDown, Dumbbell } from "lucide-react";
 
 import { Card } from "@/components/ui/card";
-import { SegmentedControl } from "@/components/ui/segmented-control";
+import { CardTitle } from "@/components/ui/card-title";
 import { cn } from "@/lib/utils";
-import { SESSION_IDS, getSession, type SessionId } from "@/lib/workout/plan";
+import { getSession, type SessionId } from "@/lib/workout/plan";
 
 import { SHEET_COLUMNS, SheetRow, type SheetLine } from "./sheet-row";
 
 interface SheetCardProps {
-  /** "Treino de hoje", "Ficha" ou o dia que se está anotando. */
-  eyebrow: string;
   session: SessionId;
-  /** A ficha que cai hoje, para marcar a aba. */
-  todaySession: SessionId | null;
-  onSessionChange: (session: SessionId) => void;
   lines: readonly SheetLine[];
+  /** As séries feitas e as previstas na ficha toda. */
+  done: number;
+  planned: number;
   selectedId: string | null;
   onSelect: (id: string) => void;
   className?: string;
 }
 
-/** A ficha na tela: as séries já feitas e, por exercício, o que se fez da última vez e a carga de agora. */
+/** A ficha na tela, a mesma do mapa: por exercício, o que se fez da última vez, a carga de agora e as séries. */
 export const SheetCard = memo(function SheetCard({
-  eyebrow,
   session,
-  todaySession,
-  onSessionChange,
   lines,
+  done,
+  planned,
   selectedId,
   onSelect,
   className,
 }: SheetCardProps) {
   const { tab, warmup, aside } = getSession(session);
-  const planned = lines.reduce((sum, line) => sum + line.exercise.sets, 0);
-  const done = lines.reduce((sum, line) => sum + Math.min(line.entry?.sets.length ?? 0, line.exercise.sets), 0);
-  const tabs = useMemo(
-    () =>
-      SESSION_IDS.map((id) => ({
-        value: id,
-        label: (
-          <span className="flex flex-col items-center leading-tight sm:flex-row sm:items-baseline sm:gap-1.5 @xl:text-[15px]">
-            {getSession(id).tab}
-            {id === todaySession && <span className="text-[11px] font-medium">hoje</span>}
-          </span>
-        ),
-      })),
-    [todaySession]
-  );
 
   return (
     <Card className={cn("@container flex flex-col gap-4", className)}>
-      <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
-        <div className="flex flex-col gap-2">
-          <p className="text-[15px] font-medium text-muted sm:text-[15px]">{eyebrow}</p>
-          <h2 className="display flex items-center gap-3 text-[clamp(36px,6.4vw,56px)] leading-[0.95] tracking-[-0.05em] text-ink">
-            <Dumbbell className="h-[0.6em] w-[0.6em] flex-none" strokeWidth={2} aria-hidden />
-            {tab}
-          </h2>
-        </div>
-        <div className="w-full @xl:w-[27rem]">
-          <SegmentedControl compact options={tabs} value={session} onChange={onSessionChange} aria-label="Escolher ficha" />
-        </div>
-      </div>
-
-      <div className="flex items-center gap-4">
-        <div aria-hidden className="h-3 flex-1 overflow-hidden rounded-full bg-track">
-          <div className="motion-size h-full bg-good" style={{ width: `${planned ? (done / planned) * 100 : 0}%` }} />
-        </div>
-        <p className="text-[15px] font-bold text-ink">
-          {done} de {planned} séries
-        </p>
-      </div>
+      <CardTitle
+        icon={Dumbbell}
+        title={`Exercícios de ${tab.toLowerCase()}`}
+        subtitle="Cada parada do mapa é um exercício e cada ponto claro é uma série: anote e a seta anda."
+        aside={
+          <p className="text-[15px] font-bold text-ink">
+            {done} de {planned} séries
+          </p>
+        }
+      />
 
       {/* Na linha de duas colunas a altura é fixa: a ficha comprida rola por dentro. */}
       <div className="scroll-pill -mx-3.5 flex flex-col lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
@@ -81,7 +52,8 @@ export const SheetCard = memo(function SheetCard({
           <span className="text-right">Carga hoje</span>
           <span className="hidden @xl:block">Séries</span>
         </div>
-        <ul className="flex flex-col">
+        {/* As linhas dividem a altura do card até um limite: com seis exercícios não sobra um vazio embaixo. */}
+        <ul className="flex flex-col lg:flex-1">
           {lines.map((line) => (
             <SheetRow key={line.exercise.id} line={line} isSelected={line.exercise.id === selectedId} onSelect={onSelect} />
           ))}

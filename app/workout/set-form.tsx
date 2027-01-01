@@ -151,7 +151,7 @@ export function SetForm({ exercise, logged, advice, previous, nextName, onNext, 
       <Stepper
         id="set-reps"
         label="Repetições"
-        hint={`${workoutService.bottomOfRange(exercise.reps)} a ${workoutService.topOfRange(exercise.reps)}, sobrando ${exercise.rir.replace("RIR ", "").replace("–", " a ")}`}
+        hint={`${workoutService.bottomOfRange(exercise.reps)} a ${workoutService.topOfRange(exercise.reps)}, sobra ${exercise.rir.replace("RIR ", "").replace("–", " a ")}`}
         value={reps}
         inputMode="numeric"
         onType={(value) => type({ reps: value })}
