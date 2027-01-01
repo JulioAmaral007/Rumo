@@ -33,12 +33,11 @@ interface ShareSummaryProps {
   className?: string;
 }
 
-/** Quanto cada um paga no mês, de onde sai a conta e como ler as ruas do mapa. */
+/** Quanto cada um paga no mês e de onde sai a conta. */
 export const ShareSummary = memo(function ShareSummary({ month, summary, pace, isOpen, className }: ShareSummaryProps) {
   const { total, incomes, incomeTotal, share } = summary;
   const paying = incomes.filter((line) => (line.value ?? 0) > 0);
   const incomeLabel = paying.length === 1 ? `${paying[0]?.bill.name} paga` : "as entradas pagam";
-  const isUnderway = isOpen && pace.elapsed > 0 && pace.elapsed < pace.days;
 
   return (
     <section
@@ -56,11 +55,11 @@ export const ShareSummary = memo(function ShareSummary({ month, summary, pace, i
         {incomeTotal > 0 && <Figure value={incomeTotal} label={incomeLabel} />}
         {pace.goal > 0 && <Figure {...describeCard(pace, isOpen)} />}
       </div>
-      <p className="mt-3.5 border-t border-line pt-3 text-[12.5px] leading-[1.4] text-muted">
-        {total === 0 && "Ainda não há contas neste mês: adicione a primeira em Contas da casa. "}
-        Cada rua do mapa é a meta do mês e enche a cada compra; o que segue além do marcador passou da meta.
-        {isUnderway && ` O traço é onde ela deveria estar hoje, ${pace.elapsed}º dos ${pace.days} dias da fatura.`}
-      </p>
+      {total === 0 && (
+        <p className="mt-3.5 border-t border-line pt-3 text-[12.5px] leading-[1.4] text-muted">
+          Ainda não há contas neste mês: adicione a primeira em Contas da casa.
+        </p>
+      )}
     </section>
   );
 });
