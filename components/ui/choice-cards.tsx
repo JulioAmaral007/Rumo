@@ -6,7 +6,8 @@ import { cn } from "@/lib/utils";
 
 interface ChoiceCardsProps<T extends string> {
   options: readonly { value: T; label: string; description: string; icon: LucideIcon }[];
-  value: T;
+  /** `null`: nada escolhido ainda. */
+  value: T | null;
   onChange: (value: T) => void;
   "aria-label": string;
   className?: string;

@@ -1,7 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-import { HOME_BY_MODE, LANDING_PATH, MODE_COOKIE, parseAppMode, redirectForMode } from "@/lib/app-mode";
+import { getRedirectPath, LANDING_PATH, readAccountSetup } from "@/lib/app-mode";
 import { getSupabaseEnv } from "@/lib/supabase/env";
 
 /**
@@ -12,8 +12,9 @@ const hasSessionCookie = (request: NextRequest) =>
   request.cookies.getAll().some(({ name }) => name.startsWith("sb-") && name.includes("-auth-token"));
 
 /**
- * Roda antes de cada página: renova a sessão e decide quem entra. Sem sessão, só a landing page, o login e as rotas
- * de autenticação respondem; com sessão, a landing page e o login levam direto à página do modo.
+ * Roda antes de cada página: renova a sessão e decide quem entra. Sem sessão, só a landing page, o login, o cadastro e
+ * as rotas de autenticação respondem; com sessão, essas telas levam direto à página do modo (ou ao onboarding, na conta
+ * recém-criada). As regras estão em `getRedirectPath`.
  */
 export async function proxy(request: NextRequest) {
   const isLanding = request.nextUrl.pathname === LANDING_PATH;
@@ -38,18 +39,12 @@ export async function proxy(request: NextRequest) {
 
   // `getClaims` confere a assinatura do token; só ler o cookie não bastaria.
   const { data } = await supabase.auth.getClaims();
-  const isSignedIn = Boolean(data?.claims);
   const { pathname } = request.nextUrl;
 
   if (pathname.startsWith("/auth/")) return response;
 
-  // A landing page e o login são de quem está fora: quem já entrou vai direto à página do seu modo.
-  const isPublic = isLanding || pathname === "/login";
-  // "Pessoal" ou "Casa", escolhido no login. Só decide que páginas aparecem: quem protege os dados é o RLS.
-  const mode = parseAppMode(request.cookies.get(MODE_COOKIE)?.value);
-  let target: string | null = null;
-  if (!isSignedIn) target = isPublic ? null : "/login";
-  else target = isPublic ? HOME_BY_MODE[mode] : redirectForMode(mode, pathname);
+  const account = data?.claims ? readAccountSetup(data.claims.user_metadata) : null;
+  const target = getRedirectPath(account, pathname);
   if (!target) return response;
 
   const redirect = NextResponse.redirect(new URL(target, request.url));

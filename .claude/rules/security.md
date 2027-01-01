@@ -6,7 +6,8 @@ Os dados são pessoais e financeiros. Havendo dúvida entre praticidade e segura
 
 - **O RLS é a única proteção dos dados.** A chave publicável (`NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`) é pública e as consultas rodam no navegador. Toda tabela nova precisa de RLS, policy por `user_id` e `grant` só para `authenticated` (detalhes em `database.md`).
 - O `proxy.ts` só barra páginas e renova o cookie. Ele confere a sessão com `getClaims()`, que valida a assinatura. Nunca decida só lendo o cookie.
-- Não há cadastro nem recuperação de senha. Contas nascem no dashboard do Supabase, com novos cadastros desligados.
+- Há cadastro (`/signup`), então **qualquer pessoa pode ter uma conta**: o RLS é o que separa os dados, e cota paga (brapi, OpenAI) conta por conta, não pelo app inteiro. Não há recuperação de senha.
+- O modo da conta (`user_metadata.mode`) é editável pelo próprio usuário: serve só para escolher telas, nunca para autorizar nada.
 
 ## Route handlers (`app/api/**`, `app/auth/**`)
 

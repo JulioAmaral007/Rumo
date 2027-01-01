@@ -3,12 +3,9 @@ import { cn } from "@/lib/utils";
 /** A largura da landing page: 1440px, com 28px de lado (14px no celular). */
 export const WRAP = "mx-auto w-full max-w-[1440px] px-3.5 sm:px-7";
 
-/**
- * Não há cadastro no app (as contas nascem no painel do Supabase): "começar" e "entrar" levam ao login, que manda
- * quem já tem sessão direto ao painel.
- */
+/** "Entrar" leva ao login e "começar" ao cadastro; o proxy manda quem já tem sessão direto para dentro. */
 export const LOGIN_HREF = "/login";
-export const START_HREF = "/login";
+export const START_HREF = "/signup";
 
 export const PANEL = "min-w-0 rounded-[24px] bg-surface px-[18px] py-[22px] sm:rounded-[28px] sm:p-8";
 export const PANEL_TITLE = "m-0 text-balance text-[19px] font-bold leading-[1.15] tracking-[-0.03em] sm:text-[25px]";

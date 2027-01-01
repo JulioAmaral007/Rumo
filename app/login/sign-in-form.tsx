@@ -2,43 +2,41 @@
 
 import { useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Loader2, Mail } from "lucide-react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 
 import { signInAction } from "@/actions/auth.actions";
-import { FormField } from "@/components/forms/form-field";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { SegmentedControl } from "@/components/ui/segmented-control";
-import { HOME_BY_MODE, rememberAppMode, type AppMode } from "@/lib/app-mode";
+import { AuthSubmit } from "@/app/_auth/auth-submit";
+import { AuthSwitch } from "@/app/_auth/auth-switch";
+import { useAuthTrip } from "@/app/_auth/auth-trip";
+import { EmailField } from "@/app/_auth/email-field";
+import { PasswordField } from "@/app/_auth/password-field";
+import { LANDING_PATH, SIGN_UP_PATH } from "@/lib/app-mode";
 import { signInSchema, type SignInInput } from "@/schemas/auth.schema";
 
-import { PasswordField } from "./password-field";
-
 const FORM_ERROR_ID = "sign-in-error";
+/** E-mail e senha: cada um preenchido faz a seta do mapa andar. */
+const STEPS = 2;
 
-const MODE_OPTIONS = [
-  { value: "personal", label: "Pessoal" },
-  { value: "house", label: "Casa" },
-] as const;
-
-export function SignInForm({ initialMode }: { initialMode: AppMode }) {
-  const [mode, setMode] = useState<AppMode>(initialMode);
+export function SignInForm() {
   const [error, setError] = useState<string | undefined>();
   const [isWrongCredentials, setIsWrongCredentials] = useState(false);
-  const [isLeaving, setIsLeaving] = useState(false);
-  const { register, handleSubmit, setFocus, formState } = useForm<SignInInput>({
+  const [isSending, setIsSending] = useState(false);
+  const { register, handleSubmit, setFocus, formState, control } = useForm<SignInInput>({
     resolver: zodResolver(signInSchema),
     defaultValues: { email: "", password: "" },
   });
-  const isBusy = formState.isSubmitting || isLeaving;
+  const [email, password] = useWatch({ control, name: ["email", "password"] });
+  const filled = Number(signInSchema.shape.email.safeParse(email).success) + Number(password.length > 0);
+  useAuthTrip(isSending ? 1 : filled / (STEPS + 1));
 
   async function onSubmit(data: SignInInput) {
     setError(undefined);
     setIsWrongCredentials(false);
+    setIsSending(true);
     const result = await signInAction(data);
     if (result.error) {
       setError(result.error);
+      setIsSending(false);
       if (result.isWrongCredentials) {
         setIsWrongCredentials(true);
         // A senha volta selecionada: é só digitar por cima.
@@ -46,47 +44,29 @@ export function SignInForm({ initialMode }: { initialMode: AppMode }) {
       }
       return;
     }
-    // O botão continua travado até a página abrir. A carga completa faz o proxy ler a sessão nova.
-    setIsLeaving(true);
-    rememberAppMode(mode);
-    window.location.replace(HOME_BY_MODE[mode]);
+    // O botão continua travado até a página abrir. A carga completa faz o proxy ler a sessão nova e mandar da landing
+    // page para a página do modo da conta.
+    window.location.replace(LANDING_PATH);
   }
+
+  const rejectedById = isWrongCredentials ? FORM_ERROR_ID : undefined;
 
   return (
     // `method="post"`: um envio antes de o JavaScript carregar não pode pôr a senha no endereço.
-    <form method="post" onSubmit={handleSubmit(onSubmit)} noValidate className="flex w-full flex-col gap-4 text-left">
-      <SegmentedControl aria-label="O que abrir" options={MODE_OPTIONS} value={mode} onChange={setMode} stretch />
-      <FormField label="E-mail" htmlFor="email" error={formState.errors.email?.message}>
-        <Input
-          id="email"
-          type="email"
-          icon={Mail}
-          inputMode="email"
-          autoComplete="username"
-          autoCapitalize="none"
-          spellCheck={false}
-          aria-invalid={Boolean(formState.errors.email) || isWrongCredentials}
-          aria-describedby={
-            [formState.errors.email && "email-error", isWrongCredentials && FORM_ERROR_ID].filter(Boolean).join(" ") ||
-            undefined
-          }
-          {...register("email")}
-        />
-      </FormField>
+    <form method="post" onSubmit={handleSubmit(onSubmit)} noValidate className="flex w-full flex-1 flex-col gap-3.5 text-left">
+      <EmailField error={formState.errors.email?.message} rejectedById={rejectedById} {...register("email")} />
       <PasswordField
         error={formState.errors.password?.message}
-        rejectedById={isWrongCredentials ? FORM_ERROR_ID : undefined}
+        rejectedById={rejectedById}
         {...register("password")}
       />
       {error && (
-        <p id={FORM_ERROR_ID} role="alert" className="text-[12.5px] text-bad">
+        <p id={FORM_ERROR_ID} role="alert" className="text-[14px] font-semibold text-bad">
           {error}
         </p>
       )}
-      <Button type="submit" size="lg" className="mt-2 h-14 w-full text-[14px]" disabled={isBusy}>
-        {isBusy && <Loader2 className="h-5 w-5 animate-spin" aria-hidden />}
-        {isBusy ? "Entrando…" : "Entrar"}
-      </Button>
+      <AuthSubmit isBusy={formState.isSubmitting || isSending} label="Entrar" busyLabel="Entrando…" />
+      <AuthSwitch question="Não tem conta?" href={SIGN_UP_PATH} label="Criar conta" />
     </form>
   );
 }

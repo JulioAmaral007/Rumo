@@ -11,7 +11,7 @@ import { FloatingPageNav } from "@/components/layout/floating-page-nav";
 import { Logo } from "@/components/layout/logo";
 import { PageNav, PageNavWithMonth, pageOf } from "@/components/layout/page-nav";
 import { Button } from "@/components/ui/button";
-import { HOME_BY_MODE } from "@/lib/app-mode";
+import { AUTH_PATHS, HOME_BY_MODE } from "@/lib/app-mode";
 import { cn } from "@/lib/utils";
 
 import { usePageChromeValue } from "./page-chrome";
@@ -54,8 +54,8 @@ function AddButton() {
 export function AppHeader() {
   const pathname = usePathname();
   const headerRef = useRef<HTMLElement>(null);
-  // O login cobre a janela inteira e tem a própria marca.
-  if (pathname === "/login") return null;
+  // O login, o cadastro e o onboarding cobrem a janela inteira e têm a própria marca.
+  if (AUTH_PATHS.includes(pathname)) return null;
   const current = pageOf(pathname);
   // A casa é uma página só: sem menu de páginas.
   const isHouse = pathname === HOME_BY_MODE.house;

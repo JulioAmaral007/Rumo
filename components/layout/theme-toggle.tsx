@@ -1,9 +1,10 @@
 "use client";
 
 import { useThemeToggle } from "@/components/layout/use-theme-toggle";
+import { cn } from "@/lib/utils";
 
 /** Um botão que alterna entre claro e escuro: no cabeçalho, ao lado do menu da conta, na tela de entrada e na landing page. */
-export function ThemeToggle() {
+export function ThemeToggle({ className }: { className?: string }) {
   const { icon: Icon, label, nextLabel, toggle } = useThemeToggle();
 
   return (
@@ -16,7 +17,10 @@ export function ThemeToggle() {
       }}
       aria-label={`Tema ${label}. Mudar para ${nextLabel}`}
       title={`Tema: ${label}`}
-      className="flex h-11 w-11 flex-none cursor-pointer items-center justify-center rounded-full bg-surface text-ink transition-colors hover:bg-raised"
+      className={cn(
+        "flex h-11 w-11 flex-none cursor-pointer items-center justify-center rounded-full bg-surface text-ink transition-colors hover:bg-raised",
+        className
+      )}
     >
       <Icon className="h-[18px] w-[18px]" />
     </button>

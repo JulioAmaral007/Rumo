@@ -138,9 +138,12 @@ projeto no [Supabase](https://supabase.com). Para as cotações, preencha també
    [`supabase/add-brapi-budget.sql`](supabase/add-brapi-budget.sql). Se o banco já existia antes do treino, rode
    [`supabase/add-workout.sql`](supabase/add-workout.sql) (antes de abrir a versão nova) e o `replace-data.sql` de novo.
 2. Em **Authentication**, deixe o provedor **Email** ativado.
-3. Em **Users**, crie seu usuário com e-mail e senha, já confirmado (**Auto Confirm User**). O app não tem tela de
-   cadastro.
-4. Desative **Allow new users to sign up**: sem isso, dá para criar contas pela API usando a chave publicável.
+3. Para criar contas pela tela **Criar conta**, deixe **Allow new users to sign up** ligado e, em **URL
+   Configuration**, inclua o endereço do app seguido de `/auth/confirm` nas **Redirect URLs**. Com o cadastro ligado,
+   qualquer pessoa pode criar uma conta, e cada conta gasta das suas chaves da brapi e da OpenAI (o limite diário é
+   por conta). Desligado, crie os usuários no painel (**Users**, com **Auto Confirm User**).
+4. Quem cria a conta pela tela escolhe **Pessoal** ou **Casa** no primeiro acesso. Uma conta da casa criada antes
+   disso precisa do [`supabase/set-account-mode.sql`](supabase/set-account-mode.sql).
 
 Abra [http://localhost:3000](http://localhost:3000).
 
