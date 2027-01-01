@@ -155,7 +155,7 @@ Component ("use client")
 - The selected month is `?month=2026-11` (`use-selected-month.ts`). **The month selector at the top of the page is the
   only place that changes it, and every card follows it** (owner's request). It is `month-switcher.tsx` (December 2026
   designs: the month is the page's `h1`, followed by two round arrows), used by `month-heading.tsx` on the dashboard,
-  `investments-header.tsx` and `house-header.tsx`; "Mês atual" shows beside it when away. The salary card shows that
+  `investments-header.tsx` and `house-header.tsx`; "Mês atual" shows beside it when away. The dashboard's map shows that
   month's pay cycle; forecast and installment reading start at it. Don't add arrows, "open month" buttons or clickable
   months elsewhere. A floating copy of the month (`sticky-month.tsx`, 2026-12-05) was **replaced at the owner's request
   by a floating page menu** (below): don't bring it back. The header's page links (`components/layout/page-nav.tsx`)
@@ -212,7 +212,7 @@ types, `rows.ts` and `replace_data` (`supabase/replace-data.sql`). The names bel
     it rises when a day pays more and falls when it pays less.
   - **Holidays are not workdays** (owner's request, 2026-12-22; `lib/holidays.ts`, computed, never stored): a
     Monday–Friday national holiday is treated like a weekend (`planned` 0: out of the plan, the forecast, the open days,
-    the recovery and the "dias úteis" counts; hours logged on it are extra). The sentence under the day strip names
+    the recovery and the "dias úteis" counts; hours logged on it are extra). The day's form names
     the holiday. Fixed dates plus Good Friday; Carnival and Corpus Christi (optional days off), state and
     city holidays are not in the list.
   - **Planned days off** (owner's request, 2026-12-26; `services/time-off.service.ts`, `isTimeOff` in `income.service.ts`,
@@ -221,13 +221,13 @@ types, `rows.ts` and `replace_data` (`supabase/replace-data.sql`). The names bel
     like a holiday (`planned` 0: out of the plan, the forecast, the open days, the recovery and the "dias úteis" counts,
     also on `/investments`), and it isn't an entry (`earned`, `isUnknown`, the training weeks). Only workdays without an
     entry are marked, up to a year at a time; logging hours on one makes it a normal day again. The writes never touch a
-    day that got hours on another device. Where: tapping a coming workday in the day strip opens `future-day.tsx` in the
-    lime card ("Marcar folga" / "Desmarcar folga"), and "Planejar folgas", under the strip, opens `time-off-sheet.tsx`:
+    day that got hours on another device. Where: picking a coming workday on the lime card's date opens `future-day.tsx` in the
+    lime card ("Marcar folga" / "Desmarcar folga"), and "Planejar folgas", at the foot of that card, opens `time-off-sheet.tsx`:
     a period, what it does to each month's forecast surplus before saving (`time-off-impact.tsx`) and the ones marked. It
     opens on the next workday without an entry (`getNextFreeWorkDay`; owner's request, 2026-12-31).
   - A past month with no entries has no known salary (`CycleEarnings.isUnknown`): `getBalance` returns `null`, the
-    calendar shows no planned values and the salary card says so instead of the big number. Days can still be logged.
-  - Once a cycle has closed, unlogged workdays still count as expected; the salary card says how many and how much they
+    arrival card says so instead of the big number. Days can still be logged.
+  - Once a cycle has closed, unlogged workdays still count as expected; the arrival card says how many and how much they
     add, and links to the first one.
   - `CycleEarnings.openDays` (every unlogged workday of the cycle) is the count shown as "sem lançamento";
     `pendingDays` is the part already past. Don't present `pendingDays` as all that counts in the forecast.
@@ -247,11 +247,11 @@ types, `rows.ts` and `replace_data` (`supabase/replace-data.sql`). The names bel
     would replace the afternoon, so it asks first. A stop not after the start is refused. **The afternoon continues from the morning** (owner's
     request, 2026-12-17; `getDayElapsedMs`): in the afternoon round the clock, the money counter and the tab title start
     at the morning's hours and the bar's goal is the whole day; a complete day with the clock stopped shows zero; what goes
-    to Tarde is still only that round (and the day strip's fill adds only it over the morning). It **never saves the day by
+    to Tarde is still only that round. It **never saves the day by
     itself**: the form's "Salvar" does. Time comes from the clock (`now − start`), not from ticks; no overnight
     shifts. The state is the **one exception to "localStorage only keeps the theme"**: `rumo:work-timer` (just the
     start time, zod-checked, other days' values are ignored, not in the backup), so reloading mid-shift doesn't lose it.
-    **Today's square in the day strip** (owner's request, 2026-12-16; `live-today-fill.tsx`) fills as the clock counts: the timer's value is stacked over what is already logged and the cell's number follows; only that child redraws each second; nothing is saved until "Salvar horas". **Hours not yet saved also fill it** (owner's request, 2026-12-16): what is in the Manhã/Tarde fields (typed, or put there by stopping the timer) is published by `earning-form.tsx` through `draft-hours.ts` (a tiny external store, not persisted) and `day-strip.tsx` treats it as today's logged amount for that cell (fill, number, border, text colour and `aria-label`), only when it differs from what is saved and the form is on today; the legend, "N de M lançados" and recovery still use what is saved. The salary card's big number and chart **do not follow the clock or the draft** any more (owner's request, 2026-12-16: `LiveBigMoney` and `withLiveTime` were removed; don't bring them back); they show only what is saved.
+    The map's numbers show only what is saved: they don't follow the clock or hours not yet saved (owner's request, 2026-12-16).
     While it counts, the clock is also the **tab's title** ("02:15:07 · Manhã", `useTimerTabTitle`); stopping or leaving
     the page puts the previous title back (only if nobody changed it meanwhile). A hidden tab may update it less often
     (browsers throttle timers there), but the value is always taken from the clock.
@@ -264,10 +264,8 @@ types, `rows.ts` and `replace_data` (`supabase/replace-data.sql`). The names bel
     below) or is typed by hand, and a new rate recalculates every month.
   - Net values use the regressive income tax table, counted from the item's first month; IOF is ignored. They are not
     part of income, balances or what "Próximos meses" says can be saved.
-  - **The savings are the "Reserva de emergência" block of the net worth map** (`wealth-treemap.tsx`, December 2026
-    design; they were a band of "Ativos") and a slice of the donut (`mix-card.tsx`): the total, what it yields in the
-    **calendar month** and, without new deposits, in 12 months after income tax (`getProjection`). A tap on either opens `reserve-sheet.tsx` (the edit form, or the list when
-    there is more than one item). A new value is added from "Novo ativo", category **Reserva** (`asset-form.tsx` swaps
+  - **The savings are the "Reserva" island of the net worth map** (`wealth-map.tsx`) and a slice of the
+    donut beside it (`mix-card.tsx`), which also says what it yields in the **calendar month**. A tap on the slice's row opens `reserve-sheet.tsx` (the edit form, or the list when there is more than one item). A new value is added from "Novo ativo", category **Reserva** (`asset-form.tsx` swaps
     its fields for `investment-form.tsx`, starting in the calendar month). It is still `rumo:investments`, not a row in
     `assets`: no ticker, no operations, no quote. The "Reserva em 12 meses" card was **removed** (owner's request,
     2026-12-09): don't bring it back. The CDI rate is edited in Configurações.
@@ -293,7 +291,7 @@ types, `rows.ts` and `replace_data` (`supabase/replace-data.sql`). The names bel
   - Dividends (`hasFetchedDividends`: stock, FII, ETF) come from B3 and are computed, not part of the user's data or the
     backup: rate × quantity held on the record date (data-com), gross; amortisation and capital refunds are left out.
     `manualDividends[month]` is the asset's typed total, and replaces B3's for that asset and month only.
-  - The net worth card (`investments-hero.tsx`, assets + savings of the **calendar** month), its map, the donut and "Ativos" show
+  - The net worth map (`wealth-map.tsx`, assets + savings of the **calendar** month), the donut and "Ativos" show
     **today**, whatever month is selected (no price history is fetched from brapi). The dividends of "Seu dinheiro trabalhando"
     follow the selected month.
   - The footnote of "Seu dinheiro trabalhando" says how much of the selected month's **fixed** expenses the dividends
@@ -437,7 +435,7 @@ Computed, never stored (`services/overview.service.ts`, types in `types/overview
   `deductSingles`, tested): the column's surplus is what was logged minus fixed and installments, and the one-offs are taken from "Livre" and, only when it runs out, from
   "Folgas", "Investir" and the reserve, in that order, so the slices add up to the money that is really
   left (`SurplusShare.usedBySingles`). When they pass the surplus there is no split and the column says how much is missing
-  (`SurplusPlan.missing`). The hero, the salary bar and the forecast still subtract them: they show cash, not the split. The note shows one reserve goal at a time (3, then 6, then 12 months, `reserveGoal`). **Before the split**, it
+  (`SurplusPlan.missing`). The map's arrival, the salary bar and the forecast still subtract them: they show cash, not the split. The note shows one reserve goal at a time (3, then 6, then 12 months, `reserveGoal`). **Before the split**, it
   holds back what the next 6 months can't pay by themselves (the lowest point of their running balance). With a shortfall
   there is no split: extra hours that cover it, and using the savings before the card's revolving credit. Not stored and
   not a goal: the app doesn't track whether it was followed.
@@ -525,8 +523,7 @@ hanging and answer the next one, so use short timeouts with `withRetry` (`lib/re
   tested): the day of the purchase earns, today doesn't; business days not published yet repeat the last rate; days before
   the history, or everything when there is none, use the saved rate. The savings estimate still uses one rate for all months.
 - **Inflation** (`app/api/inflation?from=<year>`): the median 12-month IPCA forecast of the Focus survey (Olinda API; the
-  past 12 months, series 13522, if it fails) and the IPCA of each month (series 433, not shown anywhere since the chart was removed). The forecast is in the reserve block
-  of the net worth map ("R$ X acima da inflação prevista", `getGainOverInflation`) and, as a reference, in "Ajustar" of
+  past 12 months, series 13522, if it fails) and the IPCA of each month (series 433, not shown anywhere since the chart was removed). The forecast is, as a reference, in "Ajustar" of
   "Viver de renda" (`getRealReturn`).
 - **Dollar** (`app/api/dollar?date=`, series 1, PTAX sell; the last business day when there is none): `dollar-converter.tsx`,
   in the purchase, sale and typed price forms of international assets except BDRs (`isPricedInDollars`). It uses the rate
@@ -539,40 +536,42 @@ Hand-built with HTML/CSS/SVG (no chart library). Designed **for the phone first*
 - **Drag to read** (`use-scrub.ts`): no floating tooltips on touch (the net worth month by month has one **for the mouse
   only**, see `growth-tooltip.tsx`). A finger dragging over a time chart (or a mouse hovering)
   updates a fixed readout, so the finger never covers the numbers. The overlay needs `touch-pan-y` so the page still
-  scrolls. The monthly charts are read-only: neither tap nor click changes the page's month. In the day strip a tap
-  selects the day. Never put horizontal scrolling on a chart: all columns fit.
-**Dashboard** (redrawn in December 2026 from the owner's designs "Painel · claro" and "Painel · escuro"; board
-`hero today bills forecast reserve training`, no card for the calendar, "Onde pesa", installments or month-close). Card
+  scrolls. The monthly charts are read-only: neither tap nor click changes the page's month. Never put horizontal scrolling on a chart: all columns fit.
+**Dashboard** (redrawn on 2026-12-31 from the owner's second pair of designs "Painel · claro" and "Painel · escuro", only
+above "Para onde vai o salário"; the cards from there down didn't change): the map section (`MonthPath`), then the board
+`bills forecast reserve training`, no card for the calendar, "Onde pesa", installments or month-close. Card
 titles are sentences that answer the card's question, with an icon beside them (`components/ui/card-title.tsx`).
 
-- `salary-hero.tsx` (`hero`): the big number is the **forecast surplus** ("Deve sobrar em <mês>"; "Sobra de" in a closed
-  cycle; "faltar" in amber), alone: the salary and the bills are read on the battery below (owner's request, 2026-12-31: "Vai
-  receber" and "Vai pagar" beside it repeated them; don't bring them back). What was already earned is the "Já ganhou" tile. Below, `salary-battery.tsx` (owner's request,
-  2026-12-31; it replaced the climbing line chart, don't bring it back): the salary as a horizontal **battery charging**
-  (solid up to what was earned, dashed up to the forecast), a neutral (ink) mark at the month's bills with the day they
-  are covered. The **charge colour follows how much of the bills is already earned** (owner's request, 2026-12-31):
-  orange (`--charge-low`) below half, yellow (`--charge-mid`) until they are covered, lime from then on or without
-  bills; the whole battery is the larger of forecast and bills. Read-only, no drag. While the cycle is open a light
-  sweeps the filled part (`animate-charge`, off with reduced motion); then the **day strip**, five tiles ("Já ganhou" with days and hours, "Média
-  por dia" against the plan, "Falta lançar" with the amber "N já passaram · lançar" link to the oldest unlogged day, and
-  above / below the plan, in money and in **hours** (`CycleHours.difference`: logged hours against the plan, never the
-  money divided by the rate; a day without an entry counts as planned)). Beside the battery's title, a pill with the change in bills against the previous month. On `lg`
-  the battery sits in whatever height is left in the card. A past month with no entries
-  (`isUnknown`) keeps only the sentence and the strip.
-- `day-strip.tsx`: **the calendar and day picker**, one column per cycle day in one row (weeks on a narrow card). Fill
-  height = the day's amount, full from a normal day up (`--cell-full`); dashed = workday without entry, amber when it
-  already passed; a day with nothing planned or logged (weekend, holiday, day off) is only a short stub at the foot, so
-  the weeks show (owner's request, 2026-12-31); a coming workday opens to mark a day off (see "Planned days off"); today's
-  number is a solid pill and the picked day has a ring; the value is written inside when there is room. The text under it
-  is **short** (same request): only what changes (to log, recovered, holiday dates, days off) and "Planejar folgas". Today's square fills with the
-  timer and with unsaved hours (`live-today-fill.tsx`, `draft-hours.ts`). **Recovered days** (owner's request,
-  2026-12-08): what passes a normal day fills the logged days of the same cycle that stayed below it, oldest first, in
-  stripes of `--cell-recovered` (`.hatch-recovered`), stacked on the day's own fill with no gap; weekends are all extra; days without an entry aren't
-  "lost" (`getRecovery`, computed; the number stays what was earned, with its own patch when the band's edge crosses it).
-- `today-card.tsx` (`today`, the lime card, `.lime-scope`): the day form (`earning-form.tsx`: Manhã / Tarde,
-  "Salvar", the timer, and "Não trabalhei" / "Apagar" beside the date), for today or the day picked in the strip, and at the foot
-  `coverage-block.tsx` (`getCoverage`: how many work days still pay the bills, one block per cycle workday, the new hours
-  per day that close the plan, `getCatchUp`, and how much was already recovered).
+- **The map** (`month-path.tsx`; owner's request): the month's salary as a **route on a map that is the page's background**,
+  edge to edge and behind the header, fading out right above "Para onde vai o salário" (in the mockup it was a card).
+  `services/salary-route.service.ts` (`getSalaryRoute`, tested, computed, never stored) gives the numbers: one stop per bill
+  from the cheapest to the most expensive (owner's request), one light dot per workday, dark up to what was earned (the arrow), lime up to the forecast, the
+  flag where it arrives. A tap on a stop shows its amount and how much is missing.
+  - Drawing: `lib/salary-map/` (pure and always the same; **one landscape per month of the year**, the landing page reuses
+    it), with its own `[light, dark]` colours through CSS `light-dark()`; the route uses the `--route-*` tokens. The map is
+    only drawn in the browser, never in the first HTML. `map-stage.tsx` is the `-z-10` background (`map-terrain.tsx`) plus
+    the layer that can be tapped (`map-pins.tsx`, names placed by `map-labels.ts`).
+  - `use-map-camera.ts` places it: from 1280px the cards float over a frame as tall as the window, so the arrival shows without scrolling (owner's request, 2026-12-31; on a short window the map moves up); below that there is a free window
+    (`MAP_VIEW_CLASS`) where the map follows the arrow and the cards come after it. A card floating on the map carries
+    `MAP_CARD`, so no name is drawn under it.
+  - Floating on it: `month-heading.tsx` (the month selector **straight on the map, without a
+    card**, as on Investimentos and Treino; owner's request, 2026-12-31); `today-card.tsx` (lime, `.lime-scope`): the next
+    bill the salary reaches, or "Contas pagas", then the day form (`earning-form.tsx`: Manhã / Tarde, "Salvar", the timer,
+    "Não trabalhei" / "Apagar") for today or **another day of the cycle, picked on the date above the form** (`DatePicker`
+    `variant="inline"`), and "Planejar folgas" at the foot; in a month to come, what awaits it;
+    `cycle-note.tsx` at the top right ("Quinta, 31/12, dia útil 7 de 21. O ciclo vai de 23/12 a 22/01."; owner's request,
+    2026-12-31, in the place of "E se eu trabalhar por dia", the pace simulator: don't bring that back);
+    `arrival-bar.tsx`: the **forecast surplus** as the big number ("faltar" in amber). The date the bills are
+    covered, the days to pay them, the bills and the salary were beside it and were removed (owner's request, 2026-12-31): don't
+    bring them back. Beside it, in the same row from 1360px (owner's request, 2026-12-31; under it on narrower screens), the cycle so far (not in a month to come): "Já ganhou", "Média por
+    dia", "Falta lançar" with the amber "N já passaram · lançar" link to the oldest unlogged day, and the distance from the plan
+    in money and in **hours** (`CycleHours.difference`: logged hours against the plan, never the money divided by the rate; a
+    day without an entry counts as planned). A past month with no entries (`isUnknown`) only says there is no salary.
+  - **There is no day strip** (`day-strip.tsx`, one column per cycle day, with the recovered days in stripes; removed at the
+    owner's request, 2026-12-31): don't bring it back. `getRecovery` and `getCatchUp` stay in `income.service.ts`, tested, unused.
+  - **No strip of month maps** (the design's 12 thumbnails were built and removed at the owner's request, 2026-12-31): don't
+    bring it back; the month changes only at the top. The salary battery (`salary-battery.tsx`), `salary-hero.tsx` and
+    `coverage-block.tsx` were replaced by the map.
 - `bills-card.tsx` (`bills`, "Para onde vai o salário"; redrawn 2026-12-24 at the owner's request): `salary-bar.tsx` with
   the whole month's salary (forecast), bills (fixed, installments) and, after a wider gap, the surplus (what remains,
   one-offs), then **three columns: Fixos, Parcelas with the one-offs under it, and Sobra** (owner's request; from a card width of `@4xl`; at half
@@ -604,7 +603,7 @@ titles are sentences that answer the card's question, with an icon beside them (
 
 `/house` (owner's request, 2026-12-16; redrawn in December 2026 from the owner's designs "Casa · claro" and "Casa ·
 escuro"; `app/house/board-layout.ts`). **Two tabs**, "Este mês" and "Notas fiscais" (`HouseTab`, state in
-`house-view.tsx`, **not stored**; the old "Mês a mês" tab is now one card of "Este mês"). Este mês: `split entry cats week
+`house-view.tsx`, **not stored**; the old "Mês a mês" tab is now one card of "Este mês"). Este mês: the map on top (`HouseMap`, below), then the board `cats week
 buys bills boxes history` (owner's request, 2026-12-23: the two goal cards stacked beside the purchases, then "Contas da
 casa" beside the saved money, right above "Mês a mês"); Notas fiscais: `notes types prices compare`, and with no note only
 `receipts-empty-card.tsx`. The header (`house-header.tsx`) has the month selector, today's date with the day the invoice
@@ -612,14 +611,25 @@ closes, the tabs and, on receipts, the 3/6/12 period. The add button reads "Nova
 `PageChrome.shortLabel`, so the header fits 360px). **The first person (Thais) is pink and the second (Julio) green**,
 also where the mockup used other colours (`PERSON_COLORS`).
 
-- `split-card.tsx` (`split`): "Cada um paga" big, a pill with the change against the previous month (arrow and sign;
-  "até agora" while the invoice is open), what the house costs and what the incomes pay, `split-bars.tsx` (two
-  proportional bars, "custos" and "quem paga"; a block too narrow for its name is listed under them) and one "Marcar
-  pago" tile per person.
-- `purchase-entry-card.tsx` (`entry`, the lime card, `.lime-scope`): "Comprou algo para a casa?", "Escanear nota", the
+- **The map** (owner's request, 2026-12-31, from the designs "Casa · claro" and "Casa · escuro"; `house-map.tsx`, only in "Este
+  mês"): the **background of the whole top of the page**, edge to edge and behind the header, fading out right above the
+  cards. It replaced `split-card.tsx` and `split-bars.tsx`; the cards under it didn't change. One street per card category
+  leaves the house: its length is the goal (or what was spent, for Parcelas and Outros), it fills with the spending, what
+  goes past the marker is over the goal (`--bad`, with "▲"), and the mark is where it should be today (`pace.elapsed`; not
+  shown on the last day). A tap on a marker picks the category of the lime card, and the other way round.
+  - Drawing: `lib/house-map/` (pure: `geometry`, `city`, `streets`, `labels`), values from `getCategoryStatuses`
+    (`house-summary.service.ts`, tested), colours `--map-*` and the shadow `--elev-float` in the three blocks of
+    `globals.css`. The city is always the same (seeded per block) and is only generated in the browser, never in the first HTML.
+  - `use-map-view.ts` measures the space the floating cards leave free and fits the streets there; under 540px only the
+    picked category shows its name. Positions are in `map-layout.ts`. The background (`map-background.tsx`) is `-z-10`, so
+    what can be tapped is in `map-pins.tsx`, above it. Anything put straight on the map needs its own `bg-surface` pill
+    (the logo, the month and the tabs have one).
+  - Floating on it: the lime card, `paid-people.tsx` ("Já pagou" / "Falta pagar", a tap marks it) and `share-summary.tsx`
+    ("Cada um paga", what the house costs, the incomes, what still fits on the card, and how to read the streets).
+- `purchase-entry-card.tsx` (the lime card, `.lime-scope`): "Comprou algo para a casa?", "Escanear nota", the
   quick `purchase-form.tsx` (big amount, categories three per row, description only for Parcela and Outros, date beside
-  "De quem é o cartão?") and `entry-pace.tsx`: how much of the market, meat and fuel goals
-  still fits, **per week** (never per day).
+  "De quem é o cartão?") and `entry-pace.tsx`: the picked category against its goal and how much still
+  fits on the card, **per week** (never per day).
 - **There is no card-pace card** ("ritmo do cartão", `pace-card.tsx`, removed at the owner's request, 2026-12-23):
   don't bring it back. `getPace` stays for the foot of the entry card.
 - `category-goals-card.tsx` (`cats`): one bar per category with a mark at its goal ("Outros" only with purchases).
@@ -640,21 +650,32 @@ also where the mockup used other colours (`PERSON_COLORS`).
   header (`missing`): counted as zero, it looked like savings. A narrow card hides the oldest month.
 - Receipts tab: see "Receipts" in the domain model; it follows the 3/6/12 control, and every card keeps its icon.
 
-`/workout` (redrawn in December 2026 from the owner's designs "Treino · claro" and "Treino · escuro", which win on
-layout; `app/workout/`, areas `head now sheet chart week measures plans muscles history posture guide`; on phone and
-tablet the set card comes before the sheet). Card titles are sentences (`CardTitle`).
+`/workout` (redrawn on 2026-12-31 from the owner's second pair of designs "Treino · claro" and "Treino · escuro";
+`app/workout/`, areas `map sheet week chart muscles measures plans history posture guide`). Card titles are sentences
+(`CardTitle`).
 
-- `workout-header.tsx` (`head`): the month selector (it moves "Últimos treinos" and the load chart), "Mês atual", and
-  "Anotando em … / Voltar para hoje" when a past day is picked.
-- `sheet-card.tsx` + `sheet-row.tsx` (`sheet`): the sheet's name, one tab per sheet (today's marked "hoje"), the bar of
-  sets done, one row per exercise (last time, today's load with "subir" / "repetir", a block per set; a table from
-  `@xl`) and "Antes de começar esta ficha". A tap picks the exercise; on a stacked layout it scrolls to the set card.
-- `set-card.tsx` + `set-form.tsx` (`now`, lime, `id="anotar"`): one set at a time with − / + steppers, what to do today,
-  the warm-up, the logged sets ("Apagar última"), the note, "Como fazer" and the physio flag. `rest-countdown.tsx`
+- **The map** (`map`, owner's request, 2026-12-31; `map-hero.tsx`, `park-map.tsx`, `park-scenery.tsx`): the
+  **background of the whole top of the page**, edge to edge and behind the header, fading out right above "Exercícios" and
+  "Treinos nesta semana" (in the mockup it was a card). Each sheet is a park: Empurrar the running track, Puxar the courts,
+  Perna the way up the hill, Extra the stream. One stop per exercise, one dot per set; the arrow moves along the route as
+  sets are logged. A tap on a stop picks the exercise.
+  - Drawing: `lib/workout/park/` (pure and always the same; the landing page reuses it), colours `--park-*` in the three
+    blocks of `globals.css`. `use-map-frame.ts` measures the free space and `fitPark` fits the route there; on phones the
+    map doesn't fit and pans to the current stop, and only the picked stop shows its name (shortened by `shortenName`).
+  - Floating on it: `WorkoutHeading` and `PastDayNotice` (`workout-header.tsx`: the month selector, which moves "Últimos
+    treinos" and the load chart, "Mês atual", and "Anotando em … / Voltar para hoje"), `sheet-tabs.tsx` (today's marked
+    "hoje"), the set card and `session-stats.tsx` (sets done, minutes left, load lifted; `workout-progress.service.ts`,
+    tested, computed: 45 s per set plus its rest). Side by side from 1280px, stacked below.
+- `sheet-card.tsx` + `sheet-row.tsx` (`sheet`): one row per exercise (last time, today's load with "subir" / "repetir", a
+  block per set; a table from `@xl`) and "Antes de começar esta ficha". A tap picks the exercise; below 1280px it scrolls
+  to the set card.
+- `set-card.tsx` + `set-form.tsx` (inside the map, lime, `id="anotar"`): one set at a time with − / + steppers, what to do today,
+  the warm-up, the logged sets ("Apagar última", only with a set logged) and the physio flag. The note field and "Como fazer"
+  were removed from it (owner's request, 2026-12-31): don't bring them back; saved notes still show in the history. `rest-countdown.tsx`
   counts the rest inside the card by the clock and vibrates when it ends. Finishing the sets doesn't change the
   exercise by itself ("próximo" does). Its scrollbar is hidden (owner's request, 2026-12-30); the card still scrolls.
 - `load-chart-card.tsx` + `load-columns.tsx` (`chart`; owner's request, 2026-12-30, replacing the step line): one rounded
-  column per session of the picked exercise (last 8), like the day strip. Height = the load (only the order, not to
+  column per session of the picked exercise (last 8). Height = the load (only the order, not to
   scale), fill = how close the reps are to raising it (`getGoalShare`, tested; full = lime with an arrow), today's
   suggestion as a dashed column. Read-only. Below, "Última vez", "Carga levantada", "Para subir".
 - `week-card.tsx` (`week`, dark): the seven days with their sheet and what was done (tapping today or a past day makes
@@ -675,6 +696,8 @@ tablet the set card comes before the sheet). Card titles are sentences (`CardTit
   amber (owner's request, 2026-12-31) and the two lowest of them are named in the title.
 - `history-card.tsx` (`history`): the last 6 trained days (the whole month when another month is picked); opening one
   shows loads and notes.
+- Kept against the 2026-12-31 mockup, because the owner had asked for them the day before: the load chart as columns, the
+  figure drawn from the measures with its goals, and amber on every muscle under the minimum.
 - "Lordose" (`posture`) and "Sistema" (`guide`, `guide-card.tsx`, static text) are not in the design and were kept
   (`collapsible-card.tsx`, start closed, the physio notices outside the scroll).
 - Removed with this design (don't bring back unasked): the number cards (Constância, Peso, Cintura, Braço · coxa), the
@@ -693,35 +716,33 @@ tablet the set card comes before the sheet). Card titles are sentences (`CardTit
 
 `/investments` (owner's request, 2026-12-08: redone from their design file `Rumo — Investimentos.html`, drawn for the laptop; other sizes are ours):
 
-- **Layout** (redrawn in December 2026 from the owner's designs "Investimentos · claro" and "Investimentos · escuro";
-  `app/investments/board-layout.ts`: `head hero mix growth work assets freedom`): the month,
-  the net worth map beside the lime **donut**, then the net worth month by month across the whole width, the dark "Seu dinheiro trabalhando" (left) beside "Ativos"
-  (right), **the same size as the pair above** (4 and 8 columns, `TOP_CARD_CLASS`; both scroll inside with the scrollbar hidden; "Ativos" shows
-  compact rows until its card is wide enough for the table; owner's requests, 2026-12-31), and "Viver de renda" across the whole width. The owner sent a picture of another app
-  (number cards, the net worth over time, a donut) as the **base for the content, not for the layout**: the drawing stays Rumo's. Phone and tablet are one column. Outside those two rows no card scrolls inside itself,
-  and no card folds (class lists, the sold list and "Proventos por ano" do). Without assets or savings, there is no "Seu dinheiro trabalhando". The
-  head, the net worth and the donut are in the first paint. Card titles are `card-title.tsx` sentences.
+- **Layout** (redrawn on 2026-12-31 from the owner's designs "Investimentos · claro" and "Investimentos · escuro"): the net
+  worth **map is the page's background**, edge to edge, from behind the header down to the cards (`wealth-map.tsx`, with the
+  month inside it); then the board (`app/investments/board-layout.ts`: `growth work assets freedom`), the net worth month by month across the whole width, the dark "Seu dinheiro
+  trabalhando" (left) beside "Ativos" (right), 4 and 8 columns, `TOP_CARD_CLASS` (both scroll inside with the scrollbar hidden;
+  "Ativos" shows compact rows until its card is wide enough for the table; owner's requests), and "Viver de renda"
+  across the whole width. The design's limits card was **left out** at the owner's request, and those two cards were
+  kept as they were. Phone and tablet are one column. Without assets or savings, there is no "Seu dinheiro trabalhando".
+  Only the map is in the first paint. Card titles are `card-title.tsx` sentences.
 - **There is no "Estudar" tab** (removed at the owner's request, 2026-12-23, with "Para estudar" and the "Preço teto"
-  calculator): don't bring them back. **There is no "Próximo aporte" card either** (removed at the owner's
-  request, 2026-12-29, with its study combos): don't bring it back. Since then **no screen shows the imported research**; the import,
+  calculator): don't bring them back. The old "Próximo aporte" card with its study combos (removed at the owner's
+  request, 2026-12-29) stays removed too; the lime "Próximo aporte" of the 2026-12-31 design was replaced by the donut the same day (owner's request): don't bring either back. Since then **no screen shows the imported research**; the import,
   the table and the ranking (`suggestion.service.ts`, `price-ceiling.service.ts`) are kept. `month-surplus.service.ts`
   stays for the analysis prompt.
-- `investments-header.tsx` (`head`): the month selector (the only one on the page), "Mês atual" when away and the
+- `investments-header.tsx` (over the map): the month selector (the only one on the page), "Mês atual" when away and the
   newest B3 quote's time with "N de M consultas hoje" (brapi usage; Tesouro and crypto are in the footnote of "Ativos"). Warnings and "Tentar de novo" stay
   inside "Ativos".
-- `investments-hero.tsx` + `wealth-treemap.tsx` (`hero`): "Patrimônio hoje" with the share in the reserve and in assets; a
-  map where the size of each block is its value (the reserve on one side, one block per asset coloured by class,
-  `--asset-*`, at most 12 blocks then "Outros N"); a tap opens the asset (`asset-sheet.tsx`) or the reserve; legend with
-  the share per class; and the month's **contribution** sentence (owner's request, 2026-12-20; savings deposits aren't
-  operations, so they don't count). The evolution chart and the result figures were tried inside this card and taken out
-  the same day (owner's request, 2026-12-29): don't put them back.
-- `mix-card.tsx` + `mix-donut.tsx` (`mix`, lime; owner's request, 2026-12-29; `services/portfolio-mix.service.ts`, tested):
-  where today's net worth is, by type (reserve included) or, with a type picked in the select or tapped in the list, by
-  asset; at most 8 slices, then "Outros N". The list is the legend and the way in: an asset opens its panel, the reserve
-  its form. On `lg` the ring sits beside the list, which hides the amounts when narrow (the ring's centre has them). The
-  class colours are too pale on lime, so `.lime-scope` redefines `--asset-*` with darker ones of the same families, chosen
-  to stay apart with colour blindness too. Inside a type the slices are shades of its colour, in the list's order. Names
-  shared with the evolution's filter are in `wealth-kinds.ts`.
+- `wealth-map.tsx` (the map; `services/investment-map.service.ts`, computed, never stored, with a test): **one island per kind**
+  (`getIslands`: reserve, stocks, FIIs, international with the ETFs, gold, crypto, Treasury), whose **area is its value**, with one piece
+  of land per asset (at most 9). A tap on an island points the simulated contribution there.
+  - `contribution-picker.tsx` ("E se eu aportar") is a **simulation, nothing is saved**: the boat sails from the port to the picked
+    island (it starts on `getSuggestedIsland`, the floor that is missing), the island grows and the numbers of the map follow.
+  - `mix-card.tsx` + `mix-donut.tsx` (lime, **beside the sea on `xl`**, under it and full width below; owner's request,
+    2026-12-31; `services/portfolio-mix.service.ts`, tested): where today's net worth is, by type (reserve included) or, with a
+    type picked in the select or tapped in the list, by asset; at most 8 slices, then "Outros N". The list is the legend and the way
+    in: an asset opens its panel, the reserve its form. The class colours are too pale on lime, so `.lime-scope` redefines
+    `--asset-*` with darker ones of the same families, chosen to stay apart with colour blindness too. Inside a type the slices are
+    shades of its colour, in the list's order.
   - At its foot, six figures (`result-figures.tsx`, owner's request; `services/portfolio-figures.service.ts`, tested,
     computed): invested, profit, capital gain, dividends in 12 months, return and what the reserve yields this month.
     They are **today's**, whatever month or type is selected; while quotes or dividends load they show "–". "Valor
@@ -729,7 +750,17 @@ tablet the set card comes before the sheet). Card titles are sentences (`CardTit
     included, plus the dividends received, and the return is that over everything bought (and a year, once there are 6
     months). There is no return "of the last 12 months": it needs the prices of a year ago, which the app doesn't have.
     The return compared with the CDI and the IPCA was tried here and undone (owner's request, 2026-12-30): don't bring it back.
-- `growth-card.tsx` + `growth-chart.tsx` (`growth`, owner's request, 2026-12-29; `services/wealth-history.service.ts`, tested,
+  - `wealth-stats.tsx`: net worth, share in the reserve and months of bills it covers (the same `getReserve` base as the
+    dashboard's "Reserva"); the profit is only in the donut card. Under the map, `MapNote` says how to read it and the month's **contribution** sentence
+    (owner's request, 2026-12-20; savings deposits aren't operations, so they don't count).
+  - **How it is drawn**: `use-map-frame.ts` measures the backdrop, the free sea (an empty grid cell) and the cards over it;
+    `map-scene.ts` turns that into the scene with `lib/scenery/` (pure, shared with the landing page: `archipelago-layout`
+    sizes and places the islands, `sea-route` finds the way around them, `label-placement` places the names). The colours are the
+    `--scene-*` tokens of `app/scenery.css` (`light-dark()`, one line per colour; it isn't a Tailwind theme, so use
+    `bg-(--scene-sea)`). From `xl` the cards sit beside the sea; below it, under it, on the coast. Below 1000px of sea the names
+    carry only the share. The backdrop is `aria-hidden` and `-z-10`; the clickable names are in a second layer with the
+    same box. `prefers-reduced-motion` makes the boat arrive at once.
+- `growth-card.tsx` + `growth-chart.tsx` (`growth`, owner's request, 2026-12-29; left out with the map on 2026-12-31 and brought back the same day; `services/wealth-history.service.ts`, tested,
   computed): the net worth month by month up to the selected one (never past today's), drag to read, with **two filters**
   (6, 12 months or everything, `countWealthMonths`; all types, the reserve or a class, `filterWealth`), not stored. **One line
   per class** (owner's request, 2026-12-30, replacing two stacked areas; `WealthPoint.classes`), each from zero on the same scale, plus
@@ -750,10 +781,11 @@ tablet the set card comes before the sheet). Card titles are sentences (`CardTit
   with two or more. It **starts folded** (owner's request; not stored) and, folded, keeps the sentence against the year before. There is
   no 12-month dividends chart any more.
 - `freedom-card.tsx` (`freedom`, "Viver de renda", owner's request, 2026-12-15; `services/financial-freedom.service.ts`,
-  tested): how many **days of the year** the return on today's net worth already pays (`freedom-year.tsx`, 364 squares,
-  `getCoveredDays`), and on the right the target as a ladder of bills, smallest first, each adding to the ones above
-  (`freedom-ladder.tsx`, `getFreedomLadder`: time and net worth needed, 8 rows and "Ver todas", a bill that weighs more
-  than half in amber, `getBiggestBillInsight`). It opens on **"Só fixos"** (December 2026 design), with "Com parcelas"
+  tested): a **road of 80 years** (`income-road.tsx`, `lib/scenery/income-road.ts`; one dot per year) from today to the day the return on the
+  net worth pays every bill, one stop per bill, smallest first, each adding to the ones before (`getFreedomLadder`), lying
+  down from 960px of card width and standing up below it. "Aporte por mês" tries other paces (`getPaceOptions`, not
+  stored; it starts on today's). `freedom-steps.tsx` says the same in text: time, month, net worth needed, 8 bills and
+  "Ver todas", a bill that weighs more than half in amber (`getBiggestBillInsight`). The subtitle has the days of the year already paid (`getCoveredDays`). It opens on **"Só fixos"** (December 2026 design), with "Com parcelas"
   beside it: fixed + installments that go on (`getContinuingInstallments`) + the one-off average of up to 6 months, counted
   from the first month with a fixed or one-off expense in the app (`averageSingleTotal`; `getCurrentStandard`). Target = `monthly × 12 ÷ withdrawal rate` (**4%** default, 5%, 6%, net of inflation); the base
   is assets at quote plus the calendar month's savings. Time uses the average **new money** per month over 12 months, purchases minus sales, since buying with the
@@ -783,8 +815,8 @@ tablet the set card comes before the sheet). Card titles are sentences (`CardTit
 - **There is no chart against the CDI and the IPCA** (`benchmark-card.tsx`, "Contra o CDI", removed at the owner's request,
   2026-12-29): don't bring it back. CDI and IPCA lines in the net worth month by month were
   tried and undone too (owner's request, 2026-12-30).
-- **There is no "Limites" card** (`limits-card.tsx` and `limits-ruler.tsx`, removed at the owner's request, 2026-12-31;
-  "Ativos" took its place): don't bring it back. The limits still go into the analysis prompt.
+- **There is no "Limites" card** (`limits-card.tsx` and `limits-ruler.tsx`, removed at the owner's request, 2026-12-31, and
+  left out again when the map came): don't bring it back. The limits still go into the analysis prompt.
 - **Portfolio limits** (owner's request 2026-12-07; `getAllocationChecks`, computed for the analysis prompt, no screen shows them; owner's own rules, fixed in
   `ALLOCATION_LIMITS`, not a setting; revised 2026-12-10 at the owner's request, after an AI review): stocks ≤ 30% (a cap, not a target), FIIs ≤ 15%
   (cap on new contributions for this phase), international ≥ 10% (ETFs count as international here, owner's request 2026-12-07, **except gold**:
@@ -824,12 +856,22 @@ signed-in user to their mode's home; without a session cookie it doesn't even as
 every number and name is made up (`landing-data.ts` and the sections), around a fixed example month, **December 2026**.
 It uses the app's tokens in both themes, sits outside `AppFrame` (own header, no dock), is 1440px wide at most and has no
 sticky bar on phones. Sections, in order: header (logo, section pills, theme, "Entrar" from `sm`, "Começar grátis"; the
-pills go to a second row below `lg` and scroll there), the headline with **"Faça a conta do seu mês"**
-(`month-simulator.tsx`: three sliders → surplus, a sentence and the month's weekdays painted as bills or "yours") and
-"Mesma hora, mesmo trabalho" (`month-comparison.tsx`), "Um lançamento por dia" (`daily-section.tsx`), "Contas, parcelas e os
-próximos 12 meses" (`months-section.tsx`, `projection-chart.tsx`: two rows of six on phones, never a horizontal scroll),
-the house (`#casa`, first person pink, second green, as on `/house`), investments, the two plans, the questions and the
-final call. The maths is in `services/landing-simulator.service.ts` (tested; work days are the weekdays minus
+pills go to a second row below `lg` and scroll there), the headline with **the month as a map** (redrawn 2026-12-31 from
+the owner's new designs; `month-explorer.tsx`: "Faça a conta do seu mês", three sliders → the salary route in `month-map.tsx`,
+dark up to the day the bills are paid, lime after it, one dot per work day), "Cada mês tem o seu mapa" (`month-gallery.tsx`,
+12 months; a tap changes the map above; it replaced "Mesma hora, mesmo trabalho"), "Um lançamento por dia"
+(`daily-section.tsx`), "Contas, parcelas e os próximos 12 meses" (`months-section.tsx`, `projection-chart.tsx`: two rows of
+six on phones, never a horizontal scroll), the house (`#casa`, a street per expense that fills with each purchase),
+investments (`#investir`, one island per type, its area is its value, and a contribution that sails to one), the workout
+(`#treino`, a park per sheet, one step per set), the two plans, the questions and the final call.
+**The maps reuse the pages' own drawings** (`lib/salary-map`, `lib/house-map`, `lib/scenery`, `lib/workout/park`): don't copy
+them here. `map-stage.tsx` holds the frame (from `xl` the cards float over the map; below it the map is a window centred on a
+focus point and the cards go under it) and `map-marks.tsx` the route, arrow, flag and labels. The 12 month landscapes are
+**drawn at build time** as SVG files (`app/assets/landing/[file]/route.ts`, `month-landscapes.ts`; one per month and theme,
+under `/assets/` because the proxy skips it), so the browser gets images and the route, not the drawing code; the other
+three maps load when they come near the window (`use-near-viewport.ts`). While signed in, open
+`http://landing.localhost:3000/` to see the page: that host doesn't get the session cookie.
+The maths is in `services/landing-simulator.service.ts` (tested; work days are the weekdays minus
 `lib/holidays.ts`, not the pay cycle). **There is no sign-up or billing**: every "começar"/"criar conta"/"testar" link
 goes to `/login` (`START_HREF` in `landing-ui.tsx`), and there are no privacy, terms or contact pages, so no links to them.
 Copy about features must match what the app does, even where the design says otherwise (the surplus split is the app's
@@ -850,8 +892,8 @@ Copy about features must match what the app does, even where the design says oth
   neighbour as long as every area stays a rectangle, otherwise the cards stack in one column). The sizes: phone
   (<640, one column, order of use), tablet (640–1023, 2 columns), laptop (1024–1535), and wide (`2xl`, 1536+). The
   dashboard is the exception (2026-12-08): it uses `LATE_TABLET_BOARD_CLASS`, one column up to 799px and two from 800px,
-  because half a screen narrower than that squeezes the day strip and the expense names. **The first two
-  cards** of Painel, Investimentos, Treino and Casa are **always the same size on `lg` and up** (owner's request,
+  because half a screen narrower than that squeezes the expense names. **The first two
+  cards** of Investimentos and Treino (right under their maps; Painel and Casa open with a map too, and the cards under it keep their own sizes) are **always the same size on `lg` and up** (owner's request,
   2026-12-23): 8 and 4 columns, 43rem tall (`TOP_CARD_CLASS`; what doesn't fit scrolls inside the card, so design their
   content to fit, and give their skeletons the same height). There
   is no ultrawide size: the content stops at 1620px. The areas of each page are in its section; a new card needs a name
@@ -880,7 +922,7 @@ Copy about features must match what the app does, even where the design says oth
   lançamento" on the personal pages (`/house` reads "Nova compra", "Compra" below 400px; "Novo" below `lg`, also on phones, where the page pills moved to the bottom bar and the header only holds the logo, this
   button and the account menu); `addLabel` is its `title`. It is **always drawn**: with no page action registered (loading, first visit to a page) it is disabled
   but looks the same, so the header doesn't blink. There is no second header button: the old "Lançar hoje" one is not in the design, and the card of
-  the same name is in the dashboard's first row.
+  the same name is over the dashboard's map.
   **Floating page menu** (owner's request, 2026-12-09; `floating-page-nav.tsx`, mounted by `AppHeader`): the header's
   page pills "become" floating: when they reach the top of the window (12px) a copy of the menu takes their exact place (the
   same flat pill, with a shadow to lift it off the cards; no glass) and
@@ -959,6 +1001,13 @@ Copy about features must match what the app does, even where the design says oth
 - Page width: **max 1620px**, centred (owner's request, 2026-12-16, to use more of the sides; it was 1440px). The wrapper is inside
   `main` in `AppFrame` (`components/layout/app-frame.tsx`, rendered by `app/layout.tsx`) and holds the header and the page; `main` keeps the side padding
   (`clamp(16px, 2vw, 48px)`). The floating page menu, dock and side panel are fixed to the window and don't follow it.
+- **The map tops of the four pages are the same height from `xl`** (owner's request, 2026-12-31): the floating cards start
+  where Painel's lime card does (160px), the bottom card ends where its arrival card does (window height − 24px) and the
+  cards below start at the same place (window height + 40px). Each page gets there with its own `calc(100svh-…)`
+  (`board-layout.ts` on Painel, `wealth-map.tsx`, `map-hero.tsx`, `house/map-layout.ts`) and the skeletons follow:
+  changing one means measuring the four. From `xl` the lime card is also 588px tall on all four (what doesn't fit
+  scrolls inside it, without a scrollbar) and the bottom card 900px wide, on the right (`MAP_SIDE_CARD_CLASS` and
+  `MAP_BOTTOM_CARD_CLASS` in `lib/board.ts`).
 - **Sizes**: cards have 24px radius on phones and 28px from `sm`, padding from 18px to 32px; card titles are 19–22px
   sentences with an icon (`CardTitle`, which requires `icon`; Lordose and Sistema on `/workout` use their own heading),
   body 13–15px, headline numbers up to 72px, nothing under 10px (font sizes were reduced at the owner's request,
@@ -979,7 +1028,7 @@ Copy about features must match what the app does, even where the design says oth
   persistent header that slides with a CSS transition: it starts on click, before the new page arrives, and follows
   the URL for the back button and the logo (`page-nav.tsx`; until it measures, the current link draws its own pill,
   see `[data-page-nav]` in `globals.css`). The first in-app navigation sets `data-nav="soft"` on `<html>`, which turns off the cards' and rows' entrance so a page change swaps content instead of looking like a reload. Anything drawn
-  with a size from data (bars, bands, ruler segments, day strip fill) carries `motion-size` so it grows to the new value
+  with a size from data (bars, bands, ruler segments) carries `motion-size` so it grows to the new value
   when the month changes. `BigMoney` counts up to a new value (`use-tweened-number.ts`); readouts that follow the
   finger pass `instant`. The side panel plays an exit animation when closed by the X, Esc or the backdrop (a form that
   closes itself after saving still closes at once). The theme switch uses the View Transitions API (`setThemePreference`): from the `ThemeToggle` button (owner's request, 2026-12-21) the new theme is revealed in a **circle that grows from the button's centre** (`theme-reveal` class + a `clip-path` animation on `::view-transition-new(root)`, `globals.css`); without an origin point it cross-dissolves, and a temporary `theme-fade` class on `<html>` is the fallback without the API. `prefers-reduced-motion` turns it all off; keep it that way.
