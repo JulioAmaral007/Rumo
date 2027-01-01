@@ -17,9 +17,9 @@ export function isHouseShare(expense: Expense): boolean {
 }
 
 /**
- * O mês que serve de base para os que ainda vêm: o de maior valor entre o último fechado e o atual (pedido do dono). A
- * fatura aberta começa quase vazia, então só vale quando já passou da fechada. O próprio mês futuro não serve: as
- * compras do cartão dele ainda não existem.
+ * O mês que serve de base para a fatura aberta e os que ainda vêm: o de maior valor entre o último fechado e o atual
+ * (pedido do dono). A fatura aberta começa quase vazia, então só vale quando já passou da fechada. O próprio mês futuro
+ * não serve: as compras do cartão dele ainda não existem.
  */
 function getEstimateBase({ house }: LinkedHouse, today: string): MonthKey {
   const current = getInvoiceMonth(today);
@@ -27,13 +27,13 @@ function getEstimateBase({ house }: LinkedHouse, today: string): MonthKey {
   return getHouseMonth(house, current).share > getHouseMonth(house, lastClosed).share ? current : lastClosed;
 }
 
-/** A parte da pessoa como um gasto fixo: o valor real até a fatura aberta e, depois dela, a estimativa. */
+/** A parte da pessoa como um gasto fixo: o valor real nas faturas fechadas e a estimativa da aberta em diante. */
 function toExpense(link: LinkedHouse, today: string): FixedExpense {
   const { house, person, startMonth } = link;
   const current = getInvoiceMonth(today);
   const amounts: Record<MonthKey, number> = {};
   let month = startMonth;
-  for (; month <= current; month = shiftMonth(month, 1)) amounts[month] = getHouseMonth(house, month).share;
+  for (; month < current; month = shiftMonth(month, 1)) amounts[month] = getHouseMonth(house, month).share;
   // O último valor vale para todos os meses seguintes.
   amounts[month] = getHouseMonth(house, getEstimateBase(link, today)).share;
 
@@ -59,11 +59,14 @@ export function withHouseShare(expenses: Expense[], link: LinkedHouse | null, to
   return Object.values(share.amounts).some((amount) => amount > 0) ? [...expenses, share] : expenses;
 }
 
-/** De onde vem o valor do mês: fatura fechada, ainda aberta ou estimativa. `null` sem vínculo. */
+/** De onde vem o valor do mês: fatura fechada, a aberta até agora ou estimativa. `null` sem vínculo. */
 export function describeHouseShare(link: LinkedHouse | null, month: MonthKey, today: string): string | null {
   if (!link) return null;
   const current = getInvoiceMonth(today);
   if (month < current) return "Fatura da casa fechada";
-  if (month === current) return `Até agora: a fatura da casa fecha em ${dayMonthLabel(getInvoiceCycle(month).end)}`;
-  return `Estimativa, pelo valor de ${monthName(getEstimateBase(link, today))}`;
+  const base = getEstimateBase(link, today);
+  const estimate = `Estimativa, pelo valor de ${monthName(base)}`;
+  if (month > current) return estimate;
+  const closing = `a fatura da casa fecha em ${dayMonthLabel(getInvoiceCycle(month).end)}`;
+  return base === current ? `Até agora: ${closing}` : `${estimate}: ${closing}`;
 }

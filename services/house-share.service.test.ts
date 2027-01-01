@@ -30,9 +30,18 @@ const LINK = linkOf([purchase("nov", "2026-11-10", 1000), purchase("dez", "2026-
 const shareIn = (link: LinkedHouse, month: string) => summarizeMonth(withHouseShare([], link, TODAY), month).fixed[0];
 
 describe("parte da casa nos gastos", () => {
-  it("usa a metade real nos meses fechados e na fatura aberta", () => {
+  it("usa a metade real nos meses fechados", () => {
     expect(shareIn(LINK, "2026-11")?.amount).toBe(500);
-    expect(shareIn(LINK, "2026-12")?.amount).toBe(300);
+  });
+
+  it("usa na fatura aberta o maior valor entre ela e a última fechada", () => {
+    expect(shareIn(LINK, "2026-12")?.amount).toBe(500);
+    expect(describeHouseShare(LINK, "2026-12", TODAY)).toBe(
+      "Estimativa, pelo valor de novembro: a fatura da casa fecha em 31/12",
+    );
+    const link = linkOf([purchase("nov", "2026-11-10", 1000), purchase("dez", "2026-12-10", 1400)]);
+    expect(shareIn(link, "2026-12")?.amount).toBe(700);
+    expect(describeHouseShare(link, "2026-12", TODAY)).toBe("Até agora: a fatura da casa fecha em 31/12");
   });
 
   it("estima os meses seguintes pelo último mês fechado enquanto a fatura aberta não passa dele", () => {
@@ -55,7 +64,7 @@ describe("parte da casa nos gastos", () => {
   it("só conta a partir do mês do vínculo", () => {
     const link = linkOf(LINK.house.purchases, "2026-12");
     expect(shareIn(link, "2026-11")).toBeUndefined();
-    expect(shareIn(link, "2026-12")?.amount).toBe(300);
+    expect(shareIn(link, "2026-12")?.amount).toBe(500);
     expect(shareIn(linkOf(LINK.house.purchases, "2027-03"), "2027-02")).toBeUndefined();
     expect(shareIn(linkOf(LINK.house.purchases, "2027-03"), "2027-03")?.amount).toBe(500);
   });
