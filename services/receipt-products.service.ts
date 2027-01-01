@@ -4,10 +4,12 @@
  */
 import { round2 } from "@/lib/utils";
 import type { HouseReceipt } from "@/types/house";
+import type { MonthKey } from "@/types/month";
 
 import type { HouseWeek } from "./house-summary.service";
 import { classifyProduct, normalizeProductName, PRODUCT_GROUPS, type ProductGroup } from "./product-group.service";
 import { productKey, storeKey } from "./receipt-metrics.service";
+import { getReceiptMonths } from "./receipt-months.service";
 
 /** Quanto o preço precisa subir desde a compra anterior para virar aviso (abaixo disso é arredondamento e promoção). */
 export const PRICE_ALERT_THRESHOLD = 0.05;
@@ -25,21 +27,32 @@ export interface GroupShare {
 export interface GroupStat extends GroupShare {
   /** Quantas linhas de nota caíram aqui. */
   lines: number;
+  /** As faturas das notas com esse tipo. */
+  months: MonthKey[];
   /** O produto que mais pesou no tipo. */
   top: { name: string; spent: number } | null;
 }
 
+interface GroupEntry {
+  spent: number;
+  lines: number;
+  /** A data da nota de cada linha. */
+  dates: string[];
+  products: Map<string, { name: string; spent: number }>;
+}
+
 /** Os tipos de produto das notas, do que mais pesou para o que menos. Tipos sem gasto não aparecem. */
 export function getGroupBreakdown(receipts: HouseReceipt[]): GroupStat[] {
-  const groups = new Map<ProductGroup, { spent: number; lines: number; products: Map<string, { name: string; spent: number }> }>();
+  const groups = new Map<ProductGroup, GroupEntry>();
   let total = 0;
 
   for (const receipt of receipts) {
     for (const item of receipt.items) {
       const group = classifyProduct(item.name);
-      const entry = groups.get(group) ?? { spent: 0, lines: 0, products: new Map() };
+      const entry: GroupEntry = groups.get(group) ?? { spent: 0, lines: 0, dates: [], products: new Map() };
       entry.spent += item.total;
       entry.lines += 1;
+      entry.dates.push(receipt.date);
       const key = productKey(receipt, item);
       const product = entry.products.get(key) ?? { name: item.name, spent: 0 };
       entry.products.set(key, { name: item.name, spent: product.spent + item.total });
@@ -58,6 +71,7 @@ export function getGroupBreakdown(receipts: HouseReceipt[]): GroupStat[] {
         spent: round2(entry.spent),
         share: total > 0 ? entry.spent / total : 0,
         lines: entry.lines,
+        months: getReceiptMonths(entry.dates),
         top: top ? { name: top.name, spent: round2(top.spent) } : null,
       },
     ];

@@ -67,9 +67,9 @@ describe("métricas das notas", () => {
   it("lista o que mais pesou, com o preço médio da unidade", () => {
     const { topItems } = getReceiptStats(house, "2026-12", 3);
     // O arroz do outro mercado é outro produto: não entra na soma.
-    expect(topItems[0]).toMatchObject({ name: "ARROZ 5KG", times: 3, quantity: 4, spent: 24 + 27 + 60 });
+    expect(topItems[0]).toMatchObject({ name: "ARROZ 5KG", times: 3, quantity: 4, spent: 24 + 27 + 60, months: ["2026-10", "2026-11", "2026-12"] });
     const meat = topItems.find((line) => line.name === "FILE");
-    expect(meat).toMatchObject({ unit: "KG", averagePrice: 20, quantity: 0.5 });
+    expect(meat).toMatchObject({ unit: "KG", averagePrice: 20, quantity: 0.5, months: ["2026-11"] });
     // O nome do mercado só aparece onde o mesmo produto se repete.
     expect(topItems.filter((line) => line.name === "ARROZ 5KG").map((line) => line.storeName)).toEqual([
       "MERCADO A",
@@ -99,7 +99,7 @@ describe("métricas das notas", () => {
     };
     const stats = getReceiptStats(branches, "2026-12", 1);
     expect(stats.stores).toEqual([
-      { key: "12345678", name: "MERCADO A", branches: 2, visits: 2, spent: 53, averageTicket: 26.5 },
+      { key: "12345678", name: "MERCADO A", branches: 2, visits: 2, spent: 53, averageTicket: 26.5, months: ["2026-12"] },
     ]);
     expect(stats.priceChanges[0]).toMatchObject({ from: { price: 25 }, to: { price: 28 } });
   });

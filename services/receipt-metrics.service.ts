@@ -8,6 +8,7 @@ import type { House, HouseReceipt, HousePurchase } from "@/types/house";
 import type { MonthKey } from "@/types/month";
 
 import { getInvoiceMonth } from "./house-summary.service";
+import { getReceiptMonths } from "./receipt-months.service";
 
 const MONEY_TOLERANCE = 0.005;
 /** Quantos itens e preços o cartão mostra: o resto é ruído numa nota de 40 linhas. */
@@ -72,6 +73,8 @@ export interface StoreStat {
   visits: number;
   spent: number;
   averageTicket: number;
+  /** As faturas das notas desse mercado. */
+  months: MonthKey[];
 }
 
 export interface ItemStat {
@@ -82,6 +85,8 @@ export interface ItemStat {
   unit: string;
   /** Em quantas notas apareceu. */
   times: number;
+  /** As faturas dessas notas. */
+  months: MonthKey[];
   quantity: number;
   spent: number;
   /** Quanto custou, em média, cada unidade (ou quilo). */
@@ -151,7 +156,7 @@ export function getPeriodReceipts(house: House, month: MonthKey, count: number):
 export function getReceiptStats(house: House, month: MonthKey, count: number): ReceiptStats {
   const receipts = getPeriodReceipts(house, month, count);
 
-  const stores = new Map<string, Omit<StoreStat, "branches"> & { cnpjs: Set<string> }>();
+  const stores = new Map<string, Omit<StoreStat, "branches" | "months"> & { cnpjs: Set<string>; dates: string[] }>();
   const products = new Map<string, Purchased>();
   let spent = 0;
   let itemLines = 0;
@@ -160,12 +165,13 @@ export function getReceiptStats(house: House, month: MonthKey, count: number): R
   for (const receipt of receipts) {
     spent += receipt.total;
     const key = storeKey(receipt);
-    const store = stores.get(key) ?? { key, name: receipt.storeName, visits: 0, spent: 0, averageTicket: 0, cnpjs: new Set() };
+    const store = stores.get(key) ?? { key, name: receipt.storeName, visits: 0, spent: 0, averageTicket: 0, cnpjs: new Set(), dates: [] };
     // As notas vêm em ordem de data: fica o nome da mais recente.
     store.name = receipt.storeName;
     store.visits += 1;
     store.spent += receipt.total;
     store.cnpjs.add(receipt.storeCnpj || receipt.storeName);
+    store.dates.push(receipt.date);
     stores.set(key, store);
 
     // Duas linhas do mesmo produto na mesma nota contam como uma ida. Vendido por quilo e por unidade são dois produtos: o
@@ -201,6 +207,7 @@ export function getReceiptStats(house: House, month: MonthKey, count: number): R
       storeName: product.storeName,
       unit: product.unit,
       times: product.visits.length,
+      months: getReceiptMonths(product.visits.map((visit) => visit.date)),
       quantity: Math.round(product.quantity * 1000) / 1000,
       spent: round2(product.spent),
       averagePrice: product.quantity > 0 ? round2(product.spent / product.quantity) : 0,
@@ -243,11 +250,12 @@ export function getReceiptStats(house: House, month: MonthKey, count: number): R
     itemLines,
     averageTicket: receipts.length > 0 ? round2(spent / receipts.length) : 0,
     stores: [...stores.values()]
-      .map(({ cnpjs, ...store }): StoreStat => ({
+      .map(({ cnpjs, dates, ...store }): StoreStat => ({
         ...store,
         branches: cnpjs.size,
         spent: round2(store.spent),
         averageTicket: round2(store.spent / store.visits),
+        months: getReceiptMonths(dates),
       }))
       .sort((a, b) => b.spent - a.spent),
     topItems,

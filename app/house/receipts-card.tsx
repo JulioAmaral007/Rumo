@@ -6,6 +6,7 @@ import { ScanLine } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { cn, formatCurrencyBRL } from "@/lib/utils";
 import type { ReceiptStats } from "@/services/receipt-metrics.service";
+import { formatReceiptMonths } from "@/services/receipt-months.service";
 
 interface ReceiptsCardProps {
   stats: ReceiptStats;
@@ -68,7 +69,8 @@ export const ReceiptsCard = memo(function ReceiptsCard({ stats, months, classNam
                   </span>
                   <span className="text-[12px] text-faint">
                     {item.storeName !== null && `${item.storeName} · `}
-                    {Math.round(item.share * 100)}% das notas · {item.times} {item.times === 1 ? "vez" : "vezes"} ·{" "}
+                    {Math.round(item.share * 100)}% das notas · {item.times} {item.times === 1 ? "vez" : "vezes"}, em{" "}
+                    {formatReceiptMonths(item.months)} ·{" "}
                     {formatQuantity(item.quantity)} {item.unit} · média {formatCurrencyBRL(item.averagePrice)}/{item.unit}
                   </span>
                 </li>
@@ -86,7 +88,8 @@ export const ReceiptsCard = memo(function ReceiptsCard({ stats, months, classNam
                   <span className="min-w-0">
                     <span className="block truncate text-ink">{store.name}</span>
                     <span className="text-[12px] text-faint">
-                      {store.visits} {store.visits === 1 ? "ida" : "idas"} · {formatCurrencyBRL(store.averageTicket)} por ida
+                      {store.visits} {store.visits === 1 ? "ida" : "idas"}, em {formatReceiptMonths(store.months)} ·{" "}
+                      {formatCurrencyBRL(store.averageTicket)} por ida
                       {store.branches > 1 && ` · ${store.branches} lojas da rede`}
                     </span>
                   </span>

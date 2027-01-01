@@ -6,6 +6,7 @@ import { Layers } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { cn, formatCurrencyBRL } from "@/lib/utils";
 import { PRODUCT_GROUP_LABELS } from "@/services/product-group.service";
+import { formatReceiptMonths } from "@/services/receipt-months.service";
 import type { GroupStat } from "@/services/receipt-products.service";
 
 import { GroupBar } from "./group-bar";
@@ -52,7 +53,7 @@ export const ProductTypesCard = memo(function ProductTypesCard({ groups, months,
                       </span>
                       {/* O produto que mais pesou fica em "Notas do mercado" ("O que mais pesa"): aqui, só o tipo. */}
                       <span className="block text-[12px] text-faint">
-                        {group.lines} {group.lines === 1 ? "item" : "itens"}
+                        {group.lines} {group.lines === 1 ? "item" : "itens"}, em {formatReceiptMonths(group.months)}
                       </span>
                     </span>
                   </span>
