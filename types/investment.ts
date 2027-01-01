@@ -7,6 +7,12 @@ export type Portfolio = z.infer<typeof portfolioSchema>;
 
 export type Investment = Portfolio["items"][number];
 
+/** Um valor guardado antes e depois de um depósito; `previous` é `null` quando ele nasce com o depósito. */
+export interface SavingsChange {
+  previous: Investment | null;
+  next: Investment;
+}
+
 /** Um valor guardado visto num mês. */
 export interface Position {
   investment: Investment;

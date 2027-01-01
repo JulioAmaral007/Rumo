@@ -1,6 +1,7 @@
 /**
- * A parte da casa nos gastos de quem está ligado a ela (`supabase/add-house-link.sql`). A casa mora em outra conta e só
- * é lida: a linha é calculada a cada leitura, nunca gravada, e por isso não entra no backup.
+ * A parte da casa nos gastos de quem está ligado a ela (`supabase/add-house-link.sql`). A casa mora em outra conta:
+ * a linha é calculada a cada leitura, nunca gravada, e por isso não entra no backup. Marcá-la como paga grava o "Já
+ * pagou" da pessoa na própria casa (`bill-payment.service.ts`).
  */
 import { dayMonthLabel, monthName, shiftMonth } from "@/lib/month";
 import type { Expense, FixedExpense } from "@/types/expense";
@@ -9,7 +10,7 @@ import type { MonthKey } from "@/types/month";
 
 import { getHouseMonth, getInvoiceCycle, getInvoiceMonth } from "./house-summary.service";
 
-const HOUSE_SHARE_ID = "house-share";
+export const HOUSE_SHARE_ID = "house-share";
 const HOUSE_SHARE_NAME = "Contas de casa";
 
 export function isHouseShare(expense: Expense): boolean {

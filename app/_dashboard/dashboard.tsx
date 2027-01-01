@@ -5,6 +5,7 @@ import { flushSync } from "react-dom";
 
 import { usePageChrome, type PageChrome } from "@/components/layout/page-chrome";
 import { LATE_TABLET_BOARD_CLASS, getBoardStyle } from "@/lib/board";
+import { canOpenHouse } from "@/lib/house-access";
 import { shiftMonth, todayDateValue } from "@/lib/month";
 import { EMPTY_PAY_CYCLE } from "@/schemas/pay-cycle.schema";
 import * as chartService from "@/services/chart.service";
@@ -90,6 +91,7 @@ export function Dashboard() {
       hours: incomeService.getCycleHours(earnings.days, income.hoursPerDay),
       summary,
       houseNote: houseShareService.describeHouseShare(linkedHouse, month, todayDate),
+      canPayHouse: canOpenHouse(linkedHouse),
       balance,
       earnings,
       reserve,
@@ -176,6 +178,7 @@ export function Dashboard() {
           <Bills
             summary={data.summary}
             houseNote={data.houseNote}
+            canPayHouse={data.canPayHouse}
             installmentsLeft={data.insights.openTotal}
             balance={data.balance}
             surplus={data.surplus}

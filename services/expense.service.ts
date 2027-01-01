@@ -10,6 +10,7 @@ import type {
   MonthSummary,
   Occurrence,
 } from "@/types/expense";
+import type { SavingsChange } from "@/types/investment";
 import type { MonthKey } from "@/types/month";
 
 import { amountInMonth, changeAmount } from "./schedule.service";
@@ -215,13 +216,14 @@ function withPaid(expense: Expense, month: MonthKey, paid: boolean): Expense {
   return { ...expense, paidMonths: paid ? [...others, month] : others };
 }
 
-export async function setPaid(id: string, month: MonthKey, paid: boolean): Promise<void> {
-  await expenseRepository.updateExpense(id, (expense) => withPaid(expense, month, paid));
-}
-
-/** Marca (ou desmarca) várias contas do mês de uma vez. */
-export async function setAllPaid(ids: readonly string[], month: MonthKey, paid: boolean): Promise<void> {
-  await expenseRepository.updateExpenses(ids, (expense) => withPaid(expense, month, paid));
+/** Marca (ou desmarca) contas do mês de uma vez, com o depósito na reserva que isso fizer (`bill-payment.service.ts`). */
+export async function setAllPaid(
+  ids: readonly string[],
+  month: MonthKey,
+  paid: boolean,
+  savings: SavingsChange | null = null
+): Promise<void> {
+  await expenseRepository.updateExpenses(ids, (expense) => withPaid(expense, month, paid), savings);
 }
 
 function findExpense(id: string): Expense {

@@ -4,8 +4,18 @@ import { round2 } from "@/lib/utils";
 import * as investmentRepository from "@/repositories/investment.repository";
 import type { InvestmentInput, YieldSettingsInput } from "@/schemas/investment.schema";
 import type { Income } from "@/types/income";
-import type { Investment, Portfolio, PortfolioSummary, Position, WorkEquivalent, YieldPoint } from "@/types/investment";
+import type {
+  Investment,
+  Portfolio,
+  PortfolioSummary,
+  Position,
+  SavingsChange,
+  WorkEquivalent,
+  YieldPoint,
+} from "@/types/investment";
 import type { MonthKey } from "@/types/month";
+
+import { isReserveName } from "./reserve-expense.service";
 
 /** O CDI é anunciado ao ano, em dias úteis; um mês tem 21 deles em média. */
 const BUSINESS_DAYS_PER_YEAR = 252;
@@ -129,6 +139,27 @@ export function getWorkEquivalent(
     netYield: measure(amounts.netYield),
     dividends: measure(amounts.dividends),
   };
+}
+
+/**
+ * O guardado depois de um depósito no mês (ou, negativo, de desfazê-lo): soma sobre a estimativa do mês e sobre os valores
+ * já informados para depois dele, que senão apagariam o depósito. Vai para o item chamado "Reserva" ou, sem ele, para o
+ * primeiro; sem nenhum, o depósito cria um. `null` quando não há o que desfazer.
+ */
+export function getDepositChange(portfolio: Portfolio, amount: number, month: MonthKey): SavingsChange | null {
+  const previous = portfolio.items.find((item) => isReserveName(item.name)) ?? portfolio.items[0] ?? null;
+  if (!previous) {
+    if (amount <= 0) return null;
+    return { previous, next: { id: crypto.randomUUID(), name: "Reserva", balances: { [month]: amount } } };
+  }
+
+  const add = (value: number) => Math.max(0, round2(value + amount));
+  const current = getPosition(previous, month, getMonthlyRate(portfolio))?.balance ?? 0;
+  const balances = { ...previous.balances, [month]: add(current) };
+  for (const [key, value] of Object.entries(previous.balances)) {
+    if (key > month) balances[key] = add(value);
+  }
+  return { previous, next: { ...previous, balances } };
 }
 
 function findInvestment(id: string): Investment {

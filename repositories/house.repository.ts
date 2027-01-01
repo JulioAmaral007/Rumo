@@ -9,6 +9,7 @@ import type {
   HousePurchase,
   HouseReceipt,
   HouseRules,
+  LinkedHouse,
 } from "@/types/house";
 
 import * as database from "./database";
@@ -17,6 +18,11 @@ import { dataStore } from "./data-store";
 /** A casa que está na tela: a da conta ligada, quando há uma. */
 export function readHouse(): House {
   return getActiveHouse(dataStore.getData());
+}
+
+/** A casa ligada a esta conta pessoal; `null` sem vínculo. */
+export function readLinkedHouse(): LinkedHouse | null {
+  return dataStore.getData().linkedHouse;
 }
 
 /** Só a casa da própria conta: é a que vai no backup. */

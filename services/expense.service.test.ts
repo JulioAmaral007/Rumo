@@ -24,7 +24,6 @@ import {
   getForecast,
   getOpenInstallmentsTotal,
   setAllPaid,
-  setPaid,
   sortByAmount,
   stopExpense,
   summarizeMonth,
@@ -162,7 +161,7 @@ describe("compra parcelada", () => {
 
   it("soma o que falta de hoje em diante, sem as pagas", async () => {
     expect(getOpenInstallmentsTotal(readAllExpenses(), "2026-11")).toBe(99.99);
-    await setPaid(only().id, "2026-11", true);
+    await setAllPaid([only().id], "2026-11", true);
     expect(getOpenInstallmentsTotal(readAllExpenses(), "2026-11")).toBe(66.66);
   });
 
@@ -225,7 +224,7 @@ describe("gastos avulsos", () => {
   it("pode ser editado, pago, removido e restaurado", async () => {
     await create();
     await editExpense(only().id, { kind: "single", month: "2026-11", name: "Farmácia", amount: 50 });
-    await setPaid(only().id, "2026-11", true);
+    await setAllPaid([only().id], "2026-11", true);
     expect(summarizeMonth(readAllExpenses(), "2026-11")).toMatchObject({ total: 50, paidTotal: 50 });
     const snapshot = await stopExpense(only().id, "2026-11");
     expect(totalIn("2026-11")).toBe(0);

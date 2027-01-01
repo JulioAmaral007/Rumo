@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Pencil, X } from "lucide-react";
+import { LifeBuoy, Pencil, X } from "lucide-react";
 import { toast } from "sonner";
 
 import { setPaidAction, stopExpenseAction, undoRemovalAction } from "@/actions/expense.actions";
@@ -9,9 +9,12 @@ import { ToggleCheck } from "@/components/ui/toggle-check";
 import { monthLabel, monthShortLabel } from "@/lib/month";
 import { cn, formatCurrencyBRL } from "@/lib/utils";
 import * as expenseService from "@/services/expense.service";
+import { isReserveExpense } from "@/services/reserve-expense.service";
 import type { Occurrence } from "@/types/expense";
 
+import { describeDeposit } from "./describe-deposit";
 import { ExpenseSheet } from "./expense-sheet";
+import { IconCheck } from "./icon-check";
 import { AMOUNT_COLUMN_CLASS, RowActions } from "./row-actions";
 import { showRemovalToast } from "./removal-toast";
 
@@ -46,10 +49,12 @@ export function BillRow({ occurrence }: { occurrence: Occurrence }) {
   const { expense, month, amount, paid } = occurrence;
   const [isEditing, setIsEditing] = useState(false);
   const isFirstMonth = month === expense.startMonth;
+  const isReserve = isReserveExpense(expense);
 
   async function handleTogglePaid() {
-    const result = await setPaidAction(expense.id, month, !paid);
+    const result = await setPaidAction([expense.id], month, !paid);
     if (result.error) toast.error(result.error);
+    else if (result.deposited) toast.success(describeDeposit(result.deposited));
   }
 
   async function handleRemove() {
@@ -70,7 +75,11 @@ export function BillRow({ occurrence }: { occurrence: Occurrence }) {
     <li className="group animate-fade border-t border-line">
       <div className="relative flex min-h-11 items-center gap-3">
         <span className="flex w-[26px] flex-none justify-center">
-          <ToggleCheck checked={paid} onClick={handleTogglePaid} aria-label={`${expense.name}: pago`} />
+          {isReserve ? (
+            <IconCheck icon={LifeBuoy} checked={paid} onClick={handleTogglePaid} aria-label={`${expense.name}: guardada`} />
+          ) : (
+            <ToggleCheck checked={paid} onClick={handleTogglePaid} aria-label={`${expense.name}: pago`} />
+          )}
         </span>
         <button
           type="button"
@@ -78,8 +87,11 @@ export function BillRow({ occurrence }: { occurrence: Occurrence }) {
           title="Editar"
           className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-md py-1.5 text-left"
         >
-          <span className={cn("min-w-0 flex-1 text-[15px] font-medium break-words [@media(hover:hover)]:@md:mr-16", paid ? "text-faint" : "text-ink")}>
-            {expense.name}
+          <span className="flex min-w-0 flex-1 flex-col [@media(hover:hover)]:@md:mr-16">
+            <span className={cn("text-[15px] font-medium break-words", paid ? "text-faint" : "text-ink")}>{expense.name}</span>
+            {isReserve && (
+              <span className="text-[13px] text-muted">{paid ? "Guardada neste mês" : "Ao marcar, entra no saldo da reserva"}</span>
+            )}
           </span>
           <span className={cn("money text-[15px] font-semibold", AMOUNT_COLUMN_CLASS, paid ? "text-faint" : "text-ink")}>
             {formatCurrencyBRL(amount)}

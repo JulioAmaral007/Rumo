@@ -21,6 +21,8 @@ interface BillsCardProps {
   summary: MonthSummary;
   /** De onde vem o valor da parte da casa no mês; `null` sem uma casa ligada. */
   houseNote: string | null;
+  /** A parte da casa pode ser marcada como paga daqui. */
+  canPayHouse: boolean;
   /** Tudo o que falta pagar em parcelas, do mês escolhido até a última, sem as já marcadas como pagas. */
   installmentsLeft: number;
   /** O salário do mês (o já ganho ou o previsto) contra os gastos; a sobra da barra sai dele. */
@@ -64,7 +66,8 @@ function describeWeight(summary: MonthSummary, income: number | null): string {
  * contas se marcam como pagas aqui.
  */
 export function BillsCard(props: BillsCardProps) {
-  const { summary, houseNote, installmentsLeft, balance, surplus, onAddExpense, isFirstUse, className } = props;
+  const { summary, houseNote, canPayHouse, installmentsLeft, balance, surplus } = props;
+  const { onAddExpense, isFirstUse, className } = props;
   const occurrences = [...summary.fixed, ...summary.installments, ...summary.singles];
   const isEmpty = occurrences.length === 0;
   const paid = occurrences.filter((occurrence) => occurrence.paid).length;
@@ -101,7 +104,7 @@ export function BillsCard(props: BillsCardProps) {
                     : "Tudo pago"}
                 </span>
               </div>
-              <MarkAllPaid month={summary.month} occurrences={occurrences} />
+              <MarkAllPaid month={summary.month} occurrences={occurrences} canPayHouse={canPayHouse} />
             </div>
           )
         }
@@ -133,6 +136,7 @@ export function BillsCard(props: BillsCardProps) {
               total={summary.fixedTotal}
               occurrences={summary.fixed}
               houseNote={houseNote}
+              canPayHouse={canPayHouse}
             />
             {hasMiddleColumn && (
               <div className="flex min-w-0 flex-col gap-5">

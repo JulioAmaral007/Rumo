@@ -14,12 +14,15 @@ interface BillGroupProps {
   occurrences: Occurrence[];
   /** De onde vem o valor da parte da casa, se ela estiver na lista. */
   houseNote?: string | null;
+  /** A parte da casa pode ser marcada como paga daqui. */
+  canPayHouse?: boolean;
   /** Uma soma além da do mês, ao pé da lista. Com ela o grupo aparece mesmo sem conta no mês. */
   footer?: { label: string; value: number } | null;
 }
 
 /** Um tipo de gasto com o subtotal e as contas do mês, da maior para a menor. As linhas seguem a largura da coluna. */
-export function BillGroup({ title, dotClassName, total, occurrences, houseNote = null, footer = null }: BillGroupProps) {
+export function BillGroup(props: BillGroupProps) {
+  const { title, dotClassName, total, occurrences, houseNote = null, canPayHouse = false, footer = null } = props;
   if (occurrences.length === 0 && !footer) return null;
 
   return (
@@ -36,7 +39,7 @@ export function BillGroup({ title, dotClassName, total, occurrences, houseNote =
       <ul>
         {sortByAmount(occurrences, "desc").map((occurrence) =>
           isHouseShare(occurrence.expense) ? (
-            <HouseShareRow key={occurrence.expense.id} occurrence={occurrence} note={houseNote} />
+            <HouseShareRow key={occurrence.expense.id} occurrence={occurrence} note={houseNote} canPay={canPayHouse} />
           ) : (
             <BillRow key={occurrence.expense.id} occurrence={occurrence} />
           )
