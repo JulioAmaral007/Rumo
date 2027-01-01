@@ -4,7 +4,6 @@ import { useState } from "react";
 import { CalendarOff } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { dayLabel } from "@/lib/month";
 import { formatCurrencyBRL } from "@/lib/utils";
 import type { EarningDay } from "@/types/income";
 
@@ -40,9 +39,8 @@ export function FutureDay({ day, today, onPlanTimeOff }: FutureDayProps) {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-1.5">
-        <p className="text-[15px] font-medium text-ink">{dayLabel(date)}</p>
-        <h2 className="flex items-start gap-2.5 text-[24px] leading-[1.05] font-bold tracking-[-0.035em] text-ink sm:text-[28px]">
-          <CalendarOff className="mt-[0.08em] h-6 w-6 flex-none" strokeWidth={2} aria-hidden />
+        <h2 className="flex items-start gap-2.5 text-[19px] leading-[1.15] font-bold tracking-[-0.025em] text-ink sm:text-[21px]">
+          <CalendarOff className="mt-[0.06em] h-5 w-5 flex-none" strokeWidth={2} aria-hidden />
           <span className="min-w-0 text-balance">{isTimeOff ? "Folga marcada" : "Vai folgar nesse dia?"}</span>
         </h2>
         <p aria-live="polite" className="text-[14px] text-ink">

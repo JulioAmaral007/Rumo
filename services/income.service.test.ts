@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { Income } from "@/types/income";
 
 import { EMPTY_PAY_CYCLE } from "@/schemas/pay-cycle.schema";
-import { getCatchUp, getCoverage, getCycleEarnings, getCycleHours, getRecovery } from "./income.service";
+import { getCatchUp, getCycleEarnings, getCycleHours, getRecovery } from "./income.service";
 
 const TODAY = "2026-12-08";
 const WORK = { hourlyRate: 24, hoursPerDay: 8, payCycle: EMPTY_PAY_CYCLE };
@@ -49,24 +49,6 @@ describe("recuperação dos dias abaixo do normal", () => {
       recovered: 100,
       surplus: 0,
     });
-  });
-});
-
-describe("quando o salário cobre as contas", () => {
-  const earnings = getCycleEarnings({ ...WORK, daily: { "2026-11-26": 192 }, hours: {} }, "2026-12", TODAY);
-
-  it("conta os dias úteis em aberto que pagam o que falta", () => {
-    const coverage = getCoverage(earnings, 600);
-    expect(coverage).toMatchObject({ missing: 408, coveredOn: null, loggedDays: 1, daysToCover: 3 });
-    expect(coverage.expectedOn).toBe("2026-12-01");
-  });
-
-  it("não pede dia nenhum quando o lançado já cobre", () => {
-    expect(getCoverage(earnings, 100)).toMatchObject({ missing: 0, coveredOn: "2026-11-26", daysToCover: 0 });
-  });
-
-  it("diz que o ciclo não basta quando falta mais do que os dias rendem", () => {
-    expect(getCoverage(earnings, 1_000_000)).toMatchObject({ daysToCover: null, expectedOn: null });
   });
 });
 

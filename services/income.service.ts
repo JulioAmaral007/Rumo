@@ -8,7 +8,6 @@ import type {
   CatchUp,
   CycleEarnings,
   CycleHours,
-  Coverage,
   CycleRecovery,
   DayEntry,
   EarningDay,
@@ -190,28 +189,6 @@ export function getCatchUp(
   // flutuante, que viraria um minuto a mais.
   const extraMinutes = Math.ceil(round2((missing / hourlyRate) * 60) / remaining);
   return { days: remaining, minutesPerDay: Math.round(hoursPerDay * 60) + extraMinutes };
-}
-
-/**
- * Quando o salário alcança os gastos do mês e quantos dias de trabalho isso ainda pede. `coveredOn` é o dia em que o
- * já lançado cobriu; `expectedOn`, o dia em que o previsto cobre. Os dias que faltam são contados sobre os dias úteis
- * ainda sem lançamento, cada um na jornada combinada (o mesmo que o previsto faz).
- */
-export function getCoverage(earnings: CycleEarnings, expenses: number): Coverage {
-  const missing = round2(Math.max(0, expenses - earnings.total));
-  const coveredOn = expenses > 0 ? (earnings.days.find((day) => day.accumulated >= expenses)?.date ?? null) : null;
-  const expectedOn = expenses > 0 ? (earnings.days.find((day) => day.projected >= expenses)?.date ?? null) : null;
-  const open = earnings.days.filter((day) => day.amount === null && day.planned > 0);
-  const loggedDays = earnings.days.filter((day) => day.amount !== null && day.planned > 0).length;
-
-  let daysToCover: number | null = missing > 0 ? null : 0;
-  let sum = 0;
-  for (let index = 0; daysToCover === null && index < open.length; index++) {
-    sum = round2(sum + open[index].planned);
-    if (sum >= missing) daysToCover = index + 1;
-  }
-
-  return { missing, coveredOn, expectedOn, loggedDays, openDays: open.length, daysToCover };
 }
 
 /**

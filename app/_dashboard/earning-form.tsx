@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Clock } from "lucide-react";
 import { toast } from "sonner";
 
@@ -12,12 +12,11 @@ import {
 import { confirmAction } from "@/components/ui/confirm-dialog";
 import { Input } from "@/components/ui/input";
 import { MAX_DAY_MINUTES, formatHours, parseHoursInput } from "@/lib/hours";
-import { dayLabel, dayMonthLabel, monthName } from "@/lib/month";
+import { dayMonthLabel, monthName } from "@/lib/month";
 import { formatCurrencyBRL, round2 } from "@/lib/utils";
 import * as incomeService from "@/services/income.service";
 import type { CycleEarnings, EarningDay, WorkedHours } from "@/types/income";
 
-import { setDraftHours } from "./draft-hours";
 import { WorkTimer } from "./work-timer";
 
 const FORM_ID = "earning-form";
@@ -84,7 +83,7 @@ interface EarningFormProps {
 }
 
 /**
- * O lançamento do dia escolhido (hoje, a menos que se escolha outro na faixa de dias): as horas da manhã e da tarde, e o
+ * O lançamento do dia escolhido (hoje, a menos que se escolha outro na data acima): as horas da manhã e da tarde, e o
  * valor é calculado. Fica sobre o cartão lima.
  */
 export function EarningForm({ day, today, earnings, hourlyRate, hoursPerDay }: EarningFormProps) {
@@ -100,16 +99,6 @@ export function EarningForm({ day, today, earnings, hourlyRate, hoursPerDay }: E
       ? { morning: morningMinutes, afternoon: afternoonMinutes }
       : null;
   const typedTotal = typed ? typed.morning + typed.afternoon : 0;
-  // Horas ainda não salvas aparecem já na casa do dia no calendário (só quando diferem do que está gravado).
-  const savedMorning = day.hours?.morning ?? 0;
-  const savedAfternoon = day.hours?.afternoon ?? 0;
-  const draftMorning = typed?.morning ?? null;
-  const draftAfternoon = typed?.afternoon ?? null;
-  useEffect(() => {
-    const differs = draftMorning !== null && draftAfternoon !== null && (draftMorning !== savedMorning || draftAfternoon !== savedAfternoon);
-    setDraftHours(differs ? { date, hours: { morning: draftMorning, afternoon: draftAfternoon } } : null);
-  }, [date, draftMorning, draftAfternoon, savedMorning, savedAfternoon]);
-  useEffect(() => () => setDraftHours(null), []);
   const normalDay = incomeService.getNormalDayHours(hoursPerDay);
   // O cronômetro conta um período por vez: a manhã até ela ter horas, depois a tarde, que continua do tempo da manhã.
   // A meta é a metade da jornada combinada de manhã (4h numa de 8h) e a jornada inteira à tarde.
@@ -240,17 +229,16 @@ export function EarningForm({ day, today, earnings, hourlyRate, hoursPerDay }: E
       className="flex scroll-mb-24 flex-col gap-3.5 sm:scroll-mb-4"
     >
       <div className="flex flex-col gap-1.5">
-        <div className="flex items-center justify-between gap-3">
-          <p className="text-[15px] font-medium text-ink">{dayLabel(date)}</p>
-          {links}
-        </div>
-        <h2 className="flex items-start gap-2.5 text-[24px] leading-[1.05] font-bold tracking-[-0.035em] text-ink sm:text-[28px]">
-          <Clock className="mt-[0.08em] h-6 w-6 flex-none" strokeWidth={2} aria-hidden />
+        <h2 className="flex items-start gap-2.5 text-[19px] leading-[1.15] font-bold tracking-[-0.025em] text-ink sm:text-[21px]">
+          <Clock className="mt-[0.06em] h-5 w-5 flex-none" strokeWidth={2} aria-hidden />
           <span className="min-w-0 text-balance">{date === today ? "Como foi o trabalho hoje?" : "Como foi o trabalho nesse dia?"}</span>
         </h2>
-        <p aria-live="polite" className="text-[13px] text-muted">
-          {describeDay()}
-        </p>
+        <div className="flex flex-wrap items-center justify-between gap-x-4">
+          <p aria-live="polite" className="text-[13px] text-muted">
+            {describeDay()}
+          </p>
+          {links}
+        </div>
       </div>
 
       <div className="flex flex-col gap-2">
