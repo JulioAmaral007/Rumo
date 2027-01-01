@@ -102,7 +102,7 @@ export const PurchasesCard = memo(function PurchasesCard({ month, items, cards, 
                 )}
               </ul>
               <p className="mt-1.5 text-[12.5px] text-muted">
-                Toque no check para mudar a cor: verde é o cartão de {people[1]}, rosa o de {people[0]}.
+                Toque no check para mudar a cor: azul é o cartão de {people[1]}, rosa o de {people[0]}.
               </p>
             </div>
           </>
@@ -116,7 +116,7 @@ export const PurchasesCard = memo(function PurchasesCard({ month, items, cards, 
             const hasHeading = purchase.date !== filtered[index - 1]?.purchase.date;
             const count = purchase.installments > 1 ? `${number}/${purchase.installments}` : "";
             const { card, text } = splitCardNote(purchase.note);
-            // Sem marca, vale o verde (a segunda pessoa).
+            // Sem marca, vale o azul (a segunda pessoa).
             const holder = people[card ?? 1];
             const note = [text, count].filter(Boolean).join(" · ");
             const { label, dot } = CATEGORY_META[purchase.category];
@@ -131,7 +131,7 @@ export const PurchasesCard = memo(function PurchasesCard({ month, items, cards, 
                 <div className="flex items-center gap-3 border-t border-line">
                   <ToggleCheck
                     checked={isChecked}
-                    checkedClassName={card === 0 ? "border-transparent bg-partner" : undefined}
+                    checkedClassName={cn("border-transparent", PERSON_COLORS[card ?? 1])}
                     onClick={() => void toggle(purchase.id)}
                     aria-label={`Conferida na fatura: ${label}, ${formatCurrencyBRL(purchase.amount)}${isChecked ? `, cartão de ${holder}` : ""}`}
                   />

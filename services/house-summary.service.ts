@@ -73,7 +73,7 @@ export interface CardTotals {
 
 /**
  * Quanto da fatura caiu em cada um dos dois cartões, pela cor do check (a marca vai na descrição, `lib/house-card.ts`).
- * Conferida sem marca é do cartão verde, da segunda pessoa, como o check a desenha.
+ * Conferida sem marca é do cartão azul, da segunda pessoa, como o check a desenha.
  */
 export function getCardTotals(items: InvoiceItem[]): CardTotals {
   const byCard: [number, number] = [0, 0];

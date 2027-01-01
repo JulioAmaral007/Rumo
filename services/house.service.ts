@@ -79,7 +79,7 @@ export async function stopBill(id: string, month: MonthKey): Promise<void> {
 
 /**
  * Compra nova. De quem é o cartão é a cor do check, como o toque nele faz (`cyclePurchaseCheck`): marcado na fatura da
- * compra, sem marca na descrição é a segunda pessoa (verde) e com `[0]` a primeira (rosa). Sem escolha, fica vazio.
+ * compra, sem marca na descrição é a segunda pessoa (azul) e com `[0]` a primeira (rosa). Sem escolha, fica vazio.
  */
 export async function addPurchase({ card, ...input }: AddPurchaseInput): Promise<void> {
   await houseRepository.savePurchase({
@@ -94,7 +94,7 @@ export async function updatePurchase(id: string, input: NewPurchaseInput): Promi
   await houseRepository.savePurchase({ ...findPurchase(id), ...input });
 }
 
-/** Um toque no check: vazio → verde → rosa (o outro cartão) → vazio. */
+/** Um toque no check: vazio → azul → rosa (o outro cartão) → vazio. */
 export async function cyclePurchaseCheck(id: string, month: MonthKey): Promise<void> {
   const purchase = findPurchase(id);
   const { card, text } = splitCardNote(purchase.note);
@@ -159,7 +159,7 @@ export async function addReceipt({ receipt, category, purchaseId, card }: NewRec
     category,
     amount: receipt.total,
     // De quem é o cartão é a cor do check, como o toque nele faz (`cyclePurchaseCheck`): marcado na fatura da compra,
-    // sem marca na descrição é a segunda pessoa (verde) e com `[0]` a primeira (rosa). Sem escolha, fica vazio.
+    // sem marca na descrição é a segunda pessoa (azul) e com `[0]` a primeira (rosa). Sem escolha, fica vazio.
     note: card === 0 ? joinCardNote(0, storeName) : storeName,
     installments: 1,
     checkedMonths: card === null ? [] : [getInvoiceMonth(receipt.date)],

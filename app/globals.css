@@ -58,8 +58,10 @@
   --single: #6c7bd0;
   /* Casa: a carne no cartão da casa. */
   --meat: #d9705a;
-  /* Casa: a cor da primeira pessoa (a segunda é o lima). */
+  /* Casa: a cor da primeira pessoa. */
   --partner: #e58fc4;
+  /* A segunda pessoa da casa: azul, para não se confundir com o verde do app. */
+  --partner-second: #3d9bf0;
 
   --slice-1: #14806f;
   --slice-2: #4dba8c;
@@ -227,6 +229,7 @@
     --single: #9aa6f0;
     --meat: #e8907a;
     --partner: #f2a6d3;
+    --partner-second: #74bcff;
 
     --good: #b6ee72;
     --bad: #f5af6c;
@@ -373,6 +376,7 @@
   --single: #9aa6f0;
   --meat: #e8907a;
   --partner: #f2a6d3;
+  --partner-second: #74bcff;
 
   --good: #b6ee72;
   --bad: #f5af6c;
@@ -496,6 +500,7 @@
   --color-single: var(--single);
   --color-meat: var(--meat);
   --color-partner: var(--partner);
+  --color-partner-second: var(--partner-second);
   --color-slice-1: var(--slice-1);
   --color-slice-2: var(--slice-2);
   --color-slice-3: var(--slice-3);

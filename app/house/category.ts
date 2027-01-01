@@ -13,5 +13,5 @@ export const CATEGORY_META: Record<PurchaseCategory, { label: string; plural: st
   other: { label: "Outros", plural: "Outros", dot: "bg-slice-6", icon: Ellipsis, tone: "text-slice-6" },
 };
 
-/** As cores das duas pessoas em toda a casa, na ordem de `settings.people`: Thais rosa, Julio verde (pedido do dono). */
-export const PERSON_COLORS = ["bg-partner", "bg-lime"] as const;
+/** As cores das duas pessoas em toda a casa, na ordem de `settings.people`: Thais rosa, Julio azul (pedido do dono). */
+export const PERSON_COLORS = ["bg-partner", "bg-partner-second"] as const;

@@ -94,7 +94,7 @@ describe("cartão da casa", () => {
     const list = [
       purchase("rosa", "2026-12-02", 100, { note: "[0] padaria", checkedMonths: ["2026-12"] }),
       purchase("verde", "2026-12-03", 50.5, { note: "[1]", checkedMonths: ["2026-12"] }),
-      // Conferida sem marca: o check desenha verde, então é do cartão da segunda pessoa.
+      // Conferida sem marca: o check desenha azul, então é do cartão da segunda pessoa.
       purchase("sem-marca", "2026-12-04", 20, { checkedMonths: ["2026-12"] }),
       purchase("aberta", "2026-12-05", 30),
       purchase("parcela", "2026-11-28", 12, { category: "installment", installments: 3, note: "[0] tv", checkedMonths: ["2026-12"] }),

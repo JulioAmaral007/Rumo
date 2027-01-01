@@ -19,7 +19,7 @@ interface CardChoiceProps {
 }
 
 /**
- * De quem é o cartão da compra nova: a mesma cor do check da lista de compras (Thais rosa, Julio verde). Opcional:
+ * De quem é o cartão da compra nova: a mesma cor do check da lista de compras (Thais rosa, Julio azul). Opcional:
  * sem escolha o check fica vazio, e um toque de novo na escolhida desfaz.
  */
 export function CardChoice({ people, value, onChange, idPrefix, hasHint = false, isOnLime = false }: CardChoiceProps) {
@@ -47,7 +47,7 @@ export function CardChoice({ people, value, onChange, idPrefix, hasHint = false,
                   : cn("text-ink", isChosen ? "bg-lime-soft ring-2 ring-ink" : "bg-surface ring-1 ring-line hover:bg-raised")
               )}
             >
-              {/* O contorno separa o ponto verde do fundo lima. */}
+              {/* O contorno separa o ponto do fundo lima. */}
               <span aria-hidden className={cn("h-3 w-3 flex-none rounded-full ring-1", isOnLime && isChosen ? "ring-on-ink" : "ring-ink/45", PERSON_COLORS[holder])} />
               {name}
             </button>
