@@ -134,6 +134,17 @@ describe("getFreedomLadder", () => {
     expect(steps[0].time).toEqual({ kind: "reached" });
   });
 
+  it("termina na renda desejada, que não soma às contas", () => {
+    const steps = getFreedomLadder({ ...base, netWorth: 0, goal: 5000 });
+    expect(steps.map((step) => step.isGoal)).toEqual([false, false, false, true]);
+    expect(steps[3].target).toBe(1_500_000);
+  });
+
+  it("não cria o degrau da meta quando as contas já passam dela", () => {
+    const steps = getFreedomLadder({ ...base, netWorth: 0, goal: 2000 });
+    expect(steps.some((step) => step.isGoal)).toBe(false);
+  });
+
   it("ignora contas sem valor", () => {
     const steps = getFreedomLadder({
       ...base,

@@ -13,6 +13,10 @@ export const WITHDRAWAL_RATES = [0.04, 0.05, 0.06] as const;
 export type WithdrawalRate = (typeof WITHDRAWAL_RATES)[number];
 export const DEFAULT_WITHDRAWAL_RATE: WithdrawalRate = 0.04;
 
+/** A renda por mês que o dono quer alcançar, em reais de hoje: o destino da estrada (pedido do dono, 2027-01-01). */
+export const MONTHLY_INCOME_GOAL = 5000;
+const INCOME_GOAL_ID = "income-goal";
+
 export interface FinancialFreedomInput {
   /** O gasto mensal que o rendimento deve pagar (conforme o nível escolhido). */
   monthly: number;
@@ -124,6 +128,8 @@ export interface FreedomBill {
 
 /** Um degrau da escada: a meta somando esta conta às menores. */
 export interface FreedomStep extends FreedomBill {
+  /** É a renda desejada, o fim da estrada: não é uma conta e não soma às anteriores. */
+  isGoal: boolean;
   /** Patrimônio que paga esta conta e todas as menores só com o rendimento. */
   target: number;
   isReached: boolean;
@@ -137,6 +143,7 @@ export interface FreedomStep extends FreedomBill {
 /**
  * A meta quebrada conta por conta, das menores às maiores: cada degrau soma a conta às de baixo, então dá para ver
  * quais já estão cobertas pelo rendimento e quanto falta para a próxima. Contas sem valor ficam de fora.
+ * Com `goal` maior que a soma das contas, o último degrau é a renda desejada.
  */
 export function getFreedomLadder(input: {
   bills: FreedomBill[];
@@ -144,24 +151,30 @@ export function getFreedomLadder(input: {
   rate: number;
   monthlyContribution: number;
   realReturn: number;
+  goal?: number;
 }): FreedomStep[] {
-  const { rate, monthlyContribution, realReturn } = input;
+  const { rate, monthlyContribution, realReturn, goal = 0 } = input;
   if (rate <= 0) return [];
   const netWorth = Math.max(input.netWorth, 0);
   const bills = input.bills
     .filter((bill) => bill.monthly > 0)
     .sort((a, b) => a.monthly - b.monthly || a.name.localeCompare(b.name, "pt-BR"));
 
+  const billTotal = round2(bills.reduce((sum, bill) => sum + bill.monthly, 0));
+  const stops = goal > billTotal ? [...bills, { id: INCOME_GOAL_ID, name: "Sua meta", monthly: goal }] : bills;
+
   let running = 0;
   let hasCurrent = false;
-  return bills.map((bill) => {
-    running += bill.monthly;
+  return stops.map((bill) => {
+    const isGoal = bill.id === INCOME_GOAL_ID;
+    running = isGoal ? bill.monthly : running + bill.monthly;
     const target = round2((running * 12) / rate);
     const isReached = netWorth >= target;
     const isCurrent = !isReached && !hasCurrent;
     if (isCurrent) hasCurrent = true;
     return {
       ...bill,
+      isGoal,
       target,
       isReached,
       isCurrent,

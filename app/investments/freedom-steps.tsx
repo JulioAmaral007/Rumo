@@ -21,7 +21,8 @@ interface FreedomStepsProps {
 /** As paradas da estrada em texto, da menor conta à maior: cada uma soma às anteriores. */
 export function FreedomSteps({ steps, month, heaviestId }: FreedomStepsProps) {
   const [showAll, setShowAll] = useState(false);
-  // Recolhida, a última fica: é ela que diz quando a renda paga tudo.
+  const billCount = steps.filter((step) => !step.isGoal).length;
+  // Recolhida, a última fica: é ela que diz quando a renda chega ao fim.
   const isFolded = !showAll && steps.length > VISIBLE_STEPS;
   const visible = isFolded ? [...steps.slice(0, VISIBLE_STEPS - 1), ...steps.slice(-1)] : steps;
   return (
@@ -54,7 +55,7 @@ export function FreedomSteps({ steps, month, heaviestId }: FreedomStepsProps) {
           onClick={() => setShowAll((value) => !value)}
           className="min-h-11 cursor-pointer text-[13px] font-semibold text-ink underline underline-offset-4"
         >
-          {showAll ? "Ver menos" : `Ver todas as ${steps.length} contas`}
+          {showAll ? "Ver menos" : `Ver todas as ${billCount} contas`}
         </button>
       )}
     </div>

@@ -8,6 +8,7 @@ import { createLabelPlacer, placeAllLabels, type LabelSide } from "@/lib/scenery
 import { MAX_YEARS_TO_GOAL, type FreedomStep } from "@/services/financial-freedom.service";
 import { cn } from "@/lib/utils";
 
+import { formatWholeReais } from "./asset-format";
 import { formatDuration, formatTime } from "./freedom-time";
 import { Compass, PlaceLabel, SceneLayers } from "./map-drawing";
 
@@ -60,7 +61,8 @@ function buildMarkers(steps: readonly FreedomStep[], road: RoadScene) {
   const place = createLabelPlacer(bounds, taken, road.dense);
   // O destino e o ponto de partida escolhem primeiro: são os que não podem faltar.
   const goalDetail = last ? formatTime(last.time) : "";
-  const goalLabel = place({ x: goal.x, y: goal.y - 26, width: Math.max(134, goalDetail.length * 9 + 28), height: 58, gap: 30, sides: ["left", "right", "above", "below"] });
+  const goalTitle = last?.isGoal ? `${formatWholeReais(last.monthly)} por mês` : "Renda paga tudo";
+  const goalLabel = place({ x: goal.x, y: goal.y - 26, width: Math.max(134, goalTitle.length * 7.8 + 28, goalDetail.length * 9 + 28), height: 58, gap: 30, sides: ["left", "right", "above", "below"] });
   const startLabel = place({ x: start.x, y: start.y, width: 62, height: 34, gap: 28, sides: isWide ? ["below", "left", "right"] : ["below", "right", "above"] });
   const boxes = placeAllLabels(
     pins.map((pin) => {
@@ -70,7 +72,7 @@ function buildMarkers(steps: readonly FreedomStep[], road: RoadScene) {
     { bounds, taken: [...taken, goalLabel, startLabel], line: road.dense }
   );
   const labels = pins.map((pin, index) => ({ ...pin, box: boxes[index] }));
-  return { start, goal, goalWalked, goalLabel, goalDetail, startLabel, labels };
+  return { start, goal, goalWalked, goalLabel, goalTitle, goalDetail, startLabel, labels };
 }
 
 /** Uma marca por ano, só no trecho até a meta. */
@@ -83,7 +85,7 @@ function RoadMap({ steps, width }: { steps: readonly FreedomStep[]; width: numbe
   const road = useMemo(() => drawIncomeRoad(width), [width]);
   const markers = useMemo(() => buildMarkers(steps, road), [steps, road]);
   const dots = useMemo(() => getYearDots(road, markers.goalWalked), [road, markers.goalWalked]);
-  const { start, goal, goalWalked, goalLabel, goalDetail, startLabel, labels } = markers;
+  const { start, goal, goalWalked, goalLabel, goalTitle, goalDetail, startLabel, labels } = markers;
   return (
     <div className="relative animate-fade overflow-hidden bg-(--scene-meadow)" style={{ height: road.height }}>
       <svg aria-hidden className="scene absolute inset-0 h-full w-full">
@@ -125,7 +127,7 @@ function RoadMap({ steps, width }: { steps: readonly FreedomStep[]; width: numbe
           className={cn("absolute flex flex-col rounded-[16px] px-3.5 py-2 text-[14px] leading-[1.3] whitespace-nowrap", "bg-(--scene-compass) text-(--scene-on-compass) shadow-[var(--scene-label-shadow)]")}
           style={{ left: goalLabel.x, top: goalLabel.y }}
         >
-          Renda paga tudo
+          {goalTitle}
           <strong className="text-[17px] font-bold tracking-[-0.02em] text-lime">{goalDetail}</strong>
         </span>
       </div>

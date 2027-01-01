@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { memo, useMemo, useState } from "react";
 import { Palmtree } from "lucide-react";
 
@@ -12,6 +11,7 @@ import { cn, formatCurrencyBRL } from "@/lib/utils";
 import {
   DEFAULT_REAL_RETURN,
   DEFAULT_WITHDRAWAL_RATE,
+  MONTHLY_INCOME_GOAL,
   REAL_RETURNS,
   WITHDRAWAL_RATES,
   getBiggestBillInsight,
@@ -96,7 +96,7 @@ interface FreedomCardProps {
 }
 
 /**
- * "Viver de renda": a estrada até o rendimento do patrimônio pagar todas as contas, uma parada por conta. Só
+ * "Viver de renda": a estrada até o rendimento do patrimônio chegar à renda desejada, uma parada por conta. Só
  * conta: nada é buscado nem guardado (as escolhas voltam ao padrão ao recarregar).
  */
 export const FreedomCard = memo(function FreedomCard(props: FreedomCardProps) {
@@ -128,33 +128,19 @@ export const FreedomCard = memo(function FreedomCard(props: FreedomCardProps) {
     return singleAverage > 0 ? [...list, { id: SINGLES_BILL_ID, name: "Avulsos (média)", monthly: singleAverage }] : list;
   }, [scope, fixedBills, installmentBills, singleAverage]);
   const steps = useMemo(
-    () => getFreedomLadder({ bills, netWorth, rate, monthlyContribution: pace, realReturn }),
+    () =>
+      getFreedomLadder({ bills, netWorth, rate, monthlyContribution: pace, realReturn, goal: MONTHLY_INCOME_GOAL }),
     [bills, netWorth, rate, pace, realReturn]
   );
+  const billSteps = useMemo(() => steps.filter((step) => !step.isGoal), [steps]);
   const insight = useMemo(
-    () => getBiggestBillInsight(steps, { netWorth, monthlyContribution: pace, realReturn }),
-    [steps, netWorth, pace, realReturn]
+    () => getBiggestBillInsight(billSteps, { netWorth, monthlyContribution: pace, realReturn }),
+    [billSteps, netWorth, pace, realReturn]
   );
-  const hasAnyCost = fixedMonthly > 0 || installmentMonthly > 0 || singleAverage > 0;
-
-  if (!hasAnyCost) {
-    return (
-      <Card id="viver-de-renda" className={cn("flex flex-col gap-5", className)}>
-        <CardTitle icon={Palmtree} title="Viver de renda" />
-        <p className="text-[14px] text-muted">
-          Sem gastos em {monthName(month)} não há o que cobrir. Cadastre-os no{" "}
-          <Link href="/home" className="font-semibold text-ink underline underline-offset-2">
-            painel
-          </Link>{" "}
-          para ver quanto é preciso ter investido.
-        </p>
-      </Card>
-    );
-  }
 
   const subtitle = [
     describeProgress(steps),
-    insight ? `“${insight.name}” é ${toPercent(insight.share)} da meta.` : "",
+    insight ? `“${insight.name}” é ${toPercent(insight.share)} das contas.` : "",
     freedom ? describeToday(freedom.share) : "Veja com as parcelas, ou cadastre seus gastos fixos no painel.",
   ]
     .filter(Boolean)
@@ -173,13 +159,14 @@ export const FreedomCard = memo(function FreedomCard(props: FreedomCardProps) {
       {steps.length > 0 && <IncomeRoad steps={steps} />}
 
       <div className={cn("flex flex-col gap-6 py-7", GUTTER)}>
-        {steps.length > 0 && <FreedomSteps steps={steps} month={month} heaviestId={insight ? (steps.at(-1)?.id ?? null) : null} />}
+        {steps.length > 0 && <FreedomSteps steps={steps} month={month} heaviestId={insight ? (billSteps.at(-1)?.id ?? null) : null} />}
         <div className="flex flex-col gap-4 border-t border-line pt-5 @3xl:flex-row @3xl:items-start @3xl:gap-8">
           <div className="flex-none">
             <SegmentedControl options={SCOPE_OPTIONS} value={scope} onChange={setScope} aria-label="Quais gastos contar" />
           </div>
           <p className="money text-[13px] text-faint">
-            Cada ponto da estrada é um ano, e cada conta soma às anteriores.{" "}
+            Cada ponto da estrada é um ano, e cada conta soma às anteriores. O destino é a renda de{" "}
+            {formatWholeReais(MONTHLY_INCOME_GOAL)} por mês, acima da inflação.{" "}
             {isAll &&
               `Conta os fixos, as parcelas que seguem depois de ${monthName(month)} e a média mensal de avulsos (até 6 meses, desde o primeiro com gastos no app). `}
             Usa aporte de {formatCurrencyBRL(pace)} por mês
