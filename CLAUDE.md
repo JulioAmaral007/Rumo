@@ -116,8 +116,8 @@ old expenses) for starting fresh in December 2026; it destroys data, so back up 
     live in that fixed text file: change them there, not in the service. That block is now "Prompt para outra IA".
     **Money for new contributions** (owner's request, 2026-12-10): the prompt's "Dinheiro disponível para novos
     aportes" is the calendar month's `getSurplusPlan` (the surplus column of "Para onde vai o salário", computed as `dashboard.tsx`
-    does, in `analysis-prompt.ts`): its **reserve** and **invest** slices are what there is to contribute, the other
-    slices are not; the contribution plan task uses that amount (and repeats it for the next months). Without a known
+    does, in `analysis-prompt.ts`): its **invest** slice is what there is to contribute, the other
+    slices are not (what goes to the reserve is a fixed expense, 2027-01-01); the contribution plan task uses that amount (and repeats it for the next months). Without a known
     salary it asks for a plan in percentages; with no surplus it says there is no new money. Bucket names are
     `SURPLUS_BUCKET_LABELS` (`surplus.service.ts`), shared with the card.
   - **Análise com IA** (owner's request, 2026-12-10; its own section in Configurações, `ai-analysis.tsx`): the same
@@ -418,8 +418,8 @@ types, `rows.ts` and `replace_data` (`supabase/replace-data.sql`). The names bel
     invoices and, from the open one on, the larger of the last closed month's and the open invoice's (owner's request,
     2026-12-30, and for the open invoice too, 2027-01-01; the card purchases still to come don't exist yet). It is **never
     stored** and not in the backup. Every screen that sums expenses must read them through `useStoredData` or
-    `withHouseShare`; the repository's list doesn't have it. On the dashboard it is `house-share-row.tsx`, read-only: the
-    note says closed, "até agora" or estimate (the open invoice says when it closes), and paid follows `settings.paid`, marked on `/house`.
+    `withHouseShare`; the repository's list doesn't have it. On the dashboard it is `house-share-row.tsx`: the value can't be edited there, the
+    note says closed, "até agora" or estimate (the open invoice says when it closes), and its check **is** the person's "Já pagou" (`settings.paid`): marking it there or on `/house` is the same (owner's request, 2027-01-01; only when the link can write, `canOpenHouse`).
   - **Receipts (notas fiscais)** (owner's request, 2026-12-19; table `house_receipts`, `HouseReceipt` in `types/house.ts`, one row per note, **items in a `jsonb`** array): **the owner photographs the receipt and an AI reads it** (owner's request, 2026-12-19, replacing the NFC-e QR reader of the same day, which was **removed**: Santa Catarina's site ends the QR path in a captcha; don't bring back `qr-reader.tsx`, jsQR, `receipt-parser.service.ts` or the Fazenda fetch). "Escanear nota" (button in "Lançar compra", `receipt-sheet.tsx`) has "Tirar foto" (a hidden `<input type="file" capture="environment">`, which opens the phone's camera) and "Escolher da galeria" (the same input without `capture`). The browser shrinks the photo to JPEG, longest side 2400 px, under 3.5 MB (`shrink-photo.ts`), and POSTs it as `multipart/form-data` (`photo`) to `app/api/receipts/route.ts`, which **goes the same way as "Análise com IA"**: checks the session, needs `OPENAI_API_KEY` (503), accepts only JPEG/PNG/WebP up to 4 MB, counts the request in the **same daily limit** (`consume_ai_request`, per account, so the house account has its own; nothing goes out if it can't be counted; 429 when it's over) and calls `lib/openai/receipt.ts` (`server-only`, Responses API with the image as a data URL, `detail: "high"`, structured output from `receiptReadingSchema` in `schemas/receipt-photo.schema.ts` via `zodTextFormat`, model `gpt-6.1-terra` by default (`OPENAI_RECEIPT_MODEL` changes it; owner asked for a cheaper model that still reads well, 2026-12-19: half the price of the analysis model, US$ 1 / 5 per million tokens, and better at images than the cheapest, `gpt-6-luna`), reasoning effort `low`, `store: false`; the photo is not kept anywhere). The AI returns store, CNPJ, access key, date, total ("Valor a pagar") and each item (code, name, quantity, unit, unit price, line total, plus `unsure` when the line is crumpled or faded); `isReceipt: false` or no items answer 422. `services/receipt-photo.service.ts` (pure, tested) turns that into a **draft**: texts trimmed to the stored limits, discounts (negative lines) and nameless lines dropped, a missing total becomes the items' sum, a missing or future date becomes today and is flagged, the **access key is checked by its mod-11 check digit** (`isValidAccessKey`) and the **CNPJ is taken from inside the key** (digits 7–20, `cnpjFromAccessKey`) when it is valid, else the CNPJ the AI read. **Before saving, a review screen** (`receipt-review.tsx` + `receipt-fields.tsx` + `receipt-item-editor.tsx`) lets the person fix everything: store, date, total, the key (optional, grouped in fours, says whether it checks out), and each item (a tap opens name, quantity and line total; the unit price is recomputed by `resolveUnitPrice` when the numbers stop matching; "Pronto" clears the amber "Confira esta linha"; add and remove lines); it says how much the items add up to against the total. `finishReceipt` builds the stored note and refuses, in words, a key that doesn't check out, a future date, a zero total or an empty list. **The access key is optional** (owner's answer, 2026-12-19; `supabase/add-receipt-photos.sql`): without it the note is saved the same way, only without the guard against the same note twice. Saving a note **creates a `market` (or `meat`) purchase** with the note's date and total (`note` = store name, one invoice, no installments) and ties the note to it (`purchaseId`); **before that it offers the similar purchases already typed by hand** (`findLinkCandidates`, tested: market or meat, one invoice, no note yet, up to 2 days apart, amount within the larger of R$ 5 and 5%, never more than 20% of the note (a R$ 3,99 purchase was offered for an R$ 8,76 note); at most 3, closest first) in "Essa compra já está na fatura?" (`receipt-link-choice.tsx`) with "Não, é outra compra": an identical one (same day and amount) comes chosen, with none the note is a new purchase, otherwise **the person has to choose** before "Lançar nota" (a double purchase makes each person pay more). Linking sets the purchase's amount and date to the note's (what the card charged); the service only accepts a purchase that is one of the candidates. The photo part is `receipt-sheet.tsx`, the review part `receipt-review.tsx`. **In the purchase's edit window** (`purchase-receipt.tsx`, under the form) the linked note shows its items and "Desligar nota" (asks first): only the note is deleted (`deleteReceipt`), the purchase stays as it is; to get the items back, scan the note again. A wrong category is fixed by editing the purchase. For a new purchase the sheet also asks **"De quem é o cartão?"** (the two people with their colours; optional, a second tap undoes): choosing writes the same state a tap on the check would (`checkedMonths` with the note's invoice month, plus the `[0]` prefix for the first person), so the purchase enters already checked in that card's colour; without a choice the check stays empty. **The manual purchase forms ask the same** (owner's request, 2026-12-19): the quick card and the "Nova compra" window show `card-choice.tsx` (shared with the receipt sheet) for a new purchase only; `addPurchase` writes it the same way (`card` in `addPurchaseSchema`, not stored apart); editing a purchase doesn't show it (the check in the list does that). The 44-digit access key, when there is one, is unique, so the same note can't be saved twice; when the other phone saved it first, the database's unique error (`isUniqueViolation`, `lib/data/errors.ts`) becomes `ReceiptRuleError` and the sheet says the note was already saved instead of the generic "Confira a internet". Deleting the purchase deletes its notes (database cascade and in memory). The two writes go through one queued `persist` (`saveReceipt`); if the note fails, the purchase goes back to what it was (a new one is deleted, an adjusted one restored). A store is the **CNPJ root** (first 8 digits, `storeKey`): branches of a chain count as one store (their codes are usually shared), and "Onde comprou" says how many branches appeared. A product is **store key + the store's own code** (codes mean nothing across chains), so prices are only compared within a chain, and only in the same unit (by the kilo and by the piece are two products). **Metrics** (`receipt-metrics.service.ts`, tested, computed, never stored; follow the "Mês a mês" 3/6/12 control, by invoice month): `receipts-card.tsx` ("Notas do mercado": total, per visit, items read, what weighs most (with the store's name when the same product appears twice), where the owner bought) and `prices-card.tsx` ("Preços que mudaram": unit price of the first vs the last note of the period). **Each product, store and product type says which months its notes are from** (owner's request, 2027-01-01; `receipt-months.service.ts`, tested: invoice months, "3 vezes, em nov a jan"); the price cards already show each note's date. Both are **rendered only with at least one note** (`notes`, `prices` areas at the end of the board): a card whose `grid-area` is not in the `present` set makes the grid add implicit columns and squeezes the whole board to half the width, so never render a card without adding its name to `present`. It is part of the backup (`house.receipts`, defaults to `[]` in older files).
   **Product metrics** (owner's request, 2026-12-19; `product-group.service.ts` and `receipt-products.service.ts`, tested, computed, never stored, no new SQL; they follow the same 3/6/12 control and are rendered only with at least one note, areas `types` and `compare`): (1) `product-types-card.tsx` ("Por tipo de produto"): the notes' spending by type (Carnes e ovos, Laticínios, Hortifrúti, Mercearia e padaria, Bebidas, Limpeza e higiene, Outros) and the item count of each (the heaviest product per type was dropped on 2026-12-20, owner's request: "O que mais pesa" in "Notas do mercado" already lists it; `GroupStat.top` stays in the service). **The type is deduced from the printed name** (`classifyProduct`: accent-free word prefixes, first matching rule wins, cleaning before dairy so "creme dental" isn't a dairy), because the note carries no category; it is an estimate and the card says so; a wrong or missing type is fixed by adding a term to `RULES`, not by storing anything. (2) "Preços que mudaram" (`prices-card.tsx`) got a top box, **"Subiu desde a última compra"** (`getPriceAlerts`: last note against the one before it, same store, same unit, at least `PRICE_ALERT_THRESHOLD` = 5%, up to 5), beside the first-to-last list. (3) `store-compare-card.tsx` ("Mercado a mercado", `getStoreComparison`): the same product in 2+ stores, **united by the printed name** (accent and case ignored) and unit, since codes only mean something inside a chain; so it is conservative (the same item named differently isn't compared); the price is each store's last note; it says who was cheapest in how many products and the biggest differences. (4) "Comida da semana" (`food-week-card.tsx`): under each week's bar, a thin bar split by product type from that week's notes (`getWeekMixes`, `group-bar.tsx`) plus a "Sem nota" slice for what the week spent without a note; weeks with no note show none. The type colours are `--slice-*` (`product-group-meta.ts`), always beside the name and the value. "O que mais pesa" was already in "Notas do mercado".
 - **Backup** (`schemas/backup.schema.ts`): `{ app: "rumo", version: 3, expenses, income, investments, assets, workout, suggestions, priceHistory, house }`; import
@@ -444,13 +444,12 @@ Computed, never stored (`services/overview.service.ts`, types in `types/overview
   savings (`rumo:investments`, estimated for the selected month) cover, the same base as the reserve floor of the portfolio limits
   (`commitmentMonths`, owner's request, 2026-12-20: the card and the analysis prompt show the same number). Twelve blocks, one per month of
   spending, with the current goal outlined (3, then 6, then 12: a reference, not a stored goal); the amount each mark
-  needs (owner's request, 2026-12-21); and a box with the next goal, its bar and, when the surplus suggestion gives a
-  pace, the months left. The subtitle says how long the reserve lasts once the installments end and, with the assets at
+  needs (owner's request, 2026-12-21); and a box with the next goal, its bar and, with the fixed "Reserva" expense
+  (below), the months left at that amount a month (`getMonthsToSave`, without the yield). The subtitle says how long the reserve lasts once the installments end and, with the assets at
   cost, how many months (`commitmentWithAssetsMonths`; at cost, so the dashboard never calls brapi).
   **To be the same number as the limits after the cycle closes too** (2026-12-30; `getSavingsMonth`, tested): in the pay cycle's
   month, the card and the analysis prompt divide **today's savings (calendar month)** by the expenses of the **pay cycle's month**. Another month
-  picked on the dashboard keeps its own estimate. The months left to the goal use the split of the **whole month's forecast
-  surplus**, not of what was logged so far (`monthsToGoal`).
+  picked on the dashboard keeps its own estimate.
   **The monthly cost of the reserve is always rounded up to the next hundred** (owner's request, 2026-12-21:
   `ceilToHundred` in `lib/utils.ts`, applied in `getReserve`'s `commitmentMonthly`). The surplus stages use this same
   base (owner's request, 2026-12-23); only the coverage line of the analysis prompt still says months of fixed expenses
@@ -467,14 +466,37 @@ Computed, never stored (`services/overview.service.ts`, types in `types/overview
   the month's fixed expenses and installments, **not** the forecast; with nothing logged yet it is those as a shortfall, "Falta até
   agora"); in a closed cycle, what was actually left, under "Sobrou" / "Faltou". The percentages are **rules of thumb,
   not research findings** (the card says it's not advice), fixed in `SPLITS`, by reserve stage (savings ÷ fixed expenses
-  plus the month's installments, `commitmentMonths`): under 6 months **80 reserve / 20 free**, nothing to invest (owner's request, 2026-12-26);
+  plus the month's installments, `commitmentMonths`): under 6 months **30 invest / 70 free** (owner's request, 2027-01-01: part of it, without committing the whole surplus; it replaced "nothing to invest");
   6 or more 50 invest / 30 time off and year's costs / 20 free. Without fixed expenses or
-  installments the first one is used. The reserve never gets more than what is missing for 6 months (the rest goes to
-  invest). **One-off expenses are paid by the surplus, so they don't reduce it** (owner's request, 2026-12-24;
+  installments the first one is used. **Under the split, "Onde investir em <mês>"** (owner's request, 2027-01-01; `monthly-investment.tsx`,
+  `services/monthly-investment.service.ts`, tested, computed, never stored): the month's invest slice
+  (`SurplusPlan.investPlanned`: the forecast's while the cycle is open, so the list doesn't change every day) divided among
+  a few papers. Classes by `ALLOCATION_LIMITS`, at cost: the international floor first (only `FOREIGN_ETFS`), then a stock, a FII
+  and Bitcoin, each up to its caps and 40% of the amount, and the Treasury with the rest. The paper is the first of the
+  imported research (`rankSuggestions`) that isn't above its price ceiling and fits at least one unit; a month without its own research
+  uses the last one and says so. Purchases after the cycle closes don't change that month's list. Each row opens the
+  reason and the risk. Without any research it isn't shown.
+  **There is no reserve slice** (owner's request, 2027-01-01: they save a fixed
+  amount a month, entered as a fixed expense, so it leaves before the surplus): don't bring it back.
+  **That expense is recognised by its name** (same day; `services/reserve-expense.service.ts`, tested, no new SQL): a
+  fixed expense called "Reserva" or "Reserva de emergência". It leaves the salary like any bill (totals, map, forecast,
+  surplus), but it isn't a **cost**: `getFixedCosts` / `getFixedCostTotal` leave it out of `getReserve` (card, limits,
+  surplus stage), of "Viver de renda" and of the dividends' coverage, and the analysis prompt says it apart
+  (`Reserve.monthlyDeposit`). It is **new money**, though: it sets the months left to the reserve goal, adds to today's
+  pace in "Viver de renda", and the forecast's subtitle says how much goes to the reserve besides the surplus. In "Fixos" its row has a note
+  under the name and an icon in the place of the checkbox, like "Contas de casa" (owner's request: keep the icons); a tap
+  on the icon marks it and turns it into a check (`icon-check.tsx`).
+  **Marking it as paid puts the money in the savings** (owner's request, 2027-01-01; `services/bill-payment.service.ts`,
+  `getDepositChange` in `investment.service.ts`, tested, no new SQL): its value is added to the
+  balance **of the bill's month**, the one the "Reserva" card shows with that month picked (`getSavingsMonth`; a bill of a
+  month to come goes into today's calendar month), and to any balance already informed for later
+  months, in the item called "Reserva" or, without one, the first (with none, it creates one). Unmarking takes it out. A
+  toast says so. The two writes go in one queued `persist`; if the savings fail, the mark is undone. The app doesn't know
+  about a deposit already typed by hand in the balance: marking after that counts it twice.
   `deductSingles`, tested): the column's surplus is what was logged minus fixed and installments, and the one-offs are taken from "Livre" and, only when it runs out, from
-  "Folgas", "Investir" and the reserve, in that order, so the slices add up to the money that is really
+  "Folgas" and "Investir", in that order, so the slices add up to the money that is really
   left (`SurplusShare.usedBySingles`). When they pass the surplus there is no split and the column says how much is missing
-  (`SurplusPlan.missing`). The map's arrival, the salary bar and the forecast still subtract them: they show cash, not the split. The note shows one reserve goal at a time (3, then 6, then 12 months, `reserveGoal`). **Before the split**, it
+  (`SurplusPlan.missing`). The map's arrival, the salary bar and the forecast still subtract them: they show cash, not the split. **Before the split**, it
   holds back what the next 6 months can't pay by themselves (the lowest point of their running balance). With a shortfall
   there is no split: extra hours that cover it, and using the savings before the card's revolving credit. Not stored and
   not a goal: the app doesn't track whether it was followed.
@@ -625,7 +647,7 @@ titles are sentences that answer the card's question, with an icon beside them (
   missing). The one-offs list says who pays for them in its title (`getSinglesTitle`). Keep it compact: the owner asked for a
   shorter card. "N de M contas pagas · faltam R$ X até dd/mm" counts all of them. Beside it, "Marcar tudo como pago"
   (owner's request, 2026-12-30; `mark-all-paid.tsx`, `setAllPaid`) marks every bill still open in the month in one
-  request, with undo (only the ones it marked); it is hidden when none is left. "Contas de casa" stays out: it is marked on `/house`.
+  request, with undo (only the ones it marked); it is hidden when none is left. It includes "Contas de casa" (2027-01-01).
   Lists are biggest first: **no sort button, no
   paid/pending filter** (don't bring either back).
 - `forecast-card.tsx` (`forecast`, `forecast-columns.ts`, `forecast-bars.tsx`): 6 or 12 months from the selected one, the
@@ -771,7 +793,7 @@ also where the mockup used other colours (`PERSON_COLORS`).
   Only the map is in the first paint. Card titles are `card-title.tsx` sentences.
 - **There is no "Estudar" tab** (removed at the owner's request, 2026-12-23, with "Para estudar" and the "Preço teto"
   calculator): don't bring them back. The old "Próximo aporte" card with its study combos (removed at the owner's
-  request, 2026-12-29) stays removed too; the lime "Próximo aporte" of the 2026-12-31 design was replaced by the donut the same day (owner's request): don't bring either back. Since then **no screen shows the imported research**; the import,
+  request, 2026-12-29) stays removed too; the lime "Próximo aporte" of the 2026-12-31 design was replaced by the donut the same day (owner's request): don't bring either back. The imported research is shown **only on the dashboard**, as "Onde investir em <mês>" (see the surplus split); the import,
   the table and the ranking (`suggestion.service.ts`, `price-ceiling.service.ts`) are kept. `month-surplus.service.ts`
   stays for the analysis prompt.
 - `investments-header.tsx` (over the map): the month selector (the only one on the page), "Mês atual" when away and the
@@ -779,9 +801,9 @@ also where the mockup used other colours (`PERSON_COLORS`).
   inside "Ativos".
 - `wealth-map.tsx` (the map; `services/investment-map.service.ts`, computed, never stored, with a test): **one island per kind**
   (`getIslands`: reserve, stocks, FIIs, international with the ETFs, gold, crypto, Treasury), whose **area is its value**, with one piece
-  of land per asset (at most 9). A tap on an island points the simulated contribution there.
-  - `contribution-picker.tsx` ("E se eu aportar") is a **simulation, nothing is saved**: the boat sails from the port to the picked
-    island (it starts on `getSuggestedIsland`, the floor that is missing), the island grows and the numbers of the map follow.
+  of land per asset (at most 9). The islands and their names are not clickable.
+  - **There is no contribution simulation** ("E se eu aportar", `contribution-picker.tsx`, with the boat's route and
+    arrow from the port to the picked island; removed at the owner's request, 2027-01-01): don't bring them back.
   - `mix-card.tsx` + `mix-donut.tsx` (lime, **beside the sea on `xl`**, under it and full width below; owner's request,
     2026-12-31; `services/portfolio-mix.service.ts`, tested): where today's net worth is, by type (reserve included) or, with a
     type picked in the select or tapped in the list, by asset; at most 8 slices, then "Outros N". The list is the legend and the way
@@ -800,11 +822,11 @@ also where the mockup used other colours (`PERSON_COLORS`).
     (owner's request, 2026-12-20; savings deposits aren't operations, so they don't count).
   - **How it is drawn**: `use-map-frame.ts` measures the backdrop, the free sea (an empty grid cell) and the cards over it;
     `map-scene.ts` turns that into the scene with `lib/scenery/` (pure, shared with the landing page: `archipelago-layout`
-    sizes and places the islands, `sea-route` finds the way around them, `label-placement` places the names). The colours are the
+    sizes and places the islands, `label-placement` places the names). The colours are the
     `--scene-*` tokens of `app/scenery.css` (`light-dark()`, one line per colour; it isn't a Tailwind theme, so use
     `bg-(--scene-sea)`). From `xl` the cards sit beside the sea; below it, under it, on the coast. Below 1000px of sea the names
-    carry only the share. The backdrop is `aria-hidden` and `-z-10`; the clickable names are in a second layer with the
-    same box. `prefers-reduced-motion` makes the boat arrive at once.
+    carry only the share. The backdrop is `aria-hidden` and `-z-10`; the names are in a second layer with the
+    same box.
 - `growth-card.tsx` + `growth-chart.tsx` (`growth`, owner's request, 2026-12-29; left out with the map on 2026-12-31 and brought back the same day; `services/wealth-history.service.ts`, tested,
   computed): the net worth month by month up to the selected one (never past today's), drag to read, with **two filters**
   (6, 12 months or everything, `countWealthMonths`; all types, the reserve or a class, `filterWealth`), not stored. **One line
@@ -833,7 +855,7 @@ also where the mockup used other colours (`PERSON_COLORS`).
   "Ver todas", a bill that weighs more than half in amber (`getBiggestBillInsight`). The subtitle has the days of the year already paid (`getCoveredDays`). It opens on **"Só fixos"** (December 2026 design), with "Com parcelas"
   beside it: fixed + installments that go on (`getContinuingInstallments`) + the one-off average of up to 6 months, counted
   from the first month with a fixed or one-off expense in the app (`averageSingleTotal`; `getCurrentStandard`). Target = `monthly × 12 ÷ withdrawal rate` (**4%** default, 5%, 6%, net of inflation); the base
-  is assets at quote plus the calendar month's savings. Time uses the average **new money** per month over 12 months, purchases minus sales, since buying with the
+  is assets at quote plus the calendar month's savings. Time uses the fixed "Reserva" expense plus the average **new money** per month over 12 months, purchases minus sales, since buying with the
   money of a sale isn't a contribution (`summarizeContributions`) and a real return (3%, **5%**, 7%); beyond 80 years it says so (`getTimeToGoal`). "Ajustar"
   opens both pills; nothing is stored. It is a simulation, not a recommendation, and leaves out tax on sales. There is
   no level pill, no Coast FIRE and no "Próximos passos" (removed: don't bring them back). The two coverage numbers
@@ -907,7 +929,7 @@ dark up to the day the bills are paid, lime after it, one dot per work day), "Ca
 12 months; a tap changes the map above; it replaced "Mesma hora, mesmo trabalho"), "Um lançamento por dia"
 (`daily-section.tsx`), "Contas, parcelas e os próximos 12 meses" (`months-section.tsx`, `projection-chart.tsx`: two rows of
 six on phones, never a horizontal scroll), the house (`#casa`, a street per expense that fills with each purchase),
-investments (`#investir`, one island per type, its area is its value, and a contribution that sails to one), the workout
+investments (`#investir`, one island per type, its area is its value; no route, arrow or contribution simulation, as on `/investments`), the workout
 (`#treino`, a park per sheet, one step per set), the two plans, the questions and the final call.
 **The maps reuse the pages' own drawings** (`lib/salary-map`, `lib/house-map`, `lib/scenery`, `lib/workout/park`): don't copy
 them here. `map-stage.tsx` holds the frame (from `xl` the cards float over the map; below it the map is a window centred on a
@@ -921,7 +943,8 @@ The maths is in `services/landing-simulator.service.ts` (tested; work days are t
 link goes to `/signup` (`START_HREF` in `landing-ui.tsx`) and "Entrar" to `/login`. **There is no billing**, and there
 are no privacy, terms or contact pages, so no links to them.
 Copy about features must match what the app does, even where the design says otherwise (the surplus split is the app's
-`SURPLUS_BUCKET_LABELS` and can't be edited; the investment limits are fixed, not chosen by the user).
+`SURPLUS_BUCKET_LABELS` and can't be edited; the investment limits show on no screen, only in the AI analysis, so the
+page doesn't mention them; owner's request, 2027-01-01).
 
 ## Layout and visual design
 
