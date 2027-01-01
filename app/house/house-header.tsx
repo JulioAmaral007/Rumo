@@ -2,6 +2,7 @@
 
 import { memo } from "react";
 
+import { Button } from "@/components/ui/button";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { dayLabel, dayMonthLabel, monthName } from "@/lib/month";
 import { cn } from "@/lib/utils";
@@ -26,6 +27,8 @@ const PERIOD_OPTIONS = [
 interface HouseHeaderProps {
   month: MonthKey;
   onMonthChange: (month: MonthKey) => void;
+  /** O mês do calendário, o padrão da página. */
+  currentMonth: MonthKey;
   tab: HouseTab;
   onTabChange: (tab: HouseTab) => void;
   /** Quantas faturas as notas olham (3, 6 ou 12). */
@@ -45,6 +48,7 @@ interface HouseHeaderProps {
 export const HouseHeader = memo(function HouseHeader({
   month,
   onMonthChange,
+  currentMonth,
   tab,
   onTabChange,
   period,
@@ -55,10 +59,22 @@ export const HouseHeader = memo(function HouseHeader({
   className,
 }: HouseHeaderProps) {
   return (
-    <div className={cn("flex flex-wrap items-center justify-between gap-x-6 gap-y-3.5", className)}>
-      <MonthSwitcher month={month} onMonthChange={onMonthChange} className="max-sm:w-full" />
-      <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
-        <p className="text-[14px] text-muted">
+    <div className={cn("flex flex-wrap items-start justify-between gap-x-6 gap-y-3", className)}>
+      {/* Como nas outras páginas, direto sobre o mapa; o halo da cor das ruas o separa dos prédios atrás. */}
+      <div className="flex flex-wrap items-center gap-3 max-sm:w-full">
+        <MonthSwitcher
+          month={month}
+          onMonthChange={onMonthChange}
+          className="max-sm:w-full [&_h1]:[text-shadow:0_0_10px_var(--map-street),0_0_20px_var(--map-street)]"
+        />
+        {month !== currentMonth && (
+          <Button size="sm" variant="soft" onClick={() => onMonthChange(currentMonth)}>
+            Mês atual
+          </Button>
+        )}
+      </div>
+      <div className="flex flex-wrap items-center gap-3 rounded-[28px] bg-surface p-1 shadow-float max-sm:w-full max-sm:justify-center">
+        <p className="px-4 text-[14px] text-muted max-sm:pt-2 max-sm:text-center max-sm:text-balance">
           {dayLabel(today)}.{" "}
           {isOpen
             ? `A fatura do cartão fecha em ${dayMonthLabel(cycleEnd)}.`

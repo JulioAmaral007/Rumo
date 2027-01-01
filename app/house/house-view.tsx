@@ -4,9 +4,8 @@ import { useCallback, useMemo, useState } from "react";
 
 import { usePageChrome, type PageChrome } from "@/components/layout/page-chrome";
 import { Sheet } from "@/components/ui/sheet";
-import { BOARD_CLASS, getBoardStyle, TOP_CARD_CLASS } from "@/lib/board";
-import { cn } from "@/lib/utils";
-import { shiftMonth, todayDateValue } from "@/lib/month";
+import { BOARD_CLASS, getBoardStyle } from "@/lib/board";
+import { currentMonthKey, todayDateValue } from "@/lib/month";
 import { EMPTY_HOUSE } from "@/schemas/house.schema";
 import * as compareService from "@/services/house-compare.service";
 import * as summaryService from "@/services/house-summary.service";
@@ -27,9 +26,9 @@ import { CATEGORY_META } from "./category";
 import { CategoryGoalsCard } from "./category-goals-card";
 import { FoodWeekCard } from "./food-week-card";
 import { HouseHeader, type HouseTab } from "./house-header";
+import { HouseMap } from "./house-map";
 import { HouseSkeleton } from "./house-skeleton";
 import { MonthCompareCard } from "./month-compare-card";
-import { PurchaseEntryCard } from "./purchase-entry-card";
 import { PurchaseForm } from "./purchase-form";
 import { PurchaseReceipt } from "./purchase-receipt";
 import { PricesCard } from "./prices-card";
@@ -38,7 +37,6 @@ import { PurchasesCard } from "./purchases-card";
 import { ReceiptSheet } from "./receipt-sheet";
 import { ReceiptsCard } from "./receipts-card";
 import { ReceiptsEmptyCard } from "./receipts-empty-card";
-import { SplitCard } from "./split-card";
 import { StoreCompareCard } from "./store-compare-card";
 
 const CATEGORY_NAMES = {
@@ -83,18 +81,18 @@ export function HouseView() {
   const view = useMemo(() => {
     const items = summaryService.getInvoiceItems(house.purchases, month);
     const weeks = summaryService.getWeeks(house.purchases, month, today);
-    const previous = summaryService.getHouseMonth(house, shiftMonth(month, -1));
     // A meta de mercado + carne do mês, dividida nas semanas da fatura.
     const monthlyFood = summaryService.getMonthlyFoodBudget(house.settings.goals, weeks.length, house.settings.weeklyLimit);
     // A semana que passa da sua parte tem o limite subido; o resto da meta se divide entre as seguintes.
     const weekLimits = summaryService.getWeekLimits(weeks, monthlyFood);
+    const totals = summaryService.getCategoryTotals(items);
     return {
       summary: summaryService.getHouseMonth(house, month),
-      // Para o card principal dizer quanto mudou; sem nada no mês anterior, não há com o que comparar.
-      previousShare: previous.total > 0 ? previous.share : null,
       boxes: summaryService.getBoxes(house, month),
       items,
-      totals: summaryService.getCategoryTotals(items),
+      totals,
+      // As ruas do mapa.
+      statuses: summaryService.getCategoryStatuses(totals, house.settings.goals),
       cards: summaryService.getCardTotals(items),
       weeks,
       // O mês contra a meta e cada semana contra a sua parte, já em "cabe" e "passou".
@@ -150,11 +148,9 @@ export function HouseView() {
   // A nota da compra aberta na janela de editar, com os itens e "Desligar nota".
   const sheetReceipt =
     sheet?.kind === "purchase" && sheet.id ? house.receipts.find((receipt) => receipt.purchaseId === sheet.id) : undefined;
-  // Cada aba mostra o topo e os seus cards; a prancha se refaz sem os das outras.
-  const present = new Set(["head"]);
+  // Cada aba mostra os seus cards abaixo do topo; a prancha se refaz sem os das outras.
+  const present = new Set<string>();
   if (tab === "month") {
-    present.add("split");
-    present.add("entry");
     if (showRest) for (const name of ["cats", "week", "buys", "bills", "boxes", "history"]) present.add(name);
   } else if (showRest) {
     present.add("notes");
@@ -164,44 +160,35 @@ export function HouseView() {
 
   return (
     <>
-      <div className={BOARD_CLASS} style={getBoardStyle(HOUSE_BOARD, present)}>
-        <HouseHeader
+      <HouseHeader
+        month={month}
+        onMonthChange={setMonth}
+        currentMonth={currentMonthKey(today)}
+        tab={tab}
+        onTabChange={setTab}
+        period={period}
+        onPeriodChange={setPeriod}
+        today={today}
+        isOpen={isOpen}
+        cycleEnd={cycle.end}
+        className={tab === "receipts" ? "mb-3 sm:mb-5" : undefined}
+      />
+
+      {tab === "month" && (
+        <HouseMap
           month={month}
-          onMonthChange={setMonth}
-          tab={tab}
-          onTabChange={setTab}
-          period={period}
-          onPeriodChange={setPeriod}
           today={today}
+          people={settings.people}
+          paid={settings.paid[month]}
+          summary={view.summary}
+          statuses={view.statuses}
+          pace={comparison.pace}
           isOpen={isOpen}
-          cycleEnd={cycle.end}
-          className="min-w-0 [grid-area:head]"
+          onScan={scanReceipt}
         />
+      )}
 
-        {tab === "month" && (
-          <>
-            <SplitCard
-              month={month}
-              summary={view.summary}
-              previousShare={view.previousShare}
-              people={settings.people}
-              paid={settings.paid[month]}
-              isOpen={isOpen}
-              className={cn("min-w-0 [grid-area:split]", TOP_CARD_CLASS)}
-            />
-            <PurchaseEntryCard
-              month={month}
-              today={today}
-              people={settings.people}
-              pace={comparison.pace}
-              isOpen={isOpen}
-              cycleEnd={cycle.end}
-              onScan={scanReceipt}
-              className={cn("min-w-0 [grid-area:entry]", TOP_CARD_CLASS)}
-            />
-          </>
-        )}
-
+      <div className={BOARD_CLASS} style={getBoardStyle(HOUSE_BOARD, present)}>
         {showRest && tab === "month" && (
           <>
             <CategoryGoalsCard totals={view.totals} goals={settings.goals} className="min-w-0 [grid-area:cats]" />

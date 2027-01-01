@@ -2,7 +2,7 @@
 import { addDaysToDate, daysBetweenDates, daysInMonth, monthsBetween, shiftMonth, dateInMonth, weekdayOfDate } from "@/lib/month";
 import { splitCardNote } from "@/lib/house-card";
 import { round2 } from "@/lib/utils";
-import type { House, HouseBill, HouseBox, HousePurchase, PurchaseCategory } from "@/types/house";
+import type { House, HouseBill, HouseBox, HousePurchase, HouseSettings, PurchaseCategory } from "@/types/house";
 import type { MonthKey } from "@/types/month";
 
 import { amountInMonth } from "./schedule.service";
@@ -107,6 +107,34 @@ export function getCategoryTotals(items: InvoiceItem[]): Record<PurchaseCategory
     entry.count += 1;
   }
   return totals;
+}
+
+/** A meta do mês da categoria; `null` nas que não têm (parcelas e outros). */
+export function getCategoryGoal(goals: HouseSettings["goals"], category: PurchaseCategory): number | null {
+  return category === "installment" || category === "other" ? null : goals[category];
+}
+
+export interface CategoryStatus {
+  category: PurchaseCategory;
+  spent: number;
+  goal: number | null;
+  /** O quanto passou da meta (zero quando coube ou não há meta). */
+  over: number;
+}
+
+/** Na ordem em que as ruas do mapa são desenhadas. */
+const STREET_CATEGORIES: readonly PurchaseCategory[] = ["market", "fuel", "meat", "installment", "other"];
+
+/** Cada categoria do cartão contra a sua meta: as ruas do mapa da casa. */
+export function getCategoryStatuses(
+  totals: Record<PurchaseCategory, CategoryTotal>,
+  goals: HouseSettings["goals"]
+): CategoryStatus[] {
+  return STREET_CATEGORIES.map((category) => {
+    const spent = totals[category].total;
+    const goal = getCategoryGoal(goals, category);
+    return { category, spent, goal, over: goal === null ? 0 : Math.max(0, round2(spent - goal)) };
+  });
 }
 
 export function sumItems(items: InvoiceItem[]): number {

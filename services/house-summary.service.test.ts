@@ -6,6 +6,8 @@ import type { House, HouseBill, HousePurchase } from "@/types/house";
 import {
   getBoxes,
   getCardTotals,
+  getCategoryStatuses,
+  getCategoryTotals,
   getHouseMonth,
   getInvoiceCycle,
   getInvoiceItems,
@@ -36,6 +38,28 @@ function bill(id: string, amount: number, extra: Partial<HouseBill> = {}): House
     ...extra,
   };
 }
+
+describe("ruas do mapa", () => {
+  it("põe cada categoria contra a sua meta e diz só o que passou", () => {
+    const items = getInvoiceItems(
+      [
+        purchase("a", "2027-01-05", 800.1),
+        purchase("b", "2027-01-06", 100, { category: "meat" }),
+        purchase("c", "2027-01-07", 50, { category: "installment" }),
+      ],
+      "2027-01"
+    );
+    const statuses = getCategoryStatuses(getCategoryTotals(items), { market: 700, meat: 600, fuel: 700 });
+
+    expect(statuses).toEqual([
+      { category: "market", spent: 800.1, goal: 700, over: 100.1 },
+      { category: "fuel", spent: 0, goal: 700, over: 0 },
+      { category: "meat", spent: 100, goal: 600, over: 0 },
+      { category: "installment", spent: 50, goal: null, over: 0 },
+      { category: "other", spent: 0, goal: null, over: 0 },
+    ]);
+  });
+});
 
 describe("cartão da casa", () => {
   it("até novembro/2026 fecha no dia 26", () => {

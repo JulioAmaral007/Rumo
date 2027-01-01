@@ -1,64 +1,49 @@
-import { dayMonthLabel } from "@/lib/month";
 import { formatCurrencyBRL, round2 } from "@/lib/utils";
 import type { Pace } from "@/services/house-compare.service";
+import type { CategoryStatus } from "@/services/house-summary.service";
+
+import { CATEGORY_META } from "./category";
 
 interface EntryPaceProps {
   pace: Pace;
+  /** A categoria escolhida no card, a mesma rua destacada no mapa. */
+  status: CategoryStatus;
   /** A fatura do mês na tela ainda não fechou. */
   isOpen: boolean;
-  /** O último dia da fatura ("YYYY-MM-DD"). */
-  cycleEnd: string;
 }
 
-const DAILY = "mercado, gasolina e carne";
-
-function describe({ pace, isOpen, cycleEnd }: EntryPaceProps): { title: string; detail: string } {
-  const { goal, spent, elapsed, perWeekLeft } = pace;
+/** Como está a categoria escolhida contra a meta dela. */
+function describeCategory({ category, spent, goal, over }: CategoryStatus, isOpen: boolean): string {
+  const { plural } = CATEGORY_META[category];
+  if (goal === null) {
+    if (spent === 0) return `Nada em ${plural.toLowerCase()} neste mês`;
+    return category === "installment" ? `As parcelas somam ${formatCurrencyBRL(spent)}` : `${plural} soma ${formatCurrencyBRL(spent)}`;
+  }
   const left = round2(goal - spent);
-  const end = dayMonthLabel(cycleEnd);
-
-  if (elapsed === 0) {
-    return { title: "A fatura ainda não começou", detail: `A meta de ${DAILY} é de ${formatCurrencyBRL(goal)}.` };
-  }
-  if (left < 0) {
-    return {
-      title: isOpen ? "A meta do cartão já estourou" : "A fatura fechou acima da meta",
-      detail: `Passou ${formatCurrencyBRL(-left)} dos ${formatCurrencyBRL(goal)} para ${DAILY}.`,
-    };
-  }
-  if (!isOpen) {
-    return {
-      title: "A fatura fechou dentro da meta",
-      detail: `Sobraram ${formatCurrencyBRL(left)} dos ${formatCurrencyBRL(goal)} para ${DAILY}.`,
-    };
-  }
-  return {
-    title:
-      left === 0
-        ? "A meta do cartão já foi toda usada"
-        : perWeekLeft === null
-          ? `Ainda cabem ${formatCurrencyBRL(left)} hoje, o último dia da fatura`
-          : `Dá para gastar ${formatCurrencyBRL(perWeekLeft)} por semana até a fatura fechar`,
-    detail: `Ainda cabem ${formatCurrencyBRL(left)} na meta de ${formatCurrencyBRL(goal)} para ${DAILY}, até ${end}.`,
-  };
+  if (over > 0) return `${plural} passou ${formatCurrencyBRL(over)} da meta`;
+  if (left === 0) return `${plural} chegou na meta`;
+  return `${isOpen ? "Cabem mais" : "Sobraram"} ${formatCurrencyBRL(left)} em ${plural.toLowerCase()}`;
 }
 
-/** O pé do card de lançar: quanto ainda cabe no cartão até fechar, por semana. Sem metas, nada. */
-export function EntryPace({ pace, isOpen, cycleEnd }: EntryPaceProps) {
-  if (pace.goal <= 0) return null;
-  const { title, detail } = describe({ pace, isOpen, cycleEnd });
+/** O cartão todo (mercado, carne e gasolina) até a fatura fechar, sempre por semana. */
+function describeCard({ goal, spent, elapsed, perWeekLeft }: Pace, isOpen: boolean): string {
+  const left = round2(goal - spent);
+  if (elapsed === 0) return "A fatura ainda não começou.";
+  if (left < 0) return `O cartão todo ${isOpen ? "já passou" : "fechou"} ${formatCurrencyBRL(-left)} ${isOpen ? "da" : "acima da"} meta.`;
+  if (!isOpen) return "A fatura fechou dentro da meta.";
+  if (left === 0) return "A meta do cartão já foi toda usada.";
+  if (perWeekLeft === null) return `Ainda cabem ${formatCurrencyBRL(left)} no cartão hoje, o último dia da fatura.`;
+  return `Dá para gastar ${formatCurrencyBRL(perWeekLeft)} por semana no cartão até a fatura fechar.`;
+}
 
+/** O pé do card de lançar: a categoria escolhida contra a meta e quanto ainda cabe no cartão. */
+export function EntryPace({ pace, status, isOpen }: EntryPaceProps) {
   return (
-    <div className="mt-auto flex flex-col gap-2 border-t-[1.5px] border-line pt-3.5">
-      <p className="text-[16px] leading-[1.2] font-bold tracking-[-0.02em] text-balance text-ink sm:text-[17px]">{title}</p>
-      <div aria-hidden className="h-2.5 flex-none overflow-hidden rounded-full bg-raised">
-        <span
-          className="motion-size block h-full rounded-full bg-ink"
-          style={{ width: `${Math.min(100, (pace.spent / pace.goal) * 100)}%` }}
-        />
-      </div>
-      {/* No card estreito do notebook pequeno não há altura para a segunda frase. */}
-      <p className="text-[13px] text-ink lg:@max-[20rem]:sr-only">{detail}</p>
+    <div className="flex flex-col gap-1 border-t-[1.5px] border-line pt-3.5">
+      <p aria-live="polite" className="text-[17px] leading-[1.2] font-bold tracking-[-0.025em] text-balance text-ink sm:text-[18px]">
+        {describeCategory(status, isOpen)}
+      </p>
+      {pace.goal > 0 && <p className="text-[13px] text-ink">{describeCard(pace, isOpen)}</p>}
     </div>
   );
 }

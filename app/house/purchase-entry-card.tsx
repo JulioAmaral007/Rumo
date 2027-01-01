@@ -7,7 +7,8 @@ import { Card } from "@/components/ui/card";
 import { dayMonthLabel } from "@/lib/month";
 import { cn } from "@/lib/utils";
 import type { Pace } from "@/services/house-compare.service";
-import type { HouseSettings } from "@/types/house";
+import type { CategoryStatus } from "@/services/house-summary.service";
+import type { HouseSettings, PurchaseCategory } from "@/types/house";
 import type { MonthKey } from "@/types/month";
 
 import { EntryPace } from "./entry-pace";
@@ -18,29 +19,32 @@ interface PurchaseEntryCardProps {
   today: string;
   people: HouseSettings["people"];
   pace: Pace;
+  /** A categoria escolhida aqui ou no mapa, contra a meta dela. */
+  status: CategoryStatus;
+  onCategoryChange: (category: PurchaseCategory) => void;
   isOpen: boolean;
-  cycleEnd: string;
   /** Abre "Escanear nota": a foto da nota, lida pela IA. */
   onScan: () => void;
   className?: string;
 }
 
 /**
- * O lançamento rápido de uma compra no cartão da casa, no card lima, com o ritmo do cartão no pé. A descrição só
- * aparece em Parcela e Outros.
+ * O lançamento rápido de uma compra no cartão da casa, no card lima sobre o mapa, com a categoria escolhida contra a
+ * meta no pé. A descrição só aparece em Parcela e Outros.
  */
 export const PurchaseEntryCard = memo(function PurchaseEntryCard({
   month,
   today,
   people,
   pace,
+  status,
+  onCategoryChange,
   isOpen,
-  cycleEnd,
   onScan,
   className,
 }: PurchaseEntryCardProps) {
   return (
-    <Card className={cn("lime-scope @container flex flex-col gap-3.5 bg-lime text-ink lg:p-6", className)}>
+    <Card className={cn("lime-scope @container flex flex-col gap-3.5 bg-lime text-ink shadow-float lg:p-6 xl:gap-2.5 xl:p-6 xl:py-4", className)}>
       <div className="flex flex-col gap-1.5">
         <div className="flex items-center justify-between gap-3">
           <p className="text-[15px] font-medium">Hoje, {dayMonthLabel(today)}</p>
@@ -59,8 +63,16 @@ export const PurchaseEntryCard = memo(function PurchaseEntryCard({
           <span className="min-w-0 text-balance">Comprou algo para a casa?</span>
         </h2>
       </div>
-      <PurchaseForm today={today} month={month} people={people} idPrefix="quick-purchase" isQuick />
-      <EntryPace pace={pace} isOpen={isOpen} cycleEnd={cycleEnd} />
+      <PurchaseForm
+        today={today}
+        month={month}
+        people={people}
+        idPrefix="quick-purchase"
+        isQuick
+        category={status.category}
+        onCategoryChange={onCategoryChange}
+      />
+      <EntryPace pace={pace} status={status} isOpen={isOpen} />
     </Card>
   );
 });

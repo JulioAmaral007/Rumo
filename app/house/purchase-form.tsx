@@ -15,7 +15,7 @@ import { joinCardNote, splitCardNote, MAX_NOTE_TEXT, type CardHolder } from "@/l
 import { monthName } from "@/lib/month";
 import { cn, parseCurrencyInput } from "@/lib/utils";
 import { getInvoiceMonth } from "@/services/house-summary.service";
-import type { HousePurchase, HouseSettings } from "@/types/house";
+import type { HousePurchase, HouseSettings, PurchaseCategory } from "@/types/house";
 import type { MonthKey } from "@/types/month";
 
 import { CardChoice } from "./card-choice";
@@ -35,13 +35,29 @@ interface PurchaseFormProps {
   className?: string;
   /** O card de lançamento rápido: descrição só em Parcela e Outros, e o valor grande em cima. */
   isQuick?: boolean;
+  /** Com `onCategoryChange`, a categoria é de quem usa o formulário (o mapa da casa também a escolhe). */
+  category?: PurchaseCategory;
+  onCategoryChange?: (category: PurchaseCategory) => void;
 }
 
 /** Lançar ou editar uma compra no cartão da casa. */
-export function PurchaseForm({ today, month, people, purchase, onDone, idPrefix, className, isQuick = false }: PurchaseFormProps) {
+export function PurchaseForm({
+  today,
+  month,
+  people,
+  purchase,
+  onDone,
+  idPrefix,
+  className,
+  isQuick = false,
+  category: givenCategory,
+  onCategoryChange,
+}: PurchaseFormProps) {
   const [value, setValue] = useState(() => (purchase ? String(Math.round(purchase.amount * 100)) : ""));
   const saved = purchase ? splitCardNote(purchase.note) : null;
-  const [category, setCategory] = useState(purchase?.category ?? "market");
+  const [ownCategory, setOwnCategory] = useState<PurchaseCategory>(purchase?.category ?? "market");
+  const category = givenCategory ?? ownCategory;
+  const setCategory = onCategoryChange ?? setOwnCategory;
   const [date, setDate] = useState(purchase?.date ?? today);
   const [note, setNote] = useState(saved?.text ?? "");
   // Só na compra nova: numa compra lançada, quem pagou é a cor do check na lista.
