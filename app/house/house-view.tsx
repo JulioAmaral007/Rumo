@@ -5,6 +5,7 @@ import { useCallback, useMemo, useState } from "react";
 import { usePageChrome, type PageChrome } from "@/components/layout/page-chrome";
 import { Sheet } from "@/components/ui/sheet";
 import { BOARD_CLASS, getBoardStyle } from "@/lib/board";
+import { getActiveHouse } from "@/lib/house-access";
 import { currentMonthKey, todayDateValue } from "@/lib/month";
 import { EMPTY_HOUSE } from "@/schemas/house.schema";
 import * as compareService from "@/services/house-compare.service";
@@ -71,7 +72,7 @@ export function HouseView() {
   const today = todayDateValue();
   const [month, setMonth] = useSelectedMonth();
   const stored = state.status === "ready" ? state : null;
-  const house = stored?.house ?? EMPTY_HOUSE;
+  const house = stored ? getActiveHouse(stored) : EMPTY_HOUSE;
   const showRest = useAfterFirstPaint(stored !== null);
   const [sheet, setSheet] = useState<OpenSheet | null>(null);
   const [period, setPeriod] = useState<number>(3);

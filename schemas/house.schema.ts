@@ -114,6 +114,7 @@ export const houseSchema = z.object({
 
 export const linkedHouseSchema = z.object({
   house: houseSchema,
+  houseId: z.uuid().nullable(),
   person: z.union([z.literal(0), z.literal(1)]),
   startMonth: monthKeySchema,
 });

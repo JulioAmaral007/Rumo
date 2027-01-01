@@ -467,9 +467,9 @@ create policy "own rows" on public.house_receipts for all to authenticated
   with check ((select auth.uid()) = user_id);
 
 -- ---------------------------------------------------------------------------------------------------------------
--- A casa lida por uma conta pessoal. O vínculo entre as contas se cria com o comando do fim de `add-house-link.sql`.
+-- A casa aberta por uma conta pessoal. O vínculo entre as contas se cria com o comando do fim de `add-house-link.sql`.
 
--- Quem pode ler a casa de outra conta. `person`: a posição de quem lê em "Quem divide as contas" (0 = primeira pessoa,
+-- Quem pode abrir a casa de outra conta. `person`: a posição de quem lê em "Quem divide as contas" (0 = primeira pessoa,
 -- 1 = segunda). `start_month`: o primeiro mês em que a parte da casa entra nos gastos dela.
 create table public.house_links (
   viewer_id uuid primary key references auth.users (id) on delete cascade,
@@ -487,7 +487,7 @@ create index house_links_house_id_idx on public.house_links (house_id);
 alter table public.house_links enable row level security;
 revoke all on public.house_links from anon, authenticated;
 
--- A casa ligada à conta de quem chama, ou null. Só leitura. As notas fiscais ficam de fora: a conta não precisa delas.
+-- A casa ligada à conta de quem chama, ou null: vem à parte das linhas da própria conta.
 create or replace function public.get_linked_house()
 returns jsonb
 language sql
@@ -496,6 +496,7 @@ security definer -- lê linhas de outra conta: por isso tudo aqui passa pelo ví
 set search_path = ''
 as $$
   select jsonb_build_object(
+    'house_id', link.house_id,
     'person', link.person,
     'start_month', link.start_month,
     'house_bills', (
@@ -511,6 +512,14 @@ as $$
       from (
         select id, day, category, amount, note, installments, checked_months, created_at
         from public.house_purchases
+        where user_id = link.house_id
+      ) t
+    ),
+    'house_receipts', (
+      select coalesce(jsonb_agg(to_jsonb(t) order by t.day, t.id), '[]'::jsonb)
+      from (
+        select id, purchase_id, access_key, store_name, store_cnpj, day, total, items, created_at
+        from public.house_receipts
         where user_id = link.house_id
       ) t
     ),
@@ -537,6 +546,103 @@ $$;
 
 revoke execute on function public.get_linked_house() from public, anon;
 grant execute on function public.get_linked_house() to authenticated;
+
+-- O id da casa ligada à conta de quem chama, ou null. As policies e o proxy usam: a tabela do vínculo não tem grant.
+create or replace function public.linked_house_id()
+returns uuid
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select house_id from public.house_links where viewer_id = (select auth.uid())
+$$;
+
+revoke execute on function public.linked_house_id() from public, anon;
+grant execute on function public.linked_house_id() to authenticated;
+
+-- A conta ligada abre a página Casa: lê e escreve nas linhas da conta da casa, além das próprias ("own rows").
+drop policy if exists "linked account" on public.house_settings;
+create policy "linked account" on public.house_settings for all to authenticated
+  using (user_id = (select public.linked_house_id()))
+  with check (user_id = (select public.linked_house_id()));
+
+drop policy if exists "linked account" on public.house_bills;
+create policy "linked account" on public.house_bills for all to authenticated
+  using (user_id = (select public.linked_house_id()))
+  with check (user_id = (select public.linked_house_id()));
+
+drop policy if exists "linked account" on public.house_purchases;
+create policy "linked account" on public.house_purchases for all to authenticated
+  using (user_id = (select public.linked_house_id()))
+  with check (user_id = (select public.linked_house_id()));
+
+drop policy if exists "linked account" on public.house_receipts;
+create policy "linked account" on public.house_receipts for all to authenticated
+  using (user_id = (select public.linked_house_id()))
+  with check (user_id = (select public.linked_house_id()));
+
+drop policy if exists "linked account" on public.house_boxes;
+create policy "linked account" on public.house_boxes for all to authenticated
+  using (user_id = (select public.linked_house_id()))
+  with check (user_id = (select public.linked_house_id()));
+
+-- ---------------------------------------------------------------------------------------------------------------
+-- Gravações da casa que mudam só um pedaço da linha: dois celulares ao mesmo tempo não apagam o lançamento um do outro.
+-- Mesmo conteúdo de `add-house-writes.sql`.
+
+-- Marca (ou desmarca) que a pessoa pagou a parte do mês. Recebe o estado final, e não "inverter": repetir não desfaz.
+-- `house_id` nulo é a casa da própria conta. Devolve `false` quando a casa ainda não tem a linha de ajustes.
+create or replace function public.set_house_paid(
+  house_id uuid, paid_month public.month_key, person integer, is_paid boolean
+)
+returns boolean
+language sql
+security invoker -- vale a row level security de quem chama: a própria casa ou a ligada
+set search_path = ''
+as $$
+  with saved as (
+    update public.house_settings as s
+    set paid = jsonb_set(s.paid, array[paid_month::text], (
+      select coalesce(jsonb_agg(payer.position order by payer.position), '[]'::jsonb)
+      from (
+        select entry.value::integer as position
+        from jsonb_array_elements_text(coalesce(s.paid -> paid_month::text, '[]'::jsonb)) as entry
+        where entry.value::integer <> person
+        union
+        select person where is_paid
+      ) as payer
+    ))
+    where s.user_id = coalesce(house_id, (select auth.uid())) and person in (0, 1)
+    returning 1
+  )
+  select exists (select 1 from saved)
+$$;
+
+-- Acrescenta um depósito (ou, negativo, uma retirada) à caixinha. Devolve `false` se ela não existe mais.
+create or replace function public.add_house_box_entry(
+  box_id uuid, entry_id uuid, entry_month public.month_key, entry_date date, entry_amount numeric
+)
+returns boolean
+language sql
+security invoker
+set search_path = ''
+as $$
+  with saved as (
+    update public.house_boxes as box
+    set entries = box.entries || jsonb_build_array(
+      jsonb_build_object('id', entry_id, 'month', entry_month, 'date', entry_date, 'amount', entry_amount)
+    )
+    where box.id = box_id
+    returning 1
+  )
+  select exists (select 1 from saved)
+$$;
+
+revoke execute on function public.set_house_paid(uuid, public.month_key, integer, boolean) from public, anon;
+grant execute on function public.set_house_paid(uuid, public.month_key, integer, boolean) to authenticated;
+revoke execute on function public.add_house_box_entry(uuid, uuid, public.month_key, date, numeric) from public, anon;
+grant execute on function public.add_house_box_entry(uuid, uuid, public.month_key, date, numeric) to authenticated;
 
 -- ---------------------------------------------------------------------------------------------------------------
 -- Todos os dados da conta numa requisição só (o app abre com ela). Mesmo conteúdo de `add-app-data.sql`.
@@ -597,6 +703,7 @@ as $$
       from (
         select id, flow, name, parent_id, is_variable, start_month, end_month, amounts, overrides, created_at
         from public.house_bills
+        where user_id = (select auth.uid()) -- a casa ligada vem à parte
       ) t
     ),
     'house_purchases', (
@@ -604,6 +711,7 @@ as $$
       from (
         select id, day, category, amount, note, installments, checked_months, created_at
         from public.house_purchases
+        where user_id = (select auth.uid()) -- a casa ligada vem à parte
       ) t
     ),
     'house_receipts', (
@@ -611,6 +719,7 @@ as $$
       from (
         select id, purchase_id, access_key, store_name, store_cnpj, day, total, items, created_at
         from public.house_receipts
+        where user_id = (select auth.uid()) -- a casa ligada vem à parte
       ) t
     ),
     'house_boxes', (
@@ -618,6 +727,7 @@ as $$
       from (
         select id, name, opening_balance, target, covers_bill_id, entries, created_at
         from public.house_boxes
+        where user_id = (select auth.uid()) -- a casa ligada vem à parte
       ) t
     ),
     'house_settings', (
@@ -625,6 +735,7 @@ as $$
       from (
         select person_a, person_b, goal_market, goal_meat, goal_fuel, weekly_limit, paid
         from public.house_settings
+        where user_id = (select auth.uid()) -- a casa ligada vem à parte
       ) t
     ),
     'linked_house', public.get_linked_house()

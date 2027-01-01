@@ -4,6 +4,7 @@ import { useSyncExternalStore } from "react";
 import { CalendarRange, Clock, DatabaseBackup, House, Sparkles, TrendingUp } from "lucide-react";
 import { toast } from "sonner";
 
+import { canOpenHouse, getActiveHouse } from "@/lib/house-access";
 import { todayDateValue } from "@/lib/month";
 import { dataStore } from "@/repositories/data-store";
 import { withHouseShare } from "@/services/house-share.service";
@@ -42,17 +43,20 @@ export function SettingsPanel({ isHouse = false }: { isHouse?: boolean }) {
   // Cada formulário grava sozinho e a janela continua aberta: o aviso diz que foi salvo.
   const saved = () => toast.success("Configuração salva.");
 
-  // Na casa só aparecem os ajustes dela e o backup.
+  // Na casa só aparecem os ajustes dela e o backup. Quem entrou pela conta pessoal não vê o backup: ele é da própria
+  // conta, e o da casa se baixa na conta da casa.
   if (isHouse) {
-    const { settings } = state.data.house;
+    const { settings } = getActiveHouse(state.data);
     return (
       <div className="flex flex-col gap-4">
         <SettingsSection icon={House} title="Casa" description="Quem divide as contas, as metas do cartão e o limite da semana.">
           <HouseSettingsForm key={JSON.stringify(settings)} settings={settings} onDone={saved} />
         </SettingsSection>
-        <SettingsSection icon={DatabaseBackup} title="Seus dados" description="Ficam salvos na conta da casa.">
-          <BackupBlock />
-        </SettingsSection>
+        {!canOpenHouse(linkedHouse) && (
+          <SettingsSection icon={DatabaseBackup} title="Seus dados" description="Ficam salvos na conta da casa.">
+            <BackupBlock />
+          </SettingsSection>
+        )}
       </div>
     );
   }

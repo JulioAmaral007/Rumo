@@ -66,6 +66,7 @@ as $$
       from (
         select id, flow, name, parent_id, is_variable, start_month, end_month, amounts, overrides, created_at
         from public.house_bills
+        where user_id = (select auth.uid()) -- a casa ligada vem à parte
       ) t
     ),
     'house_purchases', (
@@ -73,6 +74,7 @@ as $$
       from (
         select id, day, category, amount, note, installments, checked_months, created_at
         from public.house_purchases
+        where user_id = (select auth.uid()) -- a casa ligada vem à parte
       ) t
     ),
     'house_receipts', (
@@ -80,6 +82,7 @@ as $$
       from (
         select id, purchase_id, access_key, store_name, store_cnpj, day, total, items, created_at
         from public.house_receipts
+        where user_id = (select auth.uid()) -- a casa ligada vem à parte
       ) t
     ),
     'house_boxes', (
@@ -87,6 +90,7 @@ as $$
       from (
         select id, name, opening_balance, target, covers_bill_id, entries, created_at
         from public.house_boxes
+        where user_id = (select auth.uid()) -- a casa ligada vem à parte
       ) t
     ),
     'house_settings', (
@@ -94,6 +98,7 @@ as $$
       from (
         select person_a, person_b, goal_market, goal_meat, goal_fuel, weekly_limit, paid
         from public.house_settings
+        where user_id = (select auth.uid()) -- a casa ligada vem à parte
       ) t
     ),
     'linked_house', public.get_linked_house()

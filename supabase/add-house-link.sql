@@ -1,10 +1,12 @@
--- Rumo: deixa uma conta pessoal LER as contas da casa (outra conta), para a parte dela entrar sozinha nos gastos do
--- painel. Cole no SQL Editor e execute; pode rodar de novo. Depois rode o `add-app-data.sql`.
+-- Rumo: liga uma conta pessoal à conta da casa. A parte dela entra sozinha nos gastos do painel e ela abre a página
+-- Casa (ver e lançar) pelo menu da conta, sem sair. Cole no SQL Editor e execute; pode rodar de novo.
+-- Num banco que já tem o app: rode ANTES o `add-app-data.sql` novo. Sem ele, o acesso liberado aqui misturaria as
+-- linhas da casa nos dados da conta pessoal. Num banco novo, rode este antes daquele, que chama `get_linked_house`.
 -- Sozinho não liga conta nenhuma: o vínculo é o comando do fim, com os e-mails trocados.
 
 begin;
 
--- Quem pode ler a casa de outra conta. `person`: a posição de quem lê em "Quem divide as contas" (0 = primeira pessoa,
+-- Quem pode abrir a casa de outra conta. `person`: a posição de quem lê em "Quem divide as contas" (0 = primeira pessoa,
 -- 1 = segunda). `start_month`: o primeiro mês em que a parte da casa entra nos gastos dela.
 create table if not exists public.house_links (
   viewer_id uuid primary key references auth.users (id) on delete cascade,
@@ -22,7 +24,7 @@ create index if not exists house_links_house_id_idx on public.house_links (house
 alter table public.house_links enable row level security;
 revoke all on public.house_links from anon, authenticated;
 
--- A casa ligada à conta de quem chama, ou null. Só leitura. As notas fiscais ficam de fora: a conta não precisa delas.
+-- A casa ligada à conta de quem chama, ou null: vem à parte das linhas da própria conta.
 create or replace function public.get_linked_house()
 returns jsonb
 language sql
@@ -31,6 +33,7 @@ security definer -- lê linhas de outra conta: por isso tudo aqui passa pelo ví
 set search_path = ''
 as $$
   select jsonb_build_object(
+    'house_id', link.house_id,
     'person', link.person,
     'start_month', link.start_month,
     'house_bills', (
@@ -46,6 +49,14 @@ as $$
       from (
         select id, day, category, amount, note, installments, checked_months, created_at
         from public.house_purchases
+        where user_id = link.house_id
+      ) t
+    ),
+    'house_receipts', (
+      select coalesce(jsonb_agg(to_jsonb(t) order by t.day, t.id), '[]'::jsonb)
+      from (
+        select id, purchase_id, access_key, store_name, store_cnpj, day, total, items, created_at
+        from public.house_receipts
         where user_id = link.house_id
       ) t
     ),
@@ -72,6 +83,46 @@ $$;
 
 revoke execute on function public.get_linked_house() from public, anon;
 grant execute on function public.get_linked_house() to authenticated;
+
+-- O id da casa ligada à conta de quem chama, ou null. As policies e o proxy usam: a tabela do vínculo não tem grant.
+create or replace function public.linked_house_id()
+returns uuid
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select house_id from public.house_links where viewer_id = (select auth.uid())
+$$;
+
+revoke execute on function public.linked_house_id() from public, anon;
+grant execute on function public.linked_house_id() to authenticated;
+
+-- A conta ligada abre a página Casa: lê e escreve nas linhas da conta da casa, além das próprias ("own rows").
+drop policy if exists "linked account" on public.house_settings;
+create policy "linked account" on public.house_settings for all to authenticated
+  using (user_id = (select public.linked_house_id()))
+  with check (user_id = (select public.linked_house_id()));
+
+drop policy if exists "linked account" on public.house_bills;
+create policy "linked account" on public.house_bills for all to authenticated
+  using (user_id = (select public.linked_house_id()))
+  with check (user_id = (select public.linked_house_id()));
+
+drop policy if exists "linked account" on public.house_purchases;
+create policy "linked account" on public.house_purchases for all to authenticated
+  using (user_id = (select public.linked_house_id()))
+  with check (user_id = (select public.linked_house_id()));
+
+drop policy if exists "linked account" on public.house_receipts;
+create policy "linked account" on public.house_receipts for all to authenticated
+  using (user_id = (select public.linked_house_id()))
+  with check (user_id = (select public.linked_house_id()));
+
+drop policy if exists "linked account" on public.house_boxes;
+create policy "linked account" on public.house_boxes for all to authenticated
+  using (user_id = (select public.linked_house_id()))
+  with check (user_id = (select public.linked_house_id()));
 
 commit;
 

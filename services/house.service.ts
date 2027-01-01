@@ -174,27 +174,24 @@ export async function deleteReceipt(id: string): Promise<void> {
 }
 
 export async function saveBox({ id, ...input }: BoxInput): Promise<void> {
-  const current: HouseBox = id ? findBox(id) : { ...newStamp(), ...input, entries: [] };
-  await houseRepository.saveBox({ ...current, ...input });
+  if (id) await houseRepository.updateBox(findBox(id).id, input);
+  else await houseRepository.insertBox({ ...newStamp(), ...input, entries: [] });
 }
 
 export async function addBoxEntry({ boxId, ...entry }: BoxEntryInput): Promise<void> {
-  const box = findBox(boxId);
-  await houseRepository.saveBox({ ...box, entries: [...box.entries, { id: crypto.randomUUID(), ...entry }] });
+  await houseRepository.addBoxEntry(findBox(boxId), { id: crypto.randomUUID(), ...entry });
 }
 
 export async function deleteBox(id: string): Promise<void> {
   await houseRepository.deleteBox(id);
 }
 
+/** O toque inverte o que está na tela, mas o que se grava é o estado final da pessoa. */
 export async function togglePaid(month: MonthKey, person: 0 | 1): Promise<void> {
-  const { settings } = houseRepository.readHouse();
-  const current = settings.paid[month] ?? [];
-  const next = current.includes(person) ? current.filter((item) => item !== person) : [...current, person];
-  await houseRepository.saveSettings({ ...settings, paid: { ...settings.paid, [month]: next } });
+  const payers = houseRepository.readHouse().settings.paid[month] ?? [];
+  await houseRepository.setPaid({ month, person, isPaid: !payers.includes(person) });
 }
 
 export async function saveRules(rules: HouseRulesInput): Promise<void> {
-  const { settings } = houseRepository.readHouse();
-  await houseRepository.saveSettings({ ...settings, ...rules });
+  await houseRepository.saveRules(rules);
 }

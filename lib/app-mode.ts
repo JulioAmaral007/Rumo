@@ -26,6 +26,8 @@ const PERSONAL_PATHS = ["/home", "/investments", "/workout"];
 export interface AccountSetup {
   mode: AppMode;
   needsOnboarding: boolean;
+  /** Conta pessoal ligada a uma casa: abre também a página Casa. Não vem do token; o proxy pergunta ao banco. */
+  hasLinkedHouse?: boolean;
 }
 
 export function parseAppMode(value: unknown): AppMode {
@@ -48,6 +50,6 @@ export function getRedirectPath(account: AccountSetup | null, pathname: string):
   const isOtherMode =
     account.mode === "house"
       ? PERSONAL_PATHS.includes(pathname)
-      : pathname === HOME_BY_MODE.house;
+      : pathname === HOME_BY_MODE.house && !account.hasLinkedHouse;
   return isOtherMode ? home : null;
 }

@@ -2,14 +2,16 @@
 
 import { useEffect, useId, useState } from "react";
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { createPortal } from "react-dom";
-import { LogOut, Settings, UserRound } from "lucide-react";
+import { House, LayoutDashboard, LogOut, Settings, UserRound } from "lucide-react";
 
 import { confirmAction } from "@/components/ui/confirm-dialog";
 import { FormLoading } from "@/components/ui/form-loading";
 import { Sheet } from "@/components/ui/sheet";
 import { useAnchoredPopover } from "@/components/ui/use-anchored-popover";
+import { useCanOpenHouse } from "@/components/layout/use-can-open-house";
 import { HOME_BY_MODE } from "@/lib/app-mode";
 
 // Os formulários das configurações só chegam quando o painel abre: não entram na primeira carga.
@@ -50,8 +52,9 @@ const ITEM =
 export function AccountMenu() {
   const menuId = useId();
   const isHouse = usePathname() === HOME_BY_MODE.house;
+  const canOpenHouse = useCanOpenHouse();
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
-  const { isOpen, position, popoverRef, bindTrigger, show, hide } = useAnchoredPopover({ width: 232, height: 120 });
+  const { isOpen, position, popoverRef, bindTrigger, show, hide } = useAnchoredPopover({ width: 232, height: 168 });
 
   // O foco vai para dentro do menu, no primeiro item.
   useEffect(() => {
@@ -112,6 +115,17 @@ export function AccountMenu() {
               <Settings className="h-[18px] w-[18px] flex-none" aria-hidden />
               Configurações
             </button>
+            {/* Só na conta pessoal ligada a uma casa: vai e volta sem sair da conta. */}
+            {canOpenHouse && (
+              <Link href={isHouse ? HOME_BY_MODE.personal : HOME_BY_MODE.house} onClick={() => hide(false)} className={ITEM}>
+                {isHouse ? (
+                  <LayoutDashboard className="h-[18px] w-[18px] flex-none" aria-hidden />
+                ) : (
+                  <House className="h-[18px] w-[18px] flex-none" aria-hidden />
+                )}
+                {isHouse ? "Meu painel" : "Casa"}
+              </Link>
+            )}
             <button
               type="button"
               onClick={() => {

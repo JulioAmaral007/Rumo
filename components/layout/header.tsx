@@ -7,6 +7,7 @@ import { Plus } from "lucide-react";
 
 import { AccountMenu } from "@/components/layout/account-menu";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
+import { useCanOpenHouse } from "@/components/layout/use-can-open-house";
 import { FloatingPageNav } from "@/components/layout/floating-page-nav";
 import { Logo } from "@/components/layout/logo";
 import { PageNav, PageNavWithMonth, pageOf } from "@/components/layout/page-nav";
@@ -54,6 +55,7 @@ function AddButton() {
 export function AppHeader() {
   const pathname = usePathname();
   const headerRef = useRef<HTMLElement>(null);
+  const canOpenHouse = useCanOpenHouse();
   // O login, o cadastro e o onboarding cobrem a janela inteira e têm a própria marca.
   if (AUTH_PATHS.includes(pathname)) return null;
   const current = pageOf(pathname);
@@ -73,7 +75,8 @@ export function AppHeader() {
         !isHouse && "sm:grid-cols-[1fr_auto_1fr]"
       )}
     >
-      <Link href={isHouse ? HOME_BY_MODE.house : HOME_BY_MODE.personal} aria-label="Rumo, início" className={cn(
+      {/* Na casa aberta pela conta pessoal, a marca volta para o painel dela. */}
+      <Link href={isHouse && !canOpenHouse ? HOME_BY_MODE.house : HOME_BY_MODE.personal} aria-label="Rumo, início" className={cn(
           "flex min-h-11 flex-none items-center gap-2.5 justify-self-start rounded-md",
           isOnMap && "rounded-full bg-surface pr-4 pl-2 shadow-float"
         )}>

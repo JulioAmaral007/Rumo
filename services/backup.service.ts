@@ -22,7 +22,7 @@ export function createBackup(): BackupFile {
     suggestions: suggestionRepository.readSuggestions(),
     // Sem a tabela no banco não há o que levar, e o campo fica de fora do arquivo.
     priceHistory: priceHistoryRepository.readPriceHistory() ?? undefined,
-    house: houseRepository.readHouse(),
+    house: houseRepository.readOwnHouse(),
   };
 }
 

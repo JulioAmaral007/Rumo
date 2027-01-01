@@ -1,7 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-import { getRedirectPath, LANDING_PATH, readAccountSetup } from "@/lib/app-mode";
+import { getRedirectPath, HOME_BY_MODE, LANDING_PATH, readAccountSetup } from "@/lib/app-mode";
 import { getSupabaseEnv } from "@/lib/supabase/env";
 
 /**
@@ -44,6 +44,11 @@ export async function proxy(request: NextRequest) {
   if (pathname.startsWith("/auth/")) return response;
 
   const account = data?.claims ? readAccountSetup(data.claims.user_metadata) : null;
+  // A conta pessoal só abre a casa com vínculo. Só se pergunta nessa página; sem a função no banco, não há acesso.
+  if (account?.mode === "personal" && pathname === HOME_BY_MODE.house) {
+    const { data: houseId } = await supabase.rpc("linked_house_id");
+    account.hasLinkedHouse = Boolean(houseId);
+  }
   const target = getRedirectPath(account, pathname);
   if (!target) return response;
 

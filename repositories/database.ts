@@ -9,7 +9,16 @@ import type { YieldSettingsInput } from "@/schemas/investment.schema";
 import type { AppData } from "@/types/app-data";
 import type { Asset } from "@/types/asset";
 import type { Expense } from "@/types/expense";
-import type { HouseBill, HouseBox, HousePurchase, HouseReceipt, HouseSettings } from "@/types/house";
+import type {
+  BoxEntry,
+  HouseBill,
+  HouseBox,
+  HouseBoxDetails,
+  HousePurchase,
+  HouseReceipt,
+  HouseRules,
+  HouseSettings,
+} from "@/types/house";
 import type { DayEntry, PayCycleRules } from "@/types/income";
 import type { Investment } from "@/types/investment";
 import type { MonthKey } from "@/types/month";
@@ -24,8 +33,10 @@ import {
   fromExpense,
   fromHouseBill,
   fromHouseBox,
+  fromHouseBoxDetails,
   fromHousePurchase,
   fromHouseReceipt,
+  fromHouseRules,
   fromHouseSettings,
   fromInvestment,
   fromLogEntry,
@@ -149,7 +160,7 @@ const TABLE_QUERIES: Record<ListTable, { columns: string; order: string[] }> = {
 const SETTINGS_COLUMNS = "hourly_rate, hours_per_day, cdi_rate, cdi_percent, pay_cycle, workout_plan";
 const HOUSE_SETTINGS_COLUMNS = "person_a, person_b, goal_market, goal_meat, goal_fuel, weekly_limit, paid";
 
-/** O PostgREST responde assim quando a função não existe (o `add-app-data.sql` ainda não rodou). */
+/** O PostgREST responde assim quando a função não existe (o SQL que a cria ainda não rodou). */
 const FUNCTION_NOT_FOUND = "PGRST202";
 
 /** E assim quando é a tabela que falta: pelo cache do esquema dele ou pelo próprio Postgres. */
@@ -157,18 +168,29 @@ const TABLE_NOT_FOUND = ["PGRST205", "42P01"];
 
 type Client = ReturnType<typeof createClient>;
 
-/** Uma tabela, em páginas. */
-function fetchList<Row>(supabase: Client, table: ListTable): Promise<Row[]> {
+/**
+ * Uma tabela, em páginas. `ownerId` fica só com as linhas daquela conta: nas da casa a conta ligada também enxerga as
+ * da outra, que chegam à parte, por `get_linked_house`.
+ */
+function fetchList<Row>(supabase: Client, table: ListTable, ownerId?: string): Promise<Row[]> {
   const { columns, order } = TABLE_QUERIES[table];
   return fetchAllRows<Row>((from, to) => {
     let query = supabase.from(table).select(columns, { count: "exact" });
+    if (ownerId) query = query.eq("user_id", ownerId);
     for (const column of order) query = query.order(column);
     return query.range(from, to);
   });
 }
 
-async function fetchSingle<Row>(supabase: Client, table: "user_settings" | "house_settings", columns: string) {
-  const { data, error } = await supabase.from(table).select(columns).maybeSingle();
+async function fetchSingle<Row>(
+  supabase: Client,
+  table: "user_settings" | "house_settings",
+  columns: string,
+  ownerId?: string
+) {
+  let query = supabase.from(table).select(columns);
+  if (ownerId) query = query.eq("user_id", ownerId);
+  const { data, error } = await query.maybeSingle();
   if (error) throw error;
   // Com as colunas numa variável, o cliente não infere o tipo; a linha é conferida pelo zod em `rows.ts`.
   return data as unknown as Row | null;
@@ -195,7 +217,7 @@ async function fetchPriceHistory(supabase: Client): Promise<PriceHistoryRow[] | 
 }
 
 /** O caminho antigo, uma requisição por tabela: só enquanto o banco não tem `get_app_data`. */
-async function fetchRowsByTable(supabase: Client): Promise<AppDataRows> {
+async function fetchRowsByTable(supabase: Client, userId: string | undefined): Promise<AppDataRows> {
   const [
     expenses,
     workDays,
@@ -222,11 +244,11 @@ async function fetchRowsByTable(supabase: Client): Promise<AppDataRows> {
     fetchList<BuySuggestionRow>(supabase, "buy_suggestions"),
     fetchPriceHistory(supabase),
     fetchSingle<SettingsRow>(supabase, "user_settings", SETTINGS_COLUMNS),
-    fetchList<HouseBillRow>(supabase, "house_bills"),
-    fetchList<HousePurchaseRow>(supabase, "house_purchases"),
-    fetchList<HouseReceiptRow>(supabase, "house_receipts"),
-    fetchList<HouseBoxRow>(supabase, "house_boxes"),
-    fetchSingle<HouseSettingsRow>(supabase, "house_settings", HOUSE_SETTINGS_COLUMNS),
+    fetchList<HouseBillRow>(supabase, "house_bills", userId),
+    fetchList<HousePurchaseRow>(supabase, "house_purchases", userId),
+    fetchList<HouseReceiptRow>(supabase, "house_receipts", userId),
+    fetchList<HouseBoxRow>(supabase, "house_boxes", userId),
+    fetchSingle<HouseSettingsRow>(supabase, "house_settings", HOUSE_SETTINGS_COLUMNS, userId),
     fetchLinkedHouse(supabase),
   ]);
   return {
@@ -252,9 +274,9 @@ async function fetchRowsByTable(supabase: Client): Promise<AppDataRows> {
  * Uma requisição só (`get_app_data`): uma ida ao banco, uma conferência do token e uma transação, em vez de 14
  * requisições paralelas, cada uma com a sua contagem. O retorno é um único `jsonb`, sem o limite de linhas por página.
  */
-async function fetchRows(supabase: Client): Promise<AppDataRows> {
+async function fetchRows(supabase: Client, userId: string | undefined): Promise<AppDataRows> {
   const { data, error } = await supabase.rpc("get_app_data");
-  if (error?.code === FUNCTION_NOT_FOUND) return fetchRowsByTable(supabase);
+  if (error?.code === FUNCTION_NOT_FOUND) return fetchRowsByTable(supabase, userId);
   if (error) throw error;
   if (typeof data !== "object" || data === null) throw new Error("get_app_data: resposta inesperada");
   // O formato de cada linha é conferido pelo zod em `rows.ts`.
@@ -266,7 +288,7 @@ export async function fetchAppData(): Promise<AppData> {
   const { data: auth, error: authError } = await supabase.auth.getSession();
   if (!auth.session && !authError) window.location.replace("/login");
 
-  const rows = await fetchRows(supabase);
+  const rows = await fetchRows(supabase, auth.session?.user.id);
   return {
     expenses: toExpenses(rows.expenses),
     income: toIncome(rows.user_settings, rows.work_days),
@@ -396,38 +418,117 @@ export async function upsertPrices(day: string, prices: DayPrices): Promise<void
   );
 }
 
-export async function upsertHouseSettings(settings: HouseSettings): Promise<void> {
+/**
+ * De quem é a linha da casa: sem `houseId` o banco preenche com a própria conta; com ele, a linha vai para a conta da
+ * casa ligada (a policy "linked account" só aceita esse id).
+ */
+const ownedBy = (houseId: string | null) => (houseId ? { user_id: houseId } : {});
+
+/** Os ajustes, sem tocar em quem já pagou. */
+export async function upsertHouseRules(rules: HouseRules, houseId: string | null): Promise<void> {
   assertSaved(
-    await createClient().from("house_settings").upsert(fromHouseSettings(settings), { onConflict: "user_id" })
+    await createClient()
+      .from("house_settings")
+      .upsert({ ...fromHouseRules(rules), ...ownedBy(houseId) }, { onConflict: "user_id" })
   );
 }
 
-export async function upsertHouseBill(bill: HouseBill): Promise<void> {
-  assertSaved(await createClient().from("house_bills").upsert(fromHouseBill(bill)));
+export interface PaidChange {
+  month: MonthKey;
+  person: 0 | 1;
+  isPaid: boolean;
+}
+
+/**
+ * Muda só a marca de uma pessoa num mês, sobre o que há no banco (`supabase/add-house-writes.sql`). A linha inteira
+ * (`settings`, já com a marca) só vai quando a casa ainda não tem ajustes guardados ou enquanto o banco não tem a função.
+ */
+export async function setHousePaid(
+  { month, person, isPaid }: PaidChange,
+  settings: HouseSettings,
+  houseId: string | null
+): Promise<void> {
+  const supabase = createClient();
+  const { data: isSaved, error } = await supabase.rpc("set_house_paid", {
+    house_id: houseId,
+    paid_month: month,
+    person,
+    is_paid: isPaid,
+  });
+  if (error && error.code !== FUNCTION_NOT_FOUND) throw error;
+  if (!error && isSaved) return;
+  assertSaved(
+    await supabase
+      .from("house_settings")
+      .upsert({ ...fromHouseSettings(settings), ...ownedBy(houseId) }, { onConflict: "user_id" })
+  );
+}
+
+export async function upsertHouseBill(bill: HouseBill, houseId: string | null): Promise<void> {
+  assertSaved(await createClient().from("house_bills").upsert({ ...fromHouseBill(bill), ...ownedBy(houseId) }));
 }
 
 export async function deleteHouseBill(id: string): Promise<void> {
   assertSaved(await createClient().from("house_bills").delete().eq("id", id));
 }
 
-export async function upsertHousePurchase(purchase: HousePurchase): Promise<void> {
-  assertSaved(await createClient().from("house_purchases").upsert(fromHousePurchase(purchase)));
+export async function upsertHousePurchase(purchase: HousePurchase, houseId: string | null): Promise<void> {
+  assertSaved(
+    await createClient().from("house_purchases").upsert({ ...fromHousePurchase(purchase), ...ownedBy(houseId) })
+  );
 }
 
 export async function deleteHousePurchase(id: string): Promise<void> {
   assertSaved(await createClient().from("house_purchases").delete().eq("id", id));
 }
 
-export async function upsertHouseReceipt(receipt: HouseReceipt): Promise<void> {
-  assertSaved(await createClient().from("house_receipts").upsert(fromHouseReceipt(receipt)));
+export async function upsertHouseReceipt(receipt: HouseReceipt, houseId: string | null): Promise<void> {
+  assertSaved(
+    await createClient().from("house_receipts").upsert({ ...fromHouseReceipt(receipt), ...ownedBy(houseId) })
+  );
 }
 
 export async function deleteHouseReceipt(id: string): Promise<void> {
   assertSaved(await createClient().from("house_receipts").delete().eq("id", id));
 }
 
-export async function upsertHouseBox(box: HouseBox): Promise<void> {
-  assertSaved(await createClient().from("house_boxes").upsert(fromHouseBox(box)));
+export async function insertHouseBox(box: HouseBox, houseId: string | null): Promise<void> {
+  assertSaved(await createClient().from("house_boxes").insert({ ...fromHouseBox(box), ...ownedBy(houseId) }));
+}
+
+const BOX_NOT_FOUND = "Caixinha não encontrada no banco";
+
+/** Os dados da caixinha, sem tocar nos depósitos. */
+export async function updateHouseBox(id: string, details: HouseBoxDetails): Promise<void> {
+  const { data, error } = await createClient()
+    .from("house_boxes")
+    .update(fromHouseBoxDetails(details))
+    .eq("id", id)
+    .select("id");
+  if (error) throw error;
+  // Sem linha alterada não há erro na API: a caixinha foi excluída em outro aparelho.
+  if (data.length === 0) throw new Error(BOX_NOT_FOUND);
+}
+
+/**
+ * Acrescenta um depósito aos que há no banco (`supabase/add-house-writes.sql`). Enquanto o banco não tem a função, a
+ * lista inteira (`box`, já com o depósito) vai no lugar da que havia.
+ */
+export async function addHouseBoxEntry(box: HouseBox, entry: BoxEntry): Promise<void> {
+  const supabase = createClient();
+  const { data: isSaved, error } = await supabase.rpc("add_house_box_entry", {
+    box_id: box.id,
+    entry_id: entry.id,
+    entry_month: entry.month,
+    entry_date: entry.date,
+    entry_amount: entry.amount,
+  });
+  if (error?.code === FUNCTION_NOT_FOUND) {
+    assertSaved(await supabase.from("house_boxes").update({ entries: box.entries }).eq("id", box.id));
+    return;
+  }
+  if (error) throw error;
+  if (!isSaved) throw new Error(BOX_NOT_FOUND);
 }
 
 export async function deleteHouseBox(id: string): Promise<void> {

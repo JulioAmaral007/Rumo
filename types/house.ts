@@ -18,6 +18,9 @@ export interface HouseSettings {
   paid: Record<MonthKey, number[]>;
 }
 
+/** O que se ajusta em Configurações: tudo menos quem já pagou. */
+export type HouseRules = Omit<HouseSettings, "paid">;
+
 export type BillFlow = "expense" | "income";
 
 export interface HouseBill extends MonthlySchedule {
@@ -100,6 +103,9 @@ export interface HouseBox {
   createdAt: string;
 }
 
+/** O que se edita numa caixinha; os depósitos entram um a um. */
+export type HouseBoxDetails = Pick<HouseBox, "name" | "openingBalance" | "target" | "coversBillId">;
+
 export interface House {
   settings: HouseSettings;
   bills: HouseBill[];
@@ -109,9 +115,11 @@ export interface House {
   boxes: HouseBox[];
 }
 
-/** A casa de outra conta, que esta só lê: dela sai a parte da pessoa nos gastos do painel. */
+/** A casa de outra conta, ligada a esta: dela sai a parte da pessoa nos gastos do painel, e a página Casa a abre. */
 export interface LinkedHouse {
   house: House;
+  /** A conta dona da casa. `null` enquanto o banco só deixa ler (falta rodar o `add-house-link.sql` novo). */
+  houseId: string | null;
   /** A posição desta pessoa em `people`. */
   person: 0 | 1;
   /** O primeiro mês em que a parte da casa conta nos gastos dela. */

@@ -20,6 +20,7 @@ const purchase = (id: string, date: string, amount: number): HousePurchase => ({
 });
 
 const linkOf = (purchases: HousePurchase[], startMonth = "2026-11"): LinkedHouse => ({
+  houseId: null,
   house: { ...EMPTY_HOUSE, purchases, settings: { ...EMPTY_HOUSE.settings, paid: { "2026-11": [1], "2026-12": [0] } } },
   person: 1,
   startMonth,

@@ -13,7 +13,17 @@ import { suggestionsSchema } from "@/schemas/suggestion.schema";
 import { workoutSchema } from "@/schemas/workout.schema";
 import type { Asset } from "@/types/asset";
 import type { Expense } from "@/types/expense";
-import type { House, HouseBill, HouseBox, HousePurchase, HouseReceipt, HouseSettings, LinkedHouse } from "@/types/house";
+import type {
+  House,
+  HouseBill,
+  HouseBox,
+  HouseBoxDetails,
+  HousePurchase,
+  HouseReceipt,
+  HouseRules,
+  HouseSettings,
+  LinkedHouse,
+} from "@/types/house";
 import type { DayEntry, Income, WorkedHours } from "@/types/income";
 import type { Investment, Portfolio } from "@/types/investment";
 import type { MonthKey } from "@/types/month";
@@ -378,8 +388,11 @@ export function toHouse(
   });
 }
 
-/** O que `get_linked_house` devolve: as linhas da casa da outra conta, sem as notas fiscais. */
+/** O que `get_linked_house` devolve: as linhas da casa da outra conta. */
 export interface LinkedHouseRow {
+  /** Os dois faltam num `get_linked_house` anterior ao acesso à página, que só deixava ler. */
+  house_id?: string;
+  house_receipts?: HouseReceiptRow[];
   person: number;
   start_month: MonthKey;
   house_settings: HouseSettingsRow | null;
@@ -391,13 +404,21 @@ export interface LinkedHouseRow {
 export function toLinkedHouse(row: LinkedHouseRow | null): LinkedHouse | null {
   if (!row) return null;
   return linkedHouseSchema.parse({
-    house: toHouse(row.house_settings, row.house_bills, row.house_purchases, [], row.house_boxes),
+    house: toHouse(
+      row.house_settings,
+      row.house_bills,
+      row.house_purchases,
+      row.house_receipts ?? [],
+      row.house_boxes
+    ),
+    houseId: row.house_id ?? null,
     person: row.person,
     startMonth: row.start_month,
   });
 }
 
-export function fromHouseSettings({ people, goals, weeklyLimit, paid }: HouseSettings): HouseSettingsRow {
+/** Sem `paid`: salvar os ajustes não pode regravar quem já pagou com uma cópia antiga. */
+export function fromHouseRules({ people, goals, weeklyLimit }: HouseRules): Omit<HouseSettingsRow, "paid"> {
   return {
     person_a: people[0],
     person_b: people[1],
@@ -405,8 +426,11 @@ export function fromHouseSettings({ people, goals, weeklyLimit, paid }: HouseSet
     goal_meat: goals.meat,
     goal_fuel: goals.fuel,
     weekly_limit: weeklyLimit,
-    paid,
   };
+}
+
+export function fromHouseSettings(settings: HouseSettings): HouseSettingsRow {
+  return { ...fromHouseRules(settings), paid: settings.paid };
 }
 
 export function fromHouseBill(bill: HouseBill): HouseBillRow {
@@ -451,14 +475,16 @@ export function fromHouseReceipt(receipt: HouseReceipt): HouseReceiptRow {
   };
 }
 
-export function fromHouseBox(box: HouseBox): HouseBoxRow {
+/** Sem `entries`, pelo mesmo motivo: editar a caixinha não mexe nos depósitos. */
+export function fromHouseBoxDetails(details: HouseBoxDetails): Omit<HouseBoxRow, "id" | "entries" | "created_at"> {
   return {
-    id: box.id,
-    name: box.name,
-    opening_balance: box.openingBalance,
-    target: box.target,
-    covers_bill_id: box.coversBillId,
-    entries: box.entries,
-    created_at: box.createdAt,
+    name: details.name,
+    opening_balance: details.openingBalance,
+    target: details.target,
+    covers_bill_id: details.coversBillId,
   };
+}
+
+export function fromHouseBox(box: HouseBox): HouseBoxRow {
+  return { ...fromHouseBoxDetails(box), id: box.id, entries: box.entries, created_at: box.createdAt };
 }
