@@ -55,6 +55,11 @@ const RULES: { group: Exclude<ProductGroup, "other">; terms: string[] }[] = [
     ],
   },
   {
+    // Batata congelada e palha não são hortifrúti: precisa vir antes de "batata".
+    group: "pantry",
+    terms: ["mccain", "batata mc", "batata palha"],
+  },
+  {
     group: "produce",
     terms: [
       "banana", "maca\\b", "laranja", "limao", "tomate", "cebola", "alho", "batata", "cenoura", "alface", "mamao", "melancia",
