@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 import { EMPTY_HOUSE } from "@/schemas/house.schema";
 import * as compareService from "@/services/house-compare.service";
 import * as summaryService from "@/services/house-summary.service";
+import * as offersService from "@/services/offers.service";
 import * as receiptService from "@/services/receipt-metrics.service";
 import * as productService from "@/services/receipt-products.service";
 
@@ -31,6 +32,7 @@ import { HouseHeader, type HouseTab } from "./house-header";
 import { HouseMap } from "./house-map";
 import { HouseSkeleton } from "./house-skeleton";
 import { MonthCompareCard } from "./month-compare-card";
+import { OffersCard } from "./offers-card";
 import { PurchaseForm } from "./purchase-form";
 import { PurchaseReceipt } from "./purchase-receipt";
 import { PricesCard } from "./prices-card";
@@ -124,6 +126,9 @@ export function HouseView() {
     };
   }, [house, month, period]);
 
+  // Valem as de hoje, qualquer que seja o mês na tela.
+  const offers = useMemo(() => offersService.getTodayOffers(today), [today]);
+
   const closeSheet = useCallback(() => setSheet(null), []);
   const newBill = useCallback(() => setSheet({ kind: "bill" }), []);
   const editBill = useCallback((id: string) => setSheet({ kind: "bill", id }), []);
@@ -156,6 +161,7 @@ export function HouseView() {
   if (tab === "month") {
     if (showRest) for (const name of ["cats", "week", "buys", "bills", "boxes", "history"]) present.add(name);
   } else if (showRest) {
+    if (offers) present.add("offers");
     present.add("notes");
     // Sem nenhuma nota lida, só o card que explica como começar (na área de "notes").
     if (hasReceipts) for (const name of ["types", "prices", "compare"]) present.add(name);
@@ -232,6 +238,7 @@ export function HouseView() {
 
         {showRest && tab === "receipts" && (
           <>
+            {offers && <OffersCard offers={offers} today={today} className="min-w-0 [grid-area:offers]" />}
             {/* Só com notas lidas: um card de área que não está no `present` cria colunas implícitas e estreita a grade. */}
             {!hasReceipts && <ReceiptsEmptyCard onScan={scanReceipt} className="min-w-0 [grid-area:notes]" />}
             {hasReceipts && (
