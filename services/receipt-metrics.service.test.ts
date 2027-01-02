@@ -99,9 +99,20 @@ describe("métricas das notas", () => {
     };
     const stats = getReceiptStats(branches, "2026-12", 1);
     expect(stats.stores).toEqual([
-      { key: "12345678", name: "MERCADO A", branches: 2, visits: 2, spent: 53, averageTicket: 26.5, months: ["2026-12"] },
+      { key: "12345678|a", name: "MERCADO A", branches: 2, visits: 2, spent: 53, averageTicket: 26.5, months: ["2026-12"] },
     ]);
     expect(stats.priceChanges[0]).toMatchObject({ from: { price: 25 }, to: { price: 28 } });
+  });
+
+  it("separa duas bandeiras do mesmo grupo, mesmo com a mesma raiz do CNPJ", () => {
+    const brands = {
+      ...EMPTY_HOUSE,
+      receipts: [
+        { ...receipt("k", "2026-12-01", [rice(25)]), storeName: "Giassi Supermercados" },
+        { ...receipt("l", "2026-12-10", [rice(28)], "12.345.678/0002-71"), storeName: "COMBO ATACADISTA" },
+      ],
+    };
+    expect(getReceiptStats(brands, "2026-12", 1).stores).toHaveLength(2);
   });
 
   it("não compara preço de produtos de mercados diferentes nem sem mudança", () => {

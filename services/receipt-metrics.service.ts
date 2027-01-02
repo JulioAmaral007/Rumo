@@ -8,6 +8,7 @@ import type { House, HouseReceipt, HousePurchase } from "@/types/house";
 import type { MonthKey } from "@/types/month";
 
 import { getInvoiceMonth } from "./house-summary.service";
+import { normalizeProductName } from "./product-group.service";
 import { getReceiptMonths } from "./receipt-months.service";
 
 const MONEY_TOLERANCE = 0.005;
@@ -118,13 +119,25 @@ export interface ReceiptStats {
 /** Os 8 primeiros dígitos do CNPJ identificam a empresa; os outros, a filial. */
 const CNPJ_ROOT_DIGITS = 8;
 
+/** Palavras que não dizem qual é o mercado. */
+const GENERIC_STORE_WORDS = new Set(["supermercado", "supermercados", "mercado", "atacadista", "atacado", "comercio"]);
+
+/** A primeira palavra própria do nome: "Giassi Supermercados" e "Supermercado Giassi" são "giassi". */
+function storeBrand(name: string): string {
+  const words = normalizeProductName(name).split(" ");
+  return words.find((word) => !GENERIC_STORE_WORDS.has(word)) ?? words[0] ?? "";
+}
+
 /**
- * A rede do mercado: filiais têm CNPJs diferentes com a mesma raiz e costumam ter o mesmo nome e os mesmos códigos de
- * produto, então contam como um mercado só. Sem CNPJ, vale o nome.
+ * O mercado: filiais têm CNPJs diferentes com a mesma raiz, o mesmo nome e os mesmos códigos de produto, então contam
+ * como um só. A raiz sozinha não basta: um grupo tem mais de uma bandeira com preços diferentes (Giassi e Combo), por
+ * isso o nome entra junto. Sem CNPJ, vale o nome.
  */
 export function storeKey(receipt: Pick<HouseReceipt, "storeCnpj" | "storeName">): string {
   const digits = receipt.storeCnpj.replace(/\D/g, "");
-  return digits.length >= CNPJ_ROOT_DIGITS ? digits.slice(0, CNPJ_ROOT_DIGITS) : receipt.storeName;
+  return digits.length >= CNPJ_ROOT_DIGITS
+    ? `${digits.slice(0, CNPJ_ROOT_DIGITS)}|${storeBrand(receipt.storeName)}`
+    : receipt.storeName;
 }
 
 /** O produto é da rede: o código interno de uma não diz nada na outra. Sem código, vale o nome. */
