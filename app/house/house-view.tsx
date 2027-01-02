@@ -21,6 +21,7 @@ import { useSelectedMonth } from "../_dashboard/use-selected-month";
 import { useStoredData } from "../_dashboard/use-stored-data";
 import { BillForm } from "./bill-form";
 import { BillsCard } from "./bills-card";
+import { BoughtCard } from "./bought-card";
 import { HOUSE_BOARD } from "./board-layout";
 import { BoxEntryForm } from "./box-entry-form";
 import { BoxForm } from "./box-form";
@@ -119,6 +120,7 @@ export function HouseView() {
   const receiptsView = useMemo(() => {
     const periodReceipts = receiptService.getPeriodReceipts(house, month, period);
     return {
+      receipts: periodReceipts,
       stats: receiptService.getReceiptStats(house, month, period),
       groups: productService.getGroupBreakdown(periodReceipts),
       alerts: productService.getPriceAlerts(periodReceipts),
@@ -153,6 +155,8 @@ export function HouseView() {
   const isOpen = today <= cycle.end;
 
   const hasReceipts = house.receipts.length > 0;
+  const hasPrices = receiptsView.stats.priceChanges.length > 0 || receiptsView.alerts.length > 0;
+  const hasComparison = receiptsView.stores.compared > 0;
   // A nota da compra aberta na janela de editar, com os itens e "Desligar nota".
   const sheetReceipt =
     sheet?.kind === "purchase" && sheet.id ? house.receipts.find((receipt) => receipt.purchaseId === sheet.id) : undefined;
@@ -164,7 +168,10 @@ export function HouseView() {
     if (offers) present.add("offers");
     present.add("notes");
     // Sem nenhuma nota lida, só o card que explica como começar (na área de "notes").
-    if (hasReceipts) for (const name of ["types", "prices", "compare"]) present.add(name);
+    if (hasReceipts) for (const name of ["bought", "types"]) present.add(name);
+    // Os de preço só entram quando têm o que comparar: vazios, ocupavam a tela sem dizer nada.
+    if (hasPrices) present.add("prices");
+    if (hasComparison) present.add("compare");
   }
 
   return (
@@ -243,15 +250,24 @@ export function HouseView() {
             {!hasReceipts && <ReceiptsEmptyCard onScan={scanReceipt} className="min-w-0 [grid-area:notes]" />}
             {hasReceipts && (
               <>
+                <BoughtCard
+                  receipts={receiptsView.receipts}
+                  hasPriceCards={hasPrices || hasComparison}
+                  className="min-w-0 [grid-area:bought]"
+                />
                 <ReceiptsCard stats={receiptsView.stats} months={period} className="min-w-0 [grid-area:notes]" />
                 <ProductTypesCard groups={receiptsView.groups} months={period} className="min-w-0 [grid-area:types]" />
-                <PricesCard
-                  changes={receiptsView.stats.priceChanges}
-                  alerts={receiptsView.alerts}
-                  months={period}
-                  className="min-w-0 [grid-area:prices]"
-                />
-                <StoreCompareCard comparison={receiptsView.stores} months={period} className="min-w-0 [grid-area:compare]" />
+                {hasPrices && (
+                  <PricesCard
+                    changes={receiptsView.stats.priceChanges}
+                    alerts={receiptsView.alerts}
+                    months={period}
+                    className="min-w-0 [grid-area:prices]"
+                  />
+                )}
+                {hasComparison && (
+                  <StoreCompareCard comparison={receiptsView.stores} months={period} className="min-w-0 [grid-area:compare]" />
+                )}
               </>
             )}
           </>

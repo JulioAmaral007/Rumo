@@ -39,8 +39,8 @@ export const ReceiptsCard = memo(function ReceiptsCard({ stats, months, classNam
         <>
           <dl className="grid grid-cols-3 gap-3">
             {[
-              { label: "Nas notas", value: formatCurrencyBRL(stats.spent) },
-              { label: "Por ida", value: formatCurrencyBRL(stats.averageTicket) },
+              { label: "Total nas notas", value: formatCurrencyBRL(stats.spent) },
+              { label: "Média por ida", value: formatCurrencyBRL(stats.averageTicket) },
               { label: "Itens lidos", value: String(stats.itemLines) },
             ].map((stat) => (
               <div key={stat.label} className="flex min-w-0 flex-col gap-1 rounded-[16px] bg-sunken px-3.5 py-3">
@@ -69,9 +69,9 @@ export const ReceiptsCard = memo(function ReceiptsCard({ stats, months, classNam
                   </span>
                   <span className="text-[12px] text-faint">
                     {item.storeName !== null && `${item.storeName} · `}
-                    {Math.round(item.share * 100)}% das notas · {item.times} {item.times === 1 ? "vez" : "vezes"}, em{" "}
-                    {formatReceiptMonths(item.months)} ·{" "}
-                    {formatQuantity(item.quantity)} {item.unit} · média {formatCurrencyBRL(item.averagePrice)}/{item.unit}
+                    {formatQuantity(item.quantity)} {item.unit}, {formatCurrencyBRL(item.averagePrice)} por {item.unit}
+                    {item.times > 1 && " em média"} · {item.times} {item.times === 1 ? "vez" : "vezes"}, em{" "}
+                    {formatReceiptMonths(item.months)}
                   </span>
                 </li>
               ))}
